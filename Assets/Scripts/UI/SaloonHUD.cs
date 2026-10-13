@@ -5,6 +5,12 @@ using UnityEngine.UI;
 
 public class SaloonHUD : MonoBehaviour
 {
+    [Header("Pixel Font References")]
+    [Tooltip("Primary title font (e.g. Abaddon Bold)")]
+    [SerializeField] private Font titlePixelFont;
+    [Tooltip("Stats and numbers font (e.g. m5x7)")]
+    [SerializeField] private Font statsPixelFont;
+
     [Header("Top-Center Draft Text")]
     [SerializeField] private Text dayLabel;
     [SerializeField] private Text clockLabel;
@@ -27,7 +33,9 @@ public class SaloonHUD : MonoBehaviour
 
     private void Awake()
     {
+        ResolvePixelFonts();
         BindOrCreateTextDrafts();
+        ApplyFontsToLabels();
 
         DayManager.OnPhaseChanged += HandlePhaseChanged;
         DayManager.OnShiftTimeUpdated += HandleShiftTimeUpdated;
@@ -45,9 +53,86 @@ public class SaloonHUD : MonoBehaviour
         CustomerNPC.OnAnyCustomerServed -= HandleCustomerServed;
     }
 
+    private void ResolvePixelFonts()
+    {
+        if (titlePixelFont == null || statsPixelFont == null)
+        {
+            Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
+            for (int i = 0; i < allFonts.Length; i++)
+            {
+                if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
+                {
+                    titlePixelFont = allFonts[i];
+                }
+                if (statsPixelFont == null && allFonts[i].name.Contains("m5x7"))
+                {
+                    statsPixelFont = allFonts[i];
+                }
+            }
+
+            // Fallback: if one is found, use it for both
+            if (titlePixelFont == null) titlePixelFont = statsPixelFont;
+            if (statsPixelFont == null) statsPixelFont = titlePixelFont;
+
+            // Ultimate fallback to any pixel font found
+            if (titlePixelFont == null && allFonts.Length > 0)
+            {
+                for (int i = 0; i < allFonts.Length; i++)
+                {
+                    if (allFonts[i].name.Contains("Wario") || allFonts[i].name.Contains("Zood"))
+                    {
+                        titlePixelFont = allFonts[i];
+                        statsPixelFont = allFonts[i];
+                        break;
+                    }
+                }
+            }
+        }
+        // Enforce Point filtering on font textures for maximum pixel sharpness
+        MakeFontPixelCrisp(titlePixelFont);
+        MakeFontPixelCrisp(statsPixelFont);
+        Font.textureRebuilt -= HandleFontTextureRebuilt;
+        Font.textureRebuilt += HandleFontTextureRebuilt;
+    }
+
+    private static void HandleFontTextureRebuilt(Font font)
+    {
+        MakeFontPixelCrisp(font);
+    }
+
+    public static void MakeFontPixelCrisp(Font font)
+    {
+        if (font != null && font.material != null && font.material.mainTexture != null)
+        {
+            font.material.mainTexture.filterMode = FilterMode.Point;
+        }
+    }
+
+    private void ApplyFontsToLabels()
+    {
+        MakeFontPixelCrisp(titlePixelFont);
+        MakeFontPixelCrisp(statsPixelFont);
+
+        if (titlePixelFont != null && dayLabel != null)
+        {
+            dayLabel.font = titlePixelFont;
+        }
+
+        Font body = statsPixelFont != null ? statsPixelFont : titlePixelFont;
+        if (body != null)
+        {
+            if (clockLabel != null) clockLabel.font = body;
+            if (phaseLabel != null) phaseLabel.font = body;
+            if (quotaLabel != null) quotaLabel.font = body;
+            if (bankLabel != null) bankLabel.font = body;
+            if (drinksServedLabel != null) drinksServedLabel.font = body;
+            if (quickdrawLabel != null) quickdrawLabel.font = body;
+            if (toastLabel != null) toastLabel.font = body;
+        }
+    }
+
     private void BindOrCreateTextDrafts()
     {
-        // 1. Search for existing named Text components in children or scene Canvas
         if (dayLabel == null) dayLabel = FindTextInHierarchy("DayText");
         if (clockLabel == null) clockLabel = FindTextInHierarchy("ClockText");
         if (phaseLabel == null) phaseLabel = FindTextInHierarchy("PhaseText");
@@ -57,12 +142,12 @@ public class SaloonHUD : MonoBehaviour
         if (quickdrawLabel == null) quickdrawLabel = FindTextInHierarchy("QuickdrawText");
         if (toastLabel == null) toastLabel = FindTextInHierarchy("ToastText");
 
-        // 2. If any are missing, find canvas and spawn pure simple Text drafts without boxes
         Canvas canvas = GetComponentInParent<Canvas>();
         if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null) return;
 
-        Font defaultFont = GetBestFont();
+        Font titleF = titlePixelFont != null ? titlePixelFont : statsPixelFont;
+        Font statsF = statsPixelFont != null ? statsPixelFont : titleF;
 
         if (dayLabel == null || clockLabel == null || phaseLabel == null)
         {
@@ -76,13 +161,13 @@ public class SaloonHUD : MonoBehaviour
             tcRt.sizeDelta = new Vector2(300, 80);
 
             if (dayLabel == null)
-                dayLabel = CreateSimpleText(topCenterGo.transform, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 20, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, defaultFont);
+                dayLabel = CreateSimpleText(topCenterGo.transform, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 24, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, titleF);
 
             if (clockLabel == null)
-                clockLabel = CreateSimpleText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 30, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, defaultFont);
+                clockLabel = CreateSimpleText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, statsF);
 
             if (phaseLabel == null)
-                phaseLabel = CreateSimpleText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 15, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, defaultFont);
+                phaseLabel = CreateSimpleText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF);
         }
 
         if (quotaLabel == null || bankLabel == null)
@@ -97,10 +182,10 @@ public class SaloonHUD : MonoBehaviour
             trRt.sizeDelta = new Vector2(320, 80);
 
             if (quotaLabel == null)
-                quotaLabel = CreateSimpleText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA: $0 / $100", 22, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, defaultFont);
+                quotaLabel = CreateSimpleText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA: $0 / $100", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF);
 
             if (bankLabel == null)
-                bankLabel = CreateSimpleText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: $0", 16, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, defaultFont);
+                bankLabel = CreateSimpleText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: $0", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF);
         }
 
         if (drinksServedLabel == null || quickdrawLabel == null)
@@ -115,10 +200,10 @@ public class SaloonHUD : MonoBehaviour
             tlRt.sizeDelta = new Vector2(280, 80);
 
             if (drinksServedLabel == null)
-                drinksServedLabel = CreateSimpleText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, defaultFont);
+                drinksServedLabel = CreateSimpleText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, statsF);
 
             if (quickdrawLabel == null)
-                quickdrawLabel = CreateSimpleText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 16, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, defaultFont);
+                quickdrawLabel = CreateSimpleText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, statsF);
         }
 
         if (toastLabel == null)
@@ -133,14 +218,14 @@ public class SaloonHUD : MonoBehaviour
             toastRt.sizeDelta = new Vector2(300, 30);
 
             toastLabel = toastGo.AddComponent<Text>();
-            toastLabel.font = defaultFont;
-            toastLabel.fontSize = 18;
+            toastLabel.font = statsF;
+            toastLabel.fontSize = 20;
             toastLabel.fontStyle = FontStyle.Bold;
             toastLabel.color = new Color(successGreen.r, successGreen.g, successGreen.b, 0f);
             toastLabel.alignment = TextAnchor.MiddleLeft;
 
             Outline ol = toastGo.AddComponent<Outline>();
-            ol.effectColor = new Color(0, 0, 0, 0.9f);
+            ol.effectColor = new Color(0, 0, 0, 0.95f);
             ol.effectDistance = new Vector2(1.2f, -1.2f);
         }
     }
@@ -179,18 +264,10 @@ public class SaloonHUD : MonoBehaviour
         txt.alignment = align;
 
         Outline outline = go.AddComponent<Outline>();
-        outline.effectColor = new Color(0, 0, 0, 0.9f);
+        outline.effectColor = new Color(0, 0, 0, 0.95f);
         outline.effectDistance = new Vector2(1.2f, -1.2f);
 
         return txt;
-    }
-
-    private Font GetBestFont()
-    {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (font == null) font = Font.CreateDynamicFontFromOSFont("Arial", 16);
-        return font;
     }
 
     private void HandleDayStarted(int day)

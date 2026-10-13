@@ -5,6 +5,12 @@ using UnityEngine.UI;
 
 public class DaySummaryUI : MonoBehaviour
 {
+    [Header("Pixel Font References")]
+    [Tooltip("Primary title font (e.g. Abaddon Bold)")]
+    [SerializeField] private Font titlePixelFont;
+    [Tooltip("Details and stats font (e.g. m5x7)")]
+    [SerializeField] private Font detailsPixelFont;
+
     [Header("Scene Summary Bindings")]
     [SerializeField] private GameObject summaryPanel;
     [SerializeField] private Text titleLabel;
@@ -22,7 +28,9 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Awake()
     {
+        ResolvePixelFonts();
         BindOrCreateSummaryDraft();
+        ApplyFontsToLabels();
 
         if (summaryPanel != null)
         {
@@ -39,11 +47,71 @@ public class DaySummaryUI : MonoBehaviour
         DayManager.OnDayStarted -= HandleDayStarted;
     }
 
+    private void ResolvePixelFonts()
+    {
+        if (titlePixelFont == null || detailsPixelFont == null)
+        {
+            Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
+            for (int i = 0; i < allFonts.Length; i++)
+            {
+                if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
+                {
+                    titlePixelFont = allFonts[i];
+                }
+                if (detailsPixelFont == null && allFonts[i].name.Contains("m5x7"))
+                {
+                    detailsPixelFont = allFonts[i];
+                }
+            }
+
+            if (titlePixelFont == null) titlePixelFont = detailsPixelFont;
+            if (detailsPixelFont == null) detailsPixelFont = titlePixelFont;
+        }
+
+        MakeFontPixelCrisp(titlePixelFont);
+        MakeFontPixelCrisp(detailsPixelFont);
+        Font.textureRebuilt -= HandleFontTextureRebuilt;
+        Font.textureRebuilt += HandleFontTextureRebuilt;
+    }
+
+    private static void HandleFontTextureRebuilt(Font font)
+    {
+        MakeFontPixelCrisp(font);
+    }
+
+    public static void MakeFontPixelCrisp(Font font)
+    {
+        if (font != null && font.material != null && font.material.mainTexture != null)
+        {
+            font.material.mainTexture.filterMode = FilterMode.Point;
+        }
+    }
+
+    private void ApplyFontsToLabels()
+    {
+        MakeFontPixelCrisp(titlePixelFont);
+        MakeFontPixelCrisp(detailsPixelFont);
+
+        Font titleF = titlePixelFont != null ? titlePixelFont : detailsPixelFont;
+        Font bodyF = detailsPixelFont != null ? detailsPixelFont : titleF;
+
+        if (titleF != null)
+        {
+            if (titleLabel != null) titleLabel.font = titleF;
+            if (statusBadgeLabel != null) statusBadgeLabel.font = titleF;
+        }
+
+        if (bodyF != null)
+        {
+            if (detailsLabel != null) detailsLabel.font = bodyF;
+            if (promptLabel != null) promptLabel.font = bodyF;
+        }
+    }
+
     private void BindOrCreateSummaryDraft()
     {
         if (summaryPanel == null)
         {
-            // Search in scene
             GameObject existing = GameObject.Find("DaySummaryPanel");
             if (existing != null)
             {
@@ -60,12 +128,12 @@ public class DaySummaryUI : MonoBehaviour
         }
         else
         {
-            // Procedurally create a clean text draft
             Canvas canvas = GetComponentInParent<Canvas>();
             if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null) return;
 
-            Font defaultFont = GetBestFont();
+            Font titleF = titlePixelFont != null ? titlePixelFont : detailsPixelFont;
+            Font bodyF = detailsPixelFont != null ? detailsPixelFont : titleF;
 
             summaryPanel = new GameObject("DaySummaryPanel");
             summaryPanel.transform.SetParent(canvas.transform, false);
@@ -77,15 +145,14 @@ public class DaySummaryUI : MonoBehaviour
             rt.anchoredPosition = Vector2.zero;
             rt.sizeDelta = new Vector2(500, 360);
 
-            // Optional subtle dark tint backdrop
             Image img = summaryPanel.AddComponent<Image>();
-            img.color = new Color(0.08f, 0.05f, 0.02f, 0.85f);
+            img.color = new Color(0.08f, 0.05f, 0.02f, 0.88f);
             img.raycastTarget = true;
 
-            titleLabel = CreateText(summaryPanel.transform, "SummaryTitleText", new Vector2(0, 140), new Vector2(460, 36), "DAY 1 REPORT", 26, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, defaultFont);
-            statusBadgeLabel = CreateText(summaryPanel.transform, "SummaryStatusText", new Vector2(0, 100), new Vector2(460, 32), "★ QUOTA COMPLETED ★", 22, FontStyle.Bold, successColor, TextAnchor.MiddleCenter, defaultFont);
-            detailsLabel = CreateText(summaryPanel.transform, "SummaryDetailsText", new Vector2(0, 10), new Vector2(440, 130), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 17, FontStyle.Normal, parchmentColor, TextAnchor.MiddleCenter, defaultFont);
-            promptLabel = CreateText(summaryPanel.transform, "SummaryPromptText", new Vector2(0, -130), new Vector2(460, 40), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 15, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, defaultFont);
+            titleLabel = CreateText(summaryPanel.transform, "SummaryTitleText", new Vector2(0, 140), new Vector2(460, 36), "DAY 1 REPORT", 32, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, titleF);
+            statusBadgeLabel = CreateText(summaryPanel.transform, "SummaryStatusText", new Vector2(0, 100), new Vector2(460, 32), "★ QUOTA COMPLETED ★", 24, FontStyle.Bold, successColor, TextAnchor.MiddleCenter, titleF);
+            detailsLabel = CreateText(summaryPanel.transform, "SummaryDetailsText", new Vector2(0, 10), new Vector2(440, 130), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 20, FontStyle.Normal, parchmentColor, TextAnchor.MiddleCenter, bodyF);
+            promptLabel = CreateText(summaryPanel.transform, "SummaryPromptText", new Vector2(0, -130), new Vector2(460, 40), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 18, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, bodyF);
         }
     }
 
@@ -120,14 +187,6 @@ public class DaySummaryUI : MonoBehaviour
         outline.effectDistance = new Vector2(1.2f, -1.2f);
 
         return txt;
-    }
-
-    private Font GetBestFont()
-    {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        if (font == null) font = Font.CreateDynamicFontFromOSFont("Arial", 16);
-        return font;
     }
 
     private void Update()

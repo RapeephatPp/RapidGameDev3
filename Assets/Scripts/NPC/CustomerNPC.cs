@@ -525,11 +525,16 @@ public class CustomerNPC : MonoBehaviour
         int basePrice = cup.Data != null ? cup.Data.BasePrice : 20;
         float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
         int tip = Mathf.RoundToInt(basePrice * maxTipPercentage * speedRatio);
-
+        
         bool isQuickdraw = speedRatio >= 0.55f;
         int quickdrawBonus = isQuickdraw ? Mathf.RoundToInt(basePrice * quickdrawBonusPercentage) : 0;
         int totalEarned = basePrice + tip + quickdrawBonus;
-
+        
+        if (CoinMagnetManager.Instance != null)
+        {
+            CoinMagnetManager.Instance.SpawnCoins(transform.position, totalEarned);
+        }
+        
         totalDeliveredCount++;
         totalCoinsEarned += totalEarned;
 

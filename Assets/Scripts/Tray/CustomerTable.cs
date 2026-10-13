@@ -288,6 +288,11 @@ public class CustomerTable : MonoBehaviour
         totalDeliveredCount++;
         int earnedCoins = cup.Data != null ? cup.Data.BasePrice : 20;
         totalCoinsEarned += earnedCoins;
+        
+        if (CoinMagnetManager.Instance != null)
+        {
+            CoinMagnetManager.Instance.SpawnCoins(transform.position, earnedCoins);
+        }
 
         // Trigger Waitress serving animation
         PlayerVisuals visuals = playerObj.GetComponent<PlayerVisuals>() ?? playerObj.GetComponentInChildren<PlayerVisuals>();

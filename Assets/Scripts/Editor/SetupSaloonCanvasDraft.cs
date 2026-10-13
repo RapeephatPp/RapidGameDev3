@@ -7,6 +7,12 @@ using UnityEngine.UI;
 [InitializeOnLoad]
 public static class SetupSaloonCanvasDraft
 {
+    private const string PATH_M5X7 = "Assets/TextMesh Pro/Fonts/m5x7.ttf";
+    private const string PATH_ABADDON_BOLD = "Assets/TextMesh Pro/Fonts/Abaddon Bold.ttf";
+    private const string PATH_ABADDON_LIGHT = "Assets/TextMesh Pro/Fonts/Abaddon Light.ttf";
+    private const string PATH_WARIOLAND = "Assets/TextMesh Pro/Fonts/Warioland4chmc-VApe.ttf";
+    private const string PATH_ZOODHARIT = "Assets/TextMesh Pro/Fonts/ZoodHarit4Bit-thai.ttf";
+
     static SetupSaloonCanvasDraft()
     {
         EditorApplication.delayCall += EnsureDraftExists;
@@ -15,10 +21,66 @@ public static class SetupSaloonCanvasDraft
     [MenuItem("RapidGD/Setup Saloon Canvas Draft")]
     public static void EnsureDraftExists()
     {
+        ApplyFontPreset(PATH_ABADDON_BOLD, PATH_M5X7);
+    }
+
+    [MenuItem("RapidGD/Fonts/1. Western Saloon (Abaddon + m5x7)")]
+    public static void ApplyWesternPreset()
+    {
+        ApplyFontPreset(PATH_ABADDON_BOLD, PATH_M5X7);
+    }
+
+    [MenuItem("RapidGD/Fonts/2. Pure m5x7 (All UI)")]
+    public static void ApplyPureM5x7()
+    {
+        ApplyFontPreset(PATH_M5X7, PATH_M5X7);
+    }
+
+    [MenuItem("RapidGD/Fonts/3. Pure Abaddon Bold (All UI)")]
+    public static void ApplyPureAbaddon()
+    {
+        ApplyFontPreset(PATH_ABADDON_BOLD, PATH_ABADDON_BOLD);
+    }
+
+    [MenuItem("RapidGD/Fonts/4. WarioLand Arcade (All UI)")]
+    public static void ApplyWarioLand()
+    {
+        ApplyFontPreset(PATH_WARIOLAND, PATH_WARIOLAND);
+    }
+
+    [MenuItem("RapidGD/Fonts/5. ZoodHarit Thai (All UI)")]
+    public static void ApplyZoodHarit()
+    {
+        ApplyFontPreset(PATH_ZOODHARIT, PATH_ZOODHARIT);
+    }
+
+    public static void ApplyFontPreset(string titleFontPath, string bodyFontPath)
+    {
         Canvas canvas = Object.FindAnyObjectByType<Canvas>();
         if (canvas == null) return;
 
         bool modified = false;
+
+        Font titleFont = AssetDatabase.LoadAssetAtPath<Font>(titleFontPath);
+        Font bodyFont = AssetDatabase.LoadAssetAtPath<Font>(bodyFontPath);
+
+        if (titleFont == null) titleFont = bodyFont;
+        if (bodyFont == null) bodyFont = titleFont;
+
+        if (titleFont != null && titleFont.material != null && titleFont.material.mainTexture != null)
+        {
+            titleFont.material.mainTexture.filterMode = FilterMode.Point;
+        }
+        if (bodyFont != null && bodyFont.material != null && bodyFont.material.mainTexture != null)
+        {
+            bodyFont.material.mainTexture.filterMode = FilterMode.Point;
+        }
+
+        if (!canvas.pixelPerfect)
+        {
+            canvas.pixelPerfect = true;
+            modified = true;
+        }
 
         // 1. Ensure WoodBG is container with Left & Right side pillars outside camera
         Transform woodBgTr = canvas.transform.Find("WoodBG");
@@ -108,9 +170,6 @@ public static class SetupSaloonCanvasDraft
             }
         }
 
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-
         Color gold = new Color(0.96f, 0.82f, 0.35f, 1f);
         Color parchment = new Color(0.96f, 0.92f, 0.84f, 1f);
         Color success = new Color(0.35f, 0.88f, 0.42f, 1f);
@@ -129,9 +188,16 @@ public static class SetupSaloonCanvasDraft
             rt.sizeDelta = new Vector2(300, 80);
             tcTr = tcGo.transform;
 
-            CreateTextChild(tcTr, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 20, FontStyle.Bold, gold, TextAnchor.MiddleCenter, font);
-            CreateTextChild(tcTr, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 30, FontStyle.Bold, parchment, TextAnchor.MiddleCenter, font);
-            CreateTextChild(tcTr, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 15, FontStyle.Bold, gold, TextAnchor.MiddleCenter, font);
+            CreateTextChild(tcTr, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 24, FontStyle.Bold, gold, TextAnchor.MiddleCenter, titleFont);
+            CreateTextChild(tcTr, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchment, TextAnchor.MiddleCenter, bodyFont);
+            CreateTextChild(tcTr, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, gold, TextAnchor.MiddleCenter, bodyFont);
+            modified = true;
+        }
+        else
+        {
+            ApplyFontToText(tcTr.Find("DayText"), titleFont);
+            ApplyFontToText(tcTr.Find("ClockText"), bodyFont);
+            ApplyFontToText(tcTr.Find("PhaseText"), bodyFont);
             modified = true;
         }
 
@@ -149,8 +215,14 @@ public static class SetupSaloonCanvasDraft
             rt.sizeDelta = new Vector2(320, 80);
             trTr = trGo.transform;
 
-            CreateTextChild(trTr, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA: $0 / $100", 22, FontStyle.Bold, gold, TextAnchor.UpperRight, font);
-            CreateTextChild(trTr, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: $0", 16, FontStyle.Normal, parchment, TextAnchor.UpperRight, font);
+            CreateTextChild(trTr, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA: $0 / $100", 24, FontStyle.Bold, gold, TextAnchor.UpperRight, bodyFont);
+            CreateTextChild(trTr, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: $0", 18, FontStyle.Normal, parchment, TextAnchor.UpperRight, bodyFont);
+            modified = true;
+        }
+        else
+        {
+            ApplyFontToText(trTr.Find("QuotaText"), bodyFont);
+            ApplyFontToText(trTr.Find("BankText"), bodyFont);
             modified = true;
         }
 
@@ -168,9 +240,16 @@ public static class SetupSaloonCanvasDraft
             rt.sizeDelta = new Vector2(280, 80);
             tlTr = tlGo.transform;
 
-            CreateTextChild(tlTr, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 18, FontStyle.Normal, parchment, TextAnchor.UpperLeft, font);
-            CreateTextChild(tlTr, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 16, FontStyle.Normal, gold, TextAnchor.UpperLeft, font);
-            CreateTextChild(tlTr, "ToastText", new Vector2(0, -62), new Vector2(280, 24), "", 18, FontStyle.Bold, success, TextAnchor.UpperLeft, font);
+            CreateTextChild(tlTr, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchment, TextAnchor.UpperLeft, bodyFont);
+            CreateTextChild(tlTr, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, gold, TextAnchor.UpperLeft, bodyFont);
+            CreateTextChild(tlTr, "ToastText", new Vector2(0, -62), new Vector2(280, 24), "", 20, FontStyle.Bold, success, TextAnchor.UpperLeft, bodyFont);
+            modified = true;
+        }
+        else
+        {
+            ApplyFontToText(tlTr.Find("ServedText"), bodyFont);
+            ApplyFontToText(tlTr.Find("QuickdrawText"), bodyFont);
+            ApplyFontToText(tlTr.Find("ToastText"), bodyFont);
             modified = true;
         }
 
@@ -192,24 +271,34 @@ public static class SetupSaloonCanvasDraft
             bg.raycastTarget = true;
 
             summaryTr = sGo.transform;
-            CreateTextChild(summaryTr, "SummaryTitleText", new Vector2(0, 140), new Vector2(460, 36), "DAY 1 REPORT", 26, FontStyle.Bold, gold, TextAnchor.MiddleCenter, font);
-            CreateTextChild(summaryTr, "SummaryStatusText", new Vector2(0, 100), new Vector2(460, 32), "★ QUOTA COMPLETED ★", 22, FontStyle.Bold, success, TextAnchor.MiddleCenter, font);
-            CreateTextChild(summaryTr, "SummaryDetailsText", new Vector2(0, 10), new Vector2(440, 130), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 17, FontStyle.Normal, parchment, TextAnchor.MiddleCenter, font);
-            CreateTextChild(summaryTr, "SummaryPromptText", new Vector2(0, -130), new Vector2(460, 40), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 15, FontStyle.Bold, gold, TextAnchor.MiddleCenter, font);
+            CreateTextChild(summaryTr, "SummaryTitleText", new Vector2(0, 140), new Vector2(460, 36), "DAY 1 REPORT", 32, FontStyle.Bold, gold, TextAnchor.MiddleCenter, titleFont);
+            CreateTextChild(summaryTr, "SummaryStatusText", new Vector2(0, 100), new Vector2(460, 32), "★ QUOTA COMPLETED ★", 24, FontStyle.Bold, success, TextAnchor.MiddleCenter, titleFont);
+            CreateTextChild(summaryTr, "SummaryDetailsText", new Vector2(0, 10), new Vector2(440, 130), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 20, FontStyle.Normal, parchment, TextAnchor.MiddleCenter, bodyFont);
+            CreateTextChild(summaryTr, "SummaryPromptText", new Vector2(0, -130), new Vector2(460, 40), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 18, FontStyle.Bold, gold, TextAnchor.MiddleCenter, bodyFont);
 
-            sGo.SetActive(false); // Inactive during active shift
+            sGo.SetActive(false);
+            modified = true;
+        }
+        else
+        {
+            ApplyFontToText(summaryTr.Find("SummaryTitleText"), titleFont);
+            ApplyFontToText(summaryTr.Find("SummaryStatusText"), titleFont);
+            ApplyFontToText(summaryTr.Find("SummaryDetailsText"), bodyFont);
+            ApplyFontToText(summaryTr.Find("SummaryPromptText"), bodyFont);
             modified = true;
         }
 
         // 6. Components on Canvas
-        if (canvas.GetComponent<SaloonHUD>() == null)
+        SaloonHUD hud = canvas.GetComponent<SaloonHUD>();
+        if (hud == null)
         {
-            canvas.gameObject.AddComponent<SaloonHUD>();
+            hud = canvas.gameObject.AddComponent<SaloonHUD>();
             modified = true;
         }
-        if (canvas.GetComponent<DaySummaryUI>() == null)
+        DaySummaryUI summaryUI = canvas.GetComponent<DaySummaryUI>();
+        if (summaryUI == null)
         {
-            canvas.gameObject.AddComponent<DaySummaryUI>();
+            summaryUI = canvas.gameObject.AddComponent<DaySummaryUI>();
             modified = true;
         }
 
@@ -234,7 +323,22 @@ public static class SetupSaloonCanvasDraft
         if (modified && !Application.isPlaying)
         {
             EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
-            Debug.Log("[RapidGD] Saloon Canvas Text Draft and WoodBG configured successfully.");
+            Debug.Log($"[RapidGD] Pixel fonts applied: Title='{titleFont?.name}', Body='{bodyFont?.name}'.");
+        }
+    }
+
+    private static void ApplyFontToText(Transform tr, Font font)
+    {
+        if (tr == null || font == null) return;
+        Text txt = tr.GetComponent<Text>();
+        if (txt != null)
+        {
+            txt.font = font;
+        }
+        Outline ol = tr.GetComponent<Outline>();
+        if (ol != null)
+        {
+            ol.effectDistance = new Vector2(1f, -1f);
         }
     }
 
@@ -260,7 +364,7 @@ public static class SetupSaloonCanvasDraft
 
         Outline ol = go.AddComponent<Outline>();
         ol.effectColor = new Color(0, 0, 0, 0.95f);
-        ol.effectDistance = new Vector2(1.2f, -1.2f);
+        ol.effectDistance = new Vector2(1f, -1f);
 
         return txt;
     }
