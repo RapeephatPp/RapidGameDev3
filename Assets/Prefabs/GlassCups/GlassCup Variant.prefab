@@ -48,9 +48,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 865289096169304837, guid: a029d3b6398066346961ca90c7d4fce4, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.27324936
+      objectReference: {fileID: 0}
+    - target: {fileID: 865289096169304837, guid: a029d3b6398066346961ca90c7d4fce4, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.04276
+      objectReference: {fileID: 0}
     - target: {fileID: 8369626619157202247, guid: a029d3b6398066346961ca90c7d4fce4, type: 3}
       propertyPath: m_Name
-      value: Cup Variant
+      value: GlassCup Variant
       objectReference: {fileID: 0}
     - target: {fileID: 8725495024461968358, guid: a029d3b6398066346961ca90c7d4fce4, type: 3}
       propertyPath: m_Sprite

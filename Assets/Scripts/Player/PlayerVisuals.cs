@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -12,7 +11,8 @@ public class PlayerVisuals : MonoBehaviour
         IdleProfile,
         IdleFront, // Facing camera/screen when idle
         IdleBack,  // Facing back when serving drinks to customers
-        Walk
+        Walk,
+        TurnFront  // สถานะหันมองตรงระหว่างกลับทิศทาง (Left <-> Front <-> Right)
     }
 
     [Header("Dependencies")]
@@ -29,22 +29,23 @@ public class PlayerVisuals : MonoBehaviour
     [Tooltip("How long to stand still before turning to look at the screen (seconds)")]
     [SerializeField] private float idleFrontDelay = 1.5f;
 
+    [Header("Turn Transition Settings")]
+    [Tooltip("ระยะเวลาแสดงท่าหันมองตรงระหว่างกลับตัว (วินาที) แนะนำ 0.06 - 0.09s")]
+    [SerializeField] private float turnTransitionDuration = 0.08f;
+    [Tooltip("สไปรต์สำหรับท่าหันมองตรงเฉพาะ (ถ้าเว้นว่างไว้ จะใช้เฟรมแรกของ Idle Front อัตโนมัติ)")]
+    [SerializeField] private Sprite turnFrontSprite;
+
     [Header("Sprite Frames (Direct Fallback)")]
     [Tooltip("Frames 0-3: Facing the camera/screen")]
     [SerializeField] private Sprite[] idleFrontFrames;
-
     [Tooltip("Frames 4-7: Facing back into the tavern (delivering drinks)")]
     [SerializeField] private Sprite[] idleBackFrames;
-
     [Tooltip("Frames 8-11: Profile idle facing right")]
     [SerializeField] private Sprite[] idleRightFrames;
-
     [Tooltip("Frames 12-15: Profile idle facing left")]
     [SerializeField] private Sprite[] idleLeftFrames;
-
     [Tooltip("Frames 16-19: Walking right")]
     [SerializeField] private Sprite[] walkRightFrames;
-
     [Tooltip("Frames 20-23: Walking left")]
     [SerializeField] private Sprite[] walkLeftFrames;
 
@@ -55,12 +56,20 @@ public class PlayerVisuals : MonoBehaviour
     private float frameTimer = 0f;
     private float idleFrontTimer = 0f;
     private float serveTimer = 0f;
-    private int lastFacingDirection = 1; // 1 = Right, -1 = Left
+
+    // Direction & Turn Transition State
+    private int currentFacingDirection = 1; // 1 = Right, -1 = Left
+    private int targetFacingDirection = 1;
+    private float turnTimer = 0f;
+    private bool isTurning = false;
+    private readonly Sprite[] turnFramesBuffer = new Sprite[1];
+
     private int currentAnimHash = 0;
     private bool animatorReady = false;
 
     public VisualState CurrentState => currentState;
     public bool IsServing => serveTimer > 0f;
+    public bool IsTurning => isTurning;
 
     private void Awake()
     {
@@ -79,16 +88,12 @@ public class PlayerVisuals : MonoBehaviour
     {
         if (animator == null) animator = GetComponent<Animator>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
-
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-
         if (movement == null) movement = GetComponentInParent<PlayerMovement>();
         if (movement == null) movement = GetComponent<PlayerMovement>();
-
         if (weapon == null) weapon = GetComponentInParent<PlayerWeapon>();
         if (weapon == null) weapon = GetComponent<PlayerWeapon>();
-
         if (tray == null) tray = GetComponentInParent<PlayerTray>();
         if (tray == null) tray = GetComponent<PlayerTray>();
     }
@@ -97,7 +102,6 @@ public class PlayerVisuals : MonoBehaviour
     {
         if (animator != null && animator.runtimeAnimatorController != null)
         {
-            // Verify if Animator has expected states
             animatorReady = animator.HasState(0, Animator.StringToHash("Idle Front")) ||
                             animator.HasState(0, Animator.StringToHash("Right Walk")) ||
                             animator.HasState(0, Animator.StringToHash("IdleFront")) ||
@@ -108,7 +112,6 @@ public class PlayerVisuals : MonoBehaviour
             animatorReady = false;
         }
 
-        // If not using animator or animator not ready, disable it so it doesn't override SpriteRenderer
         if (!useAnimator || !animatorReady)
         {
             if (animator != null)
@@ -124,13 +127,11 @@ public class PlayerVisuals : MonoBehaviour
         {
             movement.OnFacingDirectionChanged += HandleFacingDirectionChanged;
         }
-
         if (weapon != null)
         {
             weapon.OnWeaponFired += HandleWeaponFired;
             weapon.OnAimStateChanged += HandleAimStateChanged;
         }
-
         if (tray != null)
         {
             tray.OnCupDelivered += HandleCupDelivered;
@@ -143,13 +144,11 @@ public class PlayerVisuals : MonoBehaviour
         {
             movement.OnFacingDirectionChanged -= HandleFacingDirectionChanged;
         }
-
         if (weapon != null)
         {
             weapon.OnWeaponFired -= HandleWeaponFired;
             weapon.OnAimStateChanged -= HandleAimStateChanged;
         }
-
         if (tray != null)
         {
             tray.OnCupDelivered -= HandleCupDelivered;
@@ -158,13 +157,27 @@ public class PlayerVisuals : MonoBehaviour
 
     private void Update()
     {
+        UpdateTurnTimer();
         UpdateAnimationState();
         ApplyAnimation();
     }
 
+    private void UpdateTurnTimer()
+    {
+        if (isTurning)
+        {
+            turnTimer -= Time.deltaTime;
+            if (turnTimer <= 0f)
+            {
+                isTurning = false;
+                currentFacingDirection = targetFacingDirection;
+            }
+        }
+    }
+
     private void UpdateAnimationState()
     {
-        // 1. Serving drink priority: face back to counter/customer
+        // 1. กำลังเสิร์ฟน้ำให้ลูกค้า (หันหลังให้หน้าจอ)
         if (serveTimer > 0f)
         {
             serveTimer -= Time.deltaTime;
@@ -172,26 +185,42 @@ public class PlayerVisuals : MonoBehaviour
             return;
         }
 
-        // 2. Check movement input & velocity
+        // 2. ตรวจสอบทิศทางที่ต้องการหันหน้าไป
+        int desiredDirection = 0;
+        bool isAiming = weapon != null && weapon.IsAiming;
+
+        if (isAiming)
+        {
+            idleFrontTimer = 0f;
+            desiredDirection = (weapon.AimDirection.x >= 0f) ? 1 : -1;
+        }
+        else if (movement != null && Mathf.Abs(movement.MoveInputX) > 0.05f)
+        {
+            desiredDirection = (movement.MoveInputX > 0f) ? 1 : -1;
+        }
+        else if (movement != null && movement.FacingDirection != 0)
+        {
+            desiredDirection = movement.FacingDirection;
+        }
+
+        // ถ้ามีการสลับทิศทาง (เช่น ซ้าย -> ขวา หรือ ขวา -> ซ้าย) ให้เริ่มช่วงหันมองตรง
+        if (desiredDirection != 0 && desiredDirection != targetFacingDirection)
+        {
+            TriggerTurn(desiredDirection);
+        }
+
+        // 3. ถ้าอยู่ในช่วงกลับตัว ให้แสดงท่ามองตรง (TurnFront) ทันที
+        if (isTurning)
+        {
+            SetVisualState(VisualState.TurnFront);
+            return;
+        }
+
+        // 4. สถานะเดินหรือหยุดนิ่งตามปกติ
         bool isMoving = false;
         if (movement != null)
         {
             isMoving = Mathf.Abs(movement.Velocity.x) > 0.1f || Mathf.Abs(movement.MoveInputX) > 0.05f;
-            if (Mathf.Abs(movement.MoveInputX) > 0.05f)
-            {
-                lastFacingDirection = (movement.MoveInputX > 0f) ? 1 : -1;
-            }
-            else if (movement.FacingDirection != 0)
-            {
-                lastFacingDirection = movement.FacingDirection;
-            }
-        }
-
-        bool isAiming = weapon != null && weapon.IsAiming;
-        if (isAiming)
-        {
-            idleFrontTimer = 0f;
-            lastFacingDirection = (weapon.AimDirection.x >= 0f) ? 1 : -1;
         }
 
         if (isMoving)
@@ -201,22 +230,40 @@ public class PlayerVisuals : MonoBehaviour
         }
         else
         {
-            // Standing still: count idle time only when not aiming
             if (!isAiming)
             {
                 idleFrontTimer += Time.deltaTime;
             }
-
             if (idleFrontTimer >= idleFrontDelay)
             {
-                // Face camera/screen when idle for a while
                 SetVisualState(VisualState.IdleFront);
             }
             else
             {
-                // Profile idle facing last direction
                 SetVisualState(VisualState.IdleProfile);
             }
+        }
+    }
+
+    private void TriggerTurn(int newDir)
+    {
+        if (newDir == 0 || newDir == targetFacingDirection) return;
+
+        targetFacingDirection = newDir;
+
+        // ถ้าทิศทางเปลี่ยนไปตรงข้ามกับทิศเดิม และมีระยะเวลา transition
+        if (targetFacingDirection != currentFacingDirection && turnTransitionDuration > 0f)
+        {
+            isTurning = true;
+            turnTimer = turnTransitionDuration;
+            idleFrontTimer = 0f;
+            SetVisualState(VisualState.TurnFront);
+        }
+        else
+        {
+            // เปลี่ยนกลับมาทิศทางเดิมระหว่างกำลังหมุน ยกเลิกการหัน
+            isTurning = false;
+            currentFacingDirection = targetFacingDirection;
         }
     }
 
@@ -246,7 +293,6 @@ public class PlayerVisuals : MonoBehaviour
     {
         string targetClip = GetTargetClipName();
         PlayAnimatorClip(targetClip);
-
         if (spriteRenderer != null)
         {
             spriteRenderer.flipX = false;
@@ -257,18 +303,17 @@ public class PlayerVisuals : MonoBehaviour
     {
         switch (currentState)
         {
+            case VisualState.TurnFront:
+                return "Turn Front"; // สลับไป Idle Front อัตโนมัติถ้าไม่มีคลิป Turn Front
             case VisualState.IdleFront:
                 return "Idle Front";
-
             case VisualState.IdleBack:
                 return "Idle Back";
-
             case VisualState.Walk:
-                return (lastFacingDirection == -1) ? "Left Walk" : "Right Walk";
-
+                return (currentFacingDirection == -1) ? "Left Walk" : "Right Walk";
             case VisualState.IdleProfile:
             default:
-                return (lastFacingDirection == -1) ? "Idle Left" : "Idle Right";
+                return (currentFacingDirection == -1) ? "Idle Left" : "Idle Right";
         }
     }
 
@@ -276,7 +321,12 @@ public class PlayerVisuals : MonoBehaviour
     {
         if (animator == null) return;
 
-        // Try exact name: e.g. "Idle Front"
+        // ถ้าเรียกคลิป Turn Front แล้วไม่มี state ให้ใช้ Idle Front แทน
+        if (clipName == "Turn Front" && !animator.HasState(0, Animator.StringToHash("Turn Front")) && !animator.HasState(0, Animator.StringToHash("TurnFront")))
+        {
+            clipName = "Idle Front";
+        }
+
         int hash = Animator.StringToHash(clipName);
         if (animator.HasState(0, hash))
         {
@@ -288,7 +338,6 @@ public class PlayerVisuals : MonoBehaviour
             return;
         }
 
-        // Try no-space name: e.g. "IdleFront"
         string noSpace = clipName.Replace(" ", "");
         hash = Animator.StringToHash(noSpace);
         if (animator.HasState(0, hash))
@@ -301,7 +350,6 @@ public class PlayerVisuals : MonoBehaviour
             return;
         }
 
-        // Try underscore name: e.g. "Idle_Front"
         string underscore = clipName.Replace(" ", "_");
         hash = Animator.StringToHash(underscore);
         if (animator.HasState(0, hash))
@@ -314,7 +362,6 @@ public class PlayerVisuals : MonoBehaviour
             return;
         }
 
-        // Fallback to manual sprite rendering if state not recognized
         animatorReady = false;
         animator.enabled = false;
         ApplySpriteRendererFrame();
@@ -323,7 +370,6 @@ public class PlayerVisuals : MonoBehaviour
     private void ApplySpriteRendererFrame()
     {
         if (spriteRenderer == null) return;
-
         Sprite[] targetFrames = GetTargetSpriteFrames();
         if (targetFrames == null || targetFrames.Length == 0) return;
 
@@ -336,7 +382,6 @@ public class PlayerVisuals : MonoBehaviour
 
         frameTimer += Time.deltaTime;
         float frameDuration = 1f / Mathf.Max(1f, animationFps);
-
         if (frameTimer >= frameDuration)
         {
             frameTimer -= frameDuration;
@@ -348,35 +393,35 @@ public class PlayerVisuals : MonoBehaviour
             spriteRenderer.sprite = currentAnimationFrames[currentFrameIndex];
         }
 
-        // Custom drawn pixel art has separate Left and Right frames; flipX stays false
         spriteRenderer.flipX = false;
     }
 
     private Sprite[] GetTargetSpriteFrames()
     {
         Sprite[] frames = null;
-
         switch (currentState)
         {
+            case VisualState.TurnFront:
+                Sprite frontSp = (turnFrontSprite != null) ? turnFrontSprite : 
+                                 (idleFrontFrames != null && idleFrontFrames.Length > 0 ? idleFrontFrames[0] : null);
+                turnFramesBuffer[0] = frontSp;
+                return turnFramesBuffer;
+
             case VisualState.IdleFront:
                 frames = idleFrontFrames;
                 break;
-
             case VisualState.IdleBack:
                 frames = idleBackFrames;
                 break;
-
             case VisualState.Walk:
-                frames = (lastFacingDirection == -1) ? walkLeftFrames : walkRightFrames;
+                frames = (currentFacingDirection == -1) ? walkLeftFrames : walkRightFrames;
                 break;
-
             case VisualState.IdleProfile:
             default:
-                frames = (lastFacingDirection == -1) ? idleLeftFrames : idleRightFrames;
+                frames = (currentFacingDirection == -1) ? idleLeftFrames : idleRightFrames;
                 break;
         }
 
-        // Fallback if direction frames missing
         if (frames == null || frames.Length == 0 || frames[0] == null)
         {
             if (currentState == VisualState.Walk)
@@ -386,27 +431,16 @@ public class PlayerVisuals : MonoBehaviour
             else
                 frames = idleFrontFrames;
         }
-
         return frames;
     }
 
     private void HandleFacingDirectionChanged(int newDirection)
     {
-        if (newDirection != 0)
-        {
-            lastFacingDirection = newDirection;
-        }
-
-        // Waking up from IdleFront if turning
-        if (currentState == VisualState.IdleFront)
-        {
-            idleFrontTimer = 0f;
-        }
+        TriggerTurn(newDirection);
     }
 
     private void HandleWeaponFired(float penalty)
     {
-        // When shooting, immediately wake up and face profile aim direction
         idleFrontTimer = 0f;
     }
 
@@ -417,7 +451,8 @@ public class PlayerVisuals : MonoBehaviour
             idleFrontTimer = 0f;
             if (weapon != null)
             {
-                lastFacingDirection = (weapon.AimDirection.x >= 0f) ? 1 : -1;
+                int aimDir = (weapon.AimDirection.x >= 0f) ? 1 : -1;
+                TriggerTurn(aimDir);
             }
         }
     }
@@ -427,23 +462,17 @@ public class PlayerVisuals : MonoBehaviour
         PlayServeAnimation(0.8f);
     }
 
-    /// <summary>
-    /// Turns player's back to the screen to face the customer table when serving.
-    /// </summary>
     public void PlayServeAnimation(float duration = 0.8f)
     {
         serveTimer = duration;
         idleFrontTimer = 0f;
+        isTurning = false;
         SetVisualState(VisualState.IdleBack);
     }
 
-    /// <summary>
-    /// Populates the 24 frames from TavernGirl_AnimPack.aseprite
-    /// </summary>
     public void EnsureFramesLoaded()
     {
         if (HasAllFramesValid()) return;
-
 #if UNITY_EDITOR
         string path = "Assets/Sprites/TavernGirl_AnimPack.aseprite";
         Object[] allAssets = AssetDatabase.LoadAllAssetsAtPath(path);
@@ -457,10 +486,8 @@ public class PlayerVisuals : MonoBehaviour
                 allSprites.Add(sp);
             }
         }
-
         if (allSprites.Count == 0) return;
 
-        // Sort sprites by index parsed from their name
         allSprites.Sort((a, b) =>
         {
             int idxA = ExtractIndexFromName(a.name);

@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using System.Collections.Generic;
 using UnityEngine;
 
 [InitializeOnLoad]
@@ -286,9 +287,9 @@ public static class AsepriteAssetInspector
         // Setup Customer NPC system & in-scene customer
         SetupCustomerSystem(glassData, ceramicData, woodData, oddData, sb);
 
-        if (isDirty && !Application.isPlaying)
+        if (!Application.isPlaying)
         {
-            EditorUtility.SetDirty(player);
+            if (player != null) EditorUtility.SetDirty(player);
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveOpenScenes();
             sb.AppendLine("  -> Scene saved with all visual references connected!");
@@ -324,19 +325,23 @@ public static class AsepriteAssetInspector
 
     private static void SetupSceneBarAndTable(CupData glass, CupData ceramic, CupData wood, CupData odd)
     {
-        // 1. Bar Counter with DrinkDispenser
-        GameObject bar = GameObject.Find("BarCounter");
-        if (bar == null)
+        // 1. Setup Bartender Counter with BartenderCounter
+        BartenderCounter[] bartenderCounters = Object.FindObjectsByType<BartenderCounter>(FindObjectsInactive.Include);
+        if (bartenderCounters.Length == 0)
         {
-            bar = new GameObject("BarCounter");
-            bar.transform.position = new Vector3(-3f, -3.2f, 0f);
-            BoxCollider2D bc = bar.AddComponent<BoxCollider2D>();
-            bc.isTrigger = true;
-            bc.size = new Vector2(2f, 2f);
+            GameObject bartenderObj = GameObject.Find("Bartender Counter") ?? GameObject.Find("BarCounter");
+            if (bartenderObj != null)
+            {
+                BartenderCounter bc = bartenderObj.GetComponent<BartenderCounter>() ?? bartenderObj.AddComponent<BartenderCounter>();
+                bartenderCounters = new BartenderCounter[] { bc };
+            }
+        }
 
-            DrinkDispenser dispenser = bar.AddComponent<DrinkDispenser>();
-            SerializedObject so = new SerializedObject(dispenser);
-            SerializedProperty menuProp = so.FindProperty("availableDrinks");
+        foreach (var bc in bartenderCounters)
+        {
+            if (bc == null) continue;
+            SerializedObject so = new SerializedObject(bc);
+            SerializedProperty menuProp = so.FindProperty("standardMenu");
             if (menuProp != null)
             {
                 menuProp.arraySize = 4;
@@ -346,7 +351,29 @@ public static class AsepriteAssetInspector
                 menuProp.GetArrayElementAtIndex(3).objectReferenceValue = odd;
             }
             so.ApplyModifiedProperties();
-            EditorUtility.SetDirty(bar);
+            EditorUtility.SetDirty(bc);
+        }
+
+        // 2. Bar Counter with DrinkDispenser (Fallback)
+        GameObject bar = GameObject.Find("BarCounter");
+        if (bar != null)
+        {
+            DrinkDispenser dispenser = bar.GetComponent<DrinkDispenser>();
+            if (dispenser != null)
+            {
+                SerializedObject so = new SerializedObject(dispenser);
+                SerializedProperty menuProp = so.FindProperty("availableDrinks");
+                if (menuProp != null)
+                {
+                    menuProp.arraySize = 4;
+                    menuProp.GetArrayElementAtIndex(0).objectReferenceValue = glass;
+                    menuProp.GetArrayElementAtIndex(1).objectReferenceValue = ceramic;
+                    menuProp.GetArrayElementAtIndex(2).objectReferenceValue = wood;
+                    menuProp.GetArrayElementAtIndex(3).objectReferenceValue = odd;
+                }
+                so.ApplyModifiedProperties();
+                EditorUtility.SetDirty(dispenser);
+            }
         }
     }
 
@@ -372,12 +399,23 @@ public static class AsepriteAssetInspector
 
         // 2. Setup CustomerNPC.prefab
         string prefabPath = "Assets/Prefabs/NPCs/CustomerNPC.prefab";
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-        if (prefab != null)
+        if (File.Exists(prefabPath))
         {
-            SetupCustomerComponentsOnGameObject(prefab, frames, bubbleSprite, glass, ceramic, wood, odd);
-            EditorUtility.SetDirty(prefab);
-            sb.AppendLine("  -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.");
+            try
+            {
+                GameObject prefabContents = PrefabUtility.LoadPrefabContents(prefabPath);
+                if (prefabContents != null)
+                {
+                    SetupCustomerComponentsOnGameObject(prefabContents, frames, bubbleSprite, glass, ceramic, wood, odd);
+                    PrefabUtility.SaveAsPrefabAsset(prefabContents, prefabPath);
+                    PrefabUtility.UnloadPrefabContents(prefabContents);
+                    sb.AppendLine("  -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.");
+                }
+            }
+            catch (System.Exception ex)
+            {
+                sb.AppendLine("  -> Note on CustomerNPC.prefab: " + ex.Message);
+            }
         }
 
         // 3. Setup in-scene CustomerNPC
@@ -406,6 +444,8 @@ public static class AsepriteAssetInspector
         CustomerTable[] tables = Object.FindObjectsByType<CustomerTable>(FindObjectsInactive.Include);
         foreach (var table in tables)
         {
+            if (table == null || table.IsStandingSpot) continue;
+
             SerializedObject to = new SerializedObject(table);
             SerializedProperty custProp = to.FindProperty("customer");
             if (custProp != null && custProp.objectReferenceValue == null)
@@ -415,6 +455,7 @@ public static class AsepriteAssetInspector
                 var allCustomers = Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Include);
                 foreach (var c in allCustomers)
                 {
+                    if (c == null || !c.gameObject.scene.IsValid()) continue;
                     float dist = Vector2.Distance(table.transform.position, c.transform.position);
                     if (dist < minDist)
                     {
@@ -431,10 +472,100 @@ public static class AsepriteAssetInspector
                 }
             }
         }
+
+        // 5. Setup Two Tavern Entrances & Unified CustomerSpawner
+        // Remove old temporary TavernEntrance if it exists
+        GameObject oldEntrance = GameObject.Find("TavernEntrance");
+        if (oldEntrance != null)
+        {
+            Object.DestroyImmediate(oldEntrance);
+            sb.AppendLine("  -> Removed legacy TavernEntrance placeholder.");
+        }
+
+        // Find existing Entrance doors in the scene
+        List<GameObject> sceneDoors = new List<GameObject>();
+        GameObject[] allGos = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include);
+        foreach (var go in allGos)
+        {
+            if (go.name.StartsWith("Entrance", System.StringComparison.OrdinalIgnoreCase))
+            {
+                sceneDoors.Add(go);
+            }
+        }
+
+        // Sort doors from left to right by X position
+        sceneDoors.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
+
+        if (sceneDoors.Count > 0)
+        {
+            // Use the first door as the master host for CustomerSpawner
+            GameObject hostDoor = sceneDoors[0];
+            CustomerSpawner spawner = hostDoor.GetComponent<CustomerSpawner>() ?? hostDoor.AddComponent<CustomerSpawner>();
+
+            // Remove any duplicate CustomerSpawner on other doors
+            for (int i = 1; i < sceneDoors.Count; i++)
+            {
+                CustomerSpawner duplicateSpawner = sceneDoors[i].GetComponent<CustomerSpawner>();
+                if (duplicateSpawner != null)
+                {
+                    Object.DestroyImmediate(duplicateSpawner);
+                }
+            }
+
+            Transform[] doorTransforms = new Transform[sceneDoors.Count];
+            for (int i = 0; i < sceneDoors.Count; i++)
+            {
+                doorTransforms[i] = sceneDoors[i].transform;
+            }
+            spawner.SetEntranceDoors(doorTransforms);
+
+            GameObject custPrefabObj = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC.prefab");
+            if (custPrefabObj != null)
+            {
+                spawner.SetPrefab(custPrefabObj);
+            }
+            CupData[] spawnerDrinks = new CupData[] { glass, ceramic, wood };
+            spawner.SetupMenu(spawnerDrinks, odd);
+
+            SerializedObject spawnerSo = new SerializedObject(spawner);
+            SerializedProperty prefProp = spawnerSo.FindProperty("customerPrefab");
+            if (prefProp != null && custPrefabObj != null)
+            {
+                prefProp.objectReferenceValue = custPrefabObj;
+            }
+            SerializedProperty doorsProp = spawnerSo.FindProperty("entranceDoors");
+            if (doorsProp != null)
+            {
+                doorsProp.arraySize = doorTransforms.Length;
+                for (int i = 0; i < doorTransforms.Length; i++)
+                {
+                    doorsProp.GetArrayElementAtIndex(i).objectReferenceValue = doorTransforms[i];
+                }
+            }
+            SerializedProperty spMenuProp = spawnerSo.FindProperty("drinksMenu");
+            if (spMenuProp != null)
+            {
+                spMenuProp.arraySize = 3;
+                spMenuProp.GetArrayElementAtIndex(0).objectReferenceValue = glass;
+                spMenuProp.GetArrayElementAtIndex(1).objectReferenceValue = ceramic;
+                spMenuProp.GetArrayElementAtIndex(2).objectReferenceValue = wood;
+            }
+            SerializedProperty spOddProp = spawnerSo.FindProperty("oddCupData");
+            if (spOddProp != null)
+            {
+                spOddProp.objectReferenceValue = odd;
+            }
+            spawnerSo.ApplyModifiedProperties();
+            EditorUtility.SetDirty(hostDoor);
+            sb.AppendLine($"  -> Configured unified CustomerSpawner across {doorTransforms.Length} entrance doors.");
+        }
     }
 
     private static void SetupCustomerComponentsOnGameObject(GameObject go, Sprite[] frames, Sprite bubbleSprite, CupData glass, CupData ceramic, CupData wood, CupData odd)
     {
+        // Guard against modifying raw prefab asset directly
+        if (PrefabUtility.IsPartOfPrefabAsset(go)) return;
+
         // CustomerVisuals
         CustomerVisuals visuals = go.GetComponent<CustomerVisuals>() ?? go.AddComponent<CustomerVisuals>();
         visuals.PopulateFrames(frames);

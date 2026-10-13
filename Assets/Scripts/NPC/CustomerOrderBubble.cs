@@ -68,6 +68,8 @@ public class CustomerOrderBubble : MonoBehaviour
         }
     }
 
+    private float shakeTimer = 0f;
+
     private void Update()
     {
         // 1. Smooth scale transition (Pop in / pop out)
@@ -82,12 +84,25 @@ public class CustomerOrderBubble : MonoBehaviour
             }
         }
 
-        // 2. Gentle bobbing animation when visible
+        // 2. Gentle bobbing & refusal shake animation when visible
         if (isVisible)
         {
             float bobY = Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
-            transform.localPosition = baseLocalPos + new Vector3(0f, bobY, 0f);
+            float shakeX = 0f;
+
+            if (shakeTimer > 0f)
+            {
+                shakeTimer -= Time.deltaTime;
+                shakeX = Mathf.Sin(shakeTimer * 35f) * 0.08f;
+            }
+
+            transform.localPosition = baseLocalPos + new Vector3(shakeX, bobY, 0f);
         }
+    }
+
+    public void PlayMismatchFeedback()
+    {
+        shakeTimer = 0.35f;
     }
 
     public void ShowOrder(CupData data)
