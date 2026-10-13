@@ -99,6 +99,7 @@ public class CustomerNPC : MonoBehaviour
 
     // Events
     public event Action<CupData, int> OnOrderServed;
+    public static event Action<CupData, int, int, int, int> OnAnyCustomerServed;
 
     public CustomerState State => state;
     public CupData CurrentOrder => currentOrder;
@@ -554,6 +555,7 @@ public class CustomerNPC : MonoBehaviour
         PlaySound(cheerSound);
 
         OnOrderServed?.Invoke(cup.Data, totalEarned);
+        OnAnyCustomerServed?.Invoke(cup.Data, basePrice, tip, quickdrawBonus, totalEarned);
         Debug.Log($"[CustomerNPC] {(isQuickdraw ? "🤠 QUICKDRAW! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus} (Total: ${totalEarned})");
 
         // 3. Drinking Routine

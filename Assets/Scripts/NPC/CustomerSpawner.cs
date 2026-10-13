@@ -49,6 +49,18 @@ public class CustomerSpawner : MonoBehaviour
     private readonly List<CustomerNPC> activeCustomers = new List<CustomerNPC>();
     private float spawnTimer = 0f;
 
+    public static CustomerSpawner Instance => masterSpawner;
+    public bool AutoSpawn { get => autoSpawn; set => autoSpawn = value; }
+    public int MaxConcurrentCustomers { get => maxConcurrentCustomers; set => maxConcurrentCustomers = value; }
+
+    public void ConfigureForDay(float minInterval, float maxInterval, int maxConcurrent, float cowboyRatio)
+    {
+        minSpawnInterval = minInterval;
+        maxSpawnInterval = maxInterval;
+        maxConcurrentCustomers = maxConcurrent;
+        counterCowboyChance = Mathf.Clamp01(cowboyRatio);
+    }
+
     public IReadOnlyList<CustomerNPC> ActiveCustomers => activeCustomers;
     public int ActiveCustomerCount
     {
@@ -252,6 +264,18 @@ public class CustomerSpawner : MonoBehaviour
         {
             AudioSource.PlayClipAtPoint(doorChimeSound, transform.position);
         }
+    }
+
+    public void ClearAllCustomers()
+    {
+        for (int i = 0; i < activeCustomers.Count; i++)
+        {
+            if (activeCustomers[i] != null)
+            {
+                Destroy(activeCustomers[i].gameObject);
+            }
+        }
+        activeCustomers.Clear();
     }
 
     public void SetupMenu(CupData[] drinks, CupData oddCup)
