@@ -103,21 +103,31 @@ public class DayManager : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureManagerExists()
     {
-        if (Instance == null && FindFirstObjectByType<DayManager>() == null)
+        if (Instance == null && FindAnyObjectByType<DayManager>() == null)
         {
-            GameObject managerGo = new GameObject("DayManager_AutoSystem");
+            GameObject managerGo = new GameObject("DayManager");
             managerGo.AddComponent<DayManager>();
-            managerGo.AddComponent<SaloonHUD>();
-            managerGo.AddComponent<DaySummaryUI>();
-            DontDestroyOnLoad(managerGo);
         }
 
-        if (FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+        Canvas canvas = FindAnyObjectByType<Canvas>();
+        if (canvas != null)
+        {
+            if (canvas.GetComponent<SaloonHUD>() == null && FindAnyObjectByType<SaloonHUD>() == null)
+            {
+                canvas.gameObject.AddComponent<SaloonHUD>();
+            }
+
+            if (canvas.GetComponent<DaySummaryUI>() == null && FindAnyObjectByType<DaySummaryUI>() == null)
+            {
+                canvas.gameObject.AddComponent<DaySummaryUI>();
+            }
+        }
+
+        if (FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
         {
             GameObject es = new GameObject("EventSystem");
             es.AddComponent<UnityEngine.EventSystems.EventSystem>();
             es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-            DontDestroyOnLoad(es);
         }
     }
 

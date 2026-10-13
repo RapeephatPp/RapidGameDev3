@@ -8,6 +8,7 @@ TagManager:
   - Puddle
   - Cup
   - Customer
+  - OneWayPaltform
   layers:
   - Default
   - TransparentFX
