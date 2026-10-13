@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29111ad7fd12f3843ac09734c6521c81, type: 3}
+  m_Name: Ceramic_CupData
+  m_EditorClassIdentifier: 
+  cupName: Ceramic Sake
+  cupType: 1
+  description: Medium durability and steady weight. Can take 1 hit before cracking.
+  maxDurability: 2
+  basePrice: 20
+  wobbleWeightMultiplier: 1.0
+  slotsRequired: 1
+  intactSprite: {fileID: -4240902610901420568, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  crackedSprite: {fileID: 0}
+  breakEffectPrefab: {fileID: 0}
+  breakSound: {fileID: 0}
+  clinkSound: {fileID: 0}

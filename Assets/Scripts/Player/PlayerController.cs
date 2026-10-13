@@ -1,0 +1,180 @@
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(PlayerMovement))]
+[RequireComponent(typeof(PlayerWeapon))]
+[RequireComponent(typeof(PlayerTray))]
+public class PlayerController : MonoBehaviour
+{
+    [Header("Subsystems")]
+    [SerializeField] private PlayerMovement movement;
+    [SerializeField] private PlayerWeapon weapon;
+    [SerializeField] private PlayerTray tray;
+
+    [Header("Collision & Hazard Destabilization")]
+    [Header("Collision & Hazard Destabilization")]
+    [SerializeField] private float minImpactSpeed = 3f;
+    [SerializeField] private float collisionWobblePenalty = 30f;
+    [SerializeField] private float puddleWobblePenalty = 15f;
+    [SerializeField] private float hardLandingMaxWobble = 45f;
+    [SerializeField] private float ceilingBumpWobble = 40f;
+
+    // Backwards compatibility properties
+    public int CurrentDrinks => tray != null ? tray.CupCount : 0;
+    public float CurrentStability => tray != null ? (tray.MaxWobble - tray.CurrentWobble) : 100f;
+    public bool IsSlipping => movement != null && movement.IsSlipping;
+
+    public PlayerMovement Movement => movement;
+    public PlayerWeapon Weapon => weapon;
+    public PlayerTray Tray => tray;
+
+    private void Awake()
+    {
+        if (movement == null) movement = GetComponent<PlayerMovement>();
+        if (weapon == null) weapon = GetComponent<PlayerWeapon>();
+        if (tray == null) tray = GetComponent<PlayerTray>();
+
+        SubscribeEvents();
+    }
+
+    private void OnDestroy()
+    {
+        UnsubscribeEvents();
+    }
+
+    private void SubscribeEvents()
+    {
+        if (movement != null)
+        {
+            movement.OnHardLanding += HandleHardLanding;
+            movement.OnDoubleJumpWobble += HandleDoubleJumpWobble;
+        }
+
+        if (weapon != null)
+        {
+            weapon.OnWeaponFired += HandleWeaponFired;
+        }
+    }
+
+    private void UnsubscribeEvents()
+    {
+        if (movement != null)
+        {
+            movement.OnHardLanding -= HandleHardLanding;
+            movement.OnDoubleJumpWobble -= HandleDoubleJumpWobble;
+        }
+
+        if (weapon != null)
+        {
+            weapon.OnWeaponFired -= HandleWeaponFired;
+        }
+    }
+
+    private void HandleDoubleJumpWobble(float wobbleAmount)
+    {
+        if (tray != null && tray.HasDrinks)
+        {
+            tray.AddWobble(wobbleAmount);
+        }
+    }
+
+    private void HandleHardLanding(float severity)
+    {
+        if (tray != null && tray.HasDrinks)
+        {
+            tray.AddWobble(hardLandingMaxWobble * severity);
+
+            if (CameraFollow2D.Instance != null && severity > 0.3f)
+            {
+                CameraFollow2D.Instance.Shake(0.12f, 0.18f * severity);
+            }
+        }
+    }
+
+    private void HandleWeaponFired(float stabilityPenalty)
+    {
+        if (tray != null)
+        {
+            tray.AddWobble(stabilityPenalty);
+        }
+    }
+
+    // --- Collisions & Hazards ---
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (tray == null || !tray.HasDrinks) return;
+
+        // Check if player jumped head-first into a ceiling/platform above
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            var contact = collision.GetContact(i);
+            if (contact.normal.y < -0.6f) // Collision surface is above the player
+            {
+                tray.AddWobble(ceilingBumpWobble);
+                if (CameraFollow2D.Instance != null)
+                {
+                    CameraFollow2D.Instance.Shake(0.12f, 0.2f);
+                }
+                return;
+            }
+        }
+
+        // Horizontal impacts
+        float impactSpeed = collision.relativeVelocity.magnitude;
+        if (impactSpeed >= minImpactSpeed)
+        {
+            float damage = collisionWobblePenalty * Mathf.InverseLerp(minImpactSpeed, minImpactSpeed * 2f, impactSpeed);
+            tray.AddWobble(Mathf.Max(10f, damage));
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Puddle"))
+        {
+            if (movement != null) movement.SetSlipping(true);
+            if (tray != null) tray.AddWobble(puddleWobblePenalty);
+        }
+    }
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (other.CompareTag("Puddle"))
+        {
+            if (movement != null) movement.SetSlipping(false);
+        }
+    }
+
+    /// <summary>
+    /// Invoked when an enemy/thug strikes the player.
+    /// Player has no HP, but gets slowed down and the tray gets destabilized.
+    /// </summary>
+    public void TakeEnemyHit(float slowMultiplier = 0.5f, float slowDuration = 1.5f, float trayDestabilization = 50f)
+    {
+        if (movement != null)
+        {
+            movement.ApplySlow(slowMultiplier, slowDuration);
+        }
+
+        if (tray != null)
+        {
+            tray.AddWobble(trayDestabilization);
+        }
+
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.15f, 0.2f);
+        }
+    }
+
+    // --- Interaction Facade ---
+    public bool PickUpDrink(CupData cupData)
+    {
+        return tray != null && tray.PickUpDrink(cupData);
+    }
+
+    public Cup DeliverDrink(Cup targetCup = null)
+    {
+        return tray != null ? tray.DeliverDrink(targetCup) : null;
+    }
+}

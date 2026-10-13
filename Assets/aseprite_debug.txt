@@ -1,0 +1,59 @@
+=== ASEPRITE & PLAYER VISUALS SETUP ===
+Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 44
+  - [GameObject] Name='TavernGirl_AnimPack'
+  - [Texture2D] Name='TavernGirl_AnimPack'
+  - [AnimationClip] Name='Idle Back'
+  - [AnimationClip] Name='Idle Front'
+  - [AnimationClip] Name='Idle Left'
+  - [AnimationClip] Name='Idle Right'
+  - [AnimationClip] Name='Left Walk'
+  - [AnimationClip] Name='Right Walk'
+  - [AnimatorController] Name='TavernGirl_AnimPack'
+  - [Sprite] Name='Frame_0'
+  - [Sprite] Name='Frame_1'
+  - [Sprite] Name='Frame_2'
+  - [Sprite] Name='Frame_3'
+  - [Sprite] Name='Frame_4'
+  - [Sprite] Name='Frame_5'
+  - [Sprite] Name='Frame_6'
+  - [Sprite] Name='Frame_7'
+  - [Sprite] Name='Frame_8'
+  - [Sprite] Name='Frame_9'
+  - [Sprite] Name='Frame_10'
+  - [Sprite] Name='Frame_11'
+  - [Sprite] Name='Frame_12'
+  - [Sprite] Name='Frame_13'
+  - [Sprite] Name='Frame_14'
+  - [Sprite] Name='Frame_15'
+  - [Sprite] Name='Frame_16'
+  - [Sprite] Name='Frame_17'
+  - [Sprite] Name='Frame_18'
+  - [Sprite] Name='Frame_19'
+  - [Sprite] Name='Frame_20'
+  - [Sprite] Name='Frame_21'
+  - [Sprite] Name='Frame_22'
+  - [Sprite] Name='Frame_23'
+  - [SpriteRenderer] Name='TavernGirl_AnimPack'
+  - [Transform] Name='TavernGirl_AnimPack'
+  - [Animator] Name='TavernGirl_AnimPack'
+  - [AnimatorStateMachine] Name='Base Layer'
+  - [AnimatorState] Name='Idle Front'
+  - [AnimatorState] Name='Idle Back'
+  - [AnimatorState] Name='Idle Right'
+  - [AnimatorState] Name='Idle Left'
+  - [AnimatorState] Name='Right Walk'
+  - [AnimatorState] Name='Left Walk'
+  - [AsepriteImportData] Name=''
+Found Player: Player
+  - Animator: TavernGirl_AnimPack
+  - SpriteRenderer: Player
+  - PlayerMovement: Found
+  - PlayerVisuals: Found
+  -> Populated 24 animation frames on PlayerVisuals.
+  -> Configured PlayerWeapon references (gunPivot, gunRenderer, firePoint, aim offsets).
+  -> Configured PlayerTray slots & Odd Cup visual renderers.
+  -> Configured CupPickup components on cup prefabs.
+  -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.
+  -> Configured scene customer: CustomerNPC
+  -> Configured scene customer: CustomerNPC
+=== SETUP COMPLETE ===

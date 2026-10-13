@@ -1,0 +1,160 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(Collider2D))]
+public class CupPickup : MonoBehaviour
+{
+    [Header("Drink Configuration")]
+    [SerializeField] private CupData cupData;
+    [Tooltip("If true, picks up automatically when walking over. If false, requires pressing the interact key.")]
+    [SerializeField] private bool autoPickupOnTouch = true;
+    [Tooltip("Respawn time in seconds (0 = do not respawn, destroy on pickup)")]
+    [SerializeField] private float respawnTime = 0f;
+
+    [Header("Visual Floating Bob")]
+    [SerializeField] private bool enableBobAnimation = true;
+    [SerializeField] private float bobHeight = 0.08f;
+    [SerializeField] private float bobSpeed = 3f;
+
+    [Header("Audio (Optional)")]
+    [SerializeField] private AudioClip pickupSound;
+
+    // Runtime state
+    private Vector3 initialPosition;
+    private SpriteRenderer spriteRenderer;
+    private Collider2D col;
+    private bool isPlayerInRange = false;
+    private PlayerTray playerTrayInRange = null;
+
+    public CupData Data
+    {
+        get => cupData;
+        set
+        {
+            cupData = value;
+            UpdateVisualFromData();
+        }
+    }
+
+    private void Awake()
+    {
+        col = GetComponent<Collider2D>();
+        col.isTrigger = true;
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        initialPosition = transform.position;
+
+        UpdateVisualFromData();
+    }
+
+    private void UpdateVisualFromData()
+    {
+        if (cupData != null && spriteRenderer != null && cupData.IntactSprite != null)
+        {
+            spriteRenderer.sprite = cupData.IntactSprite;
+        }
+    }
+
+    private void Update()
+    {
+        if (enableBobAnimation)
+        {
+            float newY = initialPosition.y + Mathf.Sin(Time.time * bobSpeed) * bobHeight;
+            transform.position = new Vector3(initialPosition.x, newY, initialPosition.z);
+        }
+
+        // Manual interact pickup (E key or gamepad south button)
+        if (!autoPickupOnTouch && isPlayerInRange && playerTrayInRange != null)
+        {
+            bool interactPressed = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+            if (interactPressed)
+            {
+                TryPickUp(playerTrayInRange);
+            }
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!other.CompareTag("Player") && other.GetComponentInParent<PlayerTray>() == null) return;
+
+        PlayerTray tray = other.GetComponent<PlayerTray>() ?? other.GetComponentInParent<PlayerTray>();
+        if (tray == null) return;
+
+        playerTrayInRange = tray;
+        isPlayerInRange = true;
+
+        if (autoPickupOnTouch)
+        {
+            TryPickUp(tray);
+        }
+    }
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (other.CompareTag("Player") || other.GetComponentInParent<PlayerTray>() != null)
+        {
+            isPlayerInRange = false;
+            playerTrayInRange = null;
+        }
+    }
+
+    private void TryPickUp(PlayerTray tray)
+    {
+        if (cupData == null || tray == null) return;
+
+        if (tray.CanPickUp(cupData))
+        {
+            bool success = tray.PickUpDrink(cupData);
+            if (success)
+            {
+                PlayPickupSound();
+
+                if (respawnTime > 0f)
+                {
+                    StartCoroutine(RespawnRoutine());
+                }
+                else
+                {
+                    Destroy(gameObject);
+                }
+            }
+        }
+        else
+        {
+            // Rejection feedback
+            if (tray.HasOddCup)
+            {
+                Debug.Log("[CupPickup] Cannot pick up: Tray holds an Odd Cup (full capacity).");
+            }
+            else if (cupData.CupType == CupType.OddCup && tray.HasDrinks)
+            {
+                Debug.Log("[CupPickup] Cannot pick up: Odd Cup requires a completely empty tray!");
+            }
+            else
+            {
+                Debug.Log("[CupPickup] Cannot pick up: Tray is full (3/3 slots occupied).");
+            }
+        }
+    }
+
+    private void PlayPickupSound()
+    {
+        AudioClip clipToPlay = pickupSound != null ? pickupSound : cupData?.ClinkSound;
+        if (clipToPlay != null)
+        {
+            AudioSource.PlayClipAtPoint(clipToPlay, transform.position);
+        }
+    }
+
+    private System.Collections.IEnumerator RespawnRoutine()
+    {
+        if (spriteRenderer != null) spriteRenderer.enabled = false;
+        if (col != null) col.enabled = false;
+        isPlayerInRange = false;
+
+        yield return new WaitForSeconds(respawnTime);
+
+        if (spriteRenderer != null) spriteRenderer.enabled = true;
+        if (col != null) col.enabled = true;
+    }
+}
