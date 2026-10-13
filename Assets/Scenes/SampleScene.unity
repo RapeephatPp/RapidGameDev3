@@ -7898,6 +7898,10 @@ MonoBehaviour:
   oddCupData: {fileID: 11400000, guid: 2728292a2b2c2d2e2f30313233343536, type: 2}
   doorChimeSound: {fileID: 0}
   audioSource: {fileID: 0}
+  regularChance: 0.85
+  hotheadChance: 0.15
+  dineAndDashChance: 0
+  thugChance: 0
 --- !u!1 &2005001889
 GameObject:
   m_ObjectHideFlags: 0

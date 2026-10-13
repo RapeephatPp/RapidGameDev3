@@ -53,12 +53,40 @@ public class CustomerSpawner : MonoBehaviour
     public bool AutoSpawn { get => autoSpawn; set => autoSpawn = value; }
     public int MaxConcurrentCustomers { get => maxConcurrentCustomers; set => maxConcurrentCustomers = value; }
 
+    [Header("Archetype Weights")]
+    [SerializeField] private float regularChance = 0.85f;
+    [SerializeField] private float hotheadChance = 0.15f;
+    [SerializeField] private float dineAndDashChance = 0.0f;
+    [SerializeField] private float thugChance = 0.0f;
+
     public void ConfigureForDay(float minInterval, float maxInterval, int maxConcurrent, float cowboyRatio)
     {
         minSpawnInterval = minInterval;
         maxSpawnInterval = maxInterval;
         maxConcurrentCustomers = maxConcurrent;
         counterCowboyChance = Mathf.Clamp01(cowboyRatio);
+    }
+
+    public void ConfigureArchetypes(float reg, float hothead, float dash, float thug)
+    {
+        regularChance = reg;
+        hotheadChance = hothead;
+        dineAndDashChance = dash;
+        thugChance = thug;
+    }
+
+    private CustomerArchetype RollArchetype()
+    {
+        float total = regularChance + hotheadChance + dineAndDashChance + thugChance;
+        if (total <= 0.01f) return CustomerArchetype.Regular;
+
+        float roll = Random.Range(0f, total);
+        if (roll < regularChance) return CustomerArchetype.Regular;
+        roll -= regularChance;
+        if (roll < hotheadChance) return CustomerArchetype.Hothead;
+        roll -= hotheadChance;
+        if (roll < dineAndDashChance) return CustomerArchetype.DineAndDash;
+        return CustomerArchetype.Thug;
     }
 
     public IReadOnlyList<CustomerNPC> ActiveCustomers => activeCustomers;
@@ -171,7 +199,26 @@ public class CustomerSpawner : MonoBehaviour
         Vector3 spawnPos = (chosenDoor != null) ? chosenDoor.position : transform.position;
         Vector3 exitPos = spawnPos;
 
-        // 2. Roll personality: Counter Cowboy or Seated Table Guest
+        CustomerArchetype rolledArchetype = RollArchetype();
+
+        // 2. If Thug, spawns immediately without needing a table!
+        if (rolledArchetype == CustomerArchetype.Thug)
+        {
+            GameObject thugGo = Instantiate(customerPrefab, spawnPos, Quaternion.identity);
+            CustomerNPC thugNpc = thugGo.GetComponent<CustomerNPC>();
+            if (thugNpc != null)
+            {
+                thugNpc.InitializeThug(spawnPos, exitPos);
+                activeCustomers.Add(thugNpc);
+                PlayDoorChime();
+                SaloonHUD.ShowNotification("💀 OUTLAW IN THE SALOON! WATCH OUT!", Color.red);
+                Debug.Log($"[CustomerSpawner] 💀 Outlaw Thug entered via {chosenDoor.name} at {spawnPos}!");
+            }
+            spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
+            return thugNpc;
+        }
+
+        // 3. For table guests and counter cowboys, find available spot
         bool rollForCowboy = Random.value < counterCowboyChance;
         bool isCowboy = rollForCowboy;
 
@@ -218,7 +265,7 @@ public class CustomerSpawner : MonoBehaviour
             return null;
         }
 
-        // 3. Spawn customer at the chosen entrance door
+        // 4. Spawn customer at the chosen entrance door
         GameObject customerGo = Instantiate(customerPrefab, spawnPos, Quaternion.identity);
         CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
         if (npc != null)
@@ -229,15 +276,27 @@ public class CustomerSpawner : MonoBehaviour
             }
 
             CustomerPersonality chosenPersonality = isCowboy ? CustomerPersonality.CounterCowboy : CustomerPersonality.TableGuest;
+            npc.SetArchetype(rolledArchetype);
             npc.SetPersonality(chosenPersonality);
             npc.InitializeCustomer(availableTable, exitPos);
             activeCustomers.Add(npc);
 
             PlayDoorChime();
-            Debug.Log($"[CustomerSpawner] {chosenPersonality} entered via {chosenDoor.name} at {spawnPos}, walking to {(isCowboy ? "counter spot" : "table")} at {availableTable.transform.position}");
+
+            if (rolledArchetype == CustomerArchetype.Hothead)
+            {
+                SaloonHUD.ShowNotification("😡 IMPATIENT CUSTOMER ENTERED!", new Color(1f, 0.6f, 0.2f));
+            }
+            else if (rolledArchetype == CustomerArchetype.DineAndDash)
+            {
+                // Secretly marked DineAndDash
+                Debug.Log($"[CustomerSpawner] 💸 Suspicious patron (Dine & Dash) entered via {chosenDoor.name}!");
+            }
+
+            Debug.Log($"[CustomerSpawner] {rolledArchetype} ({chosenPersonality}) entered via {chosenDoor.name} at {spawnPos}, walking to {(isCowboy ? "counter spot" : "table")} at {availableTable.transform.position}");
         }
 
-        // 4. Set next spawn interval
+        // 5. Set next spawn interval
         spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
         return npc;
     }

@@ -205,6 +205,36 @@ public class DayManager : MonoBehaviour
                 profile.maxConcurrentCustomers,
                 profile.cowboyRatio
             );
+
+            // Configure archetype progression
+            float reg = 0.85f;
+            float hothead = 0.15f;
+            float dash = 0f;
+            float thug = 0f;
+
+            if (currentDay == 2)
+            {
+                reg = 0.60f;
+                hothead = 0.25f;
+                dash = 0.15f;
+                thug = 0f;
+            }
+            else if (currentDay == 3)
+            {
+                reg = 0.45f;
+                hothead = 0.25f;
+                dash = 0.15f;
+                thug = 0.15f;
+            }
+            else if (currentDay >= 4)
+            {
+                reg = 0.35f;
+                hothead = 0.30f;
+                dash = 0.20f;
+                thug = 0.15f;
+            }
+
+            CustomerSpawner.Instance.ConfigureArchetypes(reg, hothead, dash, thug);
             CustomerSpawner.Instance.AutoSpawn = false;
         }
 
@@ -326,6 +356,21 @@ public class DayManager : MonoBehaviour
 
         DayProfile profile = GetProfileForDay(currentDay);
         OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, totalEarned);
+    }
+
+    public void AddBounty(int amount, string label = "BOUNTY")
+    {
+        dailyTips += amount;
+        dailyTotalEarned += amount;
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, amount);
+    }
+
+    public void DeductSheriffFine(int amount)
+    {
+        dailyTotalEarned = Mathf.Max(0, dailyTotalEarned - amount);
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -amount);
     }
 
     public void AdvanceToNextDay()

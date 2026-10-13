@@ -26,15 +26,20 @@ public class Bullet : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        // Ignore player and triggers like puddles
-        if (other.CompareTag("Player") || other.isTrigger) return;
+        if (other.CompareTag("Player")) return;
 
-        // Check shootable target
-        var shootable = other.GetComponent<IShootable>();
+        // Check shootable target (checks component on target or parent)
+        var shootable = other.GetComponentInParent<IShootable>();
         if (shootable != null)
         {
             shootable.OnShot(transform.right);
+            SpawnHitEffect();
+            Destroy(gameObject);
+            return;
         }
+
+        // Ignore non-shootable triggers (like coin magnets, puddles, stairs)
+        if (other.isTrigger) return;
 
         SpawnHitEffect();
         Destroy(gameObject);
@@ -44,7 +49,7 @@ public class Bullet : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Player")) return;
 
-        var shootable = collision.gameObject.GetComponent<IShootable>();
+        var shootable = collision.gameObject.GetComponentInParent<IShootable>();
         if (shootable != null)
         {
             shootable.OnShot(transform.right);

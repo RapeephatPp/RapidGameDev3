@@ -31,8 +31,11 @@ public class SaloonHUD : MonoBehaviour
     private Color alertRed = new Color(0.95f, 0.28f, 0.22f, 1f);
     private Color successGreen = new Color(0.35f, 0.88f, 0.42f, 1f);
 
+    public static SaloonHUD Instance { get; private set; }
+
     private void Awake()
     {
+        Instance = this;
         ResolvePixelFonts();
         BindOrCreateTextDrafts();
         ApplyFontsToLabels();
@@ -363,33 +366,43 @@ public class SaloonHUD : MonoBehaviour
             {
                 msg += $" (Quickdraw +${quickdrawBonus}!)";
             }
-            ShowToast(msg);
+            ShowToast(msg, successGreen);
         }
     }
 
-    private void ShowToast(string message)
+    public static void ShowNotification(string message, Color? color = null)
+    {
+        if (Instance != null)
+        {
+            Color c = color ?? Instance.goldAccentColor;
+            Instance.ShowToast(message, c);
+        }
+    }
+
+    public void ShowToast(string message, Color color)
     {
         if (toastCoroutine != null)
         {
             StopCoroutine(toastCoroutine);
         }
-        toastCoroutine = StartCoroutine(ToastRoutine(message));
+        toastCoroutine = StartCoroutine(ToastRoutine(message, color));
     }
 
-    private IEnumerator ToastRoutine(string message)
+    private IEnumerator ToastRoutine(string message, Color color)
     {
+        if (toastLabel == null) yield break;
         toastLabel.text = message;
-        float duration = 1.6f;
+        float duration = 2.2f;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
             float alpha = Mathf.Clamp01(1f - (elapsed / duration) * 0.8f);
-            toastLabel.color = new Color(successGreen.r, successGreen.g, successGreen.b, alpha);
+            toastLabel.color = new Color(color.r, color.g, color.b, alpha);
             yield return null;
         }
 
-        toastLabel.color = new Color(successGreen.r, successGreen.g, successGreen.b, 0f);
+        toastLabel.color = new Color(color.r, color.g, color.b, 0f);
     }
 }

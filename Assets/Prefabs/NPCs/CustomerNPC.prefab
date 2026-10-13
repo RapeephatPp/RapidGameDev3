@@ -460,6 +460,13 @@ MonoBehaviour:
   cheerSound: {fileID: 0}
   audioSource: {fileID: 0}
   feetGroundOffset: -0.16
+  archetype: 0
+  thugHealth: 2
+  dashSpeedMultiplier: 1.85
+  attackRange: 1.3
+  punchWindup: 0.35
+  punchCooldown: 1.35
+  thugPunchDamage: 50
 --- !u!4 &4162140684369691481 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7878350319992209165, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
