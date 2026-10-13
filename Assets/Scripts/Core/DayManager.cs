@@ -373,6 +373,18 @@ public class DayManager : MonoBehaviour
         OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -amount);
     }
 
+    public bool SpendFromBank(int amount)
+    {
+        if (cumulativeBank >= amount)
+        {
+            cumulativeBank -= amount;
+            DayProfile profile = GetProfileForDay(currentDay);
+            OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+            return true;
+        }
+        return false;
+    }
+
     public void AdvanceToNextDay()
     {
         Time.timeScale = 1f;

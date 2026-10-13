@@ -260,27 +260,41 @@ public static class SetupSaloonCanvasDraft
             GameObject sGo = new GameObject("DaySummaryPanel");
             sGo.transform.SetParent(canvas.transform, false);
             RectTransform rt = sGo.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(500, 360);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
 
             Image bg = sGo.AddComponent<Image>();
-            bg.color = new Color(0.08f, 0.05f, 0.02f, 0.88f);
+            bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f); // Dark Saloon Black Screen (ฉากดำ)
             bg.raycastTarget = true;
 
             summaryTr = sGo.transform;
-            CreateTextChild(summaryTr, "SummaryTitleText", new Vector2(0, 140), new Vector2(460, 36), "DAY 1 REPORT", 32, FontStyle.Bold, gold, TextAnchor.MiddleCenter, titleFont);
-            CreateTextChild(summaryTr, "SummaryStatusText", new Vector2(0, 100), new Vector2(460, 32), "★ QUOTA COMPLETED ★", 24, FontStyle.Bold, success, TextAnchor.MiddleCenter, titleFont);
-            CreateTextChild(summaryTr, "SummaryDetailsText", new Vector2(0, 10), new Vector2(440, 130), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 20, FontStyle.Normal, parchment, TextAnchor.MiddleCenter, bodyFont);
-            CreateTextChild(summaryTr, "SummaryPromptText", new Vector2(0, -130), new Vector2(460, 40), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 18, FontStyle.Bold, gold, TextAnchor.MiddleCenter, bodyFont);
+            CreateTextChild(summaryTr, "SummaryTitleText", new Vector2(0, 160), new Vector2(600, 40), "DAY 1 REPORT", 32, FontStyle.Bold, gold, TextAnchor.MiddleCenter, titleFont);
+            CreateTextChild(summaryTr, "SummaryStatusText", new Vector2(0, 110), new Vector2(600, 36), "★ QUOTA COMPLETED ★", 24, FontStyle.Bold, success, TextAnchor.MiddleCenter, titleFont);
+            CreateTextChild(summaryTr, "SummaryDetailsText", new Vector2(0, -10), new Vector2(560, 160), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 20, FontStyle.Normal, parchment, TextAnchor.MiddleCenter, bodyFont);
+            CreateTextChild(summaryTr, "SummaryPromptText", new Vector2(0, -160), new Vector2(600, 50), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 18, FontStyle.Bold, gold, TextAnchor.MiddleCenter, bodyFont);
 
             sGo.SetActive(false);
             modified = true;
         }
         else
         {
+            RectTransform srt = summaryTr.GetComponent<RectTransform>();
+            if (srt != null)
+            {
+                srt.anchorMin = Vector2.zero;
+                srt.anchorMax = Vector2.one;
+                srt.offsetMin = Vector2.zero;
+                srt.offsetMax = Vector2.zero;
+            }
+            Image bg = summaryTr.GetComponent<Image>();
+            if (bg != null)
+            {
+                bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
+            }
+
             ApplyFontToText(summaryTr.Find("SummaryTitleText"), titleFont);
             ApplyFontToText(summaryTr.Find("SummaryStatusText"), titleFont);
             ApplyFontToText(summaryTr.Find("SummaryDetailsText"), bodyFont);
@@ -302,7 +316,20 @@ public static class SetupSaloonCanvasDraft
             modified = true;
         }
 
-        // 7. DayManager in scene
+        // 7. SaloonShopUI on Canvas
+        SaloonShopUI shopUI = canvas.GetComponent<SaloonShopUI>();
+        if (shopUI == null)
+        {
+            shopUI = canvas.gameObject.AddComponent<SaloonShopUI>();
+            modified = true;
+        }
+        if (shopUI != null)
+        {
+            shopUI.EnsureUIComponents();
+            modified = true;
+        }
+
+        // 8. DayManager & UpgradeManager in scene
         DayManager dm = Object.FindAnyObjectByType<DayManager>();
         if (dm == null)
         {
@@ -311,7 +338,15 @@ public static class SetupSaloonCanvasDraft
             modified = true;
         }
 
-        // 8. EventSystem
+        UpgradeManager um = Object.FindAnyObjectByType<UpgradeManager>();
+        if (um == null)
+        {
+            GameObject umGo = new GameObject("UpgradeManager");
+            umGo.AddComponent<UpgradeManager>();
+            modified = true;
+        }
+
+        // 9. EventSystem
         if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
         {
             GameObject esGo = new GameObject("EventSystem");
@@ -323,7 +358,8 @@ public static class SetupSaloonCanvasDraft
         if (modified && !Application.isPlaying)
         {
             EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
-            Debug.Log($"[RapidGD] Pixel fonts applied: Title='{titleFont?.name}', Body='{bodyFont?.name}'.");
+            EditorSceneManager.SaveScene(canvas.gameObject.scene);
+            Debug.Log($"[RapidGD] Pixel fonts applied and Scene saved: Title='{titleFont?.name}', Body='{bodyFont?.name}'.");
         }
     }
 

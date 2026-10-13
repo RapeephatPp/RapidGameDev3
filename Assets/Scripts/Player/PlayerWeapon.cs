@@ -354,7 +354,8 @@ public class PlayerWeapon : MonoBehaviour
         }
 
         // 4. Trigger Recoil Fragility Penalty
-        OnWeaponFired?.Invoke(recoilStabilityPenalty);
+        float penaltyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.RecoilPenaltyMultiplier : 1f;
+        OnWeaponFired?.Invoke(recoilStabilityPenalty * penaltyMult);
 
         // 5. Trigger Screen Shake
         if (CameraFollow2D.Instance != null)

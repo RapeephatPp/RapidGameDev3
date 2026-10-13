@@ -121,6 +121,20 @@ public class DaySummaryUI : MonoBehaviour
 
         if (summaryPanel != null)
         {
+            RectTransform srt = summaryPanel.GetComponent<RectTransform>();
+            if (srt != null)
+            {
+                srt.anchorMin = Vector2.zero;
+                srt.anchorMax = Vector2.one;
+                srt.offsetMin = Vector2.zero;
+                srt.offsetMax = Vector2.zero;
+            }
+            Image simg = summaryPanel.GetComponent<Image>();
+            if (simg != null)
+            {
+                simg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f); // Dark Saloon Black Screen (ฉากดำ)
+            }
+
             if (titleLabel == null) titleLabel = FindChildText(summaryPanel, "SummaryTitleText");
             if (statusBadgeLabel == null) statusBadgeLabel = FindChildText(summaryPanel, "SummaryStatusText");
             if (detailsLabel == null) detailsLabel = FindChildText(summaryPanel, "SummaryDetailsText");
@@ -139,20 +153,20 @@ public class DaySummaryUI : MonoBehaviour
             summaryPanel.transform.SetParent(canvas.transform, false);
 
             RectTransform rt = summaryPanel.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(500, 360);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
 
             Image img = summaryPanel.AddComponent<Image>();
-            img.color = new Color(0.08f, 0.05f, 0.02f, 0.88f);
+            img.color = new Color(0.01f, 0.01f, 0.02f, 0.96f); // Dark Saloon Black Screen (ฉากดำ)
             img.raycastTarget = true;
 
-            titleLabel = CreateText(summaryPanel.transform, "SummaryTitleText", new Vector2(0, 140), new Vector2(460, 36), "DAY 1 REPORT", 32, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, titleF);
-            statusBadgeLabel = CreateText(summaryPanel.transform, "SummaryStatusText", new Vector2(0, 100), new Vector2(460, 32), "★ QUOTA COMPLETED ★", 24, FontStyle.Bold, successColor, TextAnchor.MiddleCenter, titleF);
-            detailsLabel = CreateText(summaryPanel.transform, "SummaryDetailsText", new Vector2(0, 10), new Vector2(440, 130), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 20, FontStyle.Normal, parchmentColor, TextAnchor.MiddleCenter, bodyF);
-            promptLabel = CreateText(summaryPanel.transform, "SummaryPromptText", new Vector2(0, -130), new Vector2(460, 40), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 18, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, bodyF);
+            titleLabel = CreateText(summaryPanel.transform, "SummaryTitleText", new Vector2(0, 160), new Vector2(600, 40), "DAY 1 REPORT", 32, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, titleF);
+            statusBadgeLabel = CreateText(summaryPanel.transform, "SummaryStatusText", new Vector2(0, 110), new Vector2(600, 36), "★ QUOTA COMPLETED ★", 24, FontStyle.Bold, successColor, TextAnchor.MiddleCenter, titleF);
+            detailsLabel = CreateText(summaryPanel.transform, "SummaryDetailsText", new Vector2(0, -10), new Vector2(560, 160), "Drinks: $0\nTips: $0\nBounty: $0\n\nTotal: $0", 20, FontStyle.Normal, parchmentColor, TextAnchor.MiddleCenter, bodyF);
+            promptLabel = CreateText(summaryPanel.transform, "SummaryPromptText", new Vector2(0, -160), new Vector2(600, 50), "Press [SPACE / ENTER] for Next Day\nPress [R] to Retry", 18, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, bodyF);
         }
     }
 
@@ -197,7 +211,18 @@ public class DaySummaryUI : MonoBehaviour
         {
             if (lastSummary.isQuotaMet)
             {
-                if (DayManager.Instance != null) DayManager.Instance.AdvanceToNextDay();
+                isShowingSummary = false;
+                if (summaryPanel != null) summaryPanel.SetActive(false);
+
+                SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
+                if (shop != null)
+                {
+                    shop.OpenShop();
+                }
+                else if (DayManager.Instance != null)
+                {
+                    DayManager.Instance.AdvanceToNextDay();
+                }
             }
             else
             {
@@ -244,7 +269,7 @@ public class DaySummaryUI : MonoBehaviour
         if (promptLabel != null)
         {
             promptLabel.text = summary.isQuotaMet
-                ? "Press [SPACE / ENTER] to Start Next Day\nPress [R] to Replay Shift"
+                ? "Press [SPACE / ENTER] to Visit Upgrade Shop\nPress [R] to Replay Shift"
                 : "Quota missed! You must retry the shift.\nPress [SPACE / ENTER / R] to Retry";
         }
 

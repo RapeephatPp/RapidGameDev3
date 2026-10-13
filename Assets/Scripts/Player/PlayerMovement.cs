@@ -309,7 +309,8 @@ public class PlayerMovement : MonoBehaviour
     private void ApplyHorizontalPhysics()
     {
         float aimSpeedMult = (weapon != null && weapon.IsAiming) ? weapon.AimMoveSpeedMultiplier : 1f;
-        float targetSpeed = moveInputX * moveSpeed * speedMultiplier * aimSpeedMult;
+        float upgradeSpeedMult = (UpgradeManager.Instance != null) ? UpgradeManager.Instance.MoveSpeedMultiplier : 1f;
+        float targetSpeed = moveInputX * moveSpeed * upgradeSpeedMult * speedMultiplier * aimSpeedMult;
 
         float accelRate;
         if (isGrounded)
@@ -378,8 +379,9 @@ public class PlayerMovement : MonoBehaviour
 
     public void ApplySlow(float multiplier, float duration)
     {
+        float slowDurMult = (UpgradeManager.Instance != null) ? UpgradeManager.Instance.EnemySlowDurationMultiplier : 1f;
         speedMultiplier = Mathf.Min(speedMultiplier, Mathf.Clamp01(multiplier));
-        slowTimer = Mathf.Max(slowTimer, duration);
+        slowTimer = Mathf.Max(slowTimer, duration * slowDurMult);
     }
 
     public void SetSlipping(bool slipping)

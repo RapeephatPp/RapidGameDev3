@@ -379,7 +379,8 @@ public class BartenderCounter : MonoBehaviour
 
             // 3. Bartender pours / prepares the drink
             isPrepping = true;
-            yield return new WaitForSeconds(prepTimePerDrink);
+            float prepDuration = prepTimePerDrink * (UpgradeManager.Instance != null ? UpgradeManager.Instance.BartenderPrepMultiplier : 1f);
+            yield return new WaitForSeconds(prepDuration);
 
             // 4. Place finished drink in empty slot
             emptySlot = GetFirstEmptySlot();

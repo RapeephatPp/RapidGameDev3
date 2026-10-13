@@ -99,6 +99,15 @@ public class PlayerTray : MonoBehaviour
         UpdateVisualSlots();
     }
 
+    private void Start()
+    {
+        if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.BiggerTray))
+        {
+            maxSlots = 4;
+            EnsureVisualSlots();
+        }
+    }
+
     private void ResolveHierarchyReferences()
     {
         if (trayTransform == null)
@@ -117,34 +126,41 @@ public class PlayerTray : MonoBehaviour
     {
         if (trayTransform == null) return;
 
-        // Ensure 3 standard slot renderers
-        if (slotRenderers == null || slotRenderers.Length < 3)
-        {
-            var slotsList = new List<SpriteRenderer>();
-            float[] xOffsets = { -0.32f, 0f, 0.32f };
+        int totalSlots = Mathf.Max(3, maxSlots);
+        var slotsList = new List<SpriteRenderer>();
 
-            for (int i = 0; i < 3; i++)
-            {
-                string slotName = $"CupSlot_{i}";
-                Transform existing = trayTransform.Find(slotName);
-                if (existing == null)
-                {
-                    GameObject slotGo = new GameObject(slotName);
-                    slotGo.transform.SetParent(trayTransform, false);
-                    slotGo.transform.localPosition = new Vector3(xOffsets[i], 0.22f, 0f);
-                    SpriteRenderer sr = slotGo.AddComponent<SpriteRenderer>();
-                    sr.sortingOrder = (trayRenderer != null) ? trayRenderer.sortingOrder + 1 : 2;
-                    slotsList.Add(sr);
-                }
-                else
-                {
-                    SpriteRenderer sr = existing.GetComponent<SpriteRenderer>();
-                    if (sr == null) sr = existing.gameObject.AddComponent<SpriteRenderer>();
-                    slotsList.Add(sr);
-                }
-            }
-            slotRenderers = slotsList.ToArray();
+        float[] xOffsets;
+        if (totalSlots >= 4)
+        {
+            xOffsets = new float[] { -0.42f, -0.14f, 0.14f, 0.42f };
         }
+        else
+        {
+            xOffsets = new float[] { -0.32f, 0f, 0.32f };
+        }
+
+        for (int i = 0; i < totalSlots; i++)
+        {
+            string slotName = $"CupSlot_{i}";
+            Transform existing = trayTransform.Find(slotName);
+            if (existing == null)
+            {
+                GameObject slotGo = new GameObject(slotName);
+                slotGo.transform.SetParent(trayTransform, false);
+                slotGo.transform.localPosition = new Vector3(xOffsets[i], 0.22f, 0f);
+                SpriteRenderer sr = slotGo.AddComponent<SpriteRenderer>();
+                sr.sortingOrder = (trayRenderer != null) ? trayRenderer.sortingOrder + 1 : 2;
+                slotsList.Add(sr);
+            }
+            else
+            {
+                existing.localPosition = new Vector3(xOffsets[i], 0.22f, 0f);
+                SpriteRenderer sr = existing.GetComponent<SpriteRenderer>();
+                if (sr == null) sr = existing.gameObject.AddComponent<SpriteRenderer>();
+                slotsList.Add(sr);
+            }
+        }
+        slotRenderers = slotsList.ToArray();
 
         // Ensure dedicated OddCup renderer
         if (oddCupRenderer == null)
@@ -275,7 +291,8 @@ public class PlayerTray : MonoBehaviour
         if (!HasDrinks) return;
 
         float weightMultiplier = GetTotalWeightMultiplier();
-        float damage = baseAmount * weightMultiplier;
+        float upgradeMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.WobbleRateMultiplier : 1.0f;
+        float damage = baseAmount * weightMultiplier * upgradeMultiplier;
 
         currentWobble += damage;
         OnWobbleChanged?.Invoke(currentWobble, maxWobble);
@@ -291,6 +308,15 @@ public class PlayerTray : MonoBehaviour
         if (cups.Count == 0)
         {
             currentWobble = 0f;
+            return;
+        }
+
+        // Check if Bubble Wrap absorbs the hit!
+        if (UpgradeManager.Instance != null && UpgradeManager.Instance.TryUseBubbleWrapShield())
+        {
+            currentWobble = wobblePostDamageReset;
+            OnWobbleChanged?.Invoke(currentWobble, maxWobble);
+            SaloonHUD.ShowNotification("🛡️ BUBBLE WRAP SAVED YOUR GLASS!", new Color(0.35f, 0.88f, 0.42f));
             return;
         }
 

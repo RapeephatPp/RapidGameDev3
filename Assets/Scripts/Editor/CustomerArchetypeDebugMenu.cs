@@ -67,5 +67,45 @@ public static class CustomerArchetypeDebugMenu
             CustomerSpawner.Instance.TrySpawnCustomer();
         }
     }
+
+    [MenuItem("RapidGD/Shop/Open Upgrade Shop (Test)")]
+    public static void OpenUpgradeShop()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test shop!");
+            return;
+        }
+
+        SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
+        if (shop != null)
+        {
+            if (DayManager.Instance != null && DayManager.Instance.CumulativeBank < 100)
+            {
+                DayManager.Instance.AddBounty(150, "TEST VAULT FUNDS");
+            }
+            shop.OpenShop();
+        }
+    }
+
+    [MenuItem("RapidGD/Shop/Add $100 to Vault")]
+    public static void AddGoldToVault()
+    {
+        if (DayManager.Instance != null)
+        {
+            DayManager.Instance.AddBounty(100, "ADMIN GOLD");
+            SaloonHUD.ShowNotification("+$100 ADDED TO VAULT! 💰", Color.yellow);
+        }
+    }
+
+    [MenuItem("RapidGD/Shop/Reset All Upgrades")]
+    public static void ResetUpgrades()
+    {
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.ResetAllUpgrades();
+            SaloonHUD.ShowNotification("UPGRADES RESET!", Color.red);
+        }
+    }
 }
 #endif

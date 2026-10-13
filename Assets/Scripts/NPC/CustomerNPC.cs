@@ -789,7 +789,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // 1. Calculate Earnings (Base + Speed Tip + Quickdraw Bonus)
         int basePrice = cup.Data != null ? cup.Data.BasePrice : 20;
         float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
-        int tip = Mathf.RoundToInt(basePrice * maxTipPercentage * speedRatio);
+        float tipMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.TipMultiplier : 1.0f;
+        int tip = Mathf.RoundToInt(basePrice * maxTipPercentage * speedRatio * tipMultiplier);
         
         bool isQuickdraw = speedRatio >= 0.55f;
         int quickdrawBonus = isQuickdraw ? Mathf.RoundToInt(basePrice * quickdrawBonusPercentage) : 0;
