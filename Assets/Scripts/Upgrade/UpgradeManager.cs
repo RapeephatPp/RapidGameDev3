@@ -27,21 +27,44 @@ public class UpgradeManager : MonoBehaviour
         }
     }
 
-    [Header("Purchased Upgrades")]
+    [Header("Active Daily Hazard Contract (Replaces Every Day)")]
     [SerializeField] private List<UpgradeCardType> ownedCardsList = new List<UpgradeCardType>();
 
     private readonly HashSet<UpgradeCardType> ownedUpgrades = new HashSet<UpgradeCardType>();
+    private UpgradeCardData activeContract = null;
+    private UpgradeCardType? lastContractType = null;
     private bool bubbleWrapShieldAvailable = false;
 
     public event Action<UpgradeCardType> OnUpgradePurchased;
+    public event Action<UpgradeCardData> OnDailyContractChanged;
 
-    public float WobbleRateMultiplier => HasUpgrade(UpgradeCardType.SteadyHands) ? 0.75f : 1.0f;
-    public int BonusTraySlots => HasUpgrade(UpgradeCardType.BiggerTray) ? 1 : 0;
-    public float MoveSpeedMultiplier => HasUpgrade(UpgradeCardType.CowboyBoots) ? 1.15f : 1.0f;
-    public float TipMultiplier => HasUpgrade(UpgradeCardType.TipJar) ? 1.25f : 1.0f;
-    public float BartenderPrepMultiplier => HasUpgrade(UpgradeCardType.FastPour) ? 0.5f : 1.0f;
-    public float RecoilPenaltyMultiplier => HasUpgrade(UpgradeCardType.RecoilPad) ? 0.5f : 1.0f;
-    public float EnemySlowDurationMultiplier => HasUpgrade(UpgradeCardType.ToughSkin) ? 0.5f : 1.0f;
+    public UpgradeCardData ActiveContract => activeContract;
+    public UpgradeCardType? LastContractType => lastContractType;
+
+    // --- Daily Hazard & Physics Multipliers ---
+    public float TrayFrictionMultiplier => HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.45f : 1.0f;
+    public float CupSlideSpeedMultiplier => HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.45f : 1.0f;
+    public bool IsCrystalGlassware => HasUpgrade(UpgradeCardType.CrystalGlassware);
+    public float CupWeightTorqueMultiplier => HasUpgrade(UpgradeCardType.HeavyPour) ? 1.60f : 1.0f;
+    public int ExtraDrinkFlatBonus =>
+        (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 15 : 0) +
+        (HasUpgrade(UpgradeCardType.HeavyPour) ? 15 : 0) +
+        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 10 : 0);
+
+    public float OutlawSpawnMultiplier => HasUpgrade(UpgradeCardType.OutlawRaid) ? 2.0f : 1.0f;
+    public int OutlawBountyMultiplier => HasUpgrade(UpgradeCardType.OutlawRaid) ? 2 : 1;
+    public float CustomerPatienceMultiplier => HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.75f : 1.0f;
+
+    // --- Shared / Legacy Multipliers ---
+    public float WobbleRateMultiplier => HasUpgrade(UpgradeCardType.HeavyPour) ? 1.35f : 1.0f;
+    public int BonusTraySlots => 0;
+    public float MoveSpeedMultiplier => 1.0f;
+    public float TipMultiplier =>
+        HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.40f :
+        (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.30f : 1.0f);
+    public float BartenderPrepMultiplier => HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.60f : 1.0f;
+    public float RecoilPenaltyMultiplier => HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.0f : 1.0f;
+    public float EnemySlowDurationMultiplier => 1.0f;
 
     private void Awake()
     {
@@ -60,7 +83,6 @@ public class UpgradeManager : MonoBehaviour
             return;
         }
 
-        // Sync inspector list to set
         foreach (var card in ownedCardsList)
         {
             ownedUpgrades.Add(card);
@@ -76,10 +98,9 @@ public class UpgradeManager : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
-        // Re-arm Bubble Wrap shield at the beginning of each day
-        if (HasUpgrade(UpgradeCardType.BubbleWrap))
+        if (activeContract != null)
         {
-            bubbleWrapShieldAvailable = true;
+            SaloonHUD.ShowNotification($"⚠️ DAILY CONTRACT: {activeContract.title}", new Color(1f, 0.75f, 0.25f));
         }
     }
 
@@ -88,41 +109,59 @@ public class UpgradeManager : MonoBehaviour
         return ownedUpgrades.Contains(type);
     }
 
-    public bool PurchaseUpgrade(UpgradeCardData card)
+    /// <summary>
+    /// Replaces the previous day's contract with the newly drawn Daily Hazard Contract.
+    /// </summary>
+    public void SetDailyContract(UpgradeCardData card)
     {
-        if (card == null) return false;
+        ownedUpgrades.Clear();
+        ownedCardsList.Clear();
+        activeContract = card;
 
-        if (DayManager.Instance != null)
+        if (card != null)
         {
-            if (!DayManager.Instance.SpendFromBank(card.price))
+            lastContractType = card.cardType;
+            ownedUpgrades.Add(card.cardType);
+            ownedCardsList.Add(card.cardType);
+            OnUpgradePurchased?.Invoke(card.cardType);
+        }
+
+        OnDailyContractChanged?.Invoke(activeContract);
+    }
+
+    /// <summary>
+    /// Rolls a random daily contract, avoiding repeating yesterday's contract if possible.
+    /// </summary>
+    public UpgradeCardData RollNewDailyContract()
+    {
+        List<UpgradeCardData> pool = UpgradeCardData.GetMasterCardPool();
+        if (pool.Count == 0) return null;
+
+        List<UpgradeCardData> candidates = new List<UpgradeCardData>();
+        foreach (var c in pool)
+        {
+            if (!lastContractType.HasValue || c.cardType != lastContractType.Value)
             {
-                SaloonHUD.ShowNotification("NOT ENOUGH GOLD IN VAULT! 💰", Color.red);
-                return false;
+                candidates.Add(c);
             }
         }
 
-        ownedUpgrades.Add(card.cardType);
-        if (!ownedCardsList.Contains(card.cardType))
-        {
-            ownedCardsList.Add(card.cardType);
-        }
+        if (candidates.Count == 0) candidates = pool;
+        UpgradeCardData chosen = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        SetDailyContract(chosen);
+        return chosen;
+    }
 
-        if (card.cardType == UpgradeCardType.BubbleWrap)
-        {
-            bubbleWrapShieldAvailable = true;
-        }
-
-        // Apply immediately to current player instances
-        ApplyCurrentUpgradesToScene();
-
-        SaloonHUD.ShowNotification($"ACQUIRED: {card.title}! 🤠", new Color(0.35f, 0.88f, 0.42f));
-        OnUpgradePurchased?.Invoke(card.cardType);
+    public bool PurchaseUpgrade(UpgradeCardData card)
+    {
+        if (card == null) return false;
+        SetDailyContract(card);
         return true;
     }
 
     public bool TryUseBubbleWrapShield()
     {
-        if (HasUpgrade(UpgradeCardType.BubbleWrap) && bubbleWrapShieldAvailable)
+        if (bubbleWrapShieldAvailable)
         {
             bubbleWrapShieldAvailable = false;
             return true;
@@ -132,17 +171,15 @@ public class UpgradeManager : MonoBehaviour
 
     public void ApplyCurrentUpgradesToScene()
     {
-        PlayerTray tray = UnityEngine.Object.FindAnyObjectByType<PlayerTray>();
-        if (tray != null && HasUpgrade(UpgradeCardType.BiggerTray))
-        {
-            tray.IncreaseMaxSlots(1);
-        }
     }
 
     public void ResetAllUpgrades()
     {
         ownedUpgrades.Clear();
         ownedCardsList.Clear();
+        activeContract = null;
+        lastContractType = null;
         bubbleWrapShieldAvailable = false;
+        OnDailyContractChanged?.Invoke(null);
     }
 }

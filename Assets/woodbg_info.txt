@@ -1,10 +1,10 @@
 Total subassets: 5
   - [Texture2D] Name='WoodBG02'
     Texture size: 256x512
-  - [AsepriteImportData] Name=''
   - [Sprite] Name='WoodBG02_0'
     Sprite rect: (x:4.00, y:147.00, width:30.00, height:135.00), pivot: (15.00, 67.50), ppu: 16
   - [Sprite] Name='WoodBG02_1'
     Sprite rect: (x:214.00, y:147.00, width:30.00, height:135.00), pivot: (15.00, 67.50), ppu: 16
   - [Sprite] Name='WoodBG02_2'
     Sprite rect: (x:4.00, y:4.00, width:240.00, height:135.00), pivot: (120.00, 67.50), ppu: 16
+  - [AsepriteImportData] Name=''

@@ -269,7 +269,7 @@ public class DaySummaryUI : MonoBehaviour
         if (promptLabel != null)
         {
             promptLabel.text = summary.isQuotaMet
-                ? "Press [SPACE / ENTER] to Visit Upgrade Shop\nPress [R] to Replay Shift"
+                ? "Press [SPACE / ENTER] to Draw Daily Hazard Contract\nPress [R] to Replay Shift"
                 : "Quota missed! You must retry the shift.\nPress [SPACE / ENTER / R] to Retry";
         }
 

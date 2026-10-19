@@ -39,18 +39,35 @@ public class CupPickup : MonoBehaviour
     private void Awake()
     {
         col = GetComponent<Collider2D>();
-        col.isTrigger = true;
         spriteRenderer = GetComponent<SpriteRenderer>();
         initialPosition = transform.position;
 
         UpdateVisualFromData();
+        SyncColliderToSprite();
     }
 
     private void UpdateVisualFromData()
     {
-        if (cupData != null && spriteRenderer != null && cupData.IntactSprite != null)
+        // Preserve the prefab variant's assigned sprite; only fallback to cupData.IntactSprite if empty
+        if (spriteRenderer != null && spriteRenderer.sprite == null && cupData != null && cupData.IntactSprite != null)
         {
             spriteRenderer.sprite = cupData.IntactSprite;
+        }
+    }
+
+    public void SyncColliderToSprite()
+    {
+        if (spriteRenderer != null && spriteRenderer.sprite != null && col is BoxCollider2D boxCol)
+        {
+            Sprite s = spriteRenderer.sprite;
+            float ppu = Mathf.Max(1f, s.pixelsPerUnit);
+            Vector2 exactSize = new Vector2(s.rect.width / ppu, s.rect.height / ppu);
+            boxCol.size = exactSize;
+            Vector2 pivotOffset = new Vector2(
+                (0.5f - (s.pivot.x / Mathf.Max(1f, s.rect.width))) * exactSize.x,
+                (0.5f - (s.pivot.y / Mathf.Max(1f, s.rect.height))) * exactSize.y
+            );
+            boxCol.offset = pivotOffset;
         }
     }
 

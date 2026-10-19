@@ -4,14 +4,23 @@ using UnityEngine;
 
 public enum UpgradeCardType
 {
-    SteadyHands,      // Wobble accumulates 25% slower
-    BiggerTray,       // Tray capacity +1 slot (3 -> 4)
-    CowboyBoots,      // Movement speed +15%
-    BubbleWrap,       // First glass break of each day is absorbed by shield
-    TipJar,           // Speed tips from all customers +25%
-    FastPour,         // Bartender counter preps drinks twice as fast
-    RecoilPad,        // Gun recoil stability penalty reduced by 50%
-    ToughSkin         // Enemy punch slow duration reduced by 50%
+    // Daily Risk & Hazard Contracts (replaces each day)
+    SlipperyVarnish,   // Cups slide 45% faster on tray | +40% Tips
+    CrystalGlassware,  // Cups shatter in 1 hit (no crack state) | +$15 Base Price per drink
+    HeavyPour,         // Cups have +60% Center-of-Mass weight torque | +$15 Bonus per drink
+    OutlawRaid,        // Outlaws & Dine-and-Dash spawn 2x more | 2x Outlaw Bounty
+    HighProofRecoil,   // Gun recoil kicks tray 2x harder | +30% Tips & Faster Reload
+    ThirstyRush,       // Customer patience -25% | Bartender pours 40% faster & faster spawns
+
+    // Legacy compatibility enums
+    SteadyHands,
+    BiggerTray,
+    CowboyBoots,
+    BubbleWrap,
+    TipJar,
+    FastPour,
+    RecoilPad,
+    ToughSkin
 }
 
 [System.Serializable]
@@ -19,16 +28,25 @@ public class UpgradeCardData
 {
     public UpgradeCardType cardType;
     public string title;
+    public string hazardText;
+    public string rewardText;
     public string description;
     public int price;
     public string iconGlyph;
 
-    public UpgradeCardData(UpgradeCardType type, string title, string desc, int price, string icon = "★")
+    public UpgradeCardData(
+        UpgradeCardType type,
+        string title,
+        string hazardText,
+        string rewardText,
+        string icon = "⚠️")
     {
         this.cardType = type;
         this.title = title;
-        this.description = desc;
-        this.price = price;
+        this.hazardText = hazardText;
+        this.rewardText = rewardText;
+        this.description = $"HAZARD: {hazardText}\n\nBONUS: {rewardText}";
+        this.price = 0;
         this.iconGlyph = icon;
     }
 
@@ -37,60 +55,46 @@ public class UpgradeCardData
         return new List<UpgradeCardData>
         {
             new UpgradeCardData(
-                UpgradeCardType.SteadyHands,
-                "STEADY HANDS",
-                "Wobble accumulates 25% slower when moving and jumping.",
-                65,
-                "🧤"
+                UpgradeCardType.SlipperyVarnish,
+                "SLIPPERY VARNISH",
+                "Freshly waxed tray! Cups slide 45% faster when tilting.",
+                "Generous patrons pay +40% higher speed tips!",
+                "🧊"
             ),
             new UpgradeCardData(
-                UpgradeCardType.BiggerTray,
-                "BIGGER TRAY",
-                "Expands head tray capacity from 3 cups to 4 cups.",
-                85,
-                "🎒"
+                UpgradeCardType.CrystalGlassware,
+                "CRYSTAL GLASSWARE",
+                "Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).",
+                "All drinks sell for +$15 extra base price!",
+                "🍷"
             ),
             new UpgradeCardData(
-                UpgradeCardType.CowboyBoots,
-                "COWBOY BOOTS",
-                "Run through the saloon with +15% increased movement speed.",
-                55,
-                "👢"
+                UpgradeCardType.HeavyPour,
+                "HEAVY POUR",
+                "Overfilled mugs! Cups weigh +60% more and tip the tray faster.",
+                "Earn +$15 bonus payout on every delivered drink!",
+                "🍺"
             ),
             new UpgradeCardData(
-                UpgradeCardType.BubbleWrap,
-                "BUBBLE WRAP",
-                "A protective shield absorbs the first broken cup each day.",
-                70,
-                "🛡️"
+                UpgradeCardType.OutlawRaid,
+                "OUTLAW RAID",
+                "Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!",
+                "Sheriff pays 2x Bounty ($50) for every outlaw stopped!",
+                "🤠"
             ),
             new UpgradeCardData(
-                UpgradeCardType.TipJar,
-                "TIP JAR",
-                "Patrons leave +25% more generous tips on fast orders.",
-                60,
-                "💰"
+                UpgradeCardType.HighProofRecoil,
+                "HIGH-PROOF POWDER",
+                "Heavy gunpowder! Revolver shots kick your tray 2x harder.",
+                "All drinks grant +30% tips & faster gun reload!",
+                "💥"
             ),
             new UpgradeCardData(
-                UpgradeCardType.FastPour,
-                "FAST POUR",
-                "Bartender counter pours and lines up drinks 2x faster.",
-                50,
-                "☕"
-            ),
-            new UpgradeCardData(
-                UpgradeCardType.RecoilPad,
-                "RECOIL PAD",
-                "Shooting revolver inflicts 50% less wobble on your tray.",
-                50,
-                "⚡"
-            ),
-            new UpgradeCardData(
-                UpgradeCardType.ToughSkin,
-                "TOUGH SKIN",
-                "Recover from enemy outlaw punches and slows 50% faster.",
-                55,
-                "🥊"
+                UpgradeCardType.ThirstyRush,
+                "THIRSTY RUSH HOUR",
+                "Rowdy crowd! Customers lose patience 25% faster.",
+                "Bartender pours 40% faster & +$10 bonus per drink!",
+                "🔥"
             )
         };
     }

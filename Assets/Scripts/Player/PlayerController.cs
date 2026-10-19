@@ -28,6 +28,15 @@ public class PlayerController : MonoBehaviour
     public PlayerWeapon Weapon => weapon;
     public PlayerTray Tray => tray;
 
+    private float stairTeleportGraceTimer = 0f;
+
+    public void NotifyStairTeleport()
+    {
+        stairTeleportGraceTimer = 0.5f;
+        if (movement != null) movement.NotifyStairTeleport();
+        if (tray != null) tray.NotifyStairTeleport();
+    }
+
     private void Awake()
     {
         if (movement == null) movement = GetComponent<PlayerMovement>();
@@ -35,6 +44,14 @@ public class PlayerController : MonoBehaviour
         if (tray == null) tray = GetComponent<PlayerTray>();
 
         SubscribeEvents();
+    }
+
+    private void Update()
+    {
+        if (stairTeleportGraceTimer > 0f)
+        {
+            stairTeleportGraceTimer -= Time.deltaTime;
+        }
     }
 
     private void OnDestroy()
@@ -72,6 +89,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleDoubleJumpWobble(float wobbleAmount)
     {
+        if (stairTeleportGraceTimer > 0f) return;
         if (tray != null && tray.HasDrinks)
         {
             tray.AddWobble(wobbleAmount);
@@ -80,6 +98,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleHardLanding(float severity)
     {
+        if (stairTeleportGraceTimer > 0f) return;
         if (tray != null && tray.HasDrinks)
         {
             tray.AddWobble(hardLandingMaxWobble * severity);
@@ -102,6 +121,7 @@ public class PlayerController : MonoBehaviour
     // --- Collisions & Hazards ---
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        if (stairTeleportGraceTimer > 0f) return;
         if (tray == null || !tray.HasDrinks) return;
 
         // Check if player jumped head-first into a ceiling/platform above

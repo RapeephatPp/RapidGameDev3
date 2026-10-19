@@ -65,6 +65,9 @@ public class StairTeleportZone : MonoBehaviour
     private bool isPlayerInside = false;
     private Transform playerTransform;
     private Rigidbody2D playerRb;
+    private PlayerMovement playerMovement;
+    private PlayerController playerController;
+    private PlayerTray playerTray;
 
     private void Awake()
     {
@@ -104,9 +107,17 @@ public class StairTeleportZone : MonoBehaviour
     {
         if (!other.CompareTag("Player") && other.GetComponentInParent<PlayerMovement>() == null) return;
 
-        playerTransform = other.transform;
+        playerMovement = other.GetComponent<PlayerMovement>() ?? other.GetComponentInParent<PlayerMovement>();
+        playerController = other.GetComponent<PlayerController>() ?? other.GetComponentInParent<PlayerController>();
+        playerTray = other.GetComponent<PlayerTray>() ?? other.GetComponentInParent<PlayerTray>();
+        playerTransform = playerMovement != null ? playerMovement.transform : other.transform;
         playerRb = other.GetComponent<Rigidbody2D>() ?? other.GetComponentInParent<Rigidbody2D>();
         isPlayerInside = true;
+
+        if (playerMovement != null)
+        {
+            playerMovement.IsInStairZone = true;
+        }
 
         if (interactPrompt != null && requireInteractInput)
         {
@@ -125,12 +136,19 @@ public class StairTeleportZone : MonoBehaviour
         if (other.CompareTag("Player") || other.GetComponentInParent<PlayerMovement>() != null)
         {
             isPlayerInside = false;
+            if (playerMovement != null)
+            {
+                playerMovement.IsInStairZone = false;
+            }
             if (interactPrompt != null)
             {
                 interactPrompt.SetActive(false);
             }
             playerTransform = null;
             playerRb = null;
+            playerMovement = null;
+            playerController = null;
+            playerTray = null;
         }
     }
 
@@ -139,6 +157,11 @@ public class StairTeleportZone : MonoBehaviour
         if (destinationPoint == null || playerTransform == null) return;
 
         lastTeleportTime = Time.time;
+
+        // 0. แจ้งระบบผู้เล่นและถาดก่อนวาร์ป เพื่อไม่ให้กด W แล้วกระโดดชนเพดานหรือเกิดแรงกระชากแก้วแตก
+        if (playerController != null) playerController.NotifyStairTeleport();
+        if (playerMovement != null) playerMovement.NotifyStairTeleport();
+        if (playerTray != null) playerTray.NotifyStairTeleport();
 
         // 1. ย้ายตำแหน่งตัวละครไปที่จุดปลายทาง
         playerTransform.position = destinationPoint.position;

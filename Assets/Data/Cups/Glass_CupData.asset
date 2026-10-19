@@ -19,8 +19,27 @@ MonoBehaviour:
   basePrice: 30
   wobbleWeightMultiplier: 0.8
   slotsRequired: 1
+  cupVariantPrefabs:
+  - {fileID: 5248100923654614648, guid: b3e9e00f6d4182b47926dc0568f78c33, type: 3}
+  - {fileID: 5248100923654614648, guid: eb18ab554d9a18247ad95113037c6cbf, type: 3}
+  - {fileID: 5248100923654614648, guid: aeed24f2489c3504cae95ce3c71958cf, type: 3}
+  - {fileID: 5248100923654614648, guid: f12a1812ca6fb6b42bb4aeadc54b4f8f, type: 3}
+  - {fileID: 5248100923654614648, guid: f7cf1cfe09b80ff4e9424891c539214d, type: 3}
+  - {fileID: 5248100923654614648, guid: ec614d8b2e85db34699dd63317bdd635, type: 3}
+  - {fileID: 8369626619157202247, guid: a029d3b6398066346961ca90c7d4fce4, type: 3}
   intactSprite: {fileID: -503162782703631833, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   crackedSprite: {fileID: 0}
-  breakEffectPrefab: {fileID: 0}
+  breakEffectPrefab: {fileID: 7575856105153821802, guid: a2b10bef0abaa9046830f05581bf7b3c, type: 3}
+  shardSprites:
+  - {fileID: -5156672052424112707, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -1112738014743447643, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -7289401620473546346, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -3470959045669458616, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -8162646221407432103, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -1867595382429117066, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 2199314513939282099, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -4088151056743429489, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  minShardCount: 5
+  maxShardCount: 8
   breakSound: {fileID: 0}
   clinkSound: {fileID: 0}

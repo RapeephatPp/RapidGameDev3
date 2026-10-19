@@ -14,13 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cupName: Wooden Beer Mug
   cupType: 2
-  description: Heavy and sturdy wooden mug. Takes 3 hits before breaking, but wobbles the tray faster.
+  description: Heavy and sturdy wooden mug. Takes 3 hits before breaking, but wobbles
+    the tray faster.
   maxDurability: 3
   basePrice: 10
   wobbleWeightMultiplier: 1.3
   slotsRequired: 1
+  cupVariantPrefabs:
+  - {fileID: 746970840194391792, guid: e9bdd17190e8209449bf7fd428c57d44, type: 3}
+  - {fileID: 746970840194391792, guid: 784dac31e64821a43a78ce279b3186c9, type: 3}
+  - {fileID: 746970840194391792, guid: 2b18d64ffcaaf3b4ab440cd8d397df60, type: 3}
+  - {fileID: 746970840194391792, guid: 3f870def821304c47a255ce1b84a1131, type: 3}
+  - {fileID: 4836668693933806508, guid: 4196095bc4f1033458838c0420fd909b, type: 3}
   intactSprite: {fileID: -5950731642071822138, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   crackedSprite: {fileID: 0}
-  breakEffectPrefab: {fileID: 0}
+  breakEffectPrefab: {fileID: 5942079374147979287, guid: f4d02acbe6becb242bc6045c0a08d26c, type: 3}
+  shardSprites:
+  - {fileID: 3083529755235691557, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -8677901099718712147, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -7958529824310543833, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -7282148536124070571, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -5525997560949596683, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 2750102702244360057, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  minShardCount: 5
+  maxShardCount: 8
   breakSound: {fileID: 0}
   clinkSound: {fileID: 0}

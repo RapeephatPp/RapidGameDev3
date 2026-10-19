@@ -80,6 +80,19 @@ public class PlayerMovement : MonoBehaviour
     public float MoveInputX => moveInputX;
     public Vector2 Velocity => rb != null ? rb.linearVelocity : Vector2.zero;
     public int FacingDirection => facingDirection;
+    public bool IsInStairZone { get; set; }
+
+    public void NotifyStairTeleport()
+    {
+        jumpBufferCounter = 0f;
+        coyoteCounter = 0f;
+        isJumping = false;
+        lastVerticalVelocity = 0f;
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+        }
+    }
 
     private void Awake()
     {
@@ -178,9 +191,14 @@ public class PlayerMovement : MonoBehaviour
 
         moveInputX = Mathf.Clamp(rawMove.x, -1f, 1f);
 
-        // Jump button detection
+        // Jump button detection (ignore W/UpArrow jump if standing inside a StairTeleportZone)
         bool jumpPressedThisFrame = false;
-        if (jumpActionRef != null && jumpActionRef.action.enabled)
+        if (IsInStairZone && Keyboard.current != null &&
+            (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame))
+        {
+            jumpPressedThisFrame = false;
+        }
+        else if (jumpActionRef != null && jumpActionRef.action.enabled)
         {
             jumpPressedThisFrame = jumpActionRef.action.WasPressedThisFrame();
         }

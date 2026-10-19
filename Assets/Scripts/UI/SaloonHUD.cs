@@ -291,8 +291,9 @@ public class SaloonHUD : MonoBehaviour
                 phaseLabel.color = goldAccentColor;
                 break;
             case DayPhase.ActiveShift:
-                phaseLabel.text = "SALOON OPEN";
-                phaseLabel.color = successGreen;
+                var contract = UpgradeManager.Instance != null ? UpgradeManager.Instance.ActiveContract : null;
+                phaseLabel.text = contract != null ? $"⚠️ {contract.title}" : "SALOON OPEN";
+                phaseLabel.color = contract != null ? goldAccentColor : successGreen;
                 break;
             case DayPhase.LastCall:
                 phaseLabel.text = "LAST CALL!";

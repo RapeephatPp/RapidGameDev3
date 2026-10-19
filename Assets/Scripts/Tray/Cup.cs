@@ -5,21 +5,131 @@ using UnityEngine;
 public class Cup
 {
     [SerializeField] private CupData data;
+    [SerializeField] private int maxDurability;
     [SerializeField] private int currentDurability;
+
+    // Physics & Prefab Variant state on the tray surface
+    public int VariantIndex { get; set; }
+    public Vector2 ColliderSize { get; set; }
+    public Color LiquidColor { get; set; }
+    public float LocalX { get; set; }
+    public float SlideVelocity { get; set; }
+    public float ClinkCooldown { get; set; }
+    public float EdgeTeeterTimer { get; set; }
+    public float PeakTeeterRatio { get; set; }
+    public bool IsTeetering => EdgeTeeterTimer > 0.05f;
+
+    private static readonly Color[] DefaultDrinkPalette = new Color[]
+    {
+        new Color(0.92f, 0.22f, 0.22f, 1f),
+        new Color(0.18f, 0.68f, 0.95f, 1f),
+        new Color(0.98f, 0.76f, 0.15f, 1f),
+        new Color(0.35f, 0.88f, 0.35f, 1f),
+        new Color(0.98f, 0.48f, 0.15f, 1f),
+        new Color(0.72f, 0.28f, 0.88f, 1f),
+        new Color(0.98f, 0.45f, 0.68f, 1f)
+    };
 
     public event Action<Cup, int> OnDurabilityChanged;
     public event Action<Cup> OnBroken;
 
     public CupData Data => data;
     public int CurrentDurability => currentDurability;
-    public int MaxDurability => data != null ? data.MaxDurability : 1;
+    public int MaxDurability => maxDurability;
     public bool IsBroken => currentDurability <= 0;
-    public bool IsCracked => currentDurability < MaxDurability && !IsBroken;
+    public bool IsCracked => currentDurability < maxDurability && !IsBroken;
 
-    public Cup(CupData cupData)
+    public Cup(CupData cupData, float initialLocalX = 0f, int variantIndex = -1, Color? customLiquidColor = null)
     {
         data = cupData;
-        currentDurability = data != null ? data.MaxDurability : 1;
+        bool isCrystal = UpgradeManager.Instance != null && UpgradeManager.Instance.IsCrystalGlassware;
+        if (isCrystal)
+        {
+            maxDurability = 1;
+        }
+        else
+        {
+            // Allow at least 2 durability (Intact -> Cracked -> Broken) so cups can visibly crack on impact
+            maxDurability = data != null ? Mathf.Max(2, data.MaxDurability) : 2;
+        }
+
+        currentDurability = maxDurability;
+        VariantIndex = (variantIndex >= 0 || data == null) ? Mathf.Max(0, variantIndex) : data.GetRandomVariantIndex();
+        ColliderSize = data != null ? data.GetVariantColliderSize(VariantIndex) : new Vector2(0.35f, 0.45f);
+        LiquidColor = customLiquidColor ?? GetRandomLiquidColor();
+        LocalX = initialLocalX;
+        SlideVelocity = 0f;
+        ClinkCooldown = 0f;
+        EdgeTeeterTimer = 0f;
+        PeakTeeterRatio = 0f;
+    }
+
+    public static Color GetRandomLiquidColor()
+    {
+        return DefaultDrinkPalette[UnityEngine.Random.Range(0, DefaultDrinkPalette.Length)];
+    }
+
+    /// <summary>
+    /// Syncs a target SpriteRenderer (and its optional 'liquid' child and BoxCollider2D) to match the Cup Prefab variant.
+    /// </summary>
+    public static void SyncVisualFromPrefab(SpriteRenderer targetRenderer, CupData cupData, int variantIndex, Color liquidColor, bool visible = true)
+    {
+        if (targetRenderer == null) return;
+
+        if (!visible || cupData == null)
+        {
+            targetRenderer.enabled = false;
+            targetRenderer.sprite = null;
+            Transform existingLiq = targetRenderer.transform.Find("liquid");
+            if (existingLiq != null)
+            {
+                SpriteRenderer lsr = existingLiq.GetComponent<SpriteRenderer>();
+                if (lsr != null) lsr.enabled = false;
+            }
+            return;
+        }
+
+        Sprite variantSprite = cupData.GetVariantSprite(variantIndex);
+        targetRenderer.sprite = variantSprite;
+        targetRenderer.enabled = (variantSprite != null);
+
+        BoxCollider2D boxCol = targetRenderer.GetComponent<BoxCollider2D>();
+        if (boxCol != null)
+        {
+            boxCol.size = cupData.GetVariantColliderSize(variantIndex);
+        }
+
+        GameObject prefab = cupData.GetVariantPrefab(variantIndex);
+        Transform prefabLiquid = prefab != null ? prefab.transform.Find("liquid") : null;
+        SpriteRenderer prefabLiquidSr = prefabLiquid != null ? prefabLiquid.GetComponent<SpriteRenderer>() : null;
+
+        Transform childLiquid = targetRenderer.transform.Find("liquid");
+        if (prefabLiquid != null && prefabLiquidSr != null)
+        {
+            if (childLiquid == null)
+            {
+                GameObject liqGo = new GameObject("liquid");
+                liqGo.transform.SetParent(targetRenderer.transform, false);
+                childLiquid = liqGo.transform;
+            }
+            childLiquid.localPosition = prefabLiquid.localPosition;
+            childLiquid.localRotation = Quaternion.identity;
+            childLiquid.localScale = prefabLiquid.localScale;
+
+            SpriteRenderer liqSr = childLiquid.GetComponent<SpriteRenderer>();
+            if (liqSr == null) liqSr = childLiquid.gameObject.AddComponent<SpriteRenderer>();
+
+            liqSr.sprite = prefabLiquidSr.sprite;
+            liqSr.color = liquidColor;
+            liqSr.sortingLayerID = targetRenderer.sortingLayerID;
+            liqSr.sortingOrder = targetRenderer.sortingOrder - 1;
+            liqSr.enabled = targetRenderer.enabled;
+        }
+        else if (childLiquid != null)
+        {
+            SpriteRenderer liqSr = childLiquid.GetComponent<SpriteRenderer>();
+            if (liqSr != null) liqSr.enabled = false;
+        }
     }
 
     /// <summary>
@@ -29,7 +139,15 @@ public class Cup
     {
         if (IsBroken) return true;
 
-        currentDurability = Mathf.Max(0, currentDurability - damageAmount);
+        if (UpgradeManager.Instance != null && UpgradeManager.Instance.IsCrystalGlassware)
+        {
+            currentDurability = 0;
+        }
+        else
+        {
+            currentDurability = Mathf.Max(0, currentDurability - damageAmount);
+        }
+
         OnDurabilityChanged?.Invoke(this, currentDurability);
 
         if (currentDurability <= 0)
@@ -41,8 +159,13 @@ public class Cup
         return false;
     }
 
+    public GameObject GetPrefab()
+    {
+        return data != null ? data.GetVariantPrefab(VariantIndex) : null;
+    }
+
     /// <summary>
-    /// Returns the sprite corresponding to the current durability state.
+    /// Returns the sprite corresponding to the current variant and durability state.
     /// </summary>
     public Sprite GetCurrentSprite()
     {
@@ -51,6 +174,75 @@ public class Cup
         {
             return data.CrackedSprite;
         }
-        return data.IntactSprite;
+        return data.GetVariantSprite(VariantIndex);
+    }
+}
+
+/// <summary>
+/// Attached to falling Cup Prefabs when they drop off the tray so they shatter on physical collision with the floor/tables.
+/// </summary>
+public class FallingCupImpactShatter : MonoBehaviour
+{
+    private CupData cupData;
+    private GameObject breakEffectPrefab;
+    private AudioClip breakSound;
+    private bool hasShattered = false;
+    private float spawnTime;
+
+    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx)
+    {
+        cupData = data;
+        breakEffectPrefab = breakPrefab;
+        breakSound = sfx;
+        spawnTime = Time.time;
+    }
+
+    // คงเมธอดเดิมไว้เพื่อความเข้ากันได้
+    public void Initialize(GameObject breakPrefab, AudioClip sfx)
+    {
+        Initialize(null, breakPrefab, sfx);
+    }
+
+    private void Update()
+    {
+        if (!hasShattered && Time.time - spawnTime > 2.2f)
+        {
+            ShatterNow();
+        }
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (hasShattered) return;
+        if (collision.gameObject.CompareTag("Player")) return;
+
+        ShatterNow();
+    }
+
+    public void ShatterNow()
+    {
+        if (hasShattered) return;
+        hasShattered = true;
+
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        Vector2 impactVel = rb != null ? rb.linearVelocity : Vector2.zero;
+
+        // 1. เสกเศษแก้วกระจายตามรูปใน CupData
+        if (cupData != null && cupData.ShardSprites != null && cupData.ShardSprites.Length > 0)
+        {
+            CupShardSpawner.SpawnFromCupData(transform.position, cupData, impactVel);
+        }
+        // 2. ถ้ามี BreakEffectPrefab เดิม ก็ให้ทำงานร่วมกันได้
+        else if (breakEffectPrefab != null)
+        {
+            Instantiate(breakEffectPrefab, transform.position, Quaternion.identity);
+        }
+
+        if (breakSound != null)
+        {
+            AudioSource.PlayClipAtPoint(breakSound, transform.position);
+        }
+
+        Destroy(gameObject);
     }
 }

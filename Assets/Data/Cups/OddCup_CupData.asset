@@ -14,13 +14,44 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cupName: Grand Boot Cocktail
   cupType: 3
-  description: Massive jackpot drink! Consumes the entire tray (3 slots) and shatters easily.
+  description: Massive jackpot drink! Consumes the entire tray (3 slots) and shatters
+    easily.
   maxDurability: 1
   basePrice: 100
   wobbleWeightMultiplier: 1.5
   slotsRequired: 3
+  cupVariantPrefabs:
+  - {fileID: 3044810951429028126, guid: 777779257ef9c964cbd04a23410a0d69, type: 3}
+  - {fileID: 3044810951429028126, guid: 9e6811af457a5a548b04edfc4ea50ba3, type: 3}
+  - {fileID: 3044810951429028126, guid: f480908b26e6a2948858185d23a39309, type: 3}
+  - {fileID: 3044810951429028126, guid: 4a4f93e21a8188546a4a1ff6f336b988, type: 3}
+  - {fileID: 680332648409312935, guid: 622e929f46d6dd64288c792fb02a8b6b, type: 3}
   intactSprite: {fileID: 7365924980590373157, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   crackedSprite: {fileID: 0}
-  breakEffectPrefab: {fileID: 0}
+  breakEffectPrefab: {fileID: 7575856105153821802, guid: a2b10bef0abaa9046830f05581bf7b3c, type: 3}
+  shardSprites:
+  - {fileID: 5466823086589969338, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 3318713535035876213, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 5534044588573521596, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 2042458647277797481, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -2963375810624462081, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -2587621853535005503, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -2639023034028738999, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 3083529755235691557, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -8677901099718712147, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -7958529824310543833, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -7282148536124070571, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -5525997560949596683, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 2750102702244360057, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -5156672052424112707, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -1112738014743447643, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -7289401620473546346, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -3470959045669458616, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -8162646221407432103, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -1867595382429117066, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: 2199314513939282099, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  - {fileID: -4088151056743429489, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  minShardCount: 5
+  maxShardCount: 8
   breakSound: {fileID: 0}
   clinkSound: {fileID: 0}

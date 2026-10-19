@@ -372,7 +372,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (patienceTimer > 0f)
         {
-            patienceTimer -= Time.deltaTime;
+            float patienceMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.CustomerPatienceMultiplier : 1f;
+            patienceTimer -= Time.deltaTime / Mathf.Max(0.25f, patienceMult);
 
             // Visual feedback for Hothead when time is running low
             if (archetype == CustomerArchetype.Hothead && patienceTimer < 5f && visuals != null)
@@ -786,8 +787,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void ExecuteDeliverySuccess(Cup cup, GameObject playerObj)
     {
-        // 1. Calculate Earnings (Base + Speed Tip + Quickdraw Bonus)
-        int basePrice = cup.Data != null ? cup.Data.BasePrice : 20;
+        // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus)
+        int flatBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraDrinkFlatBonus : 0;
+        int basePrice = (cup.Data != null ? cup.Data.BasePrice : 20) + flatBonus;
         float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
         float tipMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.TipMultiplier : 1.0f;
         int tip = Mathf.RoundToInt(basePrice * maxTipPercentage * speedRatio * tipMultiplier);
@@ -1028,7 +1030,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (archetype == CustomerArchetype.DineAndDash && state == CustomerState.DashingToExit)
         {
             state = CustomerState.Defeated;
-            int bounty = pendingDrinkPrice + 20;
+            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+            int bounty = pendingDrinkPrice + (20 * bountyMult);
             if (CoinMagnetManager.Instance != null)
             {
                 CoinMagnetManager.Instance.SpawnCoins(transform.position, bounty);
@@ -1059,12 +1062,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
             else if (thugHealth <= 0)
             {
                 state = CustomerState.Defeated;
+                int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+                int outlawBounty = 35 * bountyMult;
                 if (CoinMagnetManager.Instance != null)
                 {
-                    CoinMagnetManager.Instance.SpawnCoins(transform.position, 35);
+                    CoinMagnetManager.Instance.SpawnCoins(transform.position, outlawBounty);
                 }
-                DayManager.Instance?.AddBounty(35, "OUTLAW BOUNTY");
-                SaloonHUD.ShowNotification("🤠 OUTLAW DEFEATED! +$35 BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
+                DayManager.Instance?.AddBounty(outlawBounty, "OUTLAW BOUNTY");
+                SaloonHUD.ShowNotification($"🤠 OUTLAW DEFEATED! +${outlawBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
 
                 StartCoroutine(DefeatedRoutine(hitDirection));
             }

@@ -77,7 +77,11 @@ public class CustomerSpawner : MonoBehaviour
 
     private CustomerArchetype RollArchetype()
     {
-        float total = regularChance + hotheadChance + dineAndDashChance + thugChance;
+        float outlawMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawSpawnMultiplier : 1f;
+        float effDash = Mathf.Max(dineAndDashChance, outlawMult > 1f ? 0.15f : 0f) * outlawMult;
+        float effThug = Mathf.Max(thugChance, outlawMult > 1f ? 0.15f : 0f) * outlawMult;
+
+        float total = regularChance + hotheadChance + effDash + effThug;
         if (total <= 0.01f) return CustomerArchetype.Regular;
 
         float roll = Random.Range(0f, total);
@@ -85,7 +89,7 @@ public class CustomerSpawner : MonoBehaviour
         roll -= regularChance;
         if (roll < hotheadChance) return CustomerArchetype.Hothead;
         roll -= hotheadChance;
-        if (roll < dineAndDashChance) return CustomerArchetype.DineAndDash;
+        if (roll < effDash) return CustomerArchetype.DineAndDash;
         return CustomerArchetype.Thug;
     }
 

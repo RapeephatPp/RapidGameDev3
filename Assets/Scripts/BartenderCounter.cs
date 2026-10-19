@@ -10,29 +10,131 @@ public class CounterSlot
     [SerializeField] private SpriteRenderer slotRenderer;
     [SerializeField] private CupData currentDrink;
 
+    private int currentVariantIndex = 0;
+    private Color currentLiquidColor = Color.white;
+    private SpriteRenderer[] outlineRenderers;
+    private Vector3 baseLocalPosition;
+    private bool basePositionCaptured;
+    private bool isHighlighted;
+    private static Material sharedOutlineMaterial;
+
+    private static readonly Vector3[] OutlineOffsets = new Vector3[]
+    {
+        new Vector3(-0.055f,  0f,      0f),
+        new Vector3( 0.055f,  0f,      0f),
+        new Vector3( 0f,     -0.055f,  0f),
+        new Vector3( 0f,      0.055f,  0f),
+        new Vector3(-0.045f, -0.045f,  0f),
+        new Vector3( 0.045f, -0.045f,  0f),
+        new Vector3(-0.045f,  0.045f,  0f),
+        new Vector3( 0.045f,  0.045f,  0f)
+    };
+
     public Transform Transform => slotTransform;
     public SpriteRenderer Renderer => slotRenderer;
     public CupData CurrentDrink => currentDrink;
+    public int CurrentVariantIndex => currentVariantIndex;
+    public Color CurrentLiquidColor => currentLiquidColor;
     public bool IsEmpty => currentDrink == null;
+    public bool IsHighlighted => isHighlighted;
 
     public void Setup(Transform trans, SpriteRenderer rend)
     {
         slotTransform = trans;
         slotRenderer = rend;
+        if (slotTransform != null)
+        {
+            baseLocalPosition = slotTransform.localPosition;
+            basePositionCaptured = true;
+        }
+        EnsureOutlineRenderers();
         if (slotRenderer != null)
         {
-            slotRenderer.enabled = (currentDrink != null && currentDrink.IntactSprite != null);
-            if (currentDrink != null) slotRenderer.sprite = currentDrink.IntactSprite;
+            if (currentDrink != null)
+            {
+                Cup.SyncVisualFromPrefab(slotRenderer, currentDrink, currentVariantIndex, currentLiquidColor, true);
+            }
+            else
+            {
+                Cup.SyncVisualFromPrefab(slotRenderer, null, 0, Color.white, false);
+            }
+        }
+        SetHighlighted(false, Color.clear);
+    }
+
+    private void EnsureOutlineRenderers()
+    {
+        if (slotTransform == null) return;
+        if (outlineRenderers != null && outlineRenderers.Length == OutlineOffsets.Length && outlineRenderers[0] != null)
+            return;
+
+        if (sharedOutlineMaterial == null)
+        {
+            Shader textShader = Shader.Find("GUI/Text Shader");
+            if (textShader != null)
+            {
+                sharedOutlineMaterial = new Material(textShader);
+            }
+        }
+
+        outlineRenderers = new SpriteRenderer[OutlineOffsets.Length];
+        int baseSortOrder = slotRenderer != null ? slotRenderer.sortingOrder : 10;
+        int baseSortLayer = slotRenderer != null ? slotRenderer.sortingLayerID : 0;
+
+        for (int i = 0; i < OutlineOffsets.Length; i++)
+        {
+            string childName = $"PixelOutline_{i}";
+            Transform child = slotTransform.Find(childName);
+            if (child == null)
+            {
+                GameObject go = new GameObject(childName);
+                go.transform.SetParent(slotTransform, false);
+                child = go.transform;
+            }
+            child.localPosition = OutlineOffsets[i];
+            child.localRotation = Quaternion.identity;
+            child.localScale = Vector3.one;
+
+            SpriteRenderer sr = child.GetComponent<SpriteRenderer>();
+            if (sr == null) sr = child.gameObject.AddComponent<SpriteRenderer>();
+
+            if (sharedOutlineMaterial != null)
+            {
+                sr.sharedMaterial = sharedOutlineMaterial;
+            }
+            sr.sortingLayerID = baseSortLayer;
+            sr.sortingOrder = baseSortOrder - 2;
+            sr.enabled = false;
+            outlineRenderers[i] = sr;
         }
     }
 
-    public void PlaceDrink(CupData drink)
+    public void PlaceDrink(CupData drink, int variantIndex = -1, Color? customLiquidColor = null)
     {
+        if (slotTransform != null && !basePositionCaptured)
+        {
+            baseLocalPosition = slotTransform.localPosition;
+            basePositionCaptured = true;
+        }
+
         currentDrink = drink;
+        currentVariantIndex = (variantIndex >= 0 || drink == null) ? Mathf.Max(0, variantIndex) : drink.GetRandomVariantIndex();
+        currentLiquidColor = customLiquidColor ?? Cup.GetRandomLiquidColor();
+
         if (slotRenderer != null && drink != null)
         {
-            slotRenderer.enabled = true;
-            slotRenderer.sprite = drink.IntactSprite;
+            Cup.SyncVisualFromPrefab(slotRenderer, drink, currentVariantIndex, currentLiquidColor, true);
+        }
+        EnsureOutlineRenderers();
+        if (outlineRenderers != null && drink != null && slotRenderer != null)
+        {
+            for (int i = 0; i < outlineRenderers.Length; i++)
+            {
+                if (outlineRenderers[i] != null)
+                {
+                    outlineRenderers[i].sprite = slotRenderer.sprite;
+                }
+            }
         }
         if (slotTransform != null)
         {
@@ -40,16 +142,91 @@ public class CounterSlot
         }
     }
 
-    public CupData TakeDrink()
+    public CupData TakeDrink(out int variantIndex, out Color liquidColor)
     {
         CupData drink = currentDrink;
+        variantIndex = currentVariantIndex;
+        liquidColor = currentLiquidColor;
         currentDrink = null;
         if (slotRenderer != null)
         {
-            slotRenderer.enabled = false;
-            slotRenderer.sprite = null;
+            Cup.SyncVisualFromPrefab(slotRenderer, null, 0, Color.white, false);
         }
+        SetHighlighted(false, Color.clear);
         return drink;
+    }
+
+    public CupData TakeDrink()
+    {
+        return TakeDrink(out _, out _);
+    }
+
+    public void SetHighlighted(bool highlighted, Color outlineColor)
+    {
+        if (slotTransform != null && !basePositionCaptured)
+        {
+            baseLocalPosition = slotTransform.localPosition;
+            basePositionCaptured = true;
+        }
+
+        EnsureOutlineRenderers();
+        bool show = highlighted && !IsEmpty && slotRenderer != null && slotRenderer.enabled;
+        isHighlighted = show;
+
+        if (outlineRenderers != null)
+        {
+            int baseSortOrder = slotRenderer != null ? slotRenderer.sortingOrder : 10;
+            int baseSortLayer = slotRenderer != null ? slotRenderer.sortingLayerID : 0;
+
+            for (int i = 0; i < outlineRenderers.Length; i++)
+            {
+                SpriteRenderer sr = outlineRenderers[i];
+                if (sr == null) continue;
+                sr.enabled = show;
+                if (show)
+                {
+                    sr.sprite = slotRenderer.sprite;
+                    sr.sortingLayerID = baseSortLayer;
+                    sr.sortingOrder = baseSortOrder - 2;
+                    sr.color = outlineColor;
+                }
+            }
+        }
+
+        if (!show && slotTransform != null && basePositionCaptured)
+        {
+            slotTransform.localPosition = baseLocalPosition;
+        }
+    }
+
+    public void AnimateHighlightPop(float dt)
+    {
+        if (slotTransform == null) return;
+        if (!basePositionCaptured)
+        {
+            baseLocalPosition = slotTransform.localPosition;
+            basePositionCaptured = true;
+        }
+
+        if (IsEmpty)
+        {
+            slotTransform.localPosition = baseLocalPosition;
+            return;
+        }
+
+        Vector3 targetScale = isHighlighted ? Vector3.one * 1.18f : Vector3.one;
+        slotTransform.localScale = Vector3.MoveTowards(slotTransform.localScale, targetScale, 6.5f * dt);
+
+        if (isHighlighted)
+        {
+            float bobOffset = 0.06f + Mathf.Sin(Time.time * 9f) * 0.025f;
+            Vector3 targetPos = baseLocalPosition + new Vector3(0f, bobOffset, 0f);
+            slotTransform.localPosition = Vector3.Lerp(slotTransform.localPosition, targetPos, 14f * dt);
+        }
+        else
+        {
+            slotTransform.localPosition = Vector3.Lerp(slotTransform.localPosition, baseLocalPosition, 14f * dt);
+        }
     }
 }
 
@@ -151,6 +328,16 @@ public class BartenderCounter : MonoBehaviour
     {
         if (counterSlots != null && counterSlots.Length > 0 && counterSlots[0].Transform != null)
         {
+            for (int i = 0; i < counterSlots.Length; i++)
+            {
+                if (counterSlots[i] != null && counterSlots[i].Transform != null)
+                {
+                    SpriteRenderer sr = counterSlots[i].Renderer != null
+                        ? counterSlots[i].Renderer
+                        : counterSlots[i].Transform.GetComponent<SpriteRenderer>();
+                    counterSlots[i].Setup(counterSlots[i].Transform, sr);
+                }
+            }
             return;
         }
 
@@ -284,20 +471,31 @@ public class BartenderCounter : MonoBehaviour
     {
         if (counterSlots == null) return;
 
+        CounterSlot targetedSlot = (isPlayerInRange && playerTrayInRange != null)
+            ? FindBestSlotToPickup(playerTrayInRange)
+            : null;
+
+        float dt = Time.deltaTime;
         for (int i = 0; i < counterSlots.Length; i++)
         {
             var slot = counterSlots[i];
-            if (slot != null && slot.Transform != null && !slot.IsEmpty)
+            if (slot == null || slot.Transform == null) continue;
+
+            if (slot == targetedSlot && !slot.IsEmpty && playerTrayInRange != null)
             {
-                if (slot.Transform.localScale.x < 1f)
-                {
-                    slot.Transform.localScale = Vector3.MoveTowards(
-                        slot.Transform.localScale,
-                        Vector3.one,
-                        6f * Time.deltaTime
-                    );
-                }
+                bool canGrab = playerTrayInRange.CanPickUp(slot.CurrentDrink);
+                // Crisp warm gold/lime outline when pickable; red-orange outline when tray full / incompatible
+                Color outlineColor = canGrab
+                    ? new Color(1f, 0.94f, 0.25f, 1f)
+                    : new Color(1f, 0.32f, 0.25f, 0.95f);
+                slot.SetHighlighted(true, outlineColor);
             }
+            else
+            {
+                slot.SetHighlighted(false, Color.clear);
+            }
+
+            slot.AnimateHighlightPop(dt);
         }
     }
 
@@ -307,20 +505,28 @@ public class BartenderCounter : MonoBehaviour
 
         if (requireInteractKey)
         {
-            bool interactPressed = false;
+            bool interactPressed = Input.GetKeyDown(KeyCode.E);
+            bool returnPressed = Input.GetKeyDown(KeyCode.Q);
+
             if (Keyboard.current != null)
             {
-                interactPressed = Keyboard.current.eKey.wasPressedThisFrame;
+                interactPressed |= Keyboard.current.eKey.wasPressedThisFrame;
+                returnPressed |= Keyboard.current.qKey.wasPressedThisFrame;
             }
             if (Gamepad.current != null)
             {
                 interactPressed |= Gamepad.current.buttonSouth.wasPressedThisFrame ||
                                    Gamepad.current.buttonWest.wasPressedThisFrame;
+                returnPressed |= Gamepad.current.buttonEast.wasPressedThisFrame;
             }
 
             if (interactPressed && Time.time >= nextDispenseTime)
             {
                 TryPickupDrinkFromCounter(playerTrayInRange);
+            }
+            else if (returnPressed && Time.time >= nextDispenseTime)
+            {
+                TryReturnDrinkToCounter(playerTrayInRange);
             }
         }
     }
@@ -352,6 +558,17 @@ public class BartenderCounter : MonoBehaviour
         {
             isPlayerInRange = false;
             playerTrayInRange = null;
+
+            if (counterSlots != null)
+            {
+                for (int i = 0; i < counterSlots.Length; i++)
+                {
+                    if (counterSlots[i] != null)
+                    {
+                        counterSlots[i].SetHighlighted(false, Color.clear);
+                    }
+                }
+            }
 
             if (interactPrompt != null)
             {
@@ -454,6 +671,7 @@ public class BartenderCounter : MonoBehaviour
 
     /// <summary>
     /// Player picks up a drink from the counter top lineup.
+    /// Selects the highlighted drink closest to the player's horizontal position.
     /// </summary>
     public void TryPickupDrinkFromCounter(PlayerTray tray)
     {
@@ -478,53 +696,107 @@ public class BartenderCounter : MonoBehaviour
         CupData drink = bestSlot.CurrentDrink;
         if (tray.CanPickUp(drink))
         {
-            bestSlot.TakeDrink();
-            tray.PickUpDrink(drink);
+            bestSlot.TakeDrink(out int variantIdx, out Color liqColor);
+            tray.PickUpDrink(drink, variantIdx, liqColor);
             nextDispenseTime = Time.time + dispenseCooldown;
 
             PlaySound(pickupSound != null ? pickupSound : pourSound);
-            Debug.Log($"[Bartender] Player picked up {drink.CupName} from counter top!");
+            Debug.Log($"[Bartender] Player picked up {drink.CupName} (Variant {variantIdx}) from counter top!");
         }
         else
         {
-            Debug.Log($"[Bartender] Cannot pick up {drink.CupName}: Player tray full or restricted.");
+            Debug.Log($"[Bartender] Cannot pick up {drink.CupName}: Player tray full or restricted. Press [Q] to put back a drink!");
+            SaloonHUD.ShowNotification("TRAY FULL / INCOMPATIBLE CUP! PRESS [Q] TO PUT BACK", new Color(1f, 0.8f, 0.3f));
             PlaySound(noOrderSound);
         }
     }
 
+    /// <summary>
+    /// Places a drink from the player's tray back onto the closest empty counter slot (or returns it to the bartender if counter is full).
+    /// Prioritizes returning drinks that no customer is currently ordering!
+    /// </summary>
+    public void TryReturnDrinkToCounter(PlayerTray tray)
+    {
+        if (tray == null || !tray.HasDrinks)
+        {
+            PlaySound(noOrderSound);
+            return;
+        }
+
+        List<CupData> activeOrders = GetAllActiveCustomerOrders();
+        Cup returnedCup = tray.RemoveCupForCounterReturn(activeOrders);
+        if (returnedCup == null || returnedCup.Data == null) return;
+
+        nextDispenseTime = Time.time + dispenseCooldown * 0.6f;
+
+        CounterSlot emptySlot = GetClosestEmptySlot(tray.transform.position.x);
+        if (emptySlot != null)
+        {
+            emptySlot.PlaceDrink(returnedCup.Data, returnedCup.VariantIndex, returnedCup.LiquidColor);
+            PlaySound(pickupSound != null ? pickupSound : pourSound);
+            SaloonHUD.ShowNotification($"🍺 PUT BACK {returnedCup.Data.CupName.ToUpper()} ON COUNTER [Q]", new Color(0.75f, 0.92f, 1f));
+            Debug.Log($"[Bartender] Player placed {returnedCup.Data.CupName} back onto counter slot!");
+        }
+        else
+        {
+            // All counter slots are full — Bartender takes it back behind the counter
+            PlaySound(pourSound != null ? pourSound : pickupSound);
+            SaloonHUD.ShowNotification($"🍺 RETURNED {returnedCup.Data.CupName.ToUpper()} TO BARTENDER [Q]", new Color(0.85f, 0.85f, 0.85f));
+            Debug.Log($"[Bartender] Counter full — Bartender took back {returnedCup.Data.CupName}!");
+        }
+    }
+
+    /// <summary>
+    /// Finds the occupied counter slot closest horizontally to the player's position.
+    /// Ensures the player always grabs the exact drink they stand next to (indicated by the pixel outline).
+    /// </summary>
     private CounterSlot FindBestSlotToPickup(PlayerTray tray)
+    {
+        if (counterSlots == null || tray == null) return null;
+
+        float playerX = tray.transform.position.x;
+
+        CounterSlot closestOccupied = null;
+        float closestOccupiedDist = float.MaxValue;
+
+        for (int i = 0; i < counterSlots.Length; i++)
+        {
+            var slot = counterSlots[i];
+            if (slot == null || slot.IsEmpty || slot.Transform == null) continue;
+
+            float dist = Mathf.Abs(slot.Transform.position.x - playerX);
+            if (dist < closestOccupiedDist)
+            {
+                closestOccupiedDist = dist;
+                closestOccupied = slot;
+            }
+        }
+
+        return closestOccupied;
+    }
+
+    private CounterSlot GetClosestEmptySlot(float playerX)
     {
         if (counterSlots == null) return null;
 
-        List<CupData> activeOrders = GetAllActiveCustomerOrders();
+        CounterSlot closestEmpty = null;
+        float closestDist = float.MaxValue;
 
-        // 1. Prioritize a slot that contains an active customer order that player can pick up
         for (int i = 0; i < counterSlots.Length; i++)
         {
             var slot = counterSlots[i];
-            if (slot != null && !slot.IsEmpty && activeOrders.Contains(slot.CurrentDrink))
+            if (slot != null && slot.IsEmpty && slot.Transform != null)
             {
-                if (tray.CanPickUp(slot.CurrentDrink))
+                float dist = Mathf.Abs(slot.Transform.position.x - playerX);
+                if (dist < closestDist)
                 {
-                    return slot;
+                    closestDist = dist;
+                    closestEmpty = slot;
                 }
             }
         }
 
-        // 2. Otherwise pick the first slot with any drink player can pick up
-        for (int i = 0; i < counterSlots.Length; i++)
-        {
-            var slot = counterSlots[i];
-            if (slot != null && !slot.IsEmpty)
-            {
-                if (tray.CanPickUp(slot.CurrentDrink))
-                {
-                    return slot;
-                }
-            }
-        }
-
-        return null;
+        return closestEmpty ?? GetFirstEmptySlot();
     }
 
     private CounterSlot GetFirstEmptySlot()
