@@ -11,6 +11,10 @@ public class CupPickup : MonoBehaviour
     [Tooltip("Respawn time in seconds (0 = do not respawn, destroy on pickup)")]
     [SerializeField] private float respawnTime = 0f;
 
+    [Header("Per-Cup Crack Sprites (รูปรอยแตกเฉพาะของแก้วใบนี้)")]
+    [Tooltip("ใส่รูปรอยแตกของแก้วใบนี้เรียงตามขั้นความเสียหาย (Element 0 = ร้าวขั้น 1, Element 1 = ร้าวขั้น 2)")]
+    [SerializeField] private Sprite[] crackedSprites;
+
     [Header("Visual Floating Bob")]
     [SerializeField] private bool enableBobAnimation = true;
     [SerializeField] private float bobHeight = 0.08f;
@@ -25,6 +29,17 @@ public class CupPickup : MonoBehaviour
     private Collider2D col;
     private bool isPlayerInRange = false;
     private PlayerTray playerTrayInRange = null;
+
+    public Sprite[] CrackedSprites => crackedSprites;
+
+    public void SetCrackedSpritesIfEmpty(Sprite[] sprites)
+    {
+        if (sprites == null || sprites.Length == 0) return;
+        if (crackedSprites == null || crackedSprites.Length == 0 || crackedSprites[0] == null)
+        {
+            crackedSprites = sprites;
+        }
+    }
 
     public CupData Data
     {
@@ -121,7 +136,10 @@ public class CupPickup : MonoBehaviour
 
         if (tray.CanPickUp(cupData))
         {
-            bool success = tray.PickUpDrink(cupData);
+            int matchedVariant = (spriteRenderer != null && spriteRenderer.sprite != null)
+                ? cupData.FindVariantIndexBySprite(spriteRenderer.sprite)
+                : -1;
+            bool success = tray.PickUpDrink(cupData, matchedVariant);
             if (success)
             {
                 PlayPickupSound();

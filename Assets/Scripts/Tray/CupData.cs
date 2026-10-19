@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum CupType
@@ -6,6 +7,19 @@ public enum CupType
     Ceramic,
     Wood,
     OddCup
+}
+
+[System.Serializable]
+public class CupVariantData
+{
+    [Tooltip("ชื่อของแก้วแบบย่อยนี้ (ตั้งอัตโนมัติตาม Prefab / Sprite)")]
+    public string variantName;
+    [Tooltip("Prefab ของแก้วใบนี้จาก Assets/Prefabs/")]
+    public GameObject prefab;
+    [Tooltip("รูปแก้วสภาพปกติ (Intact Sprite) ของแก้วใบนี้")]
+    public Sprite intactSprite;
+    [Tooltip("รูปรอยแตกเฉพาะของแก้วใบนี้ เรียงตามขั้นความเสียหาย (Element 0 = ร้าวขั้น 1, Element 1 = ร้าวขั้น 2)")]
+    public Sprite[] crackedSprites;
 }
 
 [CreateAssetMenu(fileName = "NewCupData", menuName = "Fragile/Cup Data", order = 1)]
@@ -29,10 +43,15 @@ public class CupData : ScriptableObject
     [Tooltip("Number of tray slots occupied (Normal drinks = 1, Odd Cup = 3 / entire tray)")]
     [SerializeField] private int slotsRequired = 1;
 
+    [Header("Per-Cup Variant & Crack Data (ตั้งค่ารอยแตกแยกตามแก้วแต่ละใบ)")]
+    [Tooltip("รายการแก้วแต่ละใบพร้อมรูปรอยแตกเฉพาะของแก้วใบนั้น (Element 0 = ร้าวขั้น 1, Element 1 = ร้าวขั้น 2)")]
+    [SerializeField] private CupVariantData[] cupVariants;
+
     [Header("Visuals, Prefab Variants & Audio")]
     [Tooltip("Prefab variants from Assets/Prefabs/(GlassCups, CeramicCups, WoodCups, OddCups)")]
     [SerializeField] private GameObject[] cupVariantPrefabs;
     [SerializeField] private Sprite intactSprite;
+    [Tooltip("รูปรอยแตกสำรองกรณีไม่ได้กำหนดแยกใน cupVariants")]
     [SerializeField] private Sprite crackedSprite;
     [SerializeField] private GameObject breakEffectPrefab;
     
@@ -51,6 +70,14 @@ public class CupData : ScriptableObject
     public int BasePrice => basePrice;
     public float WobbleWeightMultiplier => wobbleWeightMultiplier;
     public int SlotsRequired => Mathf.Max(1, slotsRequired);
+    public CupVariantData[] CupVariants
+    {
+        get
+        {
+            EnsurePrefabsLoaded();
+            return cupVariants;
+        }
+    }
     public GameObject[] CupVariantPrefabs
     {
         get
@@ -64,11 +91,12 @@ public class CupData : ScriptableObject
         get
         {
             EnsurePrefabsLoaded();
+            if (cupVariants != null && cupVariants.Length > 0) return cupVariants.Length;
             return (cupVariantPrefabs != null && cupVariantPrefabs.Length > 0) ? cupVariantPrefabs.Length : 1;
         }
     }
     public Sprite IntactSprite => GetVariantSprite(0);
-    public Sprite CrackedSprite => crackedSprite;
+    public Sprite CrackedSprite => GetVariantCrackedSprite(0, 1);
     public GameObject BreakEffectPrefab
     {
         get
@@ -81,6 +109,11 @@ public class CupData : ScriptableObject
     public AudioClip ClinkSound => clinkSound;
 
     private void OnEnable()
+    {
+        EnsurePrefabsLoaded();
+    }
+
+    private void OnValidate()
     {
         EnsurePrefabsLoaded();
     }
@@ -102,7 +135,7 @@ public class CupData : ScriptableObject
             string[] guids = UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { folder });
             if (guids != null && guids.Length > 0)
             {
-                var list = new System.Collections.Generic.List<GameObject>();
+                var list = new List<GameObject>();
                 for (int i = 0; i < guids.Length; i++)
                 {
                     string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
@@ -129,26 +162,209 @@ public class CupData : ScriptableObject
             };
             breakEffectPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(breakPath);
         }
+
+        SyncCupVariantsAndCrackSpritesEditor();
 #endif
     }
+
+#if UNITY_EDITOR
+    private static readonly Dictionary<string, string[]> KnownCrackMapBySpriteName = new Dictionary<string, string[]>
+    {
+        // WoodCups (5 variants, 2 crack stages each: Row y=115 -> y=99 -> y=83)
+        { "Cups_8",  new[] { "Cups_15", "Cups_24" } },
+        { "Cups_38", new[] { "Cups_16", "Cups_25" } },
+        { "Cups_9",  new[] { "Cups_17", "Cups_26" } },
+        { "Cups_10", new[] { "Cups_18", "Cups_27" } },
+        { "Cups_11", new[] { "Cups_19", "Cups_28" } },
+
+        // CeramicCups (5 variants, 1 crack stage each: Row y=115 -> y=99, and Cups_29 y=83 -> Cups_30 y=67)
+        { "Cups_12", new[] { "Cups_20" } },
+        { "Cups_13", new[] { "Cups_21" } },
+        { "Cups_14", new[] { "Cups_22" } },
+        { "Cups_7",  new[] { "Cups_23" } },
+        { "Cups_29", new[] { "Cups_30" } }
+    };
+
+    private void SyncCupVariantsAndCrackSpritesEditor()
+    {
+        if (cupVariantPrefabs == null || cupVariantPrefabs.Length == 0) return;
+
+        bool needsSpriteLookup = false;
+        if (cupVariants == null || cupVariants.Length != cupVariantPrefabs.Length)
+        {
+            needsSpriteLookup = true;
+        }
+        else
+        {
+            for (int i = 0; i < cupVariants.Length; i++)
+            {
+                if (cupVariants[i] == null || cupVariants[i].prefab == null || cupVariants[i].intactSprite == null)
+                {
+                    needsSpriteLookup = true;
+                    break;
+                }
+                if ((cupType == CupType.Ceramic || cupType == CupType.Wood) &&
+                    (cupVariants[i].crackedSprites == null || cupVariants[i].crackedSprites.Length == 0 || cupVariants[i].crackedSprites[0] == null))
+                {
+                    needsSpriteLookup = true;
+                    break;
+                }
+            }
+        }
+
+        if (!needsSpriteLookup) return;
+
+        Object[] rawAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/Cups.aseprite");
+        var spritesByName = new Dictionary<string, Sprite>();
+        var allSprites = new List<Sprite>();
+        if (rawAssets != null)
+        {
+            foreach (var obj in rawAssets)
+            {
+                if (obj is Sprite sp)
+                {
+                    spritesByName[sp.name] = sp;
+                    allSprites.Add(sp);
+                }
+            }
+        }
+
+        var oldVariants = cupVariants;
+        cupVariants = new CupVariantData[cupVariantPrefabs.Length];
+
+        for (int i = 0; i < cupVariantPrefabs.Length; i++)
+        {
+            GameObject prefab = cupVariantPrefabs[i];
+            CupVariantData entry = (oldVariants != null && i < oldVariants.Length && oldVariants[i] != null)
+                ? oldVariants[i]
+                : new CupVariantData();
+
+            entry.prefab = prefab;
+            SpriteRenderer sr = prefab != null ? prefab.GetComponent<SpriteRenderer>() : null;
+            if (sr != null && sr.sprite != null)
+            {
+                entry.intactSprite = sr.sprite;
+            }
+            else if (entry.intactSprite == null)
+            {
+                entry.intactSprite = intactSprite;
+            }
+
+            string spriteTag = entry.intactSprite != null ? $" ({entry.intactSprite.name})" : "";
+            entry.variantName = (prefab != null ? prefab.name : $"Variant_{i}") + spriteTag;
+
+            CupPickup pickup = prefab != null ? prefab.GetComponent<CupPickup>() : null;
+
+            bool hasValidCracks = entry.crackedSprites != null && entry.crackedSprites.Length > 0 && entry.crackedSprites[0] != null;
+            if (!hasValidCracks && pickup != null && pickup.CrackedSprites != null && pickup.CrackedSprites.Length > 0 && pickup.CrackedSprites[0] != null)
+            {
+                entry.crackedSprites = pickup.CrackedSprites;
+                hasValidCracks = true;
+            }
+
+            if (!hasValidCracks && entry.intactSprite != null && spritesByName.Count > 0)
+            {
+                entry.crackedSprites = FindMatchingCrackedSprites(entry.intactSprite, spritesByName, allSprites);
+            }
+
+            if (pickup != null && entry.crackedSprites != null && entry.crackedSprites.Length > 0)
+            {
+                pickup.SetCrackedSpritesIfEmpty(entry.crackedSprites);
+            }
+
+            cupVariants[i] = entry;
+        }
+    }
+
+    private Sprite[] FindMatchingCrackedSprites(Sprite intact, Dictionary<string, Sprite> spritesByName, List<Sprite> allSprites)
+    {
+        if (intact == null) return new Sprite[0];
+
+        var results = new List<Sprite>();
+        if (KnownCrackMapBySpriteName.TryGetValue(intact.name, out string[] crackNames))
+        {
+            foreach (string cName in crackNames)
+            {
+                if (spritesByName.TryGetValue(cName, out Sprite cSprite) && cSprite != null)
+                {
+                    results.Add(cSprite);
+                }
+            }
+            if (results.Count > 0) return results.ToArray();
+        }
+
+        // Grid coordinate fallback (16px row step below intact sprite in Cups.aseprite)
+        int maxStages = Mathf.Max(0, maxDurability - 1);
+        for (int stage = 1; stage <= maxStages; stage++)
+        {
+            float targetX = intact.rect.x;
+            float targetY = intact.rect.y - (16f * stage);
+            foreach (var candidate in allSprites)
+            {
+                if (candidate == null || candidate == intact) continue;
+                if (Mathf.Abs(candidate.rect.x - targetX) <= 1f &&
+                    Mathf.Abs(candidate.rect.y - targetY) <= 1f &&
+                    Mathf.Abs(candidate.rect.width - intact.rect.width) <= 1f &&
+                    Mathf.Abs(candidate.rect.height - intact.rect.height) <= 1f)
+                {
+                    results.Add(candidate);
+                    break;
+                }
+            }
+        }
+
+        return results.ToArray();
+    }
+#endif
 
     public int GetRandomVariantIndex()
     {
         EnsurePrefabsLoaded();
-        if (cupVariantPrefabs == null || cupVariantPrefabs.Length <= 1) return 0;
-        return Random.Range(0, cupVariantPrefabs.Length);
+        int count = VariantCount;
+        if (count <= 1) return 0;
+        return Random.Range(0, count);
+    }
+
+    public int FindVariantIndexBySprite(Sprite sprite)
+    {
+        if (sprite == null) return 0;
+        EnsurePrefabsLoaded();
+        int count = VariantCount;
+        for (int i = 0; i < count; i++)
+        {
+            if (GetVariantSprite(i) == sprite) return i;
+        }
+        return 0;
     }
 
     public GameObject GetVariantPrefab(int variantIndex)
     {
         EnsurePrefabsLoaded();
+        if (cupVariants != null && cupVariants.Length > 0)
+        {
+            int idx = Mathf.Clamp(variantIndex, 0, cupVariants.Length - 1);
+            if (cupVariants[idx] != null && cupVariants[idx].prefab != null)
+            {
+                return cupVariants[idx].prefab;
+            }
+        }
         if (cupVariantPrefabs == null || cupVariantPrefabs.Length == 0) return null;
-        int idx = Mathf.Clamp(variantIndex, 0, cupVariantPrefabs.Length - 1);
-        return cupVariantPrefabs[idx];
+        int fallbackIdx = Mathf.Clamp(variantIndex, 0, cupVariantPrefabs.Length - 1);
+        return cupVariantPrefabs[fallbackIdx];
     }
 
     public Sprite GetVariantSprite(int variantIndex)
     {
+        EnsurePrefabsLoaded();
+        if (cupVariants != null && cupVariants.Length > 0)
+        {
+            int idx = Mathf.Clamp(variantIndex, 0, cupVariants.Length - 1);
+            if (cupVariants[idx] != null && cupVariants[idx].intactSprite != null)
+            {
+                return cupVariants[idx].intactSprite;
+            }
+        }
+
         GameObject prefab = GetVariantPrefab(variantIndex);
         if (prefab != null)
         {
@@ -159,6 +375,82 @@ public class CupData : ScriptableObject
             }
         }
         return intactSprite;
+    }
+
+    /// <summary>
+    /// Returns how many crack stages are configured for the specified cup variant.
+    /// </summary>
+    public int GetVariantCrackStageCount(int variantIndex)
+    {
+        Sprite[] cracks = GetVariantCrackedSpritesArray(variantIndex);
+        if (cracks != null && cracks.Length > 0)
+        {
+            int validCount = 0;
+            for (int i = 0; i < cracks.Length; i++)
+            {
+                if (cracks[i] != null) validCount++;
+            }
+            if (validCount > 0) return validCount;
+        }
+        return crackedSprite != null ? 1 : 0;
+    }
+
+    public Sprite[] GetVariantCrackedSpritesArray(int variantIndex)
+    {
+        EnsurePrefabsLoaded();
+        if (cupVariants != null && cupVariants.Length > 0)
+        {
+            int idx = Mathf.Clamp(variantIndex, 0, cupVariants.Length - 1);
+            if (cupVariants[idx] != null && cupVariants[idx].crackedSprites != null && cupVariants[idx].crackedSprites.Length > 0)
+            {
+                return cupVariants[idx].crackedSprites;
+            }
+        }
+
+        GameObject prefab = GetVariantPrefab(variantIndex);
+        if (prefab != null)
+        {
+            CupPickup pickup = prefab.GetComponent<CupPickup>();
+            if (pickup != null && pickup.CrackedSprites != null && pickup.CrackedSprites.Length > 0)
+            {
+                return pickup.CrackedSprites;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Returns the specific cracked sprite for the given variantIndex and damageTaken (1 = Stage 1, 2 = Stage 2, etc.).
+    /// </summary>
+    public Sprite GetVariantCrackedSprite(int variantIndex, int damageTaken = 1)
+    {
+        if (damageTaken <= 0) return GetVariantSprite(variantIndex);
+
+        Sprite[] cracks = GetVariantCrackedSpritesArray(variantIndex);
+        if (cracks != null && cracks.Length > 0)
+        {
+            int stageIdx = Mathf.Clamp(damageTaken - 1, 0, cracks.Length - 1);
+            if (cracks[stageIdx] != null)
+            {
+                return cracks[stageIdx];
+            }
+            for (int i = stageIdx; i >= 0; i--)
+            {
+                if (cracks[i] != null) return cracks[i];
+            }
+        }
+
+        if (crackedSprite != null) return crackedSprite;
+        return GetVariantSprite(variantIndex);
+    }
+
+    /// <summary>
+    /// Returns the appropriate sprite (Intact or Cracked Stage N) for the given variantIndex and damageTaken.
+    /// </summary>
+    public Sprite GetVariantSpriteForDamage(int variantIndex, int damageTaken)
+    {
+        if (damageTaken <= 0) return GetVariantSprite(variantIndex);
+        return GetVariantCrackedSprite(variantIndex, damageTaken);
     }
 
     public Vector2 GetVariantColliderSize(int variantIndex)
@@ -178,10 +470,11 @@ public class CupData : ScriptableObject
                 return new Vector2(sr.sprite.rect.width / ppu, sr.sprite.rect.height / ppu);
             }
         }
-        if (intactSprite != null)
+        Sprite s = GetVariantSprite(variantIndex);
+        if (s != null)
         {
-            float ppu = Mathf.Max(1f, intactSprite.pixelsPerUnit);
-            return new Vector2(intactSprite.rect.width / ppu, intactSprite.rect.height / ppu);
+            float ppu = Mathf.Max(1f, s.pixelsPerUnit);
+            return new Vector2(s.rect.width / ppu, s.rect.height / ppu);
         }
         return new Vector2(0.35f, 0.45f);
     }

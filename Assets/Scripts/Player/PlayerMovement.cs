@@ -37,9 +37,9 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Fragility & Hard Landing")]
     [Tooltip("Minimum downward fall speed before landing shakes the drink tray")]
-    [SerializeField] private float minImpactSpeed = 6.5f;
+    [SerializeField] private float minImpactSpeed = 4.5f;
     [Tooltip("Fall speed considered maximum impact severity")]
-    [SerializeField] private float maxImpactSpeed = 16f;
+    [SerializeField] private float maxImpactSpeed = 15f;
 
     [Header("Visual Orientation")]
     [Tooltip("SpriteRenderer to flip when facing left/right")]
@@ -64,9 +64,12 @@ public class PlayerMovement : MonoBehaviour
     private float speedMultiplier = 1f;
     private float slowTimer = 0f;
     private float lastVerticalVelocity;
+    private float recentMinVerticalVelocity;
     private int facingDirection = 1; // 1 = Right, -1 = Left
 
     // Events
+    public event Action<bool> OnJumped; // bool isDoubleJump
+    public event Action<float> OnLanded; // passes downward fall speed on any landing
     public event Action<float> OnHardLanding; // passes impact severity (0-1)
     public event Action OnDoubleJumped;
     public event Action<float> OnDoubleJumpWobble;
@@ -88,6 +91,7 @@ public class PlayerMovement : MonoBehaviour
         coyoteCounter = 0f;
         isJumping = false;
         lastVerticalVelocity = 0f;
+        recentMinVerticalVelocity = 0f;
         if (rb != null)
         {
             rb.linearVelocity = Vector2.zero;
@@ -175,6 +179,10 @@ public class PlayerMovement : MonoBehaviour
         ApplyGravityScaleModifier();
 
         lastVerticalVelocity = rb.linearVelocity.y;
+        if (!isGrounded && rb.linearVelocity.y < recentMinVerticalVelocity)
+        {
+            recentMinVerticalVelocity = rb.linearVelocity.y;
+        }
     }
 
     private void ReadInput()
@@ -256,10 +264,26 @@ public class PlayerMovement : MonoBehaviour
     private void CheckGroundStatus()
     {
         Vector2 checkPos = (Vector2)transform.position + groundCheckOffset;
-        
-        // Exclude own colliders
-        Collider2D hit = Physics2D.OverlapBox(checkPos, groundCheckSize, 0f, groundLayer);
-        bool groundDetected = hit != null && hit.gameObject != gameObject && !hit.isTrigger;
+
+        // Exclude own colliders and triggers
+        Collider2D[] hits = Physics2D.OverlapBoxAll(checkPos, groundCheckSize, 0f, groundLayer);
+        bool groundDetected = false;
+        if (hits != null)
+        {
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i] != null && hits[i].gameObject != gameObject && !hits[i].isTrigger)
+                {
+                    groundDetected = true;
+                    break;
+                }
+            }
+        }
+
+        if (!groundDetected && rb != null && rb.linearVelocity.y < recentMinVerticalVelocity)
+        {
+            recentMinVerticalVelocity = rb.linearVelocity.y;
+        }
 
         if (groundDetected && !wasGrounded)
         {
@@ -269,17 +293,26 @@ public class PlayerMovement : MonoBehaviour
             jumpsRemaining = maxJumps;
             OnGroundedChanged?.Invoke(true);
 
-            // Check hard landing severity (falling down fast)
-            if (lastVerticalVelocity <= -minImpactSpeed)
+            float impactVelY = Mathf.Min(lastVerticalVelocity, recentMinVerticalVelocity);
+            recentMinVerticalVelocity = 0f;
+
+            float fallSpeed = Mathf.Abs(Mathf.Min(0f, impactVelY));
+            if (fallSpeed > 1.5f)
             {
-                float fallSpeed = Mathf.Abs(lastVerticalVelocity);
+                OnLanded?.Invoke(fallSpeed);
+            }
+
+            // Check hard landing severity (falling down fast)
+            if (impactVelY <= -minImpactSpeed)
+            {
                 float severity = Mathf.InverseLerp(minImpactSpeed, maxImpactSpeed, fallSpeed);
-                OnHardLanding?.Invoke(severity);
+                OnHardLanding?.Invoke(Mathf.Max(0.18f, severity));
             }
         }
         else if (!groundDetected && wasGrounded)
         {
             isGrounded = false;
+            recentMinVerticalVelocity = rb != null ? Mathf.Min(0f, rb.linearVelocity.y) : 0f;
             OnGroundedChanged?.Invoke(false);
         }
 
@@ -310,6 +343,9 @@ public class PlayerMovement : MonoBehaviour
         coyoteCounter = 0f;
         isJumping = true;
         jumpsRemaining = maxJumps - 1;
+        recentMinVerticalVelocity = 0f;
+
+        OnJumped?.Invoke(false);
     }
 
     private void ExecuteAirJump()
@@ -319,7 +355,9 @@ public class PlayerMovement : MonoBehaviour
         coyoteCounter = 0f;
         isJumping = true;
         jumpsRemaining--;
+        recentMinVerticalVelocity = 0f;
 
+        OnJumped?.Invoke(true);
         OnDoubleJumped?.Invoke();
         OnDoubleJumpWobble?.Invoke(doubleJumpWobble);
     }

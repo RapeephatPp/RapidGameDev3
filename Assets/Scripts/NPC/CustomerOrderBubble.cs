@@ -17,6 +17,11 @@ public class CustomerOrderBubble : MonoBehaviour
     private float currentScale = 0f;
     private float targetScale = 0f;
     private Vector3 baseLocalPos;
+    private Vector3 bubbleBaseLocalPos;
+    private Vector3 cupIconBaseLocalPos;
+    private Vector3 bubbleBaseScale = Vector3.one;
+    private Vector3 cupIconBaseScale = Vector3.one;
+    private bool baseTransformsCaptured = false;
 
     public bool IsVisible => isVisible;
 
@@ -39,9 +44,12 @@ public class CustomerOrderBubble : MonoBehaviour
             }
         }
 
-        if (bubbleSprite != null && bubbleRenderer != null)
+        if (bubbleRenderer != null)
         {
-            bubbleRenderer.sprite = bubbleSprite;
+            if (bubbleSprite != null)
+            {
+                bubbleRenderer.sprite = bubbleSprite;
+            }
             bubbleRenderer.sortingOrder = 10;
         }
 
@@ -64,7 +72,23 @@ public class CustomerOrderBubble : MonoBehaviour
 
         if (cupIconRenderer != null)
         {
-            cupIconRenderer.sortingOrder = 11;
+            // Keep cupIconRenderer at sortingOrder 12 so its "liquid" child (sortingOrder - 1 = 11) renders above bubble (10)
+            cupIconRenderer.sortingOrder = 12;
+        }
+
+        if (!baseTransformsCaptured)
+        {
+            if (bubbleRenderer != null)
+            {
+                bubbleBaseLocalPos = bubbleRenderer.transform.localPosition;
+                bubbleBaseScale = bubbleRenderer.transform.localScale;
+            }
+            if (cupIconRenderer != null)
+            {
+                cupIconBaseLocalPos = cupIconRenderer.transform.localPosition;
+                cupIconBaseScale = cupIconRenderer.transform.localScale;
+            }
+            baseTransformsCaptured = true;
         }
     }
 
@@ -76,7 +100,7 @@ public class CustomerOrderBubble : MonoBehaviour
         if (Mathf.Abs(currentScale - targetScale) > 0.01f)
         {
             currentScale = Mathf.MoveTowards(currentScale, targetScale, 6f * Time.deltaTime);
-            transform.localScale = Vector3.one * currentScale;
+            ApplyScale(currentScale);
 
             if (currentScale <= 0.01f && targetScale == 0f)
             {
@@ -96,7 +120,30 @@ public class CustomerOrderBubble : MonoBehaviour
                 shakeX = Mathf.Sin(shakeTimer * 35f) * 0.08f;
             }
 
-            transform.localPosition = baseLocalPos + new Vector3(shakeX, bobY, 0f);
+            Vector3 offset = new Vector3(shakeX, bobY, 0f);
+            transform.localPosition = baseLocalPos + offset;
+
+            if (bubbleRenderer != null && bubbleRenderer.transform != transform && !bubbleRenderer.transform.IsChildOf(transform))
+            {
+                bubbleRenderer.transform.localPosition = bubbleBaseLocalPos + offset;
+            }
+            if (cupIconRenderer != null && cupIconRenderer.transform != transform && !cupIconRenderer.transform.IsChildOf(transform))
+            {
+                cupIconRenderer.transform.localPosition = cupIconBaseLocalPos + offset;
+            }
+        }
+    }
+
+    private void ApplyScale(float scaleMultiplier)
+    {
+        transform.localScale = Vector3.one * scaleMultiplier;
+        if (bubbleRenderer != null && bubbleRenderer.transform != transform && !bubbleRenderer.transform.IsChildOf(transform))
+        {
+            bubbleRenderer.transform.localScale = bubbleBaseScale * scaleMultiplier;
+        }
+        if (cupIconRenderer != null && cupIconRenderer.transform != transform && !cupIconRenderer.transform.IsChildOf(transform))
+        {
+            cupIconRenderer.transform.localScale = cupIconBaseScale * scaleMultiplier;
         }
     }
 
@@ -107,11 +154,18 @@ public class CustomerOrderBubble : MonoBehaviour
 
     public void ShowOrder(CupData data)
     {
+        int variantIdx = data != null ? data.GetRandomVariantIndex() : 0;
+        ShowOrder(data, variantIdx, Cup.GetRandomLiquidColor());
+    }
+
+    public void ShowOrder(CupData data, int variantIndex, Color liquidColor)
+    {
         ResolveRenderers();
 
         if (cupIconRenderer != null && data != null)
         {
-            cupIconRenderer.sprite = data.IntactSprite;
+            cupIconRenderer.sortingOrder = 12;
+            Cup.SyncVisualFromPrefab(cupIconRenderer, data, variantIndex, liquidColor, true, 0);
         }
 
         isVisible = true;
@@ -128,7 +182,19 @@ public class CustomerOrderBubble : MonoBehaviour
     private void EnableRenderers(bool enable)
     {
         if (bubbleRenderer != null) bubbleRenderer.enabled = enable;
-        if (cupIconRenderer != null) cupIconRenderer.enabled = enable;
+        if (cupIconRenderer != null)
+        {
+            cupIconRenderer.enabled = enable;
+            Transform liquidChild = cupIconRenderer.transform.Find("liquid");
+            if (liquidChild != null)
+            {
+                SpriteRenderer liqSr = liquidChild.GetComponent<SpriteRenderer>();
+                if (liqSr != null && !enable)
+                {
+                    liqSr.enabled = false;
+                }
+            }
+        }
     }
 
     public void SetVisibleImmediate(bool visible)
@@ -136,7 +202,7 @@ public class CustomerOrderBubble : MonoBehaviour
         isVisible = visible;
         currentScale = visible ? 1f : 0f;
         targetScale = currentScale;
-        transform.localScale = Vector3.one * currentScale;
+        ApplyScale(currentScale);
         EnableRenderers(visible);
     }
 }

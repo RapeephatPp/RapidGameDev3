@@ -14,10 +14,14 @@ public class Cup
     public Color LiquidColor { get; set; }
     public float LocalX { get; set; }
     public float SlideVelocity { get; set; }
+    public float HopOffsetY { get; set; }
+    public float HopVelocityY { get; set; }
+    public float AirTiltAngle { get; set; }
     public float ClinkCooldown { get; set; }
     public float EdgeTeeterTimer { get; set; }
     public float PeakTeeterRatio { get; set; }
     public bool IsTeetering => EdgeTeeterTimer > 0.05f;
+    public bool IsAirborneOnTray => HopOffsetY > 0.012f;
 
     private static readonly Color[] DefaultDrinkPalette = new Color[]
     {
@@ -36,29 +40,40 @@ public class Cup
     public CupData Data => data;
     public int CurrentDurability => currentDurability;
     public int MaxDurability => maxDurability;
+    public int DamageTaken => Mathf.Max(0, maxDurability - currentDurability);
     public bool IsBroken => currentDurability <= 0;
     public bool IsCracked => currentDurability < maxDurability && !IsBroken;
+    public bool HasCustomCrackedSprite => IsCracked && data != null && GetCurrentSprite() != data.GetVariantSprite(VariantIndex);
 
-    public Cup(CupData cupData, float initialLocalX = 0f, int variantIndex = -1, Color? customLiquidColor = null)
+    public Cup(CupData cupData, float initialLocalX = 0f, int variantIndex = -1, Color? customLiquidColor = null, int initialDamageTaken = 0)
     {
         data = cupData;
+        VariantIndex = (variantIndex >= 0 || data == null) ? Mathf.Max(0, variantIndex) : data.GetRandomVariantIndex();
+
         bool isCrystal = UpgradeManager.Instance != null && UpgradeManager.Instance.IsCrystalGlassware;
         if (isCrystal)
         {
             maxDurability = 1;
         }
+        else if (data != null)
+        {
+            int crackStages = data.GetVariantCrackStageCount(VariantIndex);
+            // Ensure enough durability to display all configured crack stages before shattering
+            maxDurability = Mathf.Max(2, Mathf.Max(data.MaxDurability, crackStages + 1));
+        }
         else
         {
-            // Allow at least 2 durability (Intact -> Cracked -> Broken) so cups can visibly crack on impact
-            maxDurability = data != null ? Mathf.Max(2, data.MaxDurability) : 2;
+            maxDurability = 2;
         }
 
-        currentDurability = maxDurability;
-        VariantIndex = (variantIndex >= 0 || data == null) ? Mathf.Max(0, variantIndex) : data.GetRandomVariantIndex();
+        currentDurability = Mathf.Clamp(maxDurability - Mathf.Max(0, initialDamageTaken), 1, maxDurability);
         ColliderSize = data != null ? data.GetVariantColliderSize(VariantIndex) : new Vector2(0.35f, 0.45f);
         LiquidColor = customLiquidColor ?? GetRandomLiquidColor();
         LocalX = initialLocalX;
         SlideVelocity = 0f;
+        HopOffsetY = 0f;
+        HopVelocityY = 0f;
+        AirTiltAngle = 0f;
         ClinkCooldown = 0f;
         EdgeTeeterTimer = 0f;
         PeakTeeterRatio = 0f;
@@ -70,9 +85,9 @@ public class Cup
     }
 
     /// <summary>
-    /// Syncs a target SpriteRenderer (and its optional 'liquid' child and BoxCollider2D) to match the Cup Prefab variant.
+    /// Syncs a target SpriteRenderer (and its optional 'liquid' child and BoxCollider2D) to match the Cup Prefab variant and crack stage.
     /// </summary>
-    public static void SyncVisualFromPrefab(SpriteRenderer targetRenderer, CupData cupData, int variantIndex, Color liquidColor, bool visible = true)
+    public static void SyncVisualFromPrefab(SpriteRenderer targetRenderer, CupData cupData, int variantIndex, Color liquidColor, bool visible = true, int damageTaken = 0)
     {
         if (targetRenderer == null) return;
 
@@ -89,7 +104,7 @@ public class Cup
             return;
         }
 
-        Sprite variantSprite = cupData.GetVariantSprite(variantIndex);
+        Sprite variantSprite = cupData.GetVariantSpriteForDamage(variantIndex, damageTaken);
         targetRenderer.sprite = variantSprite;
         targetRenderer.enabled = (variantSprite != null);
 
@@ -165,14 +180,14 @@ public class Cup
     }
 
     /// <summary>
-    /// Returns the sprite corresponding to the current variant and durability state.
+    /// Returns the sprite corresponding to the current variant and crack stage (Intact, Crack Stage 1, Crack Stage 2, etc.).
     /// </summary>
     public Sprite GetCurrentSprite()
     {
         if (data == null) return null;
-        if (IsCracked && data.CrackedSprite != null)
+        if (IsCracked)
         {
-            return data.CrackedSprite;
+            return data.GetVariantCrackedSprite(VariantIndex, DamageTaken);
         }
         return data.GetVariantSprite(VariantIndex);
     }

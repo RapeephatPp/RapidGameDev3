@@ -52,7 +52,7 @@ Found Player: Player
   -> Populated 24 animation frames on PlayerVisuals.
   -> Configured PlayerWeapon references (gunPivot, gunRenderer, firePoint, aim offsets).
   -> Configured PlayerTray slots & Odd Cup visual renderers.
-  -> Configured CupPickup components on cup prefabs.
+  -> Configured CupPickup components and synced per-cup crack sprites on CupData & prefabs.
   -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.
   -> Configured unified CustomerSpawner across 2 entrance doors.
 === SETUP COMPLETE ===

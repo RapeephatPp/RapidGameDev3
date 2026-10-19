@@ -20,6 +20,27 @@ MonoBehaviour:
   basePrice: 100
   wobbleWeightMultiplier: 1.5
   slotsRequired: 3
+  cupVariants:
+  - variantName: OddCups Variant 1 (Cups_33)
+    prefab: {fileID: 3044810951429028126, guid: 777779257ef9c964cbd04a23410a0d69, type: 3}
+    intactSprite: {fileID: -8042588240188130186, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+    crackedSprites: []
+  - variantName: OddCups Variant 2 (Cups_34)
+    prefab: {fileID: 3044810951429028126, guid: 9e6811af457a5a548b04edfc4ea50ba3, type: 3}
+    intactSprite: {fileID: -3925900775705363915, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+    crackedSprites: []
+  - variantName: OddCups Variant 3 (Cups_35)
+    prefab: {fileID: 3044810951429028126, guid: f480908b26e6a2948858185d23a39309, type: 3}
+    intactSprite: {fileID: -3712134357330775788, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+    crackedSprites: []
+  - variantName: OddCups Variant (Cups_32)
+    prefab: {fileID: 3044810951429028126, guid: 4a4f93e21a8188546a4a1ff6f336b988, type: 3}
+    intactSprite: {fileID: 3516510181389960056, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+    crackedSprites: []
+  - variantName: OddCups (Cups_31)
+    prefab: {fileID: 680332648409312935, guid: 622e929f46d6dd64288c792fb02a8b6b, type: 3}
+    intactSprite: {fileID: 7365924980590373157, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+    crackedSprites: []
   cupVariantPrefabs:
   - {fileID: 3044810951429028126, guid: 777779257ef9c964cbd04a23410a0d69, type: 3}
   - {fileID: 3044810951429028126, guid: 9e6811af457a5a548b04edfc4ea50ba3, type: 3}

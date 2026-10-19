@@ -110,6 +110,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
     // Runtime state
     private CustomerState state = CustomerState.Spawning;
     private CupData currentOrder;
+    private int currentOrderVariantIndex = 0;
+    private Color currentOrderLiquidColor = Color.white;
+    private float lastMismatchNotifyTime = -10f;
     private float patienceTimer = 0f;
     private int totalDeliveredCount = 0;
     private int totalCoinsEarned = 0;
@@ -130,6 +133,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public CustomerState State => state;
     public CustomerArchetype Archetype => archetype;
     public CupData CurrentOrder => currentOrder;
+    public int CurrentOrderVariantIndex => currentOrderVariantIndex;
+    public Color CurrentOrderLiquidColor => currentOrderLiquidColor;
     public bool HasActiveOrder => state == CustomerState.WaitingForDrink && currentOrder != null;
     public bool IsLeaving => state == CustomerState.StandingUp || state == CustomerState.WalkingToExit || state == CustomerState.DashingToExit || state == CustomerState.Defeated || state == CustomerState.Despawned;
     public bool IsSeated => state == CustomerState.Deciding || state == CustomerState.WaitingForDrink || state == CustomerState.Drinking || state == CustomerState.Satisfied;
@@ -190,6 +195,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void Awake()
     {
+        // Always require exact drink & cup variant match
+        acceptAnyDrink = false;
+
         if (visuals == null) visuals = GetComponent<CustomerVisuals>();
         if (orderBubble == null) orderBubble = GetComponentInChildren<CustomerOrderBubble>();
 
@@ -723,15 +731,17 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (currentOrder != null)
         {
+            currentOrderVariantIndex = currentOrder.GetRandomVariantIndex();
+            currentOrderLiquidColor = Cup.GetRandomLiquidColor();
             state = CustomerState.WaitingForDrink;
             patienceTimer = patienceDuration;
 
             if (orderBubble != null)
             {
-                orderBubble.ShowOrder(currentOrder);
+                orderBubble.ShowOrder(currentOrder, currentOrderVariantIndex, currentOrderLiquidColor);
             }
 
-            Debug.Log($"[CustomerNPC] New Order: {currentOrder.CupName} (Base: ${currentOrder.BasePrice})");
+            Debug.Log($"[CustomerNPC] New Order: {currentOrder.CupName} (Variant {currentOrderVariantIndex}, Base: ${currentOrder.BasePrice})");
         }
         else
         {
@@ -740,11 +750,17 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
     }
 
+    public bool MatchesOrder(CupData drink, int variantIndex)
+    {
+        if (!HasActiveOrder || drink == null || currentOrder == null) return false;
+        bool typeMatches = drink == currentOrder || drink.CupType == currentOrder.CupType;
+        return typeMatches && variantIndex == currentOrderVariantIndex;
+    }
+
     public bool CanAcceptDrink(Cup cup)
     {
         if (!HasActiveOrder || cup == null || cup.Data == null) return false;
-        if (acceptAnyDrink) return true;
-        return cup.Data == currentOrder || cup.Data.CupType == currentOrder.CupType;
+        return MatchesOrder(cup.Data, cup.VariantIndex);
     }
 
     public bool TryDeliverFromTray(PlayerTray tray, GameObject playerObj)
@@ -753,19 +769,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         Cup cupToDeliver = null;
 
-        if (acceptAnyDrink)
+        foreach (var cup in tray.Cups)
         {
-            cupToDeliver = tray.DeliverDrink();
-        }
-        else
-        {
-            foreach (var cup in tray.Cups)
+            if (CanAcceptDrink(cup))
             {
-                if (cup != null && cup.Data != null && (cup.Data == currentOrder || cup.Data.CupType == currentOrder.CupType))
-                {
-                    cupToDeliver = tray.DeliverDrink(cup);
-                    break;
-                }
+                cupToDeliver = tray.DeliverDrink(cup);
+                break;
             }
         }
 
@@ -776,10 +785,15 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else
         {
-            // Tray has drinks, but none match this customer's order!
+            // Tray has drinks, but none match this customer's exact cup order!
             if (orderBubble != null)
             {
                 orderBubble.PlayMismatchFeedback();
+            }
+            if (Time.time - lastMismatchNotifyTime >= 1.25f)
+            {
+                lastMismatchNotifyTime = Time.time;
+                SaloonHUD.ShowNotification("❌ WRONG CUP! DELIVER THE EXACT CUP SHOWN IN THE BUBBLE!", new Color(1f, 0.38f, 0.32f));
             }
             return false;
         }

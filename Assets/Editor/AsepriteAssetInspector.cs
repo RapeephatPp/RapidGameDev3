@@ -269,7 +269,7 @@ public static class AsepriteAssetInspector
             }
         }
 
-        // Setup Cup Prefabs with CupPickup component
+        // Setup Cup Prefabs with CupPickup component and sync per-cup cracked sprites
         CupData glassData = AssetDatabase.LoadAssetAtPath<CupData>("Assets/Data/Cups/Glass_CupData.asset");
         CupData ceramicData = AssetDatabase.LoadAssetAtPath<CupData>("Assets/Data/Cups/Ceramic_CupData.asset");
         CupData woodData = AssetDatabase.LoadAssetAtPath<CupData>("Assets/Data/Cups/Wood_CupData.asset");
@@ -279,7 +279,23 @@ public static class AsepriteAssetInspector
         SetupCupPrefab("Assets/Prefabs/CeramicCups/CeramicCup.prefab", ceramicData);
         SetupCupPrefab("Assets/Prefabs/WoodCups/WoodCup.prefab", woodData);
         SetupCupPrefab("Assets/Prefabs/OddCups/OddCups.prefab", oddData);
-        sb.AppendLine("  -> Configured CupPickup components on cup prefabs.");
+
+        CupData[] allCupDatas = new[] { glassData, ceramicData, woodData, oddData };
+        foreach (var cd in allCupDatas)
+        {
+            if (cd == null) continue;
+            cd.EnsurePrefabsLoaded();
+            EditorUtility.SetDirty(cd);
+            if (cd.CupVariantPrefabs != null)
+            {
+                foreach (var vp in cd.CupVariantPrefabs)
+                {
+                    if (vp != null) EditorUtility.SetDirty(vp);
+                }
+            }
+        }
+        AssetDatabase.SaveAssets();
+        sb.AppendLine("  -> Configured CupPickup components and synced per-cup crack sprites on CupData & prefabs.");
 
         // Setup sample in-scene Bar Counter (DrinkDispenser) and Customer Table
         SetupSceneBarAndTable(glassData, ceramicData, woodData, oddData);

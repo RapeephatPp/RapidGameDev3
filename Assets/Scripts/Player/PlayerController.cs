@@ -119,32 +119,64 @@ public class PlayerController : MonoBehaviour
     }
 
     // --- Collisions & Hazards ---
+    // --- Collisions & Hazards ---
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (stairTeleportGraceTimer > 0f) return;
         if (tray == null || !tray.HasDrinks) return;
 
-        // Check if player jumped head-first into a ceiling/platform above
+        // 1. เพิกเฉยต่อ Dropdown / One-Way Platform ทั้งหมด (ไม่ให้การก้าวเหยียบหรือชนขอบแพลตฟอร์มทำแก้วร้าว)
+        if (collision.collider.usedByEffector ||
+            collision.collider.GetComponent<PlatformEffector2D>() != null ||
+            collision.collider.GetComponentInParent<PlatformEffector2D>() != null)
+        {
+            return;
+        }
+
+        Collider2D myCol = GetComponent<Collider2D>();
+        float feetBottomY = myCol != null ? myCol.bounds.min.y : transform.position.y - 0.5f;
+
+        bool hitCeiling = false;
+        bool hitSideWall = false;
+
         for (int i = 0; i < collision.contactCount; i++)
         {
             var contact = collision.GetContact(i);
-            if (contact.normal.y < -0.6f) // Collision surface is above the player
+
+            // เช็คการกระโดดหัวชนเพดานด้านบน
+            if (contact.normal.y < -0.65f)
             {
-                tray.AddWobble(ceilingBumpWobble);
-                if (CameraFollow2D.Instance != null)
-                {
-                    CameraFollow2D.Instance.Shake(0.12f, 0.2f);
-                }
-                return;
+                hitCeiling = true;
+                break;
+            }
+
+            // เช็คการชนกำแพงแนวตั้งด้านข้างจริงๆ
+            // ต้องมี Normal ชี้ไปทางซ้าย/ขวาชัดเจน และจุดที่ชนต้องอยู่สูงกว่าระดับฝ่าเท้า (ป้องกันการสะดุดรอยต่อพื้น)
+            if (Mathf.Abs(contact.normal.x) > 0.75f && contact.point.y > feetBottomY + 0.15f)
+            {
+                hitSideWall = true;
             }
         }
 
-        // Horizontal impacts
-        float impactSpeed = collision.relativeVelocity.magnitude;
-        if (impactSpeed >= minImpactSpeed)
+        if (hitCeiling)
         {
-            float damage = collisionWobblePenalty * Mathf.InverseLerp(minImpactSpeed, minImpactSpeed * 2f, impactSpeed);
-            tray.AddWobble(Mathf.Max(10f, damage));
+            tray.AddWobble(ceilingBumpWobble);
+            if (CameraFollow2D.Instance != null)
+            {
+                CameraFollow2D.Instance.Shake(0.12f, 0.2f);
+            }
+            return;
+        }
+
+        // 2. คิดแรงกระแทกแนวนอนเฉพาะเมื่อชนกำแพงด้านข้างจริงๆ เท่านั้น
+        if (hitSideWall)
+        {
+            float horizontalImpactSpeed = Mathf.Abs(collision.relativeVelocity.x);
+            if (horizontalImpactSpeed >= minImpactSpeed)
+            {
+                float damage = collisionWobblePenalty * Mathf.InverseLerp(minImpactSpeed, minImpactSpeed * 2f, horizontalImpactSpeed);
+                tray.AddWobble(Mathf.Max(10f, damage));
+            }
         }
     }
 

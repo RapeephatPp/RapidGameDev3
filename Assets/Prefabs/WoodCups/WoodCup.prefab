@@ -183,6 +183,7 @@ MonoBehaviour:
   cupData: {fileID: 11400000, guid: 1718191a1b1c1d1e1f20212223242526, type: 2}
   autoPickupOnTouch: 1
   respawnTime: 0
+  crackedSprites: []
   enableBobAnimation: 1
   bobHeight: 0.08
   bobSpeed: 3

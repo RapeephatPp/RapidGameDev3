@@ -11,6 +11,7 @@ public class CounterSlot
     [SerializeField] private CupData currentDrink;
 
     private int currentVariantIndex = 0;
+    private int currentDamageTaken = 0;
     private Color currentLiquidColor = Color.white;
     private SpriteRenderer[] outlineRenderers;
     private Vector3 baseLocalPosition;
@@ -34,6 +35,7 @@ public class CounterSlot
     public SpriteRenderer Renderer => slotRenderer;
     public CupData CurrentDrink => currentDrink;
     public int CurrentVariantIndex => currentVariantIndex;
+    public int CurrentDamageTaken => currentDamageTaken;
     public Color CurrentLiquidColor => currentLiquidColor;
     public bool IsEmpty => currentDrink == null;
     public bool IsHighlighted => isHighlighted;
@@ -52,7 +54,7 @@ public class CounterSlot
         {
             if (currentDrink != null)
             {
-                Cup.SyncVisualFromPrefab(slotRenderer, currentDrink, currentVariantIndex, currentLiquidColor, true);
+                Cup.SyncVisualFromPrefab(slotRenderer, currentDrink, currentVariantIndex, currentLiquidColor, true, currentDamageTaken);
             }
             else
             {
@@ -109,7 +111,7 @@ public class CounterSlot
         }
     }
 
-    public void PlaceDrink(CupData drink, int variantIndex = -1, Color? customLiquidColor = null)
+    public void PlaceDrink(CupData drink, int variantIndex = -1, Color? customLiquidColor = null, int damageTaken = 0)
     {
         if (slotTransform != null && !basePositionCaptured)
         {
@@ -119,11 +121,12 @@ public class CounterSlot
 
         currentDrink = drink;
         currentVariantIndex = (variantIndex >= 0 || drink == null) ? Mathf.Max(0, variantIndex) : drink.GetRandomVariantIndex();
+        currentDamageTaken = Mathf.Max(0, damageTaken);
         currentLiquidColor = customLiquidColor ?? Cup.GetRandomLiquidColor();
 
         if (slotRenderer != null && drink != null)
         {
-            Cup.SyncVisualFromPrefab(slotRenderer, drink, currentVariantIndex, currentLiquidColor, true);
+            Cup.SyncVisualFromPrefab(slotRenderer, drink, currentVariantIndex, currentLiquidColor, true, currentDamageTaken);
         }
         EnsureOutlineRenderers();
         if (outlineRenderers != null && drink != null && slotRenderer != null)
@@ -142,12 +145,14 @@ public class CounterSlot
         }
     }
 
-    public CupData TakeDrink(out int variantIndex, out Color liquidColor)
+    public CupData TakeDrink(out int variantIndex, out Color liquidColor, out int damageTaken)
     {
         CupData drink = currentDrink;
         variantIndex = currentVariantIndex;
         liquidColor = currentLiquidColor;
+        damageTaken = currentDamageTaken;
         currentDrink = null;
+        currentDamageTaken = 0;
         if (slotRenderer != null)
         {
             Cup.SyncVisualFromPrefab(slotRenderer, null, 0, Color.white, false);
@@ -156,9 +161,14 @@ public class CounterSlot
         return drink;
     }
 
+    public CupData TakeDrink(out int variantIndex, out Color liquidColor)
+    {
+        return TakeDrink(out variantIndex, out liquidColor, out _);
+    }
+
     public CupData TakeDrink()
     {
-        return TakeDrink(out _, out _);
+        return TakeDrink(out _, out _, out _);
     }
 
     public void SetHighlighted(bool highlighted, Color outlineColor)
@@ -230,6 +240,27 @@ public class CounterSlot
     }
 }
 
+public struct CustomerDrinkOrder
+{
+    public CupData Drink;
+    public int VariantIndex;
+    public Color LiquidColor;
+
+    public CustomerDrinkOrder(CupData drink, int variantIndex, Color liquidColor)
+    {
+        Drink = drink;
+        VariantIndex = variantIndex;
+        LiquidColor = liquidColor;
+    }
+
+    public bool Matches(CupData drink, int variantIndex)
+    {
+        if (Drink == null || drink == null) return false;
+        bool typeMatches = drink == Drink || drink.CupType == Drink.CupType;
+        return typeMatches && variantIndex == VariantIndex;
+    }
+}
+
 [RequireComponent(typeof(Collider2D))]
 public class BartenderCounter : MonoBehaviour
 {
@@ -237,7 +268,7 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Standard drink menu of the saloon")]
     [SerializeField] private CupData[] standardMenu;
     [Tooltip("If true, bartender can prepare standard drinks when no customer orders are pending")]
-    [SerializeField] private bool allowDispenseWhenNoOrders = true;
+    [SerializeField] private bool allowDispenseWhenNoOrders = false;
 
     [Header("Drink Lineup Slots (Counter Top)")]
     [Tooltip("Slots where the bartender places finished drinks lined up along the counter")]
@@ -254,7 +285,7 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Preparation time per drink in seconds")]
     [SerializeField] private float prepTimePerDrink = 1.3f;
     [Tooltip("Number of ready buffer drinks the bartender keeps on the counter during quiet times")]
-    [SerializeField] private int idleBufferCount = 1;
+    [SerializeField] private int idleBufferCount = 0;
 
     [Header("Interaction & Timers")]
     [Tooltip("Requires pressing interaction key [E] to grab drink from counter")]
@@ -282,6 +313,7 @@ public class BartenderCounter : MonoBehaviour
     private float nextDispenseTime = 0f;
     private bool isPlayerInRange = false;
     private PlayerTray playerTrayInRange = null;
+    private PlayerTray cachedPlayerTray = null;
     private bool isPrepping = false;
     private Coroutine prepCoroutine = null;
 
@@ -290,6 +322,9 @@ public class BartenderCounter : MonoBehaviour
 
     private void Awake()
     {
+        // Only pour exact customer orders so the counter isn't filled with random mismatched cups
+        allowDispenseWhenNoOrders = false;
+
         Collider2D col = GetComponent<Collider2D>();
         col.isTrigger = true;
 
@@ -305,6 +340,7 @@ public class BartenderCounter : MonoBehaviour
 
     private void Start()
     {
+        cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
         prepCoroutine = StartCoroutine(AutonomousPrepRoutine());
     }
 
@@ -539,6 +575,7 @@ public class BartenderCounter : MonoBehaviour
         if (tray == null) return;
 
         playerTrayInRange = tray;
+        cachedPlayerTray = tray;
         isPlayerInRange = true;
 
         if (interactPrompt != null)
@@ -578,7 +615,7 @@ public class BartenderCounter : MonoBehaviour
     }
 
     /// <summary>
-    /// Autonomous prep loop: Bartender prepares drinks needed by customers and lines them up on the counter.
+    /// Autonomous prep loop: Bartender prepares exact drinks needed by customers and lines them up on the counter.
     /// </summary>
     private IEnumerator AutonomousPrepRoutine()
     {
@@ -586,26 +623,23 @@ public class BartenderCounter : MonoBehaviour
         {
             yield return new WaitForSeconds(0.35f);
 
-            // 1. Check if counter has any empty slot
-            CounterSlot emptySlot = GetFirstEmptySlot();
-            if (emptySlot == null) continue;
+            // 1. Determine what exact drink order to prepare
+            CustomerDrinkOrder? orderToPrep = DetermineNextDrinkToPrep(out CounterSlot targetSlot);
+            if (!orderToPrep.HasValue || orderToPrep.Value.Drink == null || targetSlot == null) continue;
 
-            // 2. Determine what drink to prepare
-            CupData drinkToPrep = DetermineNextDrinkToPrep();
-            if (drinkToPrep == null) continue;
-
-            // 3. Bartender pours / prepares the drink
+            // 2. Bartender pours / prepares the drink
             isPrepping = true;
             float prepDuration = prepTimePerDrink * (UpgradeManager.Instance != null ? UpgradeManager.Instance.BartenderPrepMultiplier : 1f);
             yield return new WaitForSeconds(prepDuration);
 
-            // 4. Place finished drink in empty slot
-            emptySlot = GetFirstEmptySlot();
-            if (emptySlot != null)
+            // 3. Re-validate and place finished drink in slot
+            CustomerDrinkOrder? finalOrder = DetermineNextDrinkToPrep(out CounterSlot finalSlot);
+            if (finalOrder.HasValue && finalOrder.Value.Drink != null && finalSlot != null)
             {
-                emptySlot.PlaceDrink(drinkToPrep);
+                CustomerDrinkOrder chosen = finalOrder.Value;
+                finalSlot.PlaceDrink(chosen.Drink, chosen.VariantIndex, chosen.LiquidColor, 0);
                 PlaySound(pourSound);
-                Debug.Log($"[Bartender] Prepped & placed {drinkToPrep.CupName} on counter!");
+                Debug.Log($"[Bartender] Prepped & placed {chosen.Drink.CupName} (Variant {chosen.VariantIndex}) on counter!");
             }
 
             isPrepping = false;
@@ -613,59 +647,102 @@ public class BartenderCounter : MonoBehaviour
     }
 
     /// <summary>
-    /// Determines what drink should be prepared next by prioritizing customer orders.
+    /// Determines what exact drink order should be prepared next by prioritizing active customer orders.
+    /// If all counter slots are occupied by stale/unneeded drinks while a customer is waiting, reclaims an unneeded slot.
     /// </summary>
-    private CupData DetermineNextDrinkToPrep()
+    private CustomerDrinkOrder? DetermineNextDrinkToPrep(out CounterSlot targetSlot)
     {
-        List<CupData> activeOrders = GetAllActiveCustomerOrders();
+        targetSlot = GetFirstEmptySlot();
+        List<CustomerDrinkOrder> activeOrders = GetAllActiveCustomerOrders();
 
-        // Account for drinks currently carried on player tray
-        List<CupData> alreadyProvided = new List<CupData>();
-        if (playerTrayInRange != null && playerTrayInRange.Cups != null)
+        if (cachedPlayerTray == null)
         {
-            foreach (var cup in playerTrayInRange.Cups)
+            cachedPlayerTray = playerTrayInRange ?? FindAnyObjectByType<PlayerTray>();
+        }
+
+        // Find missing customer orders by removing orders already on the player's tray or on the counter
+        List<CustomerDrinkOrder> missingOrders = new List<CustomerDrinkOrder>(activeOrders);
+
+        if (cachedPlayerTray != null && cachedPlayerTray.Cups != null)
+        {
+            foreach (var cup in cachedPlayerTray.Cups)
             {
-                if (cup != null && cup.Data != null) alreadyProvided.Add(cup.Data);
+                if (cup == null || cup.Data == null) continue;
+                RemoveFirstMatchingOrder(missingOrders, cup.Data, cup.VariantIndex);
             }
         }
 
-        // Account for drinks already lined up on the counter
         if (counterSlots != null)
         {
             foreach (var slot in counterSlots)
             {
                 if (slot != null && !slot.IsEmpty && slot.CurrentDrink != null)
                 {
-                    alreadyProvided.Add(slot.CurrentDrink);
+                    RemoveFirstMatchingOrder(missingOrders, slot.CurrentDrink, slot.CurrentVariantIndex);
                 }
-            }
-        }
-
-        // Find missing orders
-        List<CupData> missingOrders = new List<CupData>(activeOrders);
-        foreach (var provided in alreadyProvided)
-        {
-            if (missingOrders.Contains(provided))
-            {
-                missingOrders.Remove(provided);
             }
         }
 
         if (missingOrders.Count > 0)
         {
-            return missingOrders[0];
+            if (targetSlot == null)
+            {
+                // All counter slots are full, but a waiting customer's exact cup is not on the counter!
+                // Reclaim a counter slot that holds an un-ordered drink so the player is never soft-locked.
+                targetSlot = GetFirstUnneededOccupiedSlot(activeOrders);
+            }
+            if (targetSlot != null)
+            {
+                return missingOrders[0];
+            }
+            return null;
         }
 
-        // Buffer standard drinks if allowed and occupied slots < buffer target
-        if (allowDispenseWhenNoOrders && standardMenu != null && standardMenu.Length > 0)
+        // Buffer standard drinks if explicitly enabled and occupied slots < buffer target
+        if (allowDispenseWhenNoOrders && targetSlot != null && standardMenu != null && standardMenu.Length > 0)
         {
             int occupiedCount = GetOccupiedSlotCount();
             if (occupiedCount < idleBufferCount)
             {
-                return GetViableStandardDrink(playerTrayInRange);
+                CupData viable = GetViableStandardDrink(cachedPlayerTray);
+                if (viable != null)
+                {
+                    return new CustomerDrinkOrder(viable, viable.GetRandomVariantIndex(), Cup.GetRandomLiquidColor());
+                }
             }
         }
 
+        return null;
+    }
+
+    private static bool RemoveFirstMatchingOrder(List<CustomerDrinkOrder> orders, CupData drink, int variantIndex)
+    {
+        for (int i = 0; i < orders.Count; i++)
+        {
+            if (orders[i].Matches(drink, variantIndex))
+            {
+                orders.RemoveAt(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private CounterSlot GetFirstUnneededOccupiedSlot(List<CustomerDrinkOrder> activeOrders)
+    {
+        if (counterSlots == null) return null;
+
+        List<CustomerDrinkOrder> remainingOrders = new List<CustomerDrinkOrder>(activeOrders);
+        for (int i = 0; i < counterSlots.Length; i++)
+        {
+            var slot = counterSlots[i];
+            if (slot == null || slot.IsEmpty || slot.CurrentDrink == null) continue;
+
+            if (!RemoveFirstMatchingOrder(remainingOrders, slot.CurrentDrink, slot.CurrentVariantIndex))
+            {
+                return slot;
+            }
+        }
         return null;
     }
 
@@ -696,8 +773,8 @@ public class BartenderCounter : MonoBehaviour
         CupData drink = bestSlot.CurrentDrink;
         if (tray.CanPickUp(drink))
         {
-            bestSlot.TakeDrink(out int variantIdx, out Color liqColor);
-            tray.PickUpDrink(drink, variantIdx, liqColor);
+            bestSlot.TakeDrink(out int variantIdx, out Color liqColor, out int dmgTaken);
+            tray.PickUpDrink(drink, variantIdx, liqColor, dmgTaken);
             nextDispenseTime = Time.time + dispenseCooldown;
 
             PlaySound(pickupSound != null ? pickupSound : pourSound);
@@ -723,7 +800,7 @@ public class BartenderCounter : MonoBehaviour
             return;
         }
 
-        List<CupData> activeOrders = GetAllActiveCustomerOrders();
+        List<CustomerDrinkOrder> activeOrders = GetAllActiveCustomerOrders();
         Cup returnedCup = tray.RemoveCupForCounterReturn(activeOrders);
         if (returnedCup == null || returnedCup.Data == null) return;
 
@@ -732,7 +809,7 @@ public class BartenderCounter : MonoBehaviour
         CounterSlot emptySlot = GetClosestEmptySlot(tray.transform.position.x);
         if (emptySlot != null)
         {
-            emptySlot.PlaceDrink(returnedCup.Data, returnedCup.VariantIndex, returnedCup.LiquidColor);
+            emptySlot.PlaceDrink(returnedCup.Data, returnedCup.VariantIndex, returnedCup.LiquidColor, returnedCup.DamageTaken);
             PlaySound(pickupSound != null ? pickupSound : pourSound);
             SaloonHUD.ShowNotification($"🍺 PUT BACK {returnedCup.Data.CupName.ToUpper()} ON COUNTER [Q]", new Color(0.75f, 0.92f, 1f));
             Debug.Log($"[Bartender] Player placed {returnedCup.Data.CupName} back onto counter slot!");
@@ -826,9 +903,9 @@ public class BartenderCounter : MonoBehaviour
         return count;
     }
 
-    private List<CupData> GetAllActiveCustomerOrders()
+    private List<CustomerDrinkOrder> GetAllActiveCustomerOrders()
     {
-        List<CupData> orders = new List<CupData>();
+        List<CustomerDrinkOrder> orders = new List<CustomerDrinkOrder>();
 
         // 1. Gather orders from all CustomerTables (seated tables and counter standing spots)
         var tables = CustomerTable.AllTables;
@@ -840,7 +917,7 @@ public class BartenderCounter : MonoBehaviour
             CustomerNPC npc = table.Customer;
             if (npc != null && npc.HasActiveOrder && npc.CurrentOrder != null)
             {
-                orders.Add(npc.CurrentOrder);
+                orders.Add(new CustomerDrinkOrder(npc.CurrentOrder, npc.CurrentOrderVariantIndex, npc.CurrentOrderLiquidColor));
             }
         }
 
@@ -852,7 +929,7 @@ public class BartenderCounter : MonoBehaviour
             {
                 if (npc != null && npc.HasActiveOrder && npc.CurrentOrder != null)
                 {
-                    orders.Add(npc.CurrentOrder);
+                    orders.Add(new CustomerDrinkOrder(npc.CurrentOrder, npc.CurrentOrderVariantIndex, npc.CurrentOrderLiquidColor));
                 }
             }
         }
@@ -877,16 +954,19 @@ public class BartenderCounter : MonoBehaviour
     {
         if (orderPreviewRenderer == null) return;
 
-        List<CupData> active = GetAllActiveCustomerOrders();
-        if (active.Count > 0 && active[0].IntactSprite != null)
+        List<CustomerDrinkOrder> active = GetAllActiveCustomerOrders();
+        if (active.Count > 0 && active[0].Drink != null)
         {
-            orderPreviewRenderer.enabled = true;
-            orderPreviewRenderer.sprite = active[0].IntactSprite;
+            Sprite previewSprite = active[0].Drink.GetVariantSprite(active[0].VariantIndex);
+            if (previewSprite != null)
+            {
+                orderPreviewRenderer.enabled = true;
+                orderPreviewRenderer.sprite = previewSprite;
+                return;
+            }
         }
-        else
-        {
-            orderPreviewRenderer.enabled = false;
-        }
+
+        orderPreviewRenderer.enabled = false;
     }
 
     private void PlaySound(AudioClip clip)
