@@ -1108,7 +1108,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 171964819}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1117,7 +1117,7 @@ RectTransform:
   - {fileID: 964035179}
   - {fileID: 1318706499}
   - {fileID: 994677267}
-  m_Father: {fileID: 1651636375}
+  m_Father: {fileID: 2147317713}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -4877,7 +4877,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &815487459
 RectTransform:
   m_ObjectHideFlags: 0
@@ -8097,7 +8097,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PauseMenu
   pauseMenuUI: {fileID: 815487458}
-  menuContainer: {fileID: 0}
+  menuContainer: {fileID: 946310778}
   slideDuration: 0.3
   offScreenPosition: {x: 0, y: -1000}
   onScreenPosition: {x: 0, y: 0}
@@ -10490,7 +10490,6 @@ RectTransform:
   - {fileID: 351323667}
   - {fileID: 2085187557}
   - {fileID: 44736974}
-  - {fileID: 171964820}
   - {fileID: 2147317713}
   - {fileID: 815487459}
   m_Father: {fileID: 0}
@@ -12307,6 +12306,7 @@ RectTransform:
   - {fileID: 282663443}
   - {fileID: 1323913256}
   - {fileID: 751773900}
+  - {fileID: 171964820}
   m_Father: {fileID: 1651636375}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
