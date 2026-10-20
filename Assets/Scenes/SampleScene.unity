@@ -2680,7 +2680,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 519420028}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a160d838ff8b4b4693ac20007e008c7, type: 3}
   m_Name: 
@@ -2714,8 +2714,12 @@ MonoBehaviour:
   useBounds: 0
   minBounds: {x: -20, y: -15}
   maxBounds: {x: 20, y: 15}
-  enableSteppedZoom: 1
-  currentZoomLevel: 1
+  enablePeekZoom: 1
+  defaultOrthoSize: 6.8
+  peekOrthoSize: 10.8
+  zoomSmoothTime: 0.2
+  scrollPeekDuration: 0.85
+  peekExtraLookahead: 1
 --- !u!1 &537701280
 GameObject:
   m_ObjectHideFlags: 0
@@ -3520,6 +3524,7 @@ MonoBehaviour:
     cowboyRatio: 0.45
   preparationDuration: 2
   maxLastCallDuration: 15
+  showContractOnDayOne: 1
   currentDay: 1
   currentPhase: 0
   shiftTimeRemaining: 75
@@ -6125,11 +6130,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlatformDropdown
   requireJumpWithDown: 1
   dropDuration: 0.32
-  checkDistance: 0.35
+  topSurfaceTolerance: 0.08
   platformTag: OneWayPlatform
-  platformLayer:
-    serializedVersion: 2
-    m_Bits: 4294967295
 --- !u!1 &1084008681
 GameObject:
   m_ObjectHideFlags: 0

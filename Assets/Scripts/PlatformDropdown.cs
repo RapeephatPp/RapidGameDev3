@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,154 +6,207 @@ using UnityEngine.InputSystem;
 public class PlatformDropdown : MonoBehaviour
 {
     [Header("Dropdown Settings")]
-    [Tooltip("ถ้าไม่ติ๊ก (แนะนำ): แค่กด S หรือลูกศรลง แป๊บเดียวก็ร่วงลงมาได้เลย / ถ้าติ๊ก: ต้องกด S + Space พร้อมกัน")]
+    [Tooltip("ถ้าไม่ติ๊ก (แนะนำ): แค่กด S หรือลูกศรลง ก็ร่วงลงมาได้เลย / ถ้าติ๊ก: ต้องกด S + Space พร้อมกัน")]
     [SerializeField] private bool requireJumpWithDown = false;
 
-    [Tooltip("ระยะเวลาที่ปิด Collision ชั่วคราวเพื่อให้ตัวละครร่วงพ้นแท่น (วินาที)")]
+    [Tooltip("ระยะเวลาที่ปิด Collision เพื่อให้ตัวละครร่วงพ้นแท่น (วินาที)")]
     [SerializeField] private float dropDuration = 0.35f;
 
+    [Header("One-Way Pass-Through Tolerance")]
+    [Tooltip("ระยะเผื่อความสูงฝ่าเท้าเหนือขอบบนของแพลตฟอร์ม (ช่วยให้เหยียบติดง่ายและไม่ติดในเนื้อไม้)")]
+    [SerializeField] private float topSurfaceTolerance = 0.08f;
+
     [Header("Detection Settings")]
-    [Tooltip("ระยะยิงเซนเซอร์เช็คแท่นไม้ใต้ฝ่าเท้า")]
-    [SerializeField] private float checkDistance = 0.35f;
-
-    [Tooltip("Tag ของแท่นไม้ (ถ้ามี)")]
+    [Tooltip("ชื่อ Tag ของแท่นไม้ (ไม่จำเป็นต้องตั้ง Tag ก็ตรวจจับ PlatformEffector2D ได้อัตโนมัติ)")]
     [SerializeField] private string platformTag = "OneWayPlatform";
-
-    [Tooltip("LayerMask ของพื้นผิว/แท่นไม้")]
-    [SerializeField] private LayerMask platformLayer = ~0;
 
     // References
     private Rigidbody2D rb;
+    private Collider2D mainBodyCollider;
     private Collider2D[] playerColliders;
-    private Coroutine dropCoroutine;
+
+    // รายการแพลตฟอร์มทั้งหมดในฉากและตัวจับเวลาตอนกดลง
+    private readonly List<Collider2D> oneWayPlatforms = new List<Collider2D>();
+    private float dropTimer = 0f;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        mainBodyCollider = GetComponent<Collider2D>();
         playerColliders = GetComponentsInChildren<Collider2D>();
+    }
+
+    private void Start()
+    {
+        RefreshOneWayPlatforms();
+    }
+
+    /// <summary>
+    /// ค้นหาแพลตฟอร์มที่เป็น One-Way / Dropdown ทั้งหมดในฉากอัตโนมัติ
+    /// </summary>
+    public void RefreshOneWayPlatforms()
+    {
+        oneWayPlatforms.Clear();
+        Collider2D[] allCols = FindObjectsByType<Collider2D>(FindObjectsInactive.Exclude);
+
+        foreach (var col in allCols)
+        {
+            if (col == null || col.isTrigger || IsPlayerCollider(col)) continue;
+
+            if (IsOneWayPlatform(col))
+            {
+                // บังคับเปิด usedByEffector อัตโนมัติหากมี PlatformEffector2D แปะอยู่
+                if (col.GetComponent<PlatformEffector2D>() != null)
+                {
+                    col.usedByEffector = true;
+                }
+                oneWayPlatforms.Add(col);
+            }
+        }
     }
 
     private void Update()
     {
+        if (dropTimer > 0f)
+        {
+            dropTimer -= Time.deltaTime;
+        }
+
         HandleDropdownInput();
+        UpdateOneWayCollisions();
+    }
+
+    private void FixedUpdate()
+    {
+        UpdateOneWayCollisions();
     }
 
     private void HandleDropdownInput()
     {
-        if (dropCoroutine != null) return;
-
         bool isDownPressed = CheckDownInput();
         bool isJumpPressed = CheckJumpInput();
 
         bool shouldDrop = requireJumpWithDown ? (isDownPressed && isJumpPressed) : isDownPressed;
 
-        if (shouldDrop)
+        if (shouldDrop && dropTimer <= 0f)
         {
-            Collider2D platformCol = FindPlatformUnderFeet();
-            if (platformCol != null)
+            // เช็คว่ายืนอยู่บน One-Way Platform หรือไม่
+            if (IsStandingOnAnyOneWayPlatform())
             {
-                dropCoroutine = StartCoroutine(DropThroughRoutine(platformCol));
+                dropTimer = dropDuration;
+
+                // บังคับปิดการชนทันทีและส่งแรงดึงลงเล็กน้อยเพื่อให้หลุดจากขอบบนทันที
+                UpdateOneWayCollisions();
+                transform.position += new Vector3(0f, -0.12f, 0f);
+                if (rb != null)
+                {
+                    rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, -3.0f));
+                }
             }
         }
     }
 
     /// <summary>
-    /// สแกนหาแท่นไม้ใต้ฝ่าเท้าโดยตรง (ตรวจจับ PlatformEffector2D อัตโนมัติ)
+    /// ควบคุมการเปิด/ปิด Collision ตามตำแหน่งฝ่าเท้าจริง ป้องกันการกระโดดไปติดค้างในแพลตฟอร์ม 100%
     /// </summary>
-    private Collider2D FindPlatformUnderFeet()
+    private void UpdateOneWayCollisions()
     {
-        Bounds bounds = GetPlayerBounds();
-        Vector2 origin = new Vector2(bounds.center.x, bounds.min.y + 0.05f);
-        Vector2 size = new Vector2(bounds.size.x * 0.8f, 0.1f);
+        if (mainBodyCollider == null) return;
 
-        RaycastHit2D[] hits = Physics2D.BoxCastAll(origin, size, 0f, Vector2.down, checkDistance, platformLayer);
+        float playerFeetY = mainBodyCollider.bounds.min.y;
+        float velY = rb != null ? rb.linearVelocity.y : 0f;
 
-        foreach (var hit in hits)
+        for (int i = oneWayPlatforms.Count - 1; i >= 0; i--)
         {
-            if (hit.collider == null || hit.collider.isTrigger) continue;
-            if (IsPlayerCollider(hit.collider)) continue;
-
-            // 1. ตรวจจับอัตโนมัติ: มี PlatformEffector2D หรือเปิด usedByEffector
-            if (hit.collider.usedByEffector ||
-                hit.collider.GetComponent<PlatformEffector2D>() != null ||
-                hit.collider.GetComponentInParent<PlatformEffector2D>() != null)
+            Collider2D platCol = oneWayPlatforms[i];
+            if (platCol == null)
             {
-                return hit.collider;
+                oneWayPlatforms.RemoveAt(i);
+                continue;
             }
 
-            // 2. ตรวจจับผ่าน Tag (กัน Error กรณีใน Project ไม่ได้สร้าง Tag นี้ไว้)
-            try
+            float platformTopY = platCol.bounds.max.y;
+
+            // เงื่อนไขที่ต้องทะลุผ่าน (Ignore Collision = true):
+            // 1. ผู้เล่นกำลังกดดรอปลงมา (dropTimer > 0)
+            // 2. ผู้เล่นกำลังกระโดดพุ่งขึ้นฟ้า (velY > 0.15f)
+            // 3. ฝ่าเท้าของผู้เล่นยังอยู่ต่ำกว่าผิวด้านบนของแพลตฟอร์ม (กระโดดยังไม่พ้นขอบบน)
+            bool shouldIgnore = (dropTimer > 0f) ||
+                                (velY > 0.15f) ||
+                                (playerFeetY < platformTopY - topSurfaceTolerance);
+
+            SetIgnoreWithPlayer(platCol, shouldIgnore);
+        }
+    }
+
+    private bool IsStandingOnAnyOneWayPlatform()
+    {
+        if (mainBodyCollider == null) return false;
+        float playerFeetY = mainBodyCollider.bounds.min.y;
+        float playerCenterX = mainBodyCollider.bounds.center.x;
+        float playerHalfWidth = mainBodyCollider.bounds.extents.x;
+
+        foreach (var platCol in oneWayPlatforms)
+        {
+            if (platCol == null || !platCol.enabled) continue;
+
+            Bounds pb = platCol.bounds;
+            bool horizontalOverlap = (playerCenterX + playerHalfWidth >= pb.min.x) &&
+                                     (playerCenterX - playerHalfWidth <= pb.max.x);
+            bool feetNearTop = Mathf.Abs(playerFeetY - pb.max.y) <= 0.25f;
+
+            if (horizontalOverlap && feetNearTop)
             {
-                if (!string.IsNullOrEmpty(platformTag) && hit.collider.CompareTag(platformTag))
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void SetIgnoreWithPlayer(Collider2D platformCol, bool ignore)
+    {
+        if (playerColliders == null || platformCol == null) return;
+
+        for (int i = 0; i < playerColliders.Length; i++)
+        {
+            Collider2D pCol = playerColliders[i];
+            if (pCol != null && pCol != platformCol)
+            {
+                if (Physics2D.GetIgnoreCollision(pCol, platformCol) != ignore)
                 {
-                    return hit.collider;
+                    Physics2D.IgnoreCollision(pCol, platformCol, ignore);
                 }
             }
-            catch { }
+        }
+    }
+
+    private bool IsOneWayPlatform(Collider2D col)
+    {
+        if (col == null) return false;
+
+        if (col.usedByEffector ||
+            col.GetComponent<PlatformEffector2D>() != null ||
+            col.GetComponentInParent<PlatformEffector2D>() != null)
+        {
+            return true;
         }
 
-        return null;
+        if (!string.IsNullOrEmpty(platformTag) && col.gameObject.tag == platformTag)
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private bool IsPlayerCollider(Collider2D col)
     {
+        if (playerColliders == null) return false;
         for (int i = 0; i < playerColliders.Length; i++)
         {
             if (playerColliders[i] == col) return true;
         }
         return false;
-    }
-
-    private Bounds GetPlayerBounds()
-    {
-        if (playerColliders != null && playerColliders.Length > 0)
-        {
-            Bounds b = playerColliders[0].bounds;
-            for (int i = 1; i < playerColliders.Length; i++)
-            {
-                if (!playerColliders[i].isTrigger)
-                {
-                    b.Encapsulate(playerColliders[i].bounds);
-                }
-            }
-            return b;
-        }
-        return new Bounds(transform.position, Vector3.one);
-    }
-
-    private IEnumerator DropThroughRoutine(Collider2D platformCol)
-    {
-        // 1. ปิดการชนระหว่างตัวผู้เล่นกับแท่นไม้
-        foreach (var pCol in playerColliders)
-        {
-            if (pCol != null && platformCol != null)
-            {
-                Physics2D.IgnoreCollision(pCol, platformCol, true);
-            }
-        }
-
-        // 2. ดันตำแหน่งตัวละครลงเล็กน้อย และหักล้างแรงกระโดดขึ้น
-        transform.position += new Vector3(0f, -0.18f, 0f);
-        if (rb != null)
-        {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, -2.5f));
-        }
-
-        yield return new WaitForSeconds(dropDuration);
-
-        // 3. คืนค่าการชนให้กลับมาเหยียบได้ตามปกติ
-        if (platformCol != null)
-        {
-            foreach (var pCol in playerColliders)
-            {
-                if (pCol != null)
-                {
-                    Physics2D.IgnoreCollision(pCol, platformCol, false);
-                }
-            }
-        }
-
-        dropCoroutine = null;
     }
 
     private bool CheckDownInput()

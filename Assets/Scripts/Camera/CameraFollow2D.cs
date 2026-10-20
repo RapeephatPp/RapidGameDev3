@@ -9,7 +9,7 @@ public class CameraFollow2D : MonoBehaviour
     [Header("Target Tracking")]
     [SerializeField] private Transform target;
     [SerializeField] private float smoothTime = 0.18f;
-    [SerializeField] private Vector3 offset = new Vector3(0f, 0f, -10f);
+    [SerializeField] private Vector3 offset = new Vector3(0f, 1.2f, -10f);
 
     [Header("Aim Lookahead")]
     [SerializeField] private bool useAimLookahead = true;
@@ -21,32 +21,30 @@ public class CameraFollow2D : MonoBehaviour
     [SerializeField] private Vector2 minBounds = new Vector2(-20f, -15f);
     [SerializeField] private Vector2 maxBounds = new Vector2(20f, 15f);
 
-    [Header("Stepped Zoom Settings (4:3)")]
-    [Tooltip("Supports 3 discrete zoom levels to preserve sharp pixel art")]
-    [SerializeField] private bool enableSteppedZoom = true;
-    [SerializeField] private int currentZoomLevel = 1; // 0=Close, 1=Normal, 2=Wide
-
-    // Presets for 4:3 aspect ratio reference resolutions
-    private static readonly Vector2Int[] ZoomResolutions43 = new Vector2Int[]
-    {
-        new Vector2Int(320, 240), // Close (320x240 @ 16PPU = 20x15 tiles)
-        new Vector2Int(480, 360), // Normal (480x360 @ 16PPU = 30x22.5 tiles)
-        new Vector2Int(640, 480)  // Wide (640x480 @ 16PPU = 40x30 tiles)
-    };
-
-    private static readonly float[] FallbackOrthoSizes = new float[]
-    {
-        6f,   // Close
-        8.5f, // Normal
-        11f   // Wide
-    };
+    [Header("Smooth Zoom Settings")]
+    [Tooltip("Enable temporary survey/peek zoom instead of permanent zoom toggles")]
+    [SerializeField] private bool enablePeekZoom = true;
+    [Tooltip("Default camera orthographic size (zoomed closer to player)")]
+    [SerializeField] private float defaultOrthoSize = 6.8f;
+    [Tooltip("Wide survey orthographic size while peeking")]
+    [SerializeField] private float peekOrthoSize = 10.8f;
+    [Tooltip("Smoothing time in seconds for zooming in/out smoothly")]
+    [SerializeField] private float zoomSmoothTime = 0.20f;
+    [Tooltip("Duration in seconds camera stays zoomed out after scrolling before returning to default")]
+    [SerializeField] private float scrollPeekDuration = 0.85f;
+    [Tooltip("Extra aim lookahead distance while peeking to survey edges")]
+    [SerializeField] private float peekExtraLookahead = 1.0f;
 
     // Internal components & state
     private Camera cam;
     private PixelPerfectCamera pixelPerfectCam;
     private Vector3 currentVelocity = Vector3.zero;
+    private float currentOrthoVelocity = 0f;
     private float shakeTimer = 0f;
     private float shakeMagnitude = 0f;
+
+    private float peekTimer = 0f;
+    private bool isHoldingMiddleButton = false;
 
     public Transform Target
     {
@@ -54,7 +52,11 @@ public class CameraFollow2D : MonoBehaviour
         set => target = value;
     }
 
-    public int CurrentZoomLevel => currentZoomLevel;
+    public float CurrentOrthoSize => cam != null ? cam.orthographicSize : defaultOrthoSize;
+    public float DefaultOrthoSize => defaultOrthoSize;
+    public float PeekOrthoSize => peekOrthoSize;
+    public int CurrentZoomLevel => IsPeeking ? 2 : 1;
+    public bool IsPeeking => isHoldingMiddleButton || peekTimer > 0f;
 
     private void Awake()
     {
@@ -68,7 +70,16 @@ public class CameraFollow2D : MonoBehaviour
         cam = GetComponent<Camera>();
         pixelPerfectCam = GetComponent<PixelPerfectCamera>();
 
-        ApplyZoomLevel(currentZoomLevel);
+        // Disable PixelPerfectCamera so it doesn't fight smooth floating-point orthographicSize transitions
+        if (pixelPerfectCam != null)
+        {
+            pixelPerfectCam.enabled = false;
+        }
+
+        if (cam != null)
+        {
+            cam.orthographicSize = defaultOrthoSize;
+        }
     }
 
     private void Start()
@@ -93,9 +104,16 @@ public class CameraFollow2D : MonoBehaviour
     {
         if (target == null) return;
 
+        // 1. Smoothly interpolate orthographic size
+        if (cam != null && enablePeekZoom)
+        {
+            float targetOrtho = IsPeeking ? peekOrthoSize : defaultOrthoSize;
+            cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, targetOrtho, ref currentOrthoVelocity, zoomSmoothTime);
+        }
+
         Vector3 targetPosition = target.position + offset;
 
-        // Aim Lookahead with New Input System
+        // 2. Aim Lookahead with New Input System (dynamically expands when zooming out)
         if (useAimLookahead && cam != null)
         {
             Vector2 mouseScreenPos = Vector2.zero;
@@ -108,11 +126,13 @@ public class CameraFollow2D : MonoBehaviour
             mouseWorldPos.z = 0f;
 
             Vector3 aimOffset = mouseWorldPos - target.position;
-            Vector3 lookOffset = Vector3.ClampMagnitude(aimOffset * lookaheadWeight, lookaheadDistance);
+            float peekFactor = Mathf.InverseLerp(defaultOrthoSize, peekOrthoSize, cam.orthographicSize);
+            float activeLookaheadDist = lookaheadDistance + (peekFactor * peekExtraLookahead);
+            Vector3 lookOffset = Vector3.ClampMagnitude(aimOffset * lookaheadWeight, activeLookaheadDist);
             targetPosition += lookOffset;
         }
 
-        // Room Bounds Clamping
+        // 3. Room Bounds Clamping
         if (useBounds && cam != null)
         {
             float vertExtent = cam.orthographicSize;
@@ -124,10 +144,10 @@ public class CameraFollow2D : MonoBehaviour
             targetPosition = new Vector3(clampedX, clampedY, targetPosition.z);
         }
 
-        // Smooth follow
+        // 4. Smooth follow
         Vector3 smoothedPos = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, smoothTime);
 
-        // Screen Shake
+        // 5. Screen Shake
         if (shakeTimer > 0f)
         {
             Vector2 randomPoint = Random.insideUnitCircle * shakeMagnitude;
@@ -140,53 +160,52 @@ public class CameraFollow2D : MonoBehaviour
 
     private void HandleZoomInput()
     {
-        if (!enableSteppedZoom) return;
+        if (!enablePeekZoom) return;
 
-        // Scroll Wheel Zoom
         if (Mouse.current != null)
         {
+            // 1. Middle Mouse Button (MMB / Scroll wheel button) Hold
+            isHoldingMiddleButton = Mouse.current.middleButton.isPressed;
+
+            // 2. Scroll Wheel roll
             float scrollY = Mouse.current.scroll.ReadValue().y;
-            if (scrollY > 0.01f)
+            if (scrollY < -0.01f)
             {
-                SetZoomLevel(currentZoomLevel - 1); // Zoom In
+                // Scroll down: trigger or refresh peek duration
+                peekTimer = scrollPeekDuration;
             }
-            else if (scrollY < -0.01f)
+            else if (scrollY > 0.01f)
             {
-                SetZoomLevel(currentZoomLevel + 1); // Zoom Out
+                // Scroll up: cancel peek immediately and return to normal
+                peekTimer = 0f;
             }
         }
+        else
+        {
+            isHoldingMiddleButton = false;
+        }
 
-        // Numeric Keypad / Hotkeys (1, 2, 3)
+        // Count down the scroll peek timer when not actively holding middle button
+        if (peekTimer > 0f)
+        {
+            peekTimer -= Time.deltaTime;
+            if (peekTimer < 0f) peekTimer = 0f;
+        }
+
+#if UNITY_EDITOR
+        // Debug override hotkeys only in Unity Editor (1=Close 5.5, 2=Normal 6.8, 3=Wide 10.8)
         if (Keyboard.current != null)
         {
-            if (Keyboard.current.digit1Key.wasPressedThisFrame) SetZoomLevel(0);
-            if (Keyboard.current.digit2Key.wasPressedThisFrame) SetZoomLevel(1);
-            if (Keyboard.current.digit3Key.wasPressedThisFrame) SetZoomLevel(2);
+            if (Keyboard.current.digit1Key.wasPressedThisFrame) defaultOrthoSize = 5.5f;
+            if (Keyboard.current.digit2Key.wasPressedThisFrame) defaultOrthoSize = 6.8f;
+            if (Keyboard.current.digit3Key.wasPressedThisFrame) defaultOrthoSize = 10.8f;
         }
+#endif
     }
 
-    public void SetZoomLevel(int level)
+    public void SetDefaultOrthoSize(float size)
     {
-        int clampedLevel = Mathf.Clamp(level, 0, 2);
-        if (clampedLevel != currentZoomLevel)
-        {
-            currentZoomLevel = clampedLevel;
-            ApplyZoomLevel(currentZoomLevel);
-        }
-    }
-
-    private void ApplyZoomLevel(int level)
-    {
-        if (pixelPerfectCam != null)
-        {
-            Vector2Int res = ZoomResolutions43[level];
-            pixelPerfectCam.refResolutionX = res.x;
-            pixelPerfectCam.refResolutionY = res.y;
-        }
-        else if (cam != null)
-        {
-            cam.orthographicSize = FallbackOrthoSizes[level];
-        }
+        defaultOrthoSize = Mathf.Clamp(size, 4f, 16f);
     }
 
     /// <summary>

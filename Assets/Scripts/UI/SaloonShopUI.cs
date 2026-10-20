@@ -77,6 +77,7 @@ public class SaloonShopUI : MonoBehaviour
     private const int REROLL_COST = 20;
     private Coroutine noticeRoutine;
     private UpgradeCardData currentDrawnContract;
+    private int currentDisplayDay = 2;
 
     private readonly Color goldColor = new Color(0.96f, 0.82f, 0.35f, 1f);
     private readonly Color parchmentColor = new Color(0.96f, 0.92f, 0.84f, 1f);
@@ -157,6 +158,12 @@ public class SaloonShopUI : MonoBehaviour
         }
     }
 
+    public void OpenForDay(int dayNumber)
+    {
+        currentDisplayDay = dayNumber;
+        OpenShop();
+    }
+
     public void OpenShop()
     {
         isOpen = true;
@@ -164,6 +171,20 @@ public class SaloonShopUI : MonoBehaviour
 
         EnsureUIComponents();
         ApplyFonts();
+
+        if (DayManager.Instance != null && currentDisplayDay <= 1)
+        {
+            currentDisplayDay = DayManager.Instance.CurrentDay;
+        }
+
+        if (titleLabel != null)
+        {
+            titleLabel.text = $"DAY {currentDisplayDay} — DAILY HAZARD CONTRACT";
+        }
+        if (nextDayButtonText != null)
+        {
+            nextDayButtonText.text = $"START DAY {currentDisplayDay} [SPACE]";
+        }
 
         if (shopPanel != null)
         {
@@ -173,7 +194,7 @@ public class SaloonShopUI : MonoBehaviour
 
         RollCards();
         UpdateVaultDisplay();
-        ShowNotice("A new Daily Risk & Hazard Contract has been drawn for tomorrow!", goldColor);
+        ShowNotice($"Press [SPACE] to Begin Day {currentDisplayDay} Shift | [R] Reroll ($20)", goldColor);
     }
 
     public void CloseShop()
@@ -186,10 +207,8 @@ public class SaloonShopUI : MonoBehaviour
             shopPanel.SetActive(false);
         }
 
-        if (DayManager.Instance != null)
-        {
-            DayManager.Instance.AdvanceToNextDay();
-        }
+        // Note: DayManager has already advanced to the day and is waiting in Preparation phase.
+        // ShiftFlowRoutine unblocks and transitions to ActiveShift automatically.
     }
 
     /// <summary>
@@ -241,7 +260,7 @@ public class SaloonShopUI : MonoBehaviour
         }
         if (elem.buyButtonText != null)
         {
-            elem.buyButtonText.text = "ACTIVE TOMORROW";
+            elem.buyButtonText.text = $"ACTIVE IN DAY {currentDisplayDay}";
             elem.buyButtonText.color = goldColor;
         }
         if (elem.buyButton != null)
@@ -253,9 +272,16 @@ public class SaloonShopUI : MonoBehaviour
             elem.ownedBadge.SetActive(false);
         }
 
-        if (elem.cardBg != null && cardBackgroundSprite != null)
+        if (elem.cardBg != null)
         {
-            elem.cardBg.sprite = cardBackgroundSprite;
+            if (cardBackgroundSprite != null)
+            {
+                elem.cardBg.sprite = cardBackgroundSprite;
+            }
+            if (elem.cardBg.sprite == null)
+            {
+                elem.cardBg.color = new Color(0.18f, 0.12f, 0.08f, 0.98f);
+            }
         }
     }
 
@@ -299,7 +325,7 @@ public class SaloonShopUI : MonoBehaviour
         yield return new WaitForSecondsRealtime(delay);
         if (noticeLabel != null)
         {
-            noticeLabel.text = "Press [SPACE] to Accept Contract & Start Next Day | [R] Reroll ($20)";
+            noticeLabel.text = $"Press [SPACE] to Begin Day {currentDisplayDay} Shift | [R] Reroll ($20)";
             noticeLabel.color = parchmentColor;
         }
     }

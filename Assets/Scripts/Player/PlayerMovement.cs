@@ -279,6 +279,18 @@ public class PlayerMovement : MonoBehaviour
                 }
             }
         }
+        
+        if (rb.linearVelocity.y <= 0.5f && hits != null)
+        {
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider2D hit = hits[i];
+                if (hit == null || hit.gameObject == gameObject || hit.isTrigger) continue;
+                if (col != null && Physics2D.GetIgnoreCollision(col, hit)) continue; // <-- สำคัญมาก
+                groundDetected = true;
+                break;
+            }
+        }
 
         if (!groundDetected && rb != null && rb.linearVelocity.y < recentMinVerticalVelocity)
         {

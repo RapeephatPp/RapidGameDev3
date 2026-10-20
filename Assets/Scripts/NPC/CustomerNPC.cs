@@ -1041,7 +1041,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (state == CustomerState.Defeated || state == CustomerState.Despawned) return;
 
-        if (archetype == CustomerArchetype.DineAndDash && state == CustomerState.DashingToExit)
+        if (archetype == CustomerArchetype.DineAndDash && 
+            (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
             state = CustomerState.Defeated;
             int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;

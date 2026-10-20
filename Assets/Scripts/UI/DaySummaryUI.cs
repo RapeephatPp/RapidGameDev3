@@ -214,12 +214,7 @@ public class DaySummaryUI : MonoBehaviour
                 isShowingSummary = false;
                 if (summaryPanel != null) summaryPanel.SetActive(false);
 
-                SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
-                if (shop != null)
-                {
-                    shop.OpenShop();
-                }
-                else if (DayManager.Instance != null)
+                if (DayManager.Instance != null)
                 {
                     DayManager.Instance.AdvanceToNextDay();
                 }
@@ -268,8 +263,9 @@ public class DaySummaryUI : MonoBehaviour
 
         if (promptLabel != null)
         {
+            int nextDay = summary.dayNumber + 1;
             promptLabel.text = summary.isQuotaMet
-                ? "Press [SPACE / ENTER] to Draw Daily Hazard Contract\nPress [R] to Replay Shift"
+                ? $"Press [SPACE / ENTER] to Proceed to Day {nextDay}\nPress [R] to Replay Shift"
                 : "Quota missed! You must retry the shift.\nPress [SPACE / ENTER / R] to Retry";
         }
 

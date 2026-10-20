@@ -64,6 +64,9 @@ public class DayManager : MonoBehaviour
     [SerializeField] private float preparationDuration = 2.0f;
     [Tooltip("Maximum duration in Last Call to wait for remaining patrons before closing")]
     [SerializeField] private float maxLastCallDuration = 15.0f;
+    [Header("Morning Card Briefing")]
+    [Tooltip("Whether to show a card contract on Day 1, or start contracts on Day 2+")]
+    [SerializeField] private bool showContractOnDayOne = true;
 
     [Header("Current State")]
     [SerializeField] private int currentDay = 1;
@@ -251,9 +254,26 @@ public class DayManager : MonoBehaviour
 
     private IEnumerator ShiftFlowRoutine(DayProfile profile)
     {
-        // 1. Preparation Phase
+        // 1. Preparation Phase (Morning Briefing & Card Contract)
         SetPhase(DayPhase.Preparation);
-        if (preparationDuration > 0f)
+
+        // Allow 1 frame for all scene Awake & Start to settle
+        yield return null;
+
+        bool shouldShowCard = (currentDay >= 2) || showContractOnDayOne;
+        if (shouldShowCard)
+        {
+            SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
+            if (shop != null)
+            {
+                shop.OpenForDay(currentDay);
+                while (shop.IsOpen)
+                {
+                    yield return null;
+                }
+            }
+        }
+        else if (preparationDuration > 0f)
         {
             yield return new WaitForSeconds(preparationDuration);
         }
@@ -383,6 +403,30 @@ public class DayManager : MonoBehaviour
             return true;
         }
         return false;
+    }
+
+    private void Update()
+    {
+#if UNITY_EDITOR
+        // Debug hotkeys to make testing effortless:
+        // [C] - Immediately open the Daily Card Contract
+        if (Input.GetKeyDown(KeyCode.C))
+        {
+            SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
+            if (shop != null) shop.OpenForDay(currentDay);
+        }
+        // [N] - Immediately advance to next day
+        if (Input.GetKeyDown(KeyCode.N))
+        {
+            AdvanceToNextDay();
+        }
+        // [K] - Complete current shift with quota met
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            dailyTotalEarned = Mathf.Max(dailyTotalEarned, CurrentQuota);
+            CompleteShift();
+        }
+#endif
     }
 
     public void AdvanceToNextDay()

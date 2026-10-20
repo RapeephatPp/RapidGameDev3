@@ -17,6 +17,8 @@ public class Cup
     public float HopOffsetY { get; set; }
     public float HopVelocityY { get; set; }
     public float AirTiltAngle { get; set; }
+    public Vector2 SquashStretchScale { get; set; } = Vector2.one;
+    public float LiquidSloshAngle { get; set; } = 0f;
     public float ClinkCooldown { get; set; }
     public float EdgeTeeterTimer { get; set; }
     public float PeakTeeterRatio { get; set; }
@@ -74,6 +76,8 @@ public class Cup
         HopOffsetY = 0f;
         HopVelocityY = 0f;
         AirTiltAngle = 0f;
+        SquashStretchScale = Vector2.one;
+        LiquidSloshAngle = 0f;
         ClinkCooldown = 0f;
         EdgeTeeterTimer = 0f;
         PeakTeeterRatio = 0f;
