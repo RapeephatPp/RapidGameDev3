@@ -839,6 +839,19 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (visuals != null)
         {
             visuals.PlayCheerBounce();
+
+            bool isStanding = personality == CustomerPersonality.CounterCowboy || (assignedTable != null && assignedTable.IsStandingSpot);
+            if (isStanding)
+            {
+                // Counter cowboy drinking: face away if facing counter direction (0) or front if facing room
+                bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
+                visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
+            }
+            else
+            {
+                // Seated guest drinking at table
+                visuals.SetState(CustomerVisualState.SittingDrink);
+            }
         }
 
         if (playerObj != null)
@@ -862,6 +875,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
         yield return new WaitForSeconds(drinkingDuration);
 
         state = CustomerState.Satisfied;
+
+        if (visuals != null)
+        {
+            bool wasStanding = personality == CustomerPersonality.CounterCowboy || (assignedTable != null && assignedTable.IsStandingSpot);
+            visuals.SetState(wasStanding ? CustomerVisualState.Idle : CustomerVisualState.IdleSit);
+        }
 
         if (archetype == CustomerArchetype.DineAndDash)
         {

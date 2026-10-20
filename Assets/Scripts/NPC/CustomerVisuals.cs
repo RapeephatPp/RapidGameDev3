@@ -1,14 +1,20 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public enum CustomerVisualState
 {
-    IdleSit,
-    Sit,
-    Idle,
-    WalkRight,
-    WalkLeft,
-    IdleRight,
-    IdleLeft
+    Idle,               // Frames 0-1: Standing idle facing forward
+    FrontStandingDrink, // Frames 2-4: Standing front drinking
+    BackStandingDrink,  // Frames 5-7: Standing counter drinking
+    Sit,                // Frames 8-9: Sit down / stand up transition
+    IdleSit,            // Frames 10-11: Seated idle waiting at table
+    SittingDrink,       // Frames 12-14: Seated table drinking
+    IdleRight,          // Frames 15-16: Standing idle facing right
+    IdleLeft,           // Frames 17-18: Standing idle facing left
+    WalkRight,          // Frames 19-20: Walking right
+    WalkLeft            // Frames 21-22: Walking left
 }
 
 public class CustomerVisuals : MonoBehaviour
@@ -20,26 +26,41 @@ public class CustomerVisuals : MonoBehaviour
     [Header("Animation Control")]
     [Tooltip("If true and Animator has matching clips, use Animator. Otherwise, fallback to direct sprite frame cycling.")]
     [SerializeField] private bool useAnimator = true;
-    [SerializeField] private float animationFps = 4f;
+    [SerializeField] private float animationFps = 3.5f;
 
-    [Header("Sprite Frames (Direct Fallback)")]
-    [Tooltip("Frames 4-5: Seated at table")]
-    [SerializeField] private Sprite[] idleSitFrames;
-
-    [Tooltip("Frames 2-3: Transition into sitting")]
-    [SerializeField] private Sprite[] sitFrames;
-
-    [Tooltip("Frames 0-1: Standing idle")]
+    [Header("Sprite Frames (Direct Fallback - 23 frames total)")]
+    [Tooltip("Frames 0-1: Standing idle facing forward")]
     [SerializeField] private Sprite[] idleFrames;
 
-    [Tooltip("Frames 10-11: Walk right")]
+    [Tooltip("Frames 2-4: Standing front drinking")]
+    [SerializeField] private Sprite[] frontStandingDrinkFrames;
+
+    [Tooltip("Frames 5-7: Standing facing counter drinking")]
+    [SerializeField] private Sprite[] backStandingDrinkFrames;
+
+    [Tooltip("Frames 8-9: Transition sitting down / standing up")]
+    [SerializeField] private Sprite[] sitFrames;
+
+    [Tooltip("Frames 10-11: Seated idle at table")]
+    [SerializeField] private Sprite[] idleSitFrames;
+
+    [Tooltip("Frames 12-14: Seated at table drinking")]
+    [SerializeField] private Sprite[] sittingDrinkFrames;
+
+    [Tooltip("Frames 15-16: Standing idle facing right")]
+    [SerializeField] private Sprite[] idleRightFrames;
+
+    [Tooltip("Frames 17-18: Standing idle facing left")]
+    [SerializeField] private Sprite[] idleLeftFrames;
+
+    [Tooltip("Frames 19-20: Walking right")]
     [SerializeField] private Sprite[] walkRightFrames;
 
-    [Tooltip("Frames 12-13: Walk left")]
+    [Tooltip("Frames 21-22: Walking left")]
     [SerializeField] private Sprite[] walkLeftFrames;
 
     // Runtime state
-    private CustomerVisualState currentState = CustomerVisualState.IdleSit;
+    private CustomerVisualState currentState = CustomerVisualState.Idle;
     private int currentFrameIndex = 0;
     private float frameTimer = 0f;
     private int currentAnimHash = 0;
@@ -59,11 +80,53 @@ public class CustomerVisuals : MonoBehaviour
         if (animator == null) animator = GetComponent<Animator>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
 
+        EnsureFramesLoaded();
+
         originalLocalScale = transform.localScale;
 
         CheckAnimatorReadiness();
-        SetState(CustomerVisualState.IdleSit);
+        SetState(CustomerVisualState.Idle);
     }
+
+    public void EnsureFramesLoaded()
+    {
+        bool hasAllFrames = frontStandingDrinkFrames != null && frontStandingDrinkFrames.Length > 0 && frontStandingDrinkFrames[0] != null &&
+                            sittingDrinkFrames != null && sittingDrinkFrames.Length > 0 && sittingDrinkFrames[0] != null &&
+                            walkRightFrames != null && walkRightFrames.Length > 0 && walkRightFrames[0] != null &&
+                            idleRightFrames != null && idleRightFrames.Length > 0 && idleRightFrames[0] != null;
+        if (hasAllFrames) return;
+
+#if UNITY_EDITOR
+        string npcPath = "Assets/Sprites/RGDNPC_AnimPack.aseprite";
+        Object[] subAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(npcPath);
+        if (subAssets != null && subAssets.Length > 0)
+        {
+            Sprite[] loaded = new Sprite[23];
+            foreach (var obj in subAssets)
+            {
+                if (obj is Sprite s && s.name.StartsWith("Frame_"))
+                {
+                    if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 23)
+                    {
+                        loaded[idx] = s;
+                    }
+                }
+            }
+            PopulateFrames(loaded);
+            if (!Application.isPlaying)
+            {
+                UnityEditor.EditorUtility.SetDirty(this);
+            }
+        }
+#endif
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        EnsureFramesLoaded();
+    }
+#endif
 
     private void CheckAnimatorReadiness()
     {
@@ -182,7 +245,8 @@ public class CustomerVisuals : MonoBehaviour
         if (frames == null || frames.Length == 0) return;
 
         frameTimer += Time.deltaTime;
-        float frameDuration = 1f / Mathf.Max(1f, animationFps);
+        float fps = GetFpsForState(currentState);
+        float frameDuration = 1f / Mathf.Max(1f, fps);
 
         if (frameTimer >= frameDuration)
         {
@@ -196,18 +260,39 @@ public class CustomerVisuals : MonoBehaviour
         }
     }
 
+    private float GetFpsForState(CustomerVisualState state)
+    {
+        switch (state)
+        {
+            case CustomerVisualState.WalkRight:
+            case CustomerVisualState.WalkLeft:
+                return 5.5f;
+            case CustomerVisualState.SittingDrink:
+            case CustomerVisualState.FrontStandingDrink:
+            case CustomerVisualState.BackStandingDrink:
+                return 4.2f;
+            case CustomerVisualState.Sit:
+                return 4.5f;
+            default:
+                return animationFps;
+        }
+    }
+
     private string GetClipName(CustomerVisualState state)
     {
         switch (state)
         {
-            case CustomerVisualState.IdleSit: return "Idle Sit";
-            case CustomerVisualState.Sit: return "Sit";
             case CustomerVisualState.Idle: return "Idle";
-            case CustomerVisualState.WalkRight: return "Walk Right";
-            case CustomerVisualState.WalkLeft: return "Walk Left";
+            case CustomerVisualState.FrontStandingDrink: return "Front Standing Drink ";
+            case CustomerVisualState.BackStandingDrink: return "Back Standing Drink";
+            case CustomerVisualState.Sit: return "Sit";
+            case CustomerVisualState.IdleSit: return "Idle Sit";
+            case CustomerVisualState.SittingDrink: return "Sitting Drink";
             case CustomerVisualState.IdleRight: return "Idle Right";
             case CustomerVisualState.IdleLeft: return "Idle Left";
-            default: return "Idle Sit";
+            case CustomerVisualState.WalkRight: return "Walk Right";
+            case CustomerVisualState.WalkLeft: return "Walk Left";
+            default: return "Idle";
         }
     }
 
@@ -215,23 +300,43 @@ public class CustomerVisuals : MonoBehaviour
     {
         switch (state)
         {
-            case CustomerVisualState.IdleSit: return idleSitFrames;
-            case CustomerVisualState.Sit: return sitFrames;
             case CustomerVisualState.Idle: return idleFrames;
+            case CustomerVisualState.FrontStandingDrink: return frontStandingDrinkFrames;
+            case CustomerVisualState.BackStandingDrink: return backStandingDrinkFrames;
+            case CustomerVisualState.Sit: return sitFrames;
+            case CustomerVisualState.IdleSit: return idleSitFrames;
+            case CustomerVisualState.SittingDrink: return sittingDrinkFrames;
+            case CustomerVisualState.IdleRight: return idleRightFrames;
+            case CustomerVisualState.IdleLeft: return idleLeftFrames;
             case CustomerVisualState.WalkRight: return walkRightFrames;
             case CustomerVisualState.WalkLeft: return walkLeftFrames;
-            default: return idleSitFrames;
+            default: return idleFrames;
         }
     }
 
-    public void PopulateFrames(Sprite[] all14Frames)
+    public void PopulateFrames(Sprite[] allFrames)
     {
-        if (all14Frames == null || all14Frames.Length < 14) return;
+        if (allFrames == null) return;
 
-        idleFrames = new Sprite[] { all14Frames[0], all14Frames[1] };
-        sitFrames = new Sprite[] { all14Frames[2], all14Frames[3] };
-        idleSitFrames = new Sprite[] { all14Frames[4], all14Frames[5] };
-        walkRightFrames = new Sprite[] { all14Frames[10], all14Frames[11] };
-        walkLeftFrames = new Sprite[] { all14Frames[12], all14Frames[13] };
+        if (allFrames.Length >= 23)
+        {
+            idleFrames = new Sprite[] { allFrames[0], allFrames[1] };
+            frontStandingDrinkFrames = new Sprite[] { allFrames[2], allFrames[3], allFrames[4] };
+            backStandingDrinkFrames = new Sprite[] { allFrames[5], allFrames[6], allFrames[7] };
+            sitFrames = new Sprite[] { allFrames[8], allFrames[9] };
+            idleSitFrames = new Sprite[] { allFrames[10], allFrames[11] };
+            sittingDrinkFrames = new Sprite[] { allFrames[12], allFrames[13], allFrames[14] };
+            idleRightFrames = new Sprite[] { allFrames[15], allFrames[16] };
+            idleLeftFrames = new Sprite[] { allFrames[17], allFrames[18] };
+            walkRightFrames = new Sprite[] { allFrames[19], allFrames[20] };
+            walkLeftFrames = new Sprite[] { allFrames[21], allFrames[22] };
+        }
+        else if (allFrames.Length >= 14)
+        {
+            idleFrames = new Sprite[] { allFrames[0], allFrames[1] };
+            sitFrames = new Sprite[] { allFrames[8 % allFrames.Length], allFrames[9 % allFrames.Length] };
+            idleSitFrames = new Sprite[] { allFrames[10 % allFrames.Length], allFrames[11 % allFrames.Length] };
+            sittingDrinkFrames = new Sprite[] { allFrames[12 % allFrames.Length], allFrames[13 % allFrames.Length] };
+        }
     }
 }

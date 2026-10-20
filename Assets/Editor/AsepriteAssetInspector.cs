@@ -398,12 +398,12 @@ public static class AsepriteAssetInspector
         // 1. Load customer frames from RGDNPC_AnimPack.aseprite
         string npcPath = "Assets/Sprites/RGDNPC_AnimPack.aseprite";
         Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(npcPath);
-        Sprite[] frames = new Sprite[14];
+        Sprite[] frames = new Sprite[23];
         foreach (var obj in subAssets)
         {
             if (obj is Sprite s && s.name.StartsWith("Frame_"))
             {
-                if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 14)
+                if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 23)
                 {
                     frames[idx] = s;
                 }
@@ -586,6 +586,23 @@ public static class AsepriteAssetInspector
         CustomerVisuals visuals = go.GetComponent<CustomerVisuals>() ?? go.AddComponent<CustomerVisuals>();
         visuals.PopulateFrames(frames);
 
+        SerializedObject vo = new SerializedObject(visuals);
+        if (frames != null && frames.Length >= 23)
+        {
+            SetSpriteArrayProperty(vo, "idleFrames", new Sprite[] { frames[0], frames[1] });
+            SetSpriteArrayProperty(vo, "frontStandingDrinkFrames", new Sprite[] { frames[2], frames[3], frames[4] });
+            SetSpriteArrayProperty(vo, "backStandingDrinkFrames", new Sprite[] { frames[5], frames[6], frames[7] });
+            SetSpriteArrayProperty(vo, "sitFrames", new Sprite[] { frames[8], frames[9] });
+            SetSpriteArrayProperty(vo, "idleSitFrames", new Sprite[] { frames[10], frames[11] });
+            SetSpriteArrayProperty(vo, "sittingDrinkFrames", new Sprite[] { frames[12], frames[13], frames[14] });
+            SetSpriteArrayProperty(vo, "idleRightFrames", new Sprite[] { frames[15], frames[16] });
+            SetSpriteArrayProperty(vo, "idleLeftFrames", new Sprite[] { frames[17], frames[18] });
+            SetSpriteArrayProperty(vo, "walkRightFrames", new Sprite[] { frames[19], frames[20] });
+            SetSpriteArrayProperty(vo, "walkLeftFrames", new Sprite[] { frames[21], frames[22] });
+            vo.ApplyModifiedProperties();
+        }
+        EditorUtility.SetDirty(visuals);
+
         // CustomerOrderBubble
         CustomerOrderBubble bubble = go.GetComponentInChildren<CustomerOrderBubble>();
         if (bubble == null)
@@ -636,5 +653,16 @@ public static class AsepriteAssetInspector
         if (bubProp != null) bubProp.objectReferenceValue = bubble;
 
         no.ApplyModifiedProperties();
+    }
+
+    private static void SetSpriteArrayProperty(SerializedObject so, string propertyName, Sprite[] sprites)
+    {
+        SerializedProperty prop = so.FindProperty(propertyName);
+        if (prop == null || sprites == null) return;
+        prop.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++)
+        {
+            prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+        }
     }
 }
