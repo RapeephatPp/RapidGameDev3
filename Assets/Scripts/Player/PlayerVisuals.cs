@@ -180,9 +180,19 @@ public class PlayerVisuals : MonoBehaviour
         // 1. กำลังเสิร์ฟน้ำให้ลูกค้า (หันหลังให้หน้าจอ)
         if (serveTimer > 0f)
         {
-            serveTimer -= Time.deltaTime;
-            SetVisualState(VisualState.IdleBack);
-            return;
+            // ถ้าผู้เล่นกดเคลื่อนที่ หรือกำลังเคลื่อนที่อยู่ ให้ยกเลิกท่าเสิร์ฟทันที เพื่อไม่ให้เกิดอาการหุ่นเลื่อนไถลขัดตา
+            bool playerMoving = (movement != null && Mathf.Abs(movement.MoveInputX) > 0.05f) ||
+                                (movement != null && Mathf.Abs(movement.Velocity.x) > 0.25f);
+            if (playerMoving)
+            {
+                serveTimer = 0f;
+            }
+            else
+            {
+                serveTimer -= Time.deltaTime;
+                SetVisualState(VisualState.IdleBack);
+                return;
+            }
         }
 
         // 2. ตรวจสอบทิศทางที่ต้องการหันหน้าไป
@@ -459,10 +469,10 @@ public class PlayerVisuals : MonoBehaviour
 
     private void HandleCupDelivered(Cup cup)
     {
-        PlayServeAnimation(0.8f);
+        PlayServeAnimation(0.35f);
     }
 
-    public void PlayServeAnimation(float duration = 0.8f)
+    public void PlayServeAnimation(float duration = 0.35f)
     {
         serveTimer = duration;
         idleFrontTimer = 0f;

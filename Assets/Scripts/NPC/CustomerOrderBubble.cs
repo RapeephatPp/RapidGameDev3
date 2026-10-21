@@ -5,6 +5,7 @@ public class CustomerOrderBubble : MonoBehaviour
     [Header("Renderers")]
     [SerializeField] private SpriteRenderer bubbleRenderer;
     [SerializeField] private SpriteRenderer cupIconRenderer;
+    [SerializeField] private TextMesh countBadgeText;
 
     [Header("Bubble Settings")]
     [SerializeField] private Sprite bubbleSprite;
@@ -66,7 +67,11 @@ public class CustomerOrderBubble : MonoBehaviour
             }
             else
             {
-                cupIconRenderer = iconTrans.GetComponent<SpriteRenderer>() ?? iconTrans.gameObject.AddComponent<SpriteRenderer>();
+                cupIconRenderer = iconTrans.GetComponent<SpriteRenderer>();
+                if (cupIconRenderer == null)
+                {
+                    cupIconRenderer = iconTrans.gameObject.AddComponent<SpriteRenderer>();
+                }
             }
         }
 
@@ -152,6 +157,57 @@ public class CustomerOrderBubble : MonoBehaviour
         shakeTimer = 0.35f;
     }
 
+    public void ShowOrder(TrayOrder trayOrder)
+    {
+        if (trayOrder == null) return;
+
+        ShowOrder(trayOrder.PrimaryCupData, trayOrder.PrimaryVariantIndex, trayOrder.PrimaryLiquidColor);
+
+        EnsureCountBadge();
+        if (countBadgeText != null)
+        {
+            if (trayOrder.OrderType == TrayOrderType.Pyramid)
+            {
+                countBadgeText.text = "x6 TOWER";
+                countBadgeText.color = new Color(1f, 0.85f, 0.2f);
+                countBadgeText.gameObject.SetActive(true);
+            }
+            else if (trayOrder.OrderType == TrayOrderType.Pair)
+            {
+                countBadgeText.text = "x2";
+                countBadgeText.color = new Color(0.9f, 0.95f, 1f);
+                countBadgeText.gameObject.SetActive(true);
+            }
+            else
+            {
+                countBadgeText.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void EnsureCountBadge()
+    {
+        if (countBadgeText != null) return;
+        Transform child = transform.Find("CountBadge");
+        if (child == null)
+        {
+            GameObject go = new GameObject("CountBadge");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0.24f, 0.28f, 0f);
+            countBadgeText = go.AddComponent<TextMesh>();
+            countBadgeText.characterSize = 0.055f;
+            countBadgeText.fontSize = 20;
+            countBadgeText.alignment = TextAlignment.Center;
+            countBadgeText.anchor = TextAnchor.MiddleCenter;
+            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sortingOrder = 14;
+        }
+        else
+        {
+            countBadgeText = child.GetComponent<TextMesh>();
+        }
+    }
+
     public void ShowOrder(CupData data)
     {
         int variantIdx = data != null ? data.GetRandomVariantIndex() : 0;
@@ -177,6 +233,7 @@ public class CustomerOrderBubble : MonoBehaviour
     {
         isVisible = false;
         targetScale = 0f;
+        if (countBadgeText != null) countBadgeText.gameObject.SetActive(false);
     }
 
     private void EnableRenderers(bool enable)

@@ -112,6 +112,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     private CupData currentOrder;
     private int currentOrderVariantIndex = 0;
     private Color currentOrderLiquidColor = Color.white;
+    private TrayOrder currentTrayOrder = null;
     private float lastMismatchNotifyTime = -10f;
     private float patienceTimer = 0f;
     private int totalDeliveredCount = 0;
@@ -125,6 +126,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     // Runtime stair navigation state
     private StairTeleportZone currentStairTarget;
     private bool isTransitioningStairs = false;
+    private float walkingToTableTimer = 0f;
 
     // Events
     public event Action<CupData, int> OnOrderServed;
@@ -133,6 +135,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public CustomerState State => state;
     public CustomerArchetype Archetype => archetype;
     public CupData CurrentOrder => currentOrder;
+    public TrayOrder CurrentTrayOrder => currentTrayOrder;
     public int CurrentOrderVariantIndex => currentOrderVariantIndex;
     public Color CurrentOrderLiquidColor => currentOrderLiquidColor;
     public bool HasActiveOrder => state == CustomerState.WaitingForDrink && currentOrder != null;
@@ -206,7 +209,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
             Transform found = transform.Find("OrderBubble");
             if (found != null)
             {
-                orderBubble = found.GetComponent<CustomerOrderBubble>() ?? found.gameObject.AddComponent<CustomerOrderBubble>();
+                orderBubble = found.GetComponent<CustomerOrderBubble>();
+                if (orderBubble == null)
+                {
+                    orderBubble = found.gameObject.AddComponent<CustomerOrderBubble>();
+                }
             }
             else
             {
@@ -288,6 +295,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             assignedTable.Reserve(this);
         }
 
+        walkingToTableTimer = 0f;
         state = CustomerState.WalkingToTable;
         IgnorePhysicalCollisions();
     }
@@ -571,6 +579,30 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (isTransitioningStairs) return;
 
+        walkingToTableTimer += Time.deltaTime;
+
+        // Verify assigned table is still valid
+        if (assignedTable != null && assignedTable.Customer != this && assignedTable.SeatState != TableSeatState.Vacant && assignedTable.SeatState != TableSeatState.Reserved)
+        {
+            assignedTable = null;
+        }
+
+        // Anti-stuck watchdog: If walking to table takes more than 10s, re-evaluate closest vacant table
+        if (walkingToTableTimer > 10.0f)
+        {
+            walkingToTableTimer = 0f;
+            bool? wantStanding = (personality == CustomerPersonality.CounterCowboy) ? true : (bool?)false;
+            CustomerTable closerTable = CustomerTable.FindAvailableTable(transform.position, 2.2f, wantStanding);
+            if (closerTable != null && closerTable != assignedTable)
+            {
+                if (assignedTable != null) assignedTable.Vacate();
+                assignedTable = closerTable;
+                assignedTable.Reserve(this);
+                currentStairTarget = null;
+                Debug.Log($"[CustomerNPC] {name} anti-stuck re-route to closer table {closerTable.name}!");
+            }
+        }
+
         if (assignedTable == null)
         {
             bool? wantStanding = (personality == CustomerPersonality.CounterCowboy) ? true : (bool?)false;
@@ -579,6 +611,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             if (assignedTable != null)
             {
                 assignedTable.Reserve(this);
+                walkingToTableTimer = 0f;
             }
             else
             {
@@ -722,26 +755,40 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (allowOddCup && oddCupData != null && UnityEngine.Random.value < oddCupChance)
         {
             currentOrder = oddCupData;
+            currentTrayOrder = TrayOrder.CreateSingle(oddCupData);
         }
         else if (availableDrinks != null && availableDrinks.Length > 0)
         {
             int index = UnityEngine.Random.Range(0, availableDrinks.Length);
             currentOrder = availableDrinks[index];
+
+            bool isAtGroupTable = (assignedTable != null && assignedTable.IsGroupTable && !assignedTable.IsStandingSpot);
+
+            // ONLY group tables order Pyramid Tower Tray (ถาดพีระมิดจะมาเฉพาะโต๊ะที่กลุ่มคนเยอะๆ และจะมาเป็นทั้งถาด)
+            if (isAtGroupTable)
+            {
+                currentTrayOrder = TrayOrder.CreatePyramid(currentOrder);
+            }
+            else
+            {
+                // All other patrons order standard individual cups (อันอื่นๆก็แยกแก้วแบบปกติ)
+                currentTrayOrder = TrayOrder.CreateSingle(currentOrder);
+            }
         }
 
-        if (currentOrder != null)
+        if (currentOrder != null && currentTrayOrder != null)
         {
-            currentOrderVariantIndex = currentOrder.GetRandomVariantIndex();
-            currentOrderLiquidColor = Cup.GetRandomLiquidColor();
+            currentOrderVariantIndex = currentTrayOrder.PrimaryVariantIndex;
+            currentOrderLiquidColor = currentTrayOrder.PrimaryLiquidColor;
             state = CustomerState.WaitingForDrink;
             patienceTimer = patienceDuration;
 
             if (orderBubble != null)
             {
-                orderBubble.ShowOrder(currentOrder, currentOrderVariantIndex, currentOrderLiquidColor);
+                orderBubble.ShowOrder(currentTrayOrder);
             }
 
-            Debug.Log($"[CustomerNPC] New Order: {currentOrder.CupName} (Variant {currentOrderVariantIndex}, Base: ${currentOrder.BasePrice})");
+            Debug.Log($"[CustomerNPC] New Tray Order: {currentTrayOrder.OrderName} (Base: ${currentTrayOrder.BaseReward})");
         }
         else
         {
@@ -750,11 +797,63 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
     }
 
+    /// <summary>
+    /// Forces an immediate order of the specified type for instant debug testing.
+    /// </summary>
+    public void ForceTestOrder(TrayOrderType orderType, CupData specificDrink = null)
+    {
+        CupData drink = specificDrink;
+        if (drink == null && availableDrinks != null && availableDrinks.Length > 0)
+        {
+            drink = availableDrinks[UnityEngine.Random.Range(0, availableDrinks.Length)];
+        }
+        if (drink == null) return;
+
+        currentOrder = drink;
+        switch (orderType)
+        {
+            case TrayOrderType.Pyramid:
+                currentTrayOrder = TrayOrder.CreatePyramid(drink);
+                break;
+            case TrayOrderType.Pair:
+                currentTrayOrder = TrayOrder.CreatePair(drink);
+                break;
+            case TrayOrderType.OddCup:
+                CupData oddCup = oddCupData != null ? oddCupData : drink;
+                currentOrder = oddCup;
+                currentTrayOrder = TrayOrder.CreateSingle(oddCup);
+                break;
+            default:
+                currentTrayOrder = TrayOrder.CreateSingle(drink);
+                break;
+        }
+
+        currentOrderVariantIndex = currentTrayOrder.PrimaryVariantIndex;
+        currentOrderLiquidColor = currentTrayOrder.PrimaryLiquidColor;
+        state = CustomerState.WaitingForDrink;
+        patienceTimer = patienceDuration;
+
+        if (orderBubble != null)
+        {
+            orderBubble.ShowOrder(currentTrayOrder);
+        }
+
+        Debug.Log($"[CustomerNPC] 🧪 Force Test Order: {currentTrayOrder.OrderName} (Type: {orderType})");
+    }
+
     public bool MatchesOrder(CupData drink, int variantIndex)
     {
         if (!HasActiveOrder || drink == null || currentOrder == null) return false;
         bool typeMatches = drink == currentOrder || drink.CupType == currentOrder.CupType;
-        return typeMatches && variantIndex == currentOrderVariantIndex;
+        // Strict exact variant matching: cup must match the exact variant shown in order bubble
+        return typeMatches && (currentOrderVariantIndex < 0 || variantIndex == currentOrderVariantIndex);
+    }
+
+    public bool IsExactVariantMatch(Cup cup)
+    {
+        if (cup == null || cup.Data == null || !HasActiveOrder || currentOrder == null) return false;
+        bool typeMatches = cup.Data == currentOrder || cup.Data.CupType == currentOrder.CupType;
+        return typeMatches && (currentOrderVariantIndex < 0 || cup.VariantIndex == currentOrderVariantIndex);
     }
 
     public bool CanAcceptDrink(Cup cup)
@@ -767,25 +866,64 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (!HasActiveOrder || tray == null || !tray.HasDrinks) return false;
 
-        Cup cupToDeliver = null;
+        bool isPyramidOrder = (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid);
 
-        foreach (var cup in tray.Cups)
+        // CASE 1: Whole Pyramid Tray Delivery (For Group / Party Table)
+        if (isPyramidOrder)
         {
-            if (CanAcceptDrink(cup))
+            // Must have whole pyramid tray or majority surviving cups
+            bool canDeliverPyramid = (tray.CurrentTrayOrder != null && tray.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid) ||
+                                     tray.Cups.Count >= 4;
+
+            if (canDeliverPyramid)
             {
-                cupToDeliver = tray.DeliverDrink(cup);
-                break;
+                tray.DeliverWholeTray(out List<Cup> deliveredCups, out int brokenCount);
+                ExecuteWholeTrayDeliverySuccess(deliveredCups, brokenCount, playerObj);
+                return true;
+            }
+            else
+            {
+                if (orderBubble != null)
+                {
+                    orderBubble.PlayMismatchFeedback();
+                }
+                if (Time.time - lastMismatchNotifyTime >= 1.25f)
+                {
+                    lastMismatchNotifyTime = Time.time;
+                    SaloonHUD.ShowNotification("❌ THIS GROUP TABLE REQUIRES A WHOLE PYRAMID TRAY (x6)!", new Color(1f, 0.45f, 0.35f));
+                }
+                return false;
             }
         }
 
-        if (cupToDeliver != null)
+        // CASE 2: Single Cup Delivery (For Normal Customers / Standing Cowboys - แยกแก้วแบบปกติ)
+        Cup matchedCup = null;
+        if (acceptAnyDrink)
         {
-            ExecuteDeliverySuccess(cupToDeliver, playerObj);
+            matchedCup = tray.Cups[tray.Cups.Count - 1];
+        }
+        else
+        {
+            // Strict exact match: Cup must match drink type AND exact visual variant!
+            for (int i = 0; i < tray.Cups.Count; i++)
+            {
+                if (CanAcceptDrink(tray.Cups[i]))
+                {
+                    matchedCup = tray.Cups[i];
+                    break;
+                }
+            }
+        }
+
+        if (matchedCup != null)
+        {
+            // Deliver just this one single cup, keeping remaining cups on player tray!
+            tray.DeliverDrink(matchedCup);
+            ExecuteDeliverySuccess(matchedCup, playerObj);
             return true;
         }
         else
         {
-            // Tray has drinks, but none match this customer's exact cup order!
             if (orderBubble != null)
             {
                 orderBubble.PlayMismatchFeedback();
@@ -793,15 +931,96 @@ public class CustomerNPC : MonoBehaviour, IShootable
             if (Time.time - lastMismatchNotifyTime >= 1.25f)
             {
                 lastMismatchNotifyTime = Time.time;
-                SaloonHUD.ShowNotification("❌ WRONG CUP! DELIVER THE EXACT CUP SHOWN IN THE BUBBLE!", new Color(1f, 0.38f, 0.32f));
+                string orderDesc = (currentOrder != null) ? currentOrder.CupName : "matching drink";
+                SaloonHUD.ShowNotification($"❌ PATRON WANTS: {orderDesc.ToUpper()}!", new Color(1f, 0.38f, 0.32f));
             }
             return false;
         }
     }
 
+    private void ExecuteWholeTrayDeliverySuccess(List<Cup> cupsDelivered, int brokenCount, GameObject playerObj)
+    {
+        if (cupsDelivered == null || cupsDelivered.Count == 0) return;
+
+        // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus + Pyramid Bonus)
+        int flatBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraDrinkFlatBonus : 0;
+        int totalBase = 0;
+        foreach (var c in cupsDelivered)
+        {
+            totalBase += (c.Data != null ? c.Data.BasePrice : 20) + flatBonus;
+        }
+
+        float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
+        float tipMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.TipMultiplier : 1.0f;
+        int tip = Mathf.RoundToInt(totalBase * maxTipPercentage * speedRatio * tipMultiplier);
+
+        bool isQuickdraw = speedRatio >= 0.55f;
+        int quickdrawBonus = isQuickdraw ? Mathf.RoundToInt(totalBase * quickdrawBonusPercentage) : 0;
+
+        // Perfect Pyramid Tower Bonus!
+        int pyramidBonus = 0;
+        if (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid && cupsDelivered.Count >= 6 && brokenCount == 0)
+        {
+            pyramidBonus = 50;
+            SaloonHUD.ShowNotification("🏆 PERFECT PYRAMID TOWER! +$50 BONUS!", new Color(1f, 0.88f, 0.25f));
+        }
+
+        int totalEarned = totalBase + tip + quickdrawBonus + pyramidBonus;
+        pendingDrinkPrice = totalEarned;
+
+        // If not Dine & Dash, pay immediately!
+        if (archetype != CustomerArchetype.DineAndDash)
+        {
+            if (CoinMagnetManager.Instance != null)
+            {
+                CoinMagnetManager.Instance.SpawnCoins(transform.position, totalEarned);
+            }
+            totalDeliveredCount += cupsDelivered.Count;
+            totalCoinsEarned += totalEarned;
+
+            CupData mainData = cupsDelivered[0].Data;
+            OnOrderServed?.Invoke(mainData, totalEarned);
+            OnAnyCustomerServed?.Invoke(mainData, totalBase, tip, quickdrawBonus + pyramidBonus, totalEarned);
+
+            Debug.Log($"[CustomerNPC] {(isQuickdraw ? "🤠 QUICKDRAW! " : "")}Served Whole Tray ({cupsDelivered.Count} cups)! Base: ${totalBase}, Tip: ${tip}, Bonus: ${quickdrawBonus + pyramidBonus} (Total: ${totalEarned})");
+        }
+        else
+        {
+            Debug.Log($"[CustomerNPC] Served suspicious patron whole tray... they look ready to run!");
+        }
+
+        // 2. Visual & Audio Reactions
+        state = CustomerState.Drinking;
+        if (orderBubble != null) orderBubble.HideOrder();
+
+        if (playerObj != null)
+        {
+            PlayerVisuals pVis = playerObj.GetComponent<PlayerVisuals>() ?? playerObj.GetComponentInChildren<PlayerVisuals>();
+            if (pVis != null)
+            {
+                pVis.PlayServeAnimation(0.35f);
+            }
+        }
+
+        // Spawn Juicy Delivery Feedback
+        ServeJuiceManager.Instance?.SpawnDeliveryJuice(
+            origin: transform.position + Vector3.up * 0.8f,
+            moneyEarned: totalEarned,
+            isQuickdraw: isQuickdraw,
+            isExactVariant: true,
+            isPyramidTower: true
+        );
+
+        PlaySound(serveSound);
+        PlaySound(cheerSound);
+
+        // 3. Drinking Routine
+        StartCoroutine(DrinkingRoutine());
+    }
+
     private void ExecuteDeliverySuccess(Cup cup, GameObject playerObj)
     {
-        // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus)
+        // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus + Exact Match Bonus)
         int flatBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraDrinkFlatBonus : 0;
         int basePrice = (cup.Data != null ? cup.Data.BasePrice : 20) + flatBonus;
         float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
@@ -810,7 +1029,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
         
         bool isQuickdraw = speedRatio >= 0.55f;
         int quickdrawBonus = isQuickdraw ? Mathf.RoundToInt(basePrice * quickdrawBonusPercentage) : 0;
-        int totalEarned = basePrice + tip + quickdrawBonus;
+        bool isExactVariant = IsExactVariantMatch(cup);
+        int exactBonus = isExactVariant ? 10 : 0;
+        int totalEarned = basePrice + tip + quickdrawBonus + exactBonus;
         
         pendingDrinkPrice = totalEarned;
 
@@ -824,8 +1045,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
             totalDeliveredCount++;
             totalCoinsEarned += totalEarned;
             OnOrderServed?.Invoke(cup.Data, totalEarned);
-            OnAnyCustomerServed?.Invoke(cup.Data, basePrice, tip, quickdrawBonus, totalEarned);
-            Debug.Log($"[CustomerNPC] {(isQuickdraw ? "🤠 QUICKDRAW! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus} (Total: ${totalEarned})");
+            OnAnyCustomerServed?.Invoke(cup.Data, basePrice, tip, quickdrawBonus + exactBonus, totalEarned);
+            Debug.Log($"[CustomerNPC] {(isQuickdraw ? "🤠 QUICKDRAW! " : "")}{(isExactVariant ? "⭐ PERFECT! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus}, Exact: ${exactBonus} (Total: ${totalEarned})");
         }
         else
         {
@@ -859,9 +1080,18 @@ public class CustomerNPC : MonoBehaviour, IShootable
             PlayerVisuals pVis = playerObj.GetComponent<PlayerVisuals>() ?? playerObj.GetComponentInChildren<PlayerVisuals>();
             if (pVis != null)
             {
-                pVis.PlayServeAnimation(0.85f);
+                pVis.PlayServeAnimation(0.35f);
             }
         }
+
+        // Spawn Juicy Delivery Feedback
+        ServeJuiceManager.Instance?.SpawnDeliveryJuice(
+            origin: transform.position + Vector3.up * 0.8f,
+            moneyEarned: totalEarned,
+            isQuickdraw: isQuickdraw,
+            isExactVariant: isExactVariant,
+            isPyramidTower: false
+        );
 
         PlaySound(serveSound);
         PlaySound(cheerSound);

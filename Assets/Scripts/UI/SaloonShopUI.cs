@@ -538,7 +538,8 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        Image cImg = cGo.GetComponent<Image>() ?? cGo.AddComponent<Image>();
+        Image cImg = cGo.GetComponent<Image>();
+        if (cImg == null) cImg = cGo.AddComponent<Image>();
         cImg.color = Color.white;
         if (cardBackgroundSprite != null) cImg.sprite = cardBackgroundSprite;
 
@@ -682,7 +683,8 @@ public class SaloonShopUI : MonoBehaviour
             btnGo = btnTr.gameObject;
             RectTransform btnrt = btnGo.GetComponent<RectTransform>();
             if (btnrt != null) btnrt.sizeDelta = new Vector2(200f, 36f);
-            btn = btnGo.GetComponent<Button>() ?? btnGo.AddComponent<Button>();
+            btn = btnGo.GetComponent<Button>();
+            if (btn == null) btn = btnGo.AddComponent<Button>();
             Transform bttTr = btnGo.transform.Find("Text");
             btnText = bttTr != null ? bttTr.GetComponent<Text>() : btnGo.GetComponentInChildren<Text>();
         }
@@ -741,7 +743,8 @@ public class SaloonShopUI : MonoBehaviour
         }
         else
         {
-            nextDayButton = nextTr.GetComponent<Button>() ?? nextTr.gameObject.AddComponent<Button>();
+            nextDayButton = nextTr.GetComponent<Button>();
+            if (nextDayButton == null) nextDayButton = nextTr.gameObject.AddComponent<Button>();
             Transform nttTr = nextTr.Find("Text");
             nextDayButtonText = nttTr != null ? nttTr.GetComponent<Text>() : nextTr.GetComponentInChildren<Text>();
         }
@@ -789,7 +792,8 @@ public class SaloonShopUI : MonoBehaviour
         }
         else
         {
-            rerollButton = reTr.GetComponent<Button>() ?? reTr.gameObject.AddComponent<Button>();
+            rerollButton = reTr.GetComponent<Button>();
+            if (rerollButton == null) rerollButton = reTr.gameObject.AddComponent<Button>();
             Transform rttTr = reTr.Find("Text");
             rerollButtonText = rttTr != null ? rttTr.GetComponent<Text>() : reTr.GetComponentInChildren<Text>();
         }

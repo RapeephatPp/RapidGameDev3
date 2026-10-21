@@ -15,6 +15,8 @@ public class CustomerTable : MonoBehaviour
     [Header("Table Seating & Reservation")]
     [Tooltip("If true, this spot is a standing spot at the counter for cowboys, not a seated chair")]
     [SerializeField] private bool isStandingSpot = false;
+    [Tooltip("If true, this table is a group/party table that can order a whole Pyramid Tower Tray")]
+    [SerializeField] private bool isGroupTable = false;
     [Tooltip("Seat offset relative to table position where the customer sits")]
     [SerializeField] private Vector3 seatOffset = new Vector3(0.42f, 0.05f, 0f);
     [Tooltip("Facing direction when seated: -1 = Face Left, 1 = Face Right")]
@@ -59,6 +61,7 @@ public class CustomerTable : MonoBehaviour
     public Vector3 SeatPosition => transform.position + seatOffset;
     public int SeatedFacingDirection => seatedFacingDirection;
     public bool IsStandingSpot => isStandingSpot;
+    public bool IsGroupTable => isGroupTable;
     public CustomerNPC Customer => customer;
 
     public bool IsAvailable => seatState == TableSeatState.Vacant &&
@@ -85,6 +88,12 @@ public class CustomerTable : MonoBehaviour
     {
         Collider2D col = GetComponent<Collider2D>();
         if (col != null) col.isTrigger = true;
+
+        // Auto-designate Table (1) and Table (2) as group/party tables if not explicitly set
+        if (!isStandingSpot && (name.Contains("Group") || name.Contains("Party") || name == "Table (1)" || name == "Table (2)"))
+        {
+            isGroupTable = true;
+        }
 
         FindCustomerNearby();
         UpdateOrderVisuals();
@@ -154,51 +163,109 @@ public class CustomerTable : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Finds the best available table for a customer using smart floor-aware pathing:
+    /// 1. Prioritizes vacant tables on the SAME floor (|Δy| <= 2.2m), picking the closest horizontal seat.
+    /// 2. If same floor is full, checks other floors factoring in staircase walking distances + floor penalty.
+    /// 3. Respects spot preference (Cowboys -> counter spots; Table guests -> seated chairs; fallbacks to opposite if full).
+    /// </summary>
     public static CustomerTable FindAvailableTable(Vector3 fromPosition, float maxVerticalDelta = 12.0f, bool? requireStandingSpot = null, bool randomize = false)
     {
-        List<CustomerTable> candidates = new List<CustomerTable>();
-        CustomerTable bestTable = null;
-        float minDistance = float.MaxValue;
+        // 1. Gather all available tables within maxVerticalDelta
+        List<CustomerTable> matchingTables = new List<CustomerTable>();
+        List<CustomerTable> fallbackSpotTables = new List<CustomerTable>();
 
         for (int i = 0; i < allTables.Count; i++)
         {
             CustomerTable table = allTables[i];
-            if (table != null && table.IsAvailable)
+            if (table == null || !table.IsAvailable) continue;
+
+            if (maxVerticalDelta > 0f && Mathf.Abs(table.SeatPosition.y - fromPosition.y) > maxVerticalDelta)
             {
-                // Standing spot filter: allow matching specifically table chairs or counter spots
-                if (requireStandingSpot.HasValue && table.IsStandingSpot != requireStandingSpot.Value)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                // Floor elevation check: support tables across floors
-                if (maxVerticalDelta > 0f && Mathf.Abs(table.SeatPosition.y - fromPosition.y) > maxVerticalDelta)
+            if (requireStandingSpot.HasValue)
+            {
+                if (table.IsStandingSpot == requireStandingSpot.Value)
                 {
-                    continue;
-                }
-
-                if (randomize)
-                {
-                    candidates.Add(table);
+                    matchingTables.Add(table);
                 }
                 else
                 {
-                    float dist = Vector2.Distance(fromPosition, table.SeatPosition);
-                    if (dist < minDistance)
-                    {
-                        minDistance = dist;
-                        bestTable = table;
-                    }
+                    fallbackSpotTables.Add(table);
+                }
+            }
+            else
+            {
+                matchingTables.Add(table);
+            }
+        }
+
+        // Use matching preference if available; fallback to opposite spot type if preferred is fully occupied
+        List<CustomerTable> pool = matchingTables.Count > 0 ? matchingTables : fallbackSpotTables;
+        if (pool.Count == 0) return null;
+
+        // If explicitly requested randomize (e.g. test mode), pick random
+        if (randomize)
+        {
+            return pool[UnityEngine.Random.Range(0, pool.Count)];
+        }
+
+        // 2. Separate into Same Floor vs Other Floor
+        CustomerTable bestSameFloor = null;
+        float minSameFloorDist = float.MaxValue;
+
+        CustomerTable bestOtherFloor = null;
+        float minOtherFloorScore = float.MaxValue;
+
+        for (int i = 0; i < pool.Count; i++)
+        {
+            CustomerTable table = pool[i];
+            float deltaY = Mathf.Abs(table.SeatPosition.y - fromPosition.y);
+
+            if (deltaY <= 2.2f)
+            {
+                // Same floor: horizontal walking distance
+                float hDist = Mathf.Abs(table.SeatPosition.x - fromPosition.x);
+                if (hDist < minSameFloorDist)
+                {
+                    minSameFloorDist = hDist;
+                    bestSameFloor = table;
+                }
+            }
+            else
+            {
+                // Different floor: calculate route distance through connecting staircase
+                float score;
+                StairTeleportZone stair = StairTeleportZone.FindBestStair(fromPosition, table.SeatPosition);
+                if (stair != null && stair.DestinationPoint != null)
+                {
+                    float distToStair = Mathf.Abs(stair.transform.position.x - fromPosition.x);
+                    float distFromStairToTable = Mathf.Abs(table.SeatPosition.x - stair.DestinationPoint.position.x);
+                    score = distToStair + distFromStairToTable + 10.0f; // 10m penalty for floor change
+                }
+                else
+                {
+                    score = Mathf.Abs(table.SeatPosition.x - fromPosition.x) + (deltaY * 5f) + 20.0f;
+                }
+
+                if (score < minOtherFloorScore)
+                {
+                    minOtherFloorScore = score;
+                    bestOtherFloor = table;
                 }
             }
         }
 
-        if (randomize && candidates.Count > 0)
+        // Priority 1: ALWAYS choose same floor table if available!
+        if (bestSameFloor != null)
         {
-            return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+            return bestSameFloor;
         }
 
-        return bestTable;
+        // Priority 2: Choose best table on other floor
+        return bestOtherFloor;
     }
 
     public void Reserve(CustomerNPC npc)
@@ -219,6 +286,36 @@ public class CustomerTable : MonoBehaviour
         seatState = TableSeatState.Vacant;
     }
 
+    private void Update()
+    {
+        // Support pressing [E] to serve when in proximity to this table
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            TryServeByInteractKey();
+        }
+    }
+
+    private void TryServeByInteractKey()
+    {
+        if (customer == null || !customer.gameObject.scene.IsValid() || !customer.gameObject.activeInHierarchy || customer.IsLeaving || !customer.HasActiveOrder)
+        {
+            return;
+        }
+
+        GameObject playerObj = GameObject.FindWithTag("Player");
+        if (playerObj == null) return;
+
+        float dist = Vector2.Distance(transform.position, playerObj.transform.position);
+        if (dist <= 2.2f)
+        {
+            PlayerTray tray = playerObj.GetComponent<PlayerTray>() ?? playerObj.GetComponentInChildren<PlayerTray>();
+            if (tray != null && tray.HasDrinks)
+            {
+                customer.TryDeliverFromTray(tray, playerObj);
+            }
+        }
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         TryHandleServingTrigger(other);
@@ -226,10 +323,7 @@ public class CustomerTable : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
-        if (Time.time >= nextServeAttemptTime)
-        {
-            TryHandleServingTrigger(other);
-        }
+        TryHandleServingTrigger(other);
     }
 
     private void TryHandleServingTrigger(Collider2D other)
@@ -248,39 +342,62 @@ public class CustomerTable : MonoBehaviour
         // Only deliver if the customer has an active order
         if (customer.HasActiveOrder)
         {
-            bool delivered = customer.TryDeliverFromTray(tray, other.gameObject);
-            if (!delivered)
-            {
-                // Delay next attempt so mismatch refusal shake doesn't spam every frame
-                nextServeAttemptTime = Time.time + 1.2f;
-            }
+            customer.TryDeliverFromTray(tray, other.gameObject);
         }
     }
 
     private void TryServeCustomer(PlayerTray tray, GameObject playerObj)
     {
-        Cup cupToDeliver = null;
+        if (tray == null || !tray.HasDrinks) return;
 
-        if (acceptAnyDrink)
+        tray.DeliverWholeTray(out List<Cup> cupsDelivered, out int brokenCount);
+        if (cupsDelivered != null && cupsDelivered.Count > 0)
         {
-            cupToDeliver = tray.DeliverDrink();
+            ExecuteSuccessfulWholeTrayDelivery(cupsDelivered, playerObj);
         }
-        else
+    }
+
+    private void ExecuteSuccessfulWholeTrayDelivery(List<Cup> cups, GameObject playerObj)
+    {
+        int earnedCoins = 0;
+        foreach (var c in cups)
         {
-            foreach (var cup in tray.Cups)
-            {
-                if (cup.Data != null && cup.Data.CupType == requestedCupType)
-                {
-                    cupToDeliver = tray.DeliverDrink(cup);
-                    break;
-                }
-            }
+            earnedCoins += c.Data != null ? c.Data.BasePrice : 20;
         }
 
-        if (cupToDeliver != null)
+        totalDeliveredCount += cups.Count;
+        totalCoinsEarned += earnedCoins;
+
+        if (CoinMagnetManager.Instance != null)
         {
-            ExecuteSuccessfulDelivery(cupToDeliver, playerObj);
+            CoinMagnetManager.Instance.SpawnCoins(transform.position, earnedCoins);
         }
+
+        PlayerVisuals visuals = playerObj.GetComponent<PlayerVisuals>() ?? playerObj.GetComponentInChildren<PlayerVisuals>();
+        if (visuals != null)
+        {
+            visuals.PlayServeAnimation(0.35f);
+        }
+
+        ServeJuiceManager.Instance?.SpawnDeliveryJuice(
+            origin: transform.position + Vector3.up * 0.8f,
+            moneyEarned: earnedCoins,
+            isQuickdraw: false,
+            isExactVariant: true,
+            isPyramidTower: true
+        );
+
+        if (serveSound != null)
+        {
+            AudioSource.PlayClipAtPoint(serveSound, transform.position);
+        }
+        if (customerHappySound != null)
+        {
+            AudioSource.PlayClipAtPoint(customerHappySound, transform.position);
+        }
+
+        Debug.Log($"[CustomerTable] Served Whole Tray ({cups.Count} cups)! Earned ${earnedCoins}. Total delivered: {totalDeliveredCount}");
+        StartCoroutine(CustomerFinishDrinkRoutine());
     }
 
     private void ExecuteSuccessfulDelivery(Cup cup, GameObject playerObj)
@@ -298,8 +415,16 @@ public class CustomerTable : MonoBehaviour
         PlayerVisuals visuals = playerObj.GetComponent<PlayerVisuals>() ?? playerObj.GetComponentInChildren<PlayerVisuals>();
         if (visuals != null)
         {
-            visuals.PlayServeAnimation(0.85f);
+            visuals.PlayServeAnimation(0.35f);
         }
+
+        ServeJuiceManager.Instance?.SpawnDeliveryJuice(
+            origin: transform.position + Vector3.up * 0.8f,
+            moneyEarned: earnedCoins,
+            isQuickdraw: false,
+            isExactVariant: false,
+            isPyramidTower: false
+        );
 
         // Audio
         if (serveSound != null)

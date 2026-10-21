@@ -10,6 +10,7 @@ public class Cup
 
     // Physics & Prefab Variant state on the tray surface
     public int VariantIndex { get; set; }
+    public int LayerIndex { get; set; } = 0; // 0 = base layer, 1 = middle layer, 2 = peak layer
     public Vector2 ColliderSize { get; set; }
     public Color LiquidColor { get; set; }
     public float LocalX { get; set; }
@@ -110,6 +111,7 @@ public class Cup
 
         Sprite variantSprite = cupData.GetVariantSpriteForDamage(variantIndex, damageTaken);
         targetRenderer.sprite = variantSprite;
+        targetRenderer.color = Color.white;
         targetRenderer.enabled = (variantSprite != null);
 
         BoxCollider2D boxCol = targetRenderer.GetComponent<BoxCollider2D>();

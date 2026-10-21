@@ -105,7 +105,7 @@ public class PlayerController : MonoBehaviour
 
             if (CameraFollow2D.Instance != null && severity > 0.3f)
             {
-                CameraFollow2D.Instance.Shake(0.12f, 0.18f * severity);
+                CameraFollow2D.Instance.Shake(0.10f, 0.08f * severity);
             }
         }
     }
@@ -163,7 +163,7 @@ public class PlayerController : MonoBehaviour
             tray.AddWobble(ceilingBumpWobble);
             if (CameraFollow2D.Instance != null)
             {
-                CameraFollow2D.Instance.Shake(0.12f, 0.2f);
+                CameraFollow2D.Instance.Shake(0.10f, 0.08f);
             }
             return;
         }
@@ -215,7 +215,7 @@ public class PlayerController : MonoBehaviour
 
         if (CameraFollow2D.Instance != null)
         {
-            CameraFollow2D.Instance.Shake(0.15f, 0.2f);
+            CameraFollow2D.Instance.Shake(0.12f, 0.10f);
         }
     }
 

@@ -226,13 +226,13 @@ public class CustomerSpawner : MonoBehaviour
         bool rollForCowboy = Random.value < counterCowboyChance;
         bool isCowboy = rollForCowboy;
 
-        // Find available spot across floors matching preferred personality (randomize seated guests so both floors get guests)
-        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, rollForCowboy, randomize: !rollForCowboy);
+        // Find available spot across floors matching preferred personality using smart floor-aware pathing
+        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, rollForCowboy, randomize: false);
 
         // Fallback 1: If preferred spot type is full, try the other spot type
         if (availableTable == null)
         {
-            availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, !rollForCowboy, randomize: rollForCowboy);
+            availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, !rollForCowboy, randomize: false);
             if (availableTable != null)
             {
                 isCowboy = !rollForCowboy;
@@ -247,8 +247,8 @@ public class CustomerSpawner : MonoBehaviour
                 Transform altDoor = entranceDoors[i];
                 if (altDoor != null && altDoor != chosenDoor)
                 {
-                    CustomerTable altTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, rollForCowboy, randomize: !rollForCowboy) ??
-                                             CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, !rollForCowboy, randomize: rollForCowboy);
+                    CustomerTable altTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, rollForCowboy, randomize: false) ??
+                                             CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, !rollForCowboy, randomize: false);
                     if (altTable != null)
                     {
                         chosenDoor = altDoor;
@@ -302,6 +302,38 @@ public class CustomerSpawner : MonoBehaviour
 
         // 5. Set next spawn interval
         spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
+        return npc;
+    }
+
+    /// <summary>
+    /// Spawns a customer directly seated at the specified table immediately (for instant debug testing).
+    /// </summary>
+    public CustomerNPC SpawnCustomerAtTableImmediately(CustomerTable table)
+    {
+        if (table == null || customerPrefab == null) return null;
+
+        Vector3 spawnPos = table.SeatPosition;
+        GameObject customerGo = Instantiate(customerPrefab, spawnPos, Quaternion.identity);
+        CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
+        if (npc != null)
+        {
+            if (drinksMenu != null && drinksMenu.Length > 0)
+            {
+                npc.SetupMenu(drinksMenu, oddCupData);
+            }
+
+            CustomerPersonality personality = table.IsStandingSpot ? CustomerPersonality.CounterCowboy : CustomerPersonality.TableGuest;
+            npc.SetPersonality(personality);
+            npc.SetArchetype(CustomerArchetype.Regular);
+            Vector3 exitPos = (entranceDoors != null && entranceDoors.Length > 0 && entranceDoors[0] != null) ? entranceDoors[0].position : spawnPos;
+            npc.InitializeCustomer(table, exitPos);
+
+            // Fast-track directly into seated state
+            table.Occupy(npc);
+            npc.ForceTestOrder(table.IsGroupTable ? TrayOrderType.Pyramid : TrayOrderType.Single);
+
+            activeCustomers.Add(npc);
+        }
         return npc;
     }
 

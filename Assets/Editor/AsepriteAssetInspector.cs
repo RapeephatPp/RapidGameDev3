@@ -366,6 +366,12 @@ public static class AsepriteAssetInspector
                 menuProp.GetArrayElementAtIndex(2).objectReferenceValue = wood;
                 menuProp.GetArrayElementAtIndex(3).objectReferenceValue = odd;
             }
+            SerializedProperty allowProp = so.FindProperty("allowDispenseWhenNoOrders");
+            if (allowProp != null) allowProp.boolValue = true;
+            SerializedProperty idleProp = so.FindProperty("idleBufferCount");
+            if (idleProp != null) idleProp.intValue = 3;
+            SerializedProperty cdProp = so.FindProperty("dispenseCooldown");
+            if (cdProp != null) cdProp.floatValue = 0.15f;
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(bc);
         }

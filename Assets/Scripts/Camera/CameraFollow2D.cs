@@ -35,6 +35,10 @@ public class CameraFollow2D : MonoBehaviour
     [Tooltip("Extra aim lookahead distance while peeking to survey edges")]
     [SerializeField] private float peekExtraLookahead = 1.0f;
 
+    [Header("Screen Shake Tuning")]
+    [Tooltip("Global multiplier to scale all screen shakes across the game")]
+    [SerializeField] private float globalShakeMultiplier = 0.5f;
+
     // Internal components & state
     private Camera cam;
     private PixelPerfectCamera pixelPerfectCam;
@@ -42,6 +46,7 @@ public class CameraFollow2D : MonoBehaviour
     private float currentOrthoVelocity = 0f;
     private float shakeTimer = 0f;
     private float shakeMagnitude = 0f;
+    private float shakeTotalDuration = 0.2f;
 
     private float peekTimer = 0f;
     private bool isHoldingMiddleButton = false;
@@ -147,10 +152,11 @@ public class CameraFollow2D : MonoBehaviour
         // 4. Smooth follow
         Vector3 smoothedPos = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, smoothTime);
 
-        // 5. Screen Shake
+        // 5. Screen Shake with smooth decay falloff
         if (shakeTimer > 0f)
         {
-            Vector2 randomPoint = Random.insideUnitCircle * shakeMagnitude;
+            float progress = Mathf.Clamp01(shakeTimer / Mathf.Max(0.001f, shakeTotalDuration));
+            Vector2 randomPoint = Random.insideUnitCircle * (shakeMagnitude * progress);
             smoothedPos += new Vector3(randomPoint.x, randomPoint.y, 0f);
             shakeTimer -= Time.deltaTime;
         }
@@ -210,11 +216,13 @@ public class CameraFollow2D : MonoBehaviour
 
     /// <summary>
     /// Triggers screen shake with specified duration and magnitude.
+    /// Scaled by globalShakeMultiplier and smoothed with decay falloff.
     /// </summary>
     public void Shake(float duration, float magnitude)
     {
+        shakeTotalDuration = Mathf.Max(duration, 0.05f);
         shakeTimer = Mathf.Max(shakeTimer, duration);
-        shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude);
+        shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude * globalShakeMultiplier);
     }
 
     private void OnDrawGizmosSelected()
