@@ -434,6 +434,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         if (orderBubble != null) orderBubble.HideOrder();
+        BartenderCounter.Instance?.TriggerBartenderApologize(2.2f);
         StartCoroutine(StandUpAndExitRoutine());
     }
 

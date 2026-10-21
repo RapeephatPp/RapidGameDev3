@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(PlayerMovement))]
@@ -51,6 +52,36 @@ public class PlayerController : MonoBehaviour
         if (stairTeleportGraceTimer > 0f)
         {
             stairTeleportGraceTimer -= Time.deltaTime;
+        }
+
+        HandleThrowInput();
+    }
+
+    private void HandleThrowInput()
+    {
+        if (tray == null || !tray.HasDrinks) return;
+
+        bool throwPressed = Input.GetKeyDown(KeyCode.Q);
+        if (Keyboard.current != null)
+        {
+            throwPressed |= Keyboard.current.qKey.wasPressedThisFrame;
+        }
+        if (Gamepad.current != null)
+        {
+            throwPressed |= Gamepad.current.buttonNorth.wasPressedThisFrame;
+        }
+
+        if (throwPressed)
+        {
+            Vector2? aimPos = null;
+            if (Camera.main != null && Mouse.current != null)
+            {
+                aimPos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            }
+            if (tray.ThrowCarriedDrink(aimPos))
+            {
+                BartenderCounter.Instance?.TriggerBartenderApologize(1.8f);
+            }
         }
     }
 

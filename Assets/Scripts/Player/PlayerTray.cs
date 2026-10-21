@@ -85,6 +85,7 @@ public class PlayerTray : MonoBehaviour
     public Transform TrayTransform => trayTransform;
     public bool IsPyramidPickupProtected => IsCarryingPyramid && pyramidPickupGraceTimer > 0f;
     public float PyramidPickupGraceTimer => pyramidPickupGraceTimer;
+    public int FacingDirection => movement != null ? movement.FacingDirection : lastFacingDir;
 
     public int UsedSlots
     {
@@ -1082,6 +1083,84 @@ public class PlayerTray : MonoBehaviour
         PlayClink(unloaded.Data?.ClinkSound);
         UpdateVisualSlots();
         return unloaded;
+    }
+
+    /// <summary>
+    /// Spawns a physical thrown or falling cup that flies through the air and shatters on impact.
+    /// </summary>
+    public void SpawnThrownCup(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
+    {
+        if (cup == null || cup.Data == null) return;
+        SpawnSpillDroplets(worldPos, cup.LiquidColor, 4, initialVelocity);
+        SpawnFallingCupBody(cup, worldPos, initialVelocity, angularVel);
+    }
+
+    /// <summary>
+    /// Flings the top carried drink (or entire pyramid tray) forward with physics.
+    /// Used when discarding unwanted or canceled drinks ([Q] key).
+    /// </summary>
+    public bool ThrowCarriedDrink(Vector2? aimWorldPos = null)
+    {
+        if (cups.Count == 0) return false;
+
+        Vector3 headPos = trayTransform != null ? trayTransform.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.5f;
+        Vector2 aimDir;
+        if (aimWorldPos.HasValue)
+        {
+            aimDir = (aimWorldPos.Value - (Vector2)headPos).normalized;
+            if (aimDir.sqrMagnitude < 0.01f) aimDir = new Vector2(FacingDirection, 0.45f).normalized;
+        }
+        else
+        {
+            aimDir = new Vector2(FacingDirection, 0.45f).normalized;
+        }
+
+        if (IsCarryingPyramid)
+        {
+            List<Cup> toThrow = new List<Cup>(cups);
+            cups.Clear();
+            currentTrayOrder = null;
+            UpdateVisualSlots();
+
+            for (int i = 0; i < toThrow.Count; i++)
+            {
+                Cup cup = toThrow[i];
+                float spreadRad = ((i - 2.5f) / 2.5f) * 28f * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(spreadRad);
+                float sin = Mathf.Sin(spreadRad);
+                Vector2 spreadDir = new Vector2(aimDir.x * cos - aimDir.y * sin, aimDir.x * sin + aimDir.y * cos).normalized;
+                Vector2 vel = spreadDir * UnityEngine.Random.Range(8.5f, 12f) + Vector2.up * UnityEngine.Random.Range(2.0f, 3.8f);
+                Vector3 spawnPos = headPos + new Vector3(cup.LocalX, cup.LayerIndex * 0.22f, 0f);
+                SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+            }
+
+            trayBobVelY += 1.8f;
+            trayAngularVel += UnityEngine.Random.Range(-40f, 40f);
+            if (CameraFollow2D.Instance != null)
+            {
+                CameraFollow2D.Instance.Shake(0.12f, 0.10f);
+            }
+            PlayClink(defaultBreakSfx);
+            SaloonHUD.ShowNotification("💥 YEETED WHOLE PYRAMID TRAY!", new Color(1f, 0.42f, 0.3f));
+            return true;
+        }
+        else
+        {
+            Cup cup = UnloadSingleCup();
+            if (cup == null) return false;
+
+            Vector2 vel = aimDir * 10.5f + Vector2.up * 2.6f;
+            SpawnThrownCup(cup, headPos, vel, -Mathf.Sign(aimDir.x) * 480f);
+
+            trayBobVelY += 0.8f;
+            trayAngularVel += -Mathf.Sign(aimDir.x) * 20f;
+            if (CameraFollow2D.Instance != null)
+            {
+                CameraFollow2D.Instance.Shake(0.08f, 0.06f);
+            }
+            SaloonHUD.ShowNotification($"💥 THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
+            return true;
+        }
     }
 
     public bool CanPickUp(CupData cupData)

@@ -197,16 +197,6 @@ public class CameraFollow2D : MonoBehaviour
             peekTimer -= Time.deltaTime;
             if (peekTimer < 0f) peekTimer = 0f;
         }
-
-#if UNITY_EDITOR
-        // Debug override hotkeys only in Unity Editor (1=Close 5.5, 2=Normal 6.8, 3=Wide 10.8)
-        if (Keyboard.current != null)
-        {
-            if (Keyboard.current.digit1Key.wasPressedThisFrame) defaultOrthoSize = 5.5f;
-            if (Keyboard.current.digit2Key.wasPressedThisFrame) defaultOrthoSize = 6.8f;
-            if (Keyboard.current.digit3Key.wasPressedThisFrame) defaultOrthoSize = 10.8f;
-        }
-#endif
     }
 
     public void SetDefaultOrthoSize(float size)

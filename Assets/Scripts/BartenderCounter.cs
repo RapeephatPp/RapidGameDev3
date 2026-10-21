@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Random = UnityEngine.Random;
 
 [System.Serializable]
 public class CounterSlot
@@ -126,7 +128,7 @@ public class CounterSlot
             {
                 slotRenderer = cupChild.gameObject.AddComponent<SpriteRenderer>();
             }
-            slotRenderer.sortingOrder = 10;
+            slotRenderer.sortingOrder = -1;
         }
 
         // 1. Mini tray board resting under cups
@@ -149,7 +151,7 @@ public class CounterSlot
                     miniTrayRenderer = mtTrans.gameObject.AddComponent<SpriteRenderer>();
                 }
             }
-            miniTrayRenderer.sortingOrder = 9;
+            miniTrayRenderer.sortingOrder = -2;
         }
 
         // 2. Overhead Key Label: [1], [2], [3]
@@ -320,7 +322,7 @@ public class CounterSlot
         {
             slotRenderer.transform.localPosition = new Vector3(item0.RelativeLocalX, item0.LayerIndex * 0.22f, 0f);
             Cup.SyncVisualFromPrefab(slotRenderer, item0.CupData, item0.VariantIndex, item0.LiquidColor, true, item0.DamageTaken);
-            slotRenderer.sortingOrder = 10 + item0.LayerIndex * 2;
+            slotRenderer.sortingOrder = -1;
         }
 
         EnsureExtraCupRenderers(tray.Items.Count - 1);
@@ -333,7 +335,7 @@ public class CounterSlot
             {
                 sr.transform.localPosition = new Vector3(item.RelativeLocalX, item.LayerIndex * 0.22f, 0f);
                 Cup.SyncVisualFromPrefab(sr, item.CupData, item.VariantIndex, item.LiquidColor, true, item.DamageTaken);
-                sr.sortingOrder = 10 + item.LayerIndex * 2;
+                sr.sortingOrder = -1;
             }
         }
 
@@ -365,7 +367,7 @@ public class CounterSlot
             {
                 sr = child.gameObject.AddComponent<SpriteRenderer>();
             }
-            sr.sortingOrder = 10;
+            sr.sortingOrder = -1;
             extraCupRenderers.Add(sr);
         }
     }
@@ -386,7 +388,6 @@ public class CounterSlot
         }
 
         outlineRenderers = new SpriteRenderer[OutlineOffsets.Length];
-        int baseSortOrder = slotRenderer != null ? slotRenderer.sortingOrder : 10;
         int baseSortLayer = slotRenderer != null ? slotRenderer.sortingLayerID : 0;
 
         for (int i = 0; i < OutlineOffsets.Length; i++)
@@ -411,13 +412,13 @@ public class CounterSlot
                 sr.sharedMaterial = sharedOutlineMaterial;
             }
             sr.sortingLayerID = baseSortLayer;
-            sr.sortingOrder = baseSortOrder - 2;
+            sr.sortingOrder = -2;
             sr.enabled = false;
             outlineRenderers[i] = sr;
         }
     }
 
-    public void SetHighlighted(bool highlighted, Color outlineColor)
+    public void SetHighlighted(bool highlighted, Color outlineColor, string badgeAction = null)
     {
         if (slotTransform != null && !basePositionCaptured)
         {
@@ -426,35 +427,60 @@ public class CounterSlot
         }
 
         EnsureOutlineRenderers();
-        bool show = highlighted && !IsEmpty && slotRenderer != null && slotRenderer.enabled;
-        isHighlighted = show;
+        bool showDrinkOutline = highlighted && !IsEmpty && slotRenderer != null && slotRenderer.enabled;
+        isHighlighted = highlighted;
 
         if (outlineRenderers != null)
         {
-            int baseSortOrder = slotRenderer != null ? slotRenderer.sortingOrder : 10;
             int baseSortLayer = slotRenderer != null ? slotRenderer.sortingLayerID : 0;
 
             for (int i = 0; i < outlineRenderers.Length; i++)
             {
                 SpriteRenderer sr = outlineRenderers[i];
                 if (sr == null) continue;
-                sr.enabled = show;
-                if (show)
+                sr.enabled = showDrinkOutline;
+                if (showDrinkOutline)
                 {
                     sr.sprite = slotRenderer.sprite;
                     sr.sortingLayerID = baseSortLayer;
-                    sr.sortingOrder = baseSortOrder - 2;
+                    sr.sortingOrder = -2;
                     sr.color = outlineColor;
                 }
             }
         }
 
-        if (keyBadgeText != null)
+        // Show empty slot pad when highlighted for placing down drinks
+        if (miniTrayRenderer != null)
         {
-            keyBadgeText.color = isHighlighted ? Color.white : new Color(1f, 0.92f, 0.42f, 1f);
+            if (IsEmpty)
+            {
+                miniTrayRenderer.enabled = highlighted;
+                miniTrayRenderer.color = highlighted ? new Color(outlineColor.r, outlineColor.g, outlineColor.b, 0.85f) : Color.white;
+            }
+            else
+            {
+                bool isPyramidTray = (CurrentTray != null && CurrentTray.OrderType == TrayOrderType.Pyramid);
+                miniTrayRenderer.enabled = isPyramidTray;
+                miniTrayRenderer.color = Color.white;
+            }
         }
 
-        if (!show && slotTransform != null && basePositionCaptured)
+        if (keyBadgeText != null)
+        {
+            if (highlighted && !string.IsNullOrEmpty(badgeAction))
+            {
+                keyBadgeText.text = badgeAction;
+                keyBadgeText.color = outlineColor != Color.clear ? outlineColor : Color.white;
+            }
+            else
+            {
+                bool isPyramidTray = (CurrentTray != null && CurrentTray.OrderType == TrayOrderType.Pyramid);
+                keyBadgeText.text = isPyramidTray ? $"[{slotIndex + 1}]\nTOWER" : $"[{slotIndex + 1}]";
+                keyBadgeText.color = isPyramidTray ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(1f, 0.92f, 0.42f, 1f);
+            }
+        }
+
+        if (!highlighted && slotTransform != null && basePositionCaptured)
         {
             slotTransform.localPosition = baseLocalPosition;
         }
@@ -462,13 +488,16 @@ public class CounterSlot
 
     private float landingJuiceTimer = 0f;
 
+    public void PlayLandingJuice() => PlayLandingJuice(currentTray);
+
     public void PlayLandingJuice(TrayOrder tray)
     {
         landingJuiceTimer = 0.35f;
         if (slotTransform != null)
         {
-            Color frothCol = (tray != null && tray.Items.Count > 0) ? tray.Items[0].LiquidColor : Color.white;
-            bool isPyramid = (tray != null && tray.OrderType == TrayOrderType.Pyramid);
+            TrayOrder effectiveTray = tray ?? currentTray;
+            Color frothCol = (effectiveTray != null && effectiveTray.Items.Count > 0) ? effectiveTray.Items[0].LiquidColor : Color.white;
+            bool isPyramid = (effectiveTray != null && effectiveTray.OrderType == TrayOrderType.Pyramid);
             ServeJuiceManager.Instance?.SpawnCounterDropSparks(slotTransform.position, frothCol, isPyramid);
 
             // Pop key badge text punchily
@@ -608,6 +637,15 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Popup prompt GameObject e.g. [E] Grab Drink")]
     [SerializeField] private GameObject interactPrompt;
 
+    [Header("Bartender Character Visuals")]
+    [Tooltip("Visual component for the animated bartender character")]
+    [SerializeField] private BartenderVisuals bartenderVisuals;
+    [Tooltip("Local position of the bartender relative to the counter")]
+    [SerializeField] private Vector3 bartenderLocalOffset = new Vector3(0f, 2.15f, 0f);
+
+    public static BartenderCounter Instance { get; private set; }
+    public BartenderVisuals Visuals => bartenderVisuals;
+
     [Header("Audio (Optional)")]
     [SerializeField] private AudioClip pourSound;
     [SerializeField] private AudioClip pickupSound;
@@ -621,12 +659,14 @@ public class BartenderCounter : MonoBehaviour
     private bool isPrepping = false;
     private TrayOrder currentPreppingOrder = null;
     private Coroutine prepCoroutine = null;
+    private float idleCleaningTimer = 0f;
 
     public IReadOnlyList<CounterSlot> CounterSlots => counterSlots;
     public bool IsPrepping => isPrepping;
 
     private void Awake()
     {
+        Instance = this;
         allowDispenseWhenNoOrders = false;
         idleBufferCount = 3;
 
@@ -654,6 +694,7 @@ public class BartenderCounter : MonoBehaviour
         EnsureCounterSlots();
         EnsureStandingSpots();
         EnsureMenuFallback();
+        EnsureBartenderVisuals();
     }
 
     private void OnEnable()
@@ -699,6 +740,125 @@ public class BartenderCounter : MonoBehaviour
         UpdateOrderPreview();
         HandleTestHotkeys();
         HandlePlayerInput();
+        UpdateBartenderIdleAnimation(Time.deltaTime);
+    }
+
+    private void EnsureBartenderVisuals()
+    {
+        // 1. Prioritize finding the existing "Bartender" GameObject in children (placed by user in Scene)
+        Transform bartenderTrans = transform.Find("Bartender");
+        if (bartenderTrans == null)
+        {
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                Transform child = transform.GetChild(i);
+                if (child.name.Equals("Bartender", StringComparison.OrdinalIgnoreCase))
+                {
+                    bartenderTrans = child;
+                    break;
+                }
+            }
+        }
+
+        if (bartenderTrans != null)
+        {
+            bartenderVisuals = bartenderTrans.GetComponent<BartenderVisuals>();
+            if (bartenderVisuals == null)
+            {
+                bartenderVisuals = bartenderTrans.gameObject.AddComponent<BartenderVisuals>();
+            }
+
+            // Clean up any old duplicate "BartenderCharacter" dummy object if present
+            Transform oldDummy = transform.Find("BartenderCharacter");
+            if (oldDummy != null && oldDummy != bartenderTrans)
+            {
+                if (Application.isPlaying) Destroy(oldDummy.gameObject);
+                else DestroyImmediate(oldDummy.gameObject);
+            }
+        }
+        else
+        {
+            if (bartenderVisuals == null)
+            {
+                bartenderVisuals = GetComponentInChildren<BartenderVisuals>();
+            }
+
+            if (bartenderVisuals == null)
+            {
+                Transform charTrans = transform.Find("BartenderCharacter");
+                if (charTrans == null)
+                {
+                    GameObject go = new GameObject("Bartender");
+                    go.transform.SetParent(transform, false);
+                    go.transform.localPosition = bartenderLocalOffset;
+                    charTrans = go.transform;
+                }
+
+                SpriteRenderer sr = charTrans.GetComponent<SpriteRenderer>();
+                if (sr == null) sr = charTrans.gameObject.AddComponent<SpriteRenderer>();
+
+                bartenderVisuals = charTrans.GetComponent<BartenderVisuals>();
+                if (bartenderVisuals == null) bartenderVisuals = charTrans.gameObject.AddComponent<BartenderVisuals>();
+            }
+        }
+
+        if (bartenderVisuals != null)
+        {
+            bartenderVisuals.ResolveDependencies();
+            bartenderVisuals.ApplySortingOrder(-7);
+            bartenderVisuals.EnsureFramesLoaded();
+        }
+    }
+
+    private void UpdateBartenderIdleAnimation(float dt)
+    {
+        if (bartenderVisuals == null || isPrepping)
+        {
+            idleCleaningTimer = 0f;
+            return;
+        }
+
+        if (bartenderVisuals.CurrentState == BartenderVisualState.Apologize ||
+            bartenderVisuals.CurrentState == BartenderVisualState.Serve)
+        {
+            return;
+        }
+
+        idleCleaningTimer += dt;
+        if (bartenderVisuals.CurrentState == BartenderVisualState.IdleFront)
+        {
+            if (idleCleaningTimer >= 5.5f)
+            {
+                idleCleaningTimer = 0f;
+                bartenderVisuals.PlayState(BartenderVisualState.GlassCleaning);
+            }
+        }
+        else if (bartenderVisuals.CurrentState == BartenderVisualState.GlassCleaning)
+        {
+            if (idleCleaningTimer >= 3.8f)
+            {
+                idleCleaningTimer = 0f;
+                bartenderVisuals.PlayState(BartenderVisualState.IdleFront);
+            }
+        }
+    }
+
+    public void TriggerBartenderApologize(float duration = 1.8f)
+    {
+        if (bartenderVisuals != null)
+        {
+            bartenderVisuals.PlayState(BartenderVisualState.Apologize, duration, () =>
+            {
+                if (isPrepping)
+                {
+                    bartenderVisuals.PlayState(BartenderVisualState.IdleBack);
+                }
+                else
+                {
+                    bartenderVisuals.PlayState(BartenderVisualState.IdleFront);
+                }
+            });
+        }
     }
 
     private void EnsureCounterTray()
@@ -869,7 +1029,7 @@ public class BartenderCounter : MonoBehaviour
         if (counterSlots == null) return;
 
         CounterSlot targetedSlot = (isPlayerInRange && playerTrayInRange != null)
-            ? FindBestSlotToPickup(playerTrayInRange)
+            ? GetClosestSlot(playerTrayInRange.transform.position.x)
             : null;
 
         float dt = Time.deltaTime;
@@ -878,18 +1038,33 @@ public class BartenderCounter : MonoBehaviour
             var slot = counterSlots[i];
             if (slot == null || slot.Transform == null) continue;
 
-            if (slot == targetedSlot && !slot.IsEmpty && playerTrayInRange != null)
+            if (slot == targetedSlot && playerTrayInRange != null)
             {
-                bool canGrab = playerTrayInRange.CanPickUp(slot.CurrentDrink);
-                // Crisp warm gold/lime outline when pickable; red-orange outline when tray full / incompatible
-                Color outlineColor = canGrab
-                    ? new Color(1f, 0.94f, 0.25f, 1f)
-                    : new Color(1f, 0.32f, 0.25f, 0.95f);
-                slot.SetHighlighted(true, outlineColor);
+                if (!slot.IsEmpty)
+                {
+                    bool isPyramid = slot.CurrentTray != null && slot.CurrentTray.OrderType == TrayOrderType.Pyramid;
+                    bool canGrab = isPyramid ? !playerTrayInRange.HasDrinks : playerTrayInRange.CanPickUp(slot.CurrentDrink);
+                    Color outlineColor = canGrab
+                        ? new Color(1f, 0.94f, 0.25f, 1f)
+                        : new Color(1f, 0.32f, 0.25f, 0.95f);
+                    string actionText = isPyramid ? "[E] TOWER" : "[E] TAKE";
+                    slot.SetHighlighted(true, outlineColor, actionText);
+                }
+                else if (playerTrayInRange.HasDrinks)
+                {
+                    // Empty slot highlighted for placing down drink or tray
+                    Color outlineColor = new Color(0.4f, 1f, 0.55f, 1f);
+                    string actionText = playerTrayInRange.IsCarryingPyramid ? "[E] PLACE TOWER" : "[E] PLACE";
+                    slot.SetHighlighted(true, outlineColor, actionText);
+                }
+                else
+                {
+                    slot.SetHighlighted(false, Color.clear, null);
+                }
             }
             else
             {
-                slot.SetHighlighted(false, Color.clear);
+                slot.SetHighlighted(false, Color.clear, null);
             }
 
             slot.AnimateHighlightPop(dt);
@@ -901,9 +1076,26 @@ public class BartenderCounter : MonoBehaviour
         if (!isPlayerInRange || playerTrayInRange == null) return;
         if (Time.time < nextDispenseTime) return;
 
+        // 1. Throw unwanted drink sitting on the counter with [Q]
+        bool throwPressed = Input.GetKeyDown(KeyCode.Q);
+        if (Keyboard.current != null)
+        {
+            throwPressed |= Keyboard.current.qKey.wasPressedThisFrame;
+        }
+
+        if (throwPressed && !playerTrayInRange.HasDrinks)
+        {
+            CounterSlot closest = GetClosestSlot(playerTrayInRange.transform.position.x);
+            if (closest != null && !closest.IsEmpty)
+            {
+                ThrowDrinkFromSlot(closest);
+                return;
+            }
+        }
+
         int targetedSlotIndex = -1;
 
-        // 1. Direct slot keys 1, 2, 3
+        // 2. Direct slot keys 1, 2, 3 (as optional quick shortcuts)
         bool key1 = Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
         bool key2 = Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
         bool key3 = Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3);
@@ -919,7 +1111,7 @@ public class BartenderCounter : MonoBehaviour
         else if (key2) targetedSlotIndex = 1;
         else if (key3) targetedSlotIndex = 2;
 
-        // 2. Context-sensitive [E] key or Gamepad South/West
+        // 3. Context-sensitive [E] key or Gamepad South/West (primary intuitive interaction)
         bool interactPressed = Input.GetKeyDown(KeyCode.E);
         if (Keyboard.current != null)
         {
@@ -933,7 +1125,7 @@ public class BartenderCounter : MonoBehaviour
 
         if (interactPressed && targetedSlotIndex < 0)
         {
-            CounterSlot best = FindBestSlotToPickup(playerTrayInRange) ?? GetClosestSlot(playerTrayInRange.transform.position.x);
+            CounterSlot best = GetClosestSlot(playerTrayInRange.transform.position.x);
             if (best != null)
             {
                 targetedSlotIndex = GetSlotIndex(best);
@@ -943,6 +1135,59 @@ public class BartenderCounter : MonoBehaviour
         if (targetedSlotIndex >= 0)
         {
             InteractWithSlot(targetedSlotIndex, playerTrayInRange);
+        }
+    }
+
+    private void ThrowDrinkFromSlot(CounterSlot slot)
+    {
+        if (slot == null || slot.IsEmpty || playerTrayInRange == null) return;
+
+        Vector3 throwOrigin = slot.Transform.position + Vector3.up * 0.25f;
+        Vector2 throwDir = new Vector2(playerTrayInRange.FacingDirection, 0.45f).normalized;
+        if (Camera.main != null && Mouse.current != null)
+        {
+            Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            Vector2 dir = (mouseWorld - (Vector2)throwOrigin).normalized;
+            if (dir.sqrMagnitude > 0.01f) throwDir = dir;
+        }
+
+        if (slot.CurrentTray != null && slot.CurrentTray.OrderType == TrayOrderType.Pyramid)
+        {
+            TrayOrder pyramid = slot.TakeTray();
+            if (pyramid != null)
+            {
+                for (int i = 0; i < pyramid.Items.Count; i++)
+                {
+                    var item = pyramid.Items[i];
+                    Cup cup = new Cup(item.CupData, item.RelativeLocalX, item.VariantIndex, item.LiquidColor, item.DamageTaken);
+                    float spreadRad = ((i - 2.5f) / 2.5f) * 28f * Mathf.Deg2Rad;
+                    float cos = Mathf.Cos(spreadRad);
+                    float sin = Mathf.Sin(spreadRad);
+                    Vector2 spreadDir = new Vector2(throwDir.x * cos - throwDir.y * sin, throwDir.x * sin + throwDir.y * cos).normalized;
+                    Vector2 vel = spreadDir * UnityEngine.Random.Range(8.5f, 12f) + Vector2.up * UnityEngine.Random.Range(2.0f, 3.8f);
+                    Vector3 spawnPos = throwOrigin + new Vector3(item.RelativeLocalX, item.LayerIndex * 0.22f, 0f);
+                    playerTrayInRange.SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+                }
+                SaloonHUD.ShowNotification("💥 YEETED PYRAMID TRAY FROM COUNTER!", new Color(1f, 0.45f, 0.3f));
+            }
+        }
+        else
+        {
+            CupData drink = slot.TakeDrink(out int vIdx, out Color col, out int dmg);
+            if (drink != null)
+            {
+                Cup cup = new Cup(drink, 0f, vIdx, col, dmg);
+                Vector2 vel = throwDir * 10.5f + Vector2.up * 2.6f;
+                playerTrayInRange.SpawnThrownCup(cup, throwOrigin, vel, -Mathf.Sign(throwDir.x) * 480f);
+                SaloonHUD.ShowNotification($"💥 YEETED {drink.CupName.ToUpper()} FROM COUNTER!", new Color(1f, 0.52f, 0.35f));
+            }
+        }
+
+        PlaySound(pickupSound != null ? pickupSound : pourSound);
+        TriggerBartenderApologize(1.8f);
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.10f, 0.08f);
         }
     }
 
@@ -1150,17 +1395,39 @@ public class BartenderCounter : MonoBehaviour
             if (orderToPrep.OrderType == TrayOrderType.Pyramid) prepDuration *= 1.6f;
             else if (orderToPrep.OrderType == TrayOrderType.Pair) prepDuration *= 1.25f;
 
-            yield return new WaitForSeconds(prepDuration);
+            // 1. Bartender turns to the back shelf to prepare/shake the drinks
+            if (bartenderVisuals != null)
+            {
+                bartenderVisuals.PlayState(BartenderVisualState.IdleBack);
+            }
+
+            float backPrepTime = Mathf.Max(0.2f, prepDuration - 0.55f);
+            yield return new WaitForSeconds(backPrepTime);
+
+            // 2. Bartender turns forward and serves/places drink down onto the counter
+            if (bartenderVisuals != null)
+            {
+                bartenderVisuals.PlayState(BartenderVisualState.Serve);
+            }
+
+            yield return new WaitForSeconds(0.55f);
 
             if (targetSlot != null && targetSlot.IsEmpty)
             {
                 targetSlot.PlaceTray(orderToPrep);
                 PlaySound(pourSound);
+                targetSlot.PlayLandingJuice(orderToPrep);
                 Debug.Log($"[Bartender] Prepped & placed whole tray {orderToPrep.OrderName} on counter!");
             }
 
             isPrepping = false;
             currentPreppingOrder = null;
+
+            // 3. Return to idle facing forward
+            if (bartenderVisuals != null)
+            {
+                bartenderVisuals.PlayState(BartenderVisualState.IdleFront);
+            }
         }
     }
 

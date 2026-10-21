@@ -869,10 +869,10 @@ ScriptedImporter:
     customData: 
     rect:
       serializedVersion: 2
-      x: 20
+      x: 19
       y: 35
-      width: 10
-      height: 6
+      width: 12
+      height: 13
     spriteID: 50e7958bcbfa7a3488719d0194a5a4b8
     spriteBone: []
     spriteOutline: []
