@@ -313,6 +313,9 @@ public class FallingCupImpactShatter : MonoBehaviour
             PlayerTray.Instance.SpawnSpillDroplets(transform.position, liquidColor, 6, impactVel);
         }
 
+        // Spawn a temporary puddle stain on the floor planks
+        ServeJuiceManager.Instance?.SpawnFloorStain(transform.position, liquidColor);
+
         // 1. เสกเศษแก้วกระจายตามรูปใน CupData
         if (cupData != null && cupData.ShardSprites != null && cupData.ShardSprites.Length > 0)
         {

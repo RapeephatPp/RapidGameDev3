@@ -19,14 +19,39 @@ public class Bullet : MonoBehaviour
 
     private void Start()
     {
+        // Ignore collision with all player colliders (root, children, tray, cups, gun)
+        GameObject player = GameObject.FindWithTag("Player");
+        if (player != null)
+        {
+            Collider2D myCol = GetComponent<Collider2D>();
+            Collider2D[] playerCols = player.transform.root.GetComponentsInChildren<Collider2D>();
+            foreach (var pc in playerCols)
+            {
+                if (pc != null && myCol != null)
+                {
+                    Physics2D.IgnoreCollision(myCol, pc, true);
+                }
+            }
+        }
+
         // Velocity directed along transform.right (matching aim angle)
         rb.linearVelocity = transform.right * speed;
         Destroy(gameObject, lifeTime);
     }
 
+    private bool IsPlayerOrAttachment(Collider2D col)
+    {
+        if (col == null) return false;
+        if (col.CompareTag("Player") || col.transform.root.CompareTag("Player")) return true;
+        if (col.GetComponentInParent<PlayerMovement>() != null) return true;
+        if (col.GetComponentInParent<PlayerTray>() != null) return true;
+        if (col.GetComponent<BulletCasingJuice>() != null) return true;
+        return false;
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Player")) return;
+        if (IsPlayerOrAttachment(other)) return;
 
         // Check shootable target (checks component on target or parent)
         var shootable = other.GetComponentInParent<IShootable>();
@@ -47,7 +72,7 @@ public class Bullet : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (collision.gameObject.CompareTag("Player")) return;
+        if (IsPlayerOrAttachment(collision.collider)) return;
 
         var shootable = collision.gameObject.GetComponentInParent<IShootable>();
         if (shootable != null)
@@ -65,5 +90,6 @@ public class Bullet : MonoBehaviour
         {
             Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
         }
+        ServeJuiceManager.Instance?.SpawnBulletImpactSparks(transform.position, -transform.right);
     }
 }

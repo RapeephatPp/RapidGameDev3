@@ -46,6 +46,13 @@ public class PlayerWeapon : MonoBehaviour
     [SerializeField] private AudioClip shootSound;
     [SerializeField] private AudioSource audioSource;
 
+    [Header("Juice & Shell Ejection")]
+    [Tooltip("Bullet casing sprite (GunnBullet_2) ejected when firing")]
+    [SerializeField] private Sprite casingSprite;
+    [Tooltip("Muzzle flash sprite (GunnBullet_3)")]
+    [SerializeField] private Sprite muzzleFlashSprite;
+    [SerializeField] private AudioClip casingClinkSound;
+
     // References
     private Rigidbody2D rb;
     private Camera mainCam;
@@ -56,6 +63,7 @@ public class PlayerWeapon : MonoBehaviour
     private bool isAiming = false;
     private float nextFireTime;
     private Vector2 aimDirection = Vector2.right;
+    private Vector2 recoilKickOffset = Vector2.zero;
 
     // Events
     public event Action<float> OnWeaponFired; // passes stability penalty
@@ -278,7 +286,8 @@ public class PlayerWeapon : MonoBehaviour
         // Apply aim offset to gunPivot before computing pivot-to-cursor diff
         if (gunPivot != null)
         {
-            gunPivot.localPosition = new Vector3(targetOffset.x, targetOffset.y, gunPivot.localPosition.z);
+            recoilKickOffset = Vector2.MoveTowards(recoilKickOffset, Vector2.zero, Time.deltaTime * 1.5f);
+            gunPivot.localPosition = new Vector3(targetOffset.x + recoilKickOffset.x, targetOffset.y + recoilKickOffset.y, gunPivot.localPosition.z);
         }
 
         Vector2 pivotPos = gunPivot != null ? (Vector2)gunPivot.position : (Vector2)(transform.position + (Vector3)targetOffset);
@@ -362,5 +371,175 @@ public class PlayerWeapon : MonoBehaviour
         {
             CameraFollow2D.Instance.Shake(shootScreenShakeDuration, shootScreenShakeMagnitude);
         }
+
+        // 6. Visual Gun Slide Kickback
+        recoilKickOffset = -aimDirection.normalized * 0.14f;
+
+        // 7. Muzzle Flash Pop (GunnBullet_3)
+        SpawnMuzzleFlash(spawnPoint.position, aimDirection);
+
+        // 8. Eject Brass Shell Casing (GunnBullet_2) from breach/cylinder
+        Vector3 breachPos = (gunPivot != null ? gunPivot.position : transform.position) - (Vector3)aimDirection.normalized * 0.12f + Vector3.up * 0.05f;
+        EjectCasing(breachPos, aimDirection);
+    }
+
+    private void EnsureCasingSpriteLoaded()
+    {
+        if (casingSprite != null && muzzleFlashSprite != null) return;
+
+#if UNITY_EDITOR
+        var assets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/GunnBullet.aseprite");
+        foreach (var a in assets)
+        {
+            if (a is Sprite s)
+            {
+                if (s.name == "GunnBullet_2") casingSprite = s;
+                else if (s.name == "GunnBullet_3") muzzleFlashSprite = s;
+            }
+        }
+#endif
+        if (casingSprite == null)
+        {
+            Texture2D tex = new Texture2D(2, 1, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            tex.SetPixel(0, 0, new Color(0.96f, 0.78f, 0.22f, 1f));
+            tex.SetPixel(1, 0, new Color(0.82f, 0.62f, 0.15f, 1f));
+            tex.Apply();
+            casingSprite = Sprite.Create(tex, new Rect(0, 0, 2, 1), new Vector2(0.5f, 0.5f), 16f);
+        }
+    }
+
+    private void SpawnMuzzleFlash(Vector3 pos, Vector2 aimDir)
+    {
+        EnsureCasingSpriteLoaded();
+        GameObject flashGo = new GameObject("MuzzleFlash");
+        flashGo.layer = 2; // Ignore Raycast
+        flashGo.transform.position = pos;
+
+        float angle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
+        flashGo.transform.rotation = Quaternion.Euler(0, 0, angle);
+
+        SpriteRenderer sr = flashGo.AddComponent<SpriteRenderer>();
+        sr.sprite = (muzzleFlashSprite != null) ? muzzleFlashSprite : (ServeJuiceManager.Instance != null ? ServeJuiceManager.Instance.ProceduralStarSprite : null);
+        if (sr.sprite != null)
+        {
+            sr.color = Color.white; // GunnBullet_3 bright yellow pixel colors
+            sr.sortingOrder = 32;
+            float scaleY = (aimDir.x < 0f) ? -1f : 1f;
+            float scaleRnd = UnityEngine.Random.Range(1.15f, 1.45f);
+            flashGo.transform.localScale = new Vector3(scaleRnd, scaleY * scaleRnd, 1f);
+        }
+
+        Destroy(flashGo, 0.05f);
+    }
+
+    private void EjectCasing(Vector3 origin, Vector2 aimDir)
+    {
+        EnsureCasingSpriteLoaded();
+        if (casingSprite == null) return;
+
+        GameObject casingGo = new GameObject("BulletCasing");
+        casingGo.layer = 2; // Ignore Raycast so bullets never hit it!
+        casingGo.transform.position = origin;
+
+        SpriteRenderer sr = casingGo.AddComponent<SpriteRenderer>();
+        sr.sprite = casingSprite;
+        sr.sortingOrder = 22;
+
+        CircleCollider2D col = casingGo.AddComponent<CircleCollider2D>();
+        col.radius = 0.05f;
+
+        // Ensure casing ONLY collides with ground floor planks, never bullets or players
+        int groundMask = LayerMask.GetMask("Ground");
+        if (groundMask == 0) groundMask = 1 << 6;
+        col.includeLayers = groundMask;
+        col.excludeLayers = ~groundMask;
+
+        // Ignore collision with all player colliders
+        Collider2D[] pCols = transform.root.GetComponentsInChildren<Collider2D>();
+        foreach (var pCol in pCols)
+        {
+            if (pCol != null && pCol.enabled)
+            {
+                Physics2D.IgnoreCollision(col, pCol, true);
+            }
+        }
+
+        Rigidbody2D casingRb = casingGo.AddComponent<Rigidbody2D>();
+        casingRb.gravityScale = 3.2f;
+
+        // Eject up and backward relative to player aim
+        float ejectAngleOffset = UnityEngine.Random.Range(100f, 140f) * Mathf.Sign(aimDir.x != 0 ? -aimDir.x : -1f);
+        float baseAngle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg + ejectAngleOffset;
+        float rad = baseAngle * Mathf.Deg2Rad;
+        Vector2 ejectDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+        float ejectSpeed = UnityEngine.Random.Range(3.5f, 5.2f);
+
+        casingRb.linearVelocity = ejectDir * ejectSpeed + Vector2.up * UnityEngine.Random.Range(1.2f, 2.2f);
+        casingRb.angularVelocity = UnityEngine.Random.Range(-900f, 900f);
+
+        BulletCasingJuice juice = casingGo.AddComponent<BulletCasingJuice>();
+        juice.Initialize(casingClinkSound);
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        EnsureCasingSpriteLoaded();
+    }
+#endif
+}
+
+public class BulletCasingJuice : MonoBehaviour
+{
+    private AudioClip clinkSfx;
+    private int bounceCount = 0;
+
+    public void Initialize(AudioClip sfx)
+    {
+        clinkSfx = sfx;
+        StartCoroutine(LifeRoutine());
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        bounceCount++;
+        if (bounceCount == 1)
+        {
+            if (clinkSfx != null)
+            {
+                AudioSource.PlayClipAtPoint(clinkSfx, transform.position, 0.35f);
+            }
+            else
+            {
+                ServeJuiceManager.Instance?.PlayProceduralClink(transform.position, 0.3f);
+            }
+        }
+    }
+
+    private System.Collections.IEnumerator LifeRoutine()
+    {
+        yield return new WaitForSeconds(1.8f);
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null) rb.bodyType = RigidbodyType2D.Kinematic;
+
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        Color startCol = sr != null ? sr.color : Color.white;
+        float fadeDuration = 0.5f;
+        float t = 0f;
+
+        while (t < fadeDuration)
+        {
+            t += Time.deltaTime;
+            if (sr != null)
+            {
+                sr.color = new Color(startCol.r, startCol.g, startCol.b, Mathf.Lerp(1f, 0f, t / fadeDuration));
+            }
+            yield return null;
+        }
+
+        Destroy(gameObject);
     }
 }

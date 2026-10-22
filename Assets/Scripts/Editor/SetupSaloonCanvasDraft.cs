@@ -86,9 +86,9 @@ public static class SetupSaloonCanvasDraft
         Transform woodBgTr = canvas.transform.Find("WoodBG");
         if (woodBgTr != null)
         {
-            if (!woodBgTr.gameObject.activeSelf)
+            if (woodBgTr.gameObject.activeSelf)
             {
-                woodBgTr.gameObject.SetActive(true);
+                woodBgTr.gameObject.SetActive(false);
                 modified = true;
             }
             RectTransform woodRt = woodBgTr.GetComponent<RectTransform>();
@@ -165,6 +165,7 @@ public static class SetupSaloonCanvasDraft
             }
             if (pillarbox != null)
             {
+                pillarbox.EnablePillarbox = false;
                 pillarbox.FindPillarsIfNull();
                 pillarbox.UpdatePillars();
             }

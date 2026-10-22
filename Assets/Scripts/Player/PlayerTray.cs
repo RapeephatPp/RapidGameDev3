@@ -67,6 +67,7 @@ public class PlayerTray : MonoBehaviour
     private float lastJumpTime = -10f;
     private float lastLandTime = -10f;
     private int consecutiveJumpCount = 0;
+    private float panicSweatTimer = 0f;
 
     // Events
     public event Action<float, float> OnWobbleChanged; // current, max
@@ -863,6 +864,23 @@ public class PlayerTray : MonoBehaviour
         currentWobble = dangerRatio * maxWobble;
         OnWobbleChanged?.Invoke(currentWobble, maxWobble);
 
+        // Visual panic sweat drops popping when tray is in critical danger of tipping
+        if (dangerRatio > 0.65f && HasDrinks)
+        {
+            panicSweatTimer -= Time.deltaTime;
+            if (panicSweatTimer <= 0f)
+            {
+                panicSweatTimer = UnityEngine.Random.Range(0.25f, 0.42f);
+                float sweatDir = (movement != null ? movement.FacingDirection : 1f);
+                Vector3 headPos = transform.position + Vector3.up * 1.35f;
+                ServeJuiceManager.Instance?.SpawnSweatDrop(headPos, sweatDir);
+            }
+        }
+        else
+        {
+            panicSweatTimer = 0.1f;
+        }
+
         // 7. Update visual positions on tray
         UpdateCupSlotPositionsOnTray(rimLimit, maxTeeterDuration);
     }
@@ -1483,6 +1501,7 @@ public class PlayerTray : MonoBehaviour
             Vector2 playerVel = movement != null ? movement.Velocity : Vector2.zero;
 
             SpawnSpillDroplets(breakPos, cup.LiquidColor, 5, playerVel);
+            ServeJuiceManager.Instance?.SpawnFloorStain(breakPos, cup.LiquidColor);
 
             if (cup.Data.ShardSprites != null && cup.Data.ShardSprites.Length > 0)
             {

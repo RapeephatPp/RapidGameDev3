@@ -4,6 +4,7 @@ using UnityEngine.UI;
 [ExecuteAlways]
 public class SaloonCameraPillarbox : MonoBehaviour
 {
+    [SerializeField] private bool enablePillarbox = false;
     [SerializeField] private RectTransform leftPillar;
     [SerializeField] private RectTransform rightPillar;
     [SerializeField] private Camera targetCamera;
@@ -11,6 +12,7 @@ public class SaloonCameraPillarbox : MonoBehaviour
     [Tooltip("Target camera aspect ratio (e.g. 480/360 = 4/3 = 1.333333)")]
     [SerializeField] private float targetCameraAspect = 4f / 3f;
 
+    public bool EnablePillarbox { get => enablePillarbox; set => enablePillarbox = value; }
     public RectTransform LeftPillar { get => leftPillar; set => leftPillar = value; }
     public RectTransform RightPillar { get => rightPillar; set => rightPillar = value; }
 
@@ -41,6 +43,13 @@ public class SaloonCameraPillarbox : MonoBehaviour
 
     public void UpdatePillars()
     {
+        if (!enablePillarbox)
+        {
+            if (leftPillar != null) leftPillar.sizeDelta = Vector2.zero;
+            if (rightPillar != null) rightPillar.sizeDelta = Vector2.zero;
+            return;
+        }
+
         CanvasScaler scaler = GetComponentInParent<CanvasScaler>();
         Vector2 refRes = scaler != null ? scaler.referenceResolution : new Vector2(1920, 1080);
 

@@ -49,6 +49,13 @@ public class PlayerVisuals : MonoBehaviour
     [Tooltip("Frames 20-23: Walking left")]
     [SerializeField] private Sprite[] walkLeftFrames;
 
+    [Header("Juice & Game Feel (Squash, Stretch & Dust)")]
+    [SerializeField] private bool enableSquashStretch = true;
+    [SerializeField] private float squashRecoverySpeed = 13f;
+
+    private Vector3 originalSpriteLocalScale = Vector3.one;
+    private Vector3 squashStretchScale = Vector3.one;
+
     // Runtime state
     private VisualState currentState = VisualState.IdleProfile;
     private Sprite[] currentAnimationFrames;
@@ -90,6 +97,10 @@ public class PlayerVisuals : MonoBehaviour
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        if (spriteRenderer != null)
+        {
+            originalSpriteLocalScale = spriteRenderer.transform.localScale;
+        }
         if (movement == null) movement = GetComponentInParent<PlayerMovement>();
         if (movement == null) movement = GetComponent<PlayerMovement>();
         if (weapon == null) weapon = GetComponentInParent<PlayerWeapon>();
@@ -126,6 +137,9 @@ public class PlayerVisuals : MonoBehaviour
         if (movement != null)
         {
             movement.OnFacingDirectionChanged += HandleFacingDirectionChanged;
+            movement.OnJumped += HandleJumped;
+            movement.OnLanded += HandleLanded;
+            movement.OnHardLanding += HandleHardLanding;
         }
         if (weapon != null)
         {
@@ -143,6 +157,9 @@ public class PlayerVisuals : MonoBehaviour
         if (movement != null)
         {
             movement.OnFacingDirectionChanged -= HandleFacingDirectionChanged;
+            movement.OnJumped -= HandleJumped;
+            movement.OnLanded -= HandleLanded;
+            movement.OnHardLanding -= HandleHardLanding;
         }
         if (weapon != null)
         {
@@ -160,6 +177,15 @@ public class PlayerVisuals : MonoBehaviour
         UpdateTurnTimer();
         UpdateAnimationState();
         ApplyAnimation();
+    }
+
+    private void LateUpdate()
+    {
+        if (enableSquashStretch && spriteRenderer != null)
+        {
+            squashStretchScale = Vector3.Lerp(squashStretchScale, Vector3.one, Time.deltaTime * squashRecoverySpeed);
+            spriteRenderer.transform.localScale = Vector3.Scale(originalSpriteLocalScale, squashStretchScale);
+        }
     }
 
     private void UpdateTurnTimer()
@@ -444,9 +470,67 @@ public class PlayerVisuals : MonoBehaviour
         return frames;
     }
 
+    private Vector3 GetFeetPosition()
+    {
+        Collider2D col = GetComponent<Collider2D>() ?? GetComponentInParent<Collider2D>();
+        if (col != null)
+        {
+            return new Vector3(col.bounds.center.x, col.bounds.min.y + 0.04f, transform.position.z);
+        }
+        if (spriteRenderer != null)
+        {
+            return new Vector3(spriteRenderer.bounds.center.x, spriteRenderer.bounds.min.y + 0.04f, transform.position.z);
+        }
+        return transform.position;
+    }
+
     private void HandleFacingDirectionChanged(int newDirection)
     {
         TriggerTurn(newDirection);
+
+        if (movement != null && movement.IsGrounded && Mathf.Abs(movement.Velocity.x) > 2.0f)
+        {
+            Vector3 feetPos = GetFeetPosition();
+            ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, 3, new Vector2(-newDirection * 1.5f, 0.25f));
+            if (enableSquashStretch)
+            {
+                squashStretchScale = new Vector3(1.15f, 0.88f, 1f);
+            }
+        }
+    }
+
+    private void HandleJumped(bool isDoubleJump)
+    {
+        if (enableSquashStretch)
+        {
+            float stretchY = isDoubleJump ? 1.30f : 1.22f;
+            float squashX = 1f / stretchY;
+            squashStretchScale = new Vector3(squashX, stretchY, 1f);
+        }
+
+        Vector3 feetPos = GetFeetPosition();
+        ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, isDoubleJump ? 4 : 3, Vector2.down * 0.35f);
+    }
+
+    private void HandleLanded(float fallSpeed)
+    {
+        if (enableSquashStretch)
+        {
+            float severity = Mathf.Clamp(fallSpeed / 9f, 0.15f, 0.42f);
+            squashStretchScale = new Vector3(1f + severity * 0.75f, 1f - severity * 0.65f, 1f);
+        }
+
+        Vector3 feetPos = GetFeetPosition();
+        int dustCount = Mathf.Clamp(Mathf.RoundToInt(fallSpeed * 0.8f), 3, 7);
+        ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, dustCount);
+    }
+
+    private void HandleHardLanding(float severity)
+    {
+        if (enableSquashStretch)
+        {
+            squashStretchScale = new Vector3(1f + severity * 0.5f, 1f - severity * 0.4f, 1f);
+        }
     }
 
     private void HandleWeaponFired(float penalty)
