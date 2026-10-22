@@ -12,7 +12,8 @@ public class PlayerVisuals : MonoBehaviour
         IdleFront, // Facing camera/screen when idle
         IdleBack,  // Facing back when serving drinks to customers
         Walk,
-        TurnFront  // สถานะหันมองตรงระหว่างกลับทิศทาง (Left <-> Front <-> Right)
+        TurnFront, // สถานะหันมองตรงระหว่างกลับทิศทาง (Left <-> Front <-> Right)
+        Slip       // ท่าลื่นพุ่ง (Slip or surprise 3 side)
     }
 
     [Header("Dependencies")]
@@ -48,6 +49,15 @@ public class PlayerVisuals : MonoBehaviour
     [SerializeField] private Sprite[] walkRightFrames;
     [Tooltip("Frames 20-23: Walking left")]
     [SerializeField] private Sprite[] walkLeftFrames;
+
+    [Header("Slip & Surprise Frames (Frames 24-26)")]
+    [Tooltip("Frame 24: Slip/surprise facing front")]
+    [SerializeField] private Sprite slipFrontSprite;
+    [Tooltip("Frame 25: Slip/surprise facing right")]
+    [SerializeField] private Sprite slipRightSprite;
+    [Tooltip("Frame 26: Slip/surprise facing left")]
+    [SerializeField] private Sprite slipLeftSprite;
+    private readonly Sprite[] slipFrameBuffer = new Sprite[1];
 
     [Header("Juice & Game Feel (Squash, Stretch & Dust)")]
     [SerializeField] private bool enableSquashStretch = true;
@@ -205,6 +215,17 @@ public class PlayerVisuals : MonoBehaviour
 
     private void UpdateAnimationState()
     {
+        // 0. กำลังลื่นพุ่งบนแอ่งน้ำ (Slip-Dash)
+        if (movement != null && movement.IsSlipDashing)
+        {
+            idleFrontTimer = 0f;
+            isTurning = false;
+            serveTimer = 0f;
+            currentFacingDirection = movement.FacingDirection != 0 ? movement.FacingDirection : currentFacingDirection;
+            SetVisualState(VisualState.Slip);
+            return;
+        }
+
         // 1. กำลังเสิร์ฟน้ำให้ลูกค้า (หันหลังให้หน้าจอ)
         if (serveTimer > 0f)
         {
@@ -347,6 +368,8 @@ public class PlayerVisuals : MonoBehaviour
                 return "Idle Front";
             case VisualState.IdleBack:
                 return "Idle Back";
+            case VisualState.Slip:
+                return (currentFacingDirection == -1) ? "Slip Left" : "Slip Right";
             case VisualState.Walk:
                 return (currentFacingDirection == -1) ? "Left Walk" : "Right Walk";
             case VisualState.IdleProfile:
@@ -451,6 +474,13 @@ public class PlayerVisuals : MonoBehaviour
             case VisualState.IdleBack:
                 frames = idleBackFrames;
                 break;
+            case VisualState.Slip:
+                int slipDir = (movement != null && movement.FacingDirection != 0) ? movement.FacingDirection : currentFacingDirection;
+                Sprite slipSp = (slipDir == -1) ? slipLeftSprite : slipRightSprite;
+                if (slipSp == null) slipSp = slipFrontSprite;
+                if (slipSp == null && idleRightFrames != null && idleRightFrames.Length > 0) slipSp = idleRightFrames[0];
+                slipFrameBuffer[0] = slipSp;
+                return slipFrameBuffer;
             case VisualState.Walk:
                 frames = (currentFacingDirection == -1) ? walkLeftFrames : walkRightFrames;
                 break;
@@ -607,6 +637,13 @@ public class PlayerVisuals : MonoBehaviour
             idleLeftFrames = allSprites.GetRange(12, 4).ToArray();
             walkRightFrames = allSprites.GetRange(16, 4).ToArray();
             walkLeftFrames = allSprites.GetRange(20, 4).ToArray();
+
+            if (allSprites.Count >= 27)
+            {
+                slipFrontSprite = allSprites[24];
+                slipRightSprite = allSprites[25];
+                slipLeftSprite = allSprites[26];
+            }
         }
         else
         {
@@ -643,7 +680,9 @@ public class PlayerVisuals : MonoBehaviour
                IsArrayValid(idleRightFrames) &&
                IsArrayValid(idleLeftFrames) &&
                IsArrayValid(walkRightFrames) &&
-               IsArrayValid(walkLeftFrames);
+               IsArrayValid(walkLeftFrames) &&
+               slipRightSprite != null &&
+               slipLeftSprite != null;
     }
 
     private static bool IsArrayValid(Sprite[] array)

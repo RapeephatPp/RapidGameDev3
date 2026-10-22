@@ -1095,6 +1095,22 @@ public class BartenderCounter : MonoBehaviour
         }
     }
 
+    public void TriggerBartenderSurprise(float duration = 1.2f)
+    {
+        if (bartenderVisuals != null)
+        {
+            bartenderVisuals.TriggerSurprise(duration);
+        }
+    }
+
+    public void TriggerBartenderHurt(float duration = 0.4f, Action onComplete = null)
+    {
+        if (bartenderVisuals != null)
+        {
+            bartenderVisuals.TriggerHurt(duration, onComplete);
+        }
+    }
+
     private void EnsureCounterTray()
     {
         if (counterTrayRenderer != null)

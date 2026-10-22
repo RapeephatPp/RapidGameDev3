@@ -449,7 +449,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         if (orderBubble != null) orderBubble.HideOrder();
-        BartenderCounter.Instance?.TriggerBartenderApologize(2.2f);
+        if (archetype == CustomerArchetype.Hothead)
+        {
+            BartenderCounter.Instance?.TriggerBartenderSurprise(2.0f);
+        }
+        else
+        {
+            BartenderCounter.Instance?.TriggerBartenderApologize(2.2f);
+        }
         StartCoroutine(StandUpAndExitRoutine());
     }
 
