@@ -207,26 +207,33 @@ public class FallingCupImpactShatter : MonoBehaviour
     private CupData cupData;
     private GameObject breakEffectPrefab;
     private AudioClip breakSound;
+    private Color liquidColor = new Color(0.85f, 0.55f, 0.2f, 0.9f);
     private bool hasShattered = false;
     private float spawnTime;
 
-    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx)
+    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx, Color? liquid = null)
     {
         cupData = data;
         breakEffectPrefab = breakPrefab;
         breakSound = sfx;
+        if (liquid.HasValue) liquidColor = liquid.Value;
         spawnTime = Time.time;
     }
 
     // คงเมธอดเดิมไว้เพื่อความเข้ากันได้
+    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx)
+    {
+        Initialize(data, breakPrefab, sfx, null);
+    }
+
     public void Initialize(GameObject breakPrefab, AudioClip sfx)
     {
-        Initialize(null, breakPrefab, sfx);
+        Initialize(null, breakPrefab, sfx, null);
     }
 
     private void Update()
     {
-        if (!hasShattered && Time.time - spawnTime > 2.2f)
+        if (!hasShattered && Time.time - spawnTime > 2.5f)
         {
             ShatterNow();
         }
@@ -235,9 +242,61 @@ public class FallingCupImpactShatter : MonoBehaviour
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (hasShattered) return;
-        if (collision.gameObject.CompareTag("Player")) return;
+        if (collision.gameObject.CompareTag("Player") || collision.gameObject.GetComponentInParent<PlayerTray>() != null) return;
 
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        Vector2 vel = rb != null && rb.linearVelocity.sqrMagnitude > 0.1f ? rb.linearVelocity : collision.relativeVelocity;
+        HandleImpact(collision.gameObject, vel);
         ShatterNow();
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (hasShattered) return;
+        if (other.CompareTag("Player") || other.GetComponentInParent<PlayerTray>() != null) return;
+
+        // Check for NPC or Bartender triggers
+        CustomerNPC npc = other.GetComponentInParent<CustomerNPC>();
+        if (npc != null)
+        {
+            Rigidbody2D rb = GetComponent<Rigidbody2D>();
+            Vector2 hitVel = rb != null ? rb.linearVelocity : Vector2.down * 4f;
+            HandleImpact(other.gameObject, hitVel);
+            ShatterNow();
+            return;
+        }
+
+        BartenderVisuals bv = other.GetComponentInParent<BartenderVisuals>();
+        if (bv != null)
+        {
+            HandleImpact(other.gameObject, Vector2.zero);
+            ShatterNow();
+            return;
+        }
+    }
+
+    private void HandleImpact(GameObject hitGo, Vector2 hitVelocity)
+    {
+        CustomerNPC npc = hitGo.GetComponentInParent<CustomerNPC>();
+        if (npc != null)
+        {
+            npc.TakeCupHit(cupData, hitVelocity, liquidColor);
+            return;
+        }
+
+        BartenderVisuals bv = hitGo.GetComponentInParent<BartenderVisuals>();
+        if (bv != null)
+        {
+            bv.TakeCupHit(cupData, hitVelocity, liquidColor);
+            return;
+        }
+
+        BartenderCounter bc = hitGo.GetComponentInParent<BartenderCounter>();
+        if (bc != null)
+        {
+            BartenderCounter.Instance?.TriggerBartenderApologize(2.0f);
+            return;
+        }
     }
 
     public void ShatterNow()
@@ -247,6 +306,12 @@ public class FallingCupImpactShatter : MonoBehaviour
 
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         Vector2 impactVel = rb != null ? rb.linearVelocity : Vector2.zero;
+
+        // Spawn liquid splash droplets matching the cup's drink color
+        if (PlayerTray.Instance != null)
+        {
+            PlayerTray.Instance.SpawnSpillDroplets(transform.position, liquidColor, 6, impactVel);
+        }
 
         // 1. เสกเศษแก้วกระจายตามรูปใน CupData
         if (cupData != null && cupData.ShardSprites != null && cupData.ShardSprites.Length > 0)
@@ -262,6 +327,11 @@ public class FallingCupImpactShatter : MonoBehaviour
         if (breakSound != null)
         {
             AudioSource.PlayClipAtPoint(breakSound, transform.position);
+        }
+
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.08f, 0.15f);
         }
 
         Destroy(gameObject);

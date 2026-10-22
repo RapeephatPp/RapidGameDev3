@@ -100,12 +100,15 @@ public class PlayerTray : MonoBehaviour
         }
     }
 
+    public static PlayerTray Instance { get; private set; }
+
     public bool HasDrinks => cups.Count > 0;
     public TrayOrder CurrentTrayOrder => currentTrayOrder;
     public IReadOnlyList<Cup> Cups => cups;
 
     private void Awake()
     {
+        Instance = this;
         movement = GetComponent<PlayerMovement>();
         if (movement == null) movement = GetComponentInParent<PlayerMovement>();
 
@@ -135,6 +138,7 @@ public class PlayerTray : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (movement != null)
         {
             movement.OnJumped -= HandlePlayerJumped;
@@ -1446,10 +1450,15 @@ public class PlayerTray : MonoBehaviour
             box.offset = pivotOffset;
         }
 
-        // Ignore collision with the player so the falling cup tumbles cleanly to the floor
-        int groundMask = LayerMask.GetMask("Ground");
-        if (groundMask == 0) groundMask = 1 << 6;
-        CupShardSpawner.ConfigureGroundOnlyCollider(box, groundMask);
+        // Ignore collision with the player colliders so the thrown/falling cup leaves the player smoothly
+        Collider2D[] playerCols = transform.root.GetComponentsInChildren<Collider2D>();
+        foreach (var pCol in playerCols)
+        {
+            if (pCol != null && pCol.enabled)
+            {
+                Physics2D.IgnoreCollision(box, pCol, true);
+            }
+        }
 
         Rigidbody2D rb = fallingGo.GetComponent<Rigidbody2D>();
         if (rb == null) rb = fallingGo.AddComponent<Rigidbody2D>();
@@ -1459,8 +1468,8 @@ public class PlayerTray : MonoBehaviour
         rb.angularVelocity = angularVel;
 
         AudioClip breakClip = cup.Data.BreakSound != null ? cup.Data.BreakSound : defaultBreakSfx;
-        FallingCupImpactShatter shatter = fallingGo.AddComponent<FallingCupImpactShatter>();
-        shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip);
+        FallingCupImpactShatter shatter = fallingGo.GetComponent<FallingCupImpactShatter>() ?? fallingGo.AddComponent<FallingCupImpactShatter>();
+        shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, cup.LiquidColor);
     }
 
     private void HandleCupBreak(Cup cup, bool spawnBreakVfxAtTray = true)

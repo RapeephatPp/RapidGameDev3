@@ -1264,7 +1264,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (dist <= 0.08f)
         {
-            if (state == CustomerState.DashingToExit)
+            if (state == CustomerState.DashingToExit && archetype == CustomerArchetype.DineAndDash)
             {
                 SaloonHUD.ShowNotification("💸 DINE & DASH ESCAPED!", Color.red);
             }
@@ -1285,6 +1285,92 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
             transform.position = new Vector3(nextX, nextY, transform.position.z);
         }
+    }
+
+    /// <summary>
+    /// Invoked when a thrown or falling mug physically impacts this NPC.
+    /// Deals damage/stagger to hostiles, catches running thieves, or splashes/annoys innocent patrons.
+    /// </summary>
+    public void TakeCupHit(CupData cup, Vector2 hitVelocity, Color liquidColor)
+    {
+        if (state == CustomerState.Defeated || state == CustomerState.Despawned) return;
+
+        Vector2 knockDir = hitVelocity.sqrMagnitude > 0.05f ? hitVelocity.normalized : Vector2.right;
+
+        // Flinch reaction
+        if (visuals != null)
+        {
+            visuals.PlayCheerBounce();
+        }
+
+        // 1. Dine & Dash Thief (running or stealing)
+        if (archetype == CustomerArchetype.DineAndDash &&
+            (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
+        {
+            state = CustomerState.Defeated;
+            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+            int bounty = pendingDrinkPrice + (20 * bountyMult);
+            if (CoinMagnetManager.Instance != null)
+            {
+                CoinMagnetManager.Instance.SpawnCoins(transform.position, bounty);
+            }
+            DayManager.Instance?.AddBounty(bounty, "THIEF APPREHENDED");
+            SaloonHUD.ShowNotification($"🤠 THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
+
+            StartCoroutine(DefeatedRoutine(knockDir));
+            return;
+        }
+
+        // 2. Thug (Outlaw)
+        if (archetype == CustomerArchetype.Thug)
+        {
+            thugHealth--;
+            if (thugHealth == 1)
+            {
+                if (attackCoroutine != null)
+                {
+                    StopCoroutine(attackCoroutine);
+                    attackCoroutine = null;
+                }
+                state = CustomerState.Staggered;
+                staggerTimer = 1.0f;
+                transform.position += (Vector3)(knockDir * 0.85f);
+                float gy = GetGroundedY(transform.position.x, transform.position.y);
+                transform.position = new Vector3(transform.position.x, gy, transform.position.z);
+
+                SaloonHUD.ShowNotification("💥 THUG HIT BY FLYING MUG! STAGGERED!", Color.yellow);
+            }
+            else if (thugHealth <= 0)
+            {
+                state = CustomerState.Defeated;
+                int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+                int outlawBounty = 35 * bountyMult;
+                if (CoinMagnetManager.Instance != null)
+                {
+                    CoinMagnetManager.Instance.SpawnCoins(transform.position, outlawBounty);
+                }
+                DayManager.Instance?.AddBounty(outlawBounty, "OUTLAW BOUNTY");
+                SaloonHUD.ShowNotification($"🤠 OUTLAW KNOCKED OUT BY FLYING MUG! +${outlawBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
+
+                StartCoroutine(DefeatedRoutine(knockDir));
+            }
+            return;
+        }
+
+        // 3. Innocent Patrons (Standard, Critic, Hothead, or Thief still seated)
+        // Flinch knockback along throw dir
+        transform.position += (Vector3)(knockDir * 0.35f);
+        float groundY = GetGroundedY(transform.position.x, transform.position.y);
+        transform.position = new Vector3(transform.position.x, groundY, transform.position.z);
+
+        // Deduct 30% patience
+        ReducePatienceByPercentage(0.30f);
+
+        // Shout notification
+        SaloonHUD.ShowNotification("😠 'HEY! WATCH IT!' (-30% PATIENCE)", new Color(1f, 0.45f, 0.25f));
+
+        // Startle bartender
+        BartenderCounter.Instance?.TriggerBartenderApologize(1.8f);
     }
 
     public void OnShot(Vector2 hitDirection)
@@ -1343,18 +1429,49 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         // Hit an innocent seated or walking customer!
         DayManager.Instance?.DeductSheriffFine(15);
-        SaloonHUD.ShowNotification("⚠️ INNOCENT SHOT! -$15 SHERIFF FINE!", Color.red);
+        SaloonHUD.ShowNotification("💥 INNOCENT SHOT! FLEEING SALOON! -$15 FINE", Color.red);
         if (visuals != null) visuals.PlayCheerBounce();
 
-        // Saloon panic: all other waiting patrons lose 20% patience
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.12f, 0.2f);
+        }
+
+        // Release table or standing spot immediately
+        if (assignedTable != null)
+        {
+            assignedTable.Vacate();
+            assignedTable = null;
+        }
+        if (orderBubble != null) orderBubble.HideOrder();
+
+        // Bullet knockback and ground snapping
+        transform.position += (Vector3)(hitDirection.normalized * 0.75f);
+        float gy = GetGroundedY(transform.position.x, transform.position.y);
+        transform.position = new Vector3(transform.position.x, gy, transform.position.z);
+
+        // Flees the saloon in terror
+        state = CustomerState.DashingToExit;
+        int exitDir = (exitPosition.x > transform.position.x) ? 1 : -1;
+        if (visuals != null)
+        {
+            visuals.SetFacing(exitDir);
+            visuals.SetState(exitDir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
+        }
+
+        // Saloon panic: all other waiting patrons lose 25% patience and panic-bounce
         CustomerNPC[] allCustomers = UnityEngine.Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
         foreach (var c in allCustomers)
         {
             if (c != this && c.State == CustomerState.WaitingForDrink)
             {
-                c.ReducePatienceByPercentage(0.20f);
+                c.ReducePatienceByPercentage(0.25f);
+                if (c.visuals != null) c.visuals.PlayCheerBounce();
             }
         }
+
+        // Bartender flinches/cowers
+        BartenderCounter.Instance?.TriggerBartenderApologize(3.0f);
     }
 
     private IEnumerator DefeatedRoutine(Vector2 hitDirection)

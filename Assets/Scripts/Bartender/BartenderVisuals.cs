@@ -17,7 +17,7 @@ public enum BartenderVisualState
 }
 
 [DisallowMultipleComponent]
-public class BartenderVisuals : MonoBehaviour
+public class BartenderVisuals : MonoBehaviour, IShootable
 {
     [Header("Visual Components")]
     [SerializeField] private Animator animator;
@@ -71,6 +71,16 @@ public class BartenderVisuals : MonoBehaviour
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         if (animator == null) animator = GetComponent<Animator>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
+
+        // Ensure collider for bullet detection and flying cup collision
+        BoxCollider2D boxCol = GetComponent<BoxCollider2D>();
+        if (boxCol == null)
+        {
+            boxCol = gameObject.AddComponent<BoxCollider2D>();
+            boxCol.isTrigger = true;
+            boxCol.size = new Vector2(1.2f, 2.0f);
+            boxCol.offset = new Vector2(0f, 1.0f);
+        }
 
         ApplySortingOrder(-7);
     }
@@ -342,6 +352,52 @@ public class BartenderVisuals : MonoBehaviour
             }
         }
         return 0;
+    }
+
+    /// <summary>
+    /// Invoked when shot with a bullet.
+    /// Startles bartender into cowering/apologizing, deducts fine, and triggers screen shake.
+    /// </summary>
+    public void OnShot(Vector2 hitDirection)
+    {
+        if (BartenderCounter.Instance != null)
+        {
+            BartenderCounter.Instance.TriggerBartenderApologize(3.5f);
+        }
+        else
+        {
+            PlayState(BartenderVisualState.Apologize, 3.5f);
+        }
+
+        DayManager.Instance?.DeductSheriffFine(15);
+        SaloonHUD.ShowNotification("💥 DON'T SHOOT THE BARTENDER! -$15 SHERIFF FINE!", Color.red);
+
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.12f, 0.2f);
+        }
+    }
+
+    /// <summary>
+    /// Invoked when a thrown or falling drink hits the bartender.
+    /// </summary>
+    public void TakeCupHit(CupData cup, Vector2 hitVelocity, Color liquidColor)
+    {
+        if (BartenderCounter.Instance != null)
+        {
+            BartenderCounter.Instance.TriggerBartenderApologize(2.5f);
+        }
+        else
+        {
+            PlayState(BartenderVisualState.Apologize, 2.5f);
+        }
+
+        SaloonHUD.ShowNotification("🍺 BARTENDER SPLASHED! 'H-HEY! CAREFUL WITH THE MUGS!'", Color.yellow);
+
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.08f, 0.15f);
+        }
     }
 
     public bool HasAllFramesValid()
