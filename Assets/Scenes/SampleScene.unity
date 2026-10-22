@@ -5915,6 +5915,8 @@ MonoBehaviour:
   airDeceleration: 20
   slipDeceleration: 2.5
   slipAcceleration: 8
+  slipDashSpeed: 16.5
+  slipDashDuration: 0.35
   jumpForce: 11.5
   doubleJumpForceMultiplier: 0.95
   maxJumps: 2

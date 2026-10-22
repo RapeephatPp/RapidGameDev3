@@ -414,6 +414,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             SaloonHUD.ShowNotification("💥 TABLE SLAM! PATRONS AGITATED! 😡", Color.red);
 
+            // Hothead angrily splashes a drink hazard onto the floor (100% Slippery Hazard!)
+            int faceDir = (assignedTable != null && assignedTable.SeatedFacingDirection != 0) ? assignedTable.SeatedFacingDirection : 1;
+            Vector3 spillPos = transform.position + new Vector3(faceDir * 0.75f, 0.4f, 0f);
+            Color drinkColor = (currentOrder != null) ? currentOrderLiquidColor : new Color(0.85f, 0.55f, 0.2f, 0.9f);
+            ServeJuiceManager.Instance?.SpawnFloorStain(spillPos, drinkColor, isSlipperyHazard: true);
+
             // Spook nearby customers within 4.5m
             CustomerNPC[] allCustomers = UnityEngine.Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
             foreach (var other in allCustomers)
@@ -430,6 +436,15 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else
         {
+            // 35% chance for other frustrated patrons to knock over a drink hazard as they storm off
+            if (UnityEngine.Random.value < 0.35f)
+            {
+                int faceDir = (assignedTable != null && assignedTable.SeatedFacingDirection != 0) ? assignedTable.SeatedFacingDirection : 1;
+                Vector3 spillPos = transform.position + new Vector3(faceDir * 0.6f, 0.3f, 0f);
+                Color drinkColor = (currentOrder != null) ? currentOrderLiquidColor : new Color(0.85f, 0.55f, 0.2f, 0.9f);
+                ServeJuiceManager.Instance?.SpawnFloorStain(spillPos, drinkColor, isSlipperyHazard: true);
+            }
+
             SaloonHUD.ShowNotification("PATRON LEFT! 😞", new Color(0.95f, 0.65f, 0.3f));
         }
 

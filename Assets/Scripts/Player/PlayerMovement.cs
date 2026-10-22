@@ -19,6 +19,12 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float slipDeceleration = 3f;
     [SerializeField] private float slipAcceleration = 12f;
 
+    [Header("Puddle Slip-Dash")]
+    [Tooltip("Straight-line slide speed when slipping on a hazardous puddle")]
+    [SerializeField] private float slipDashSpeed = 16.5f;
+    [Tooltip("Duration of the slip-dash slide (seconds)")]
+    [SerializeField] private float slipDashDuration = 0.35f;
+
     [Header("Jump & Gravity (Arcade Feel)")]
     [SerializeField] private float jumpForce = 11.5f;
     [SerializeField] private float doubleJumpForceMultiplier = 0.95f;
@@ -61,6 +67,11 @@ public class PlayerMovement : MonoBehaviour
     private int jumpsRemaining = 2;
     private bool isJumping;
     private bool isSlipping;
+    private bool isSlipDashing = false;
+    private float slipDashTimer = 0f;
+    private float slipDashDirection = 1f;
+    private Color currentSlipColor = Color.white;
+    private float slipWaterTrailTimer = 0f;
     private float speedMultiplier = 1f;
     private float slowTimer = 0f;
     private float lastVerticalVelocity;
@@ -75,11 +86,13 @@ public class PlayerMovement : MonoBehaviour
     public event Action<float> OnDoubleJumpWobble;
     public event Action<bool> OnGroundedChanged;
     public event Action<int> OnFacingDirectionChanged;
+    public event Action<float, Color> OnSlipDashed; // direction, liquidColor
 
     public bool IsGrounded => isGrounded;
     public int JumpsRemaining => jumpsRemaining;
     public int MaxJumps => maxJumps;
     public bool IsSlipping => isSlipping;
+    public bool IsSlipDashing => isSlipDashing;
     public float MoveInputX => moveInputX;
     public Vector2 Velocity => rb != null ? rb.linearVelocity : Vector2.zero;
     public int FacingDirection => facingDirection;
@@ -175,7 +188,14 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        ApplyHorizontalPhysics();
+        if (isSlipDashing)
+        {
+            ApplySlipDashPhysics();
+        }
+        else
+        {
+            ApplyHorizontalPhysics();
+        }
         ApplyGravityScaleModifier();
 
         lastVerticalVelocity = rb.linearVelocity.y;
@@ -350,7 +370,15 @@ public class PlayerMovement : MonoBehaviour
 
     private void ExecuteGroundJump()
     {
-        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+        float jumpVelX = rb.linearVelocity.x;
+        if (isSlipDashing)
+        {
+            // Slip-Jump: maintain 90% of slip-dash horizontal velocity into the air jump arc!
+            jumpVelX = slipDashDirection * (slipDashSpeed * 0.9f);
+            isSlipDashing = false;
+        }
+
+        rb.linearVelocity = new Vector2(jumpVelX, jumpForce);
         jumpBufferCounter = 0f;
         coyoteCounter = 0f;
         isJumping = true;
@@ -414,8 +442,73 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    public void TriggerSlipDash(float direction, Color liquidColor)
+    {
+        isSlipDashing = true;
+        slipDashTimer = slipDashDuration;
+        slipDashDirection = Mathf.Sign(direction != 0f ? direction : facingDirection);
+        currentSlipColor = liquidColor;
+        slipWaterTrailTimer = 0f;
+
+        facingDirection = (int)slipDashDirection;
+        OnFacingDirectionChanged?.Invoke(facingDirection);
+        OnSlipDashed?.Invoke(slipDashDirection, liquidColor);
+
+        PlayerTray tray = GetComponent<PlayerTray>() ?? GetComponentInChildren<PlayerTray>();
+        if (tray != null)
+        {
+            tray.AddWobble(25f);
+            ServeJuiceManager.Instance?.SpawnSweatDrop(transform.position + Vector3.up * 1.35f, facingDirection);
+        }
+    }
+
+    private void ApplySlipDashPhysics()
+    {
+        slipDashTimer -= Time.fixedDeltaTime;
+
+        // Spawn skid water droplets trailing under feet
+        slipWaterTrailTimer -= Time.fixedDeltaTime;
+        if (slipWaterTrailTimer <= 0f)
+        {
+            slipWaterTrailTimer = 0.045f;
+            Vector3 feetPos = transform.position + (Vector3)groundCheckOffset + Vector3.up * 0.05f;
+            PlayerTray.Instance?.SpawnSpillDroplets(feetPos, currentSlipColor, 1, new Vector2(-slipDashDirection * 2.2f, 0.4f));
+        }
+
+        // Speed curve: starts at slipDashSpeed (16.5 m/s) and tapers down
+        float progress = Mathf.Clamp01(slipDashTimer / slipDashDuration);
+        float currentSpeed = Mathf.Lerp(moveSpeed * 1.25f, slipDashSpeed, progress);
+
+        // Wall Bonk check: raycast forward at body height
+        Vector2 checkOrigin = (Vector2)transform.position + new Vector2(0f, 0.35f);
+        RaycastHit2D wallHit = Physics2D.Raycast(checkOrigin, Vector2.right * slipDashDirection, 0.42f, groundLayer);
+        if (wallHit.collider != null && !wallHit.collider.isTrigger && wallHit.collider.gameObject != gameObject)
+        {
+            // Bonk! Wall impact
+            isSlipDashing = false;
+            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+
+            if (CameraFollow2D.Instance != null)
+            {
+                CameraFollow2D.Instance.Shake(0.06f, 0.08f);
+            }
+            ServeJuiceManager.Instance?.SpawnDustPuff(wallHit.point, 4, -wallHit.normal * 1.5f);
+        }
+        else
+        {
+            rb.linearVelocity = new Vector2(slipDashDirection * currentSpeed, rb.linearVelocity.y);
+        }
+
+        if (slipDashTimer <= 0f)
+        {
+            isSlipDashing = false;
+        }
+    }
+
     private void UpdateFacingDirection()
     {
+        if (isSlipDashing) return;
+
         // 1. If aiming weapon, face cursor aim direction
         if (weapon != null && weapon.IsAiming)
         {

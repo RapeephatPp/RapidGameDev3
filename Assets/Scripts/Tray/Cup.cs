@@ -208,27 +208,34 @@ public class FallingCupImpactShatter : MonoBehaviour
     private GameObject breakEffectPrefab;
     private AudioClip breakSound;
     private Color liquidColor = new Color(0.85f, 0.55f, 0.2f, 0.9f);
+    private bool isHazard = false;
     private bool hasShattered = false;
     private float spawnTime;
 
-    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx, Color? liquid = null)
+    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx, Color? liquid = null, bool hazard = false)
     {
         cupData = data;
         breakEffectPrefab = breakPrefab;
         breakSound = sfx;
         if (liquid.HasValue) liquidColor = liquid.Value;
+        isHazard = hazard;
         spawnTime = Time.time;
     }
 
     // คงเมธอดเดิมไว้เพื่อความเข้ากันได้
+    public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx, Color? liquid)
+    {
+        Initialize(data, breakPrefab, sfx, liquid, false);
+    }
+
     public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx)
     {
-        Initialize(data, breakPrefab, sfx, null);
+        Initialize(data, breakPrefab, sfx, null, false);
     }
 
     public void Initialize(GameObject breakPrefab, AudioClip sfx)
     {
-        Initialize(null, breakPrefab, sfx, null);
+        Initialize(null, breakPrefab, sfx, null, false);
     }
 
     private void Update()
@@ -314,7 +321,7 @@ public class FallingCupImpactShatter : MonoBehaviour
         }
 
         // Spawn a temporary puddle stain on the floor planks
-        ServeJuiceManager.Instance?.SpawnFloorStain(transform.position, liquidColor);
+        ServeJuiceManager.Instance?.SpawnFloorStain(transform.position, liquidColor, isHazard);
 
         // 1. เสกเศษแก้วกระจายตามรูปใน CupData
         if (cupData != null && cupData.ShardSprites != null && cupData.ShardSprites.Length > 0)

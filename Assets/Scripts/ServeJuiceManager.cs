@@ -51,6 +51,7 @@ public class ServeJuiceManager : MonoBehaviour
     private AudioClip proceduralPyramidChime;
     private AudioClip proceduralCounterThunk;
     private AudioClip proceduralClinkSound;
+    private AudioClip proceduralSlipSound;
     private bool proceduralAssetsReady = false;
 
     public Sprite ProceduralStarSprite
@@ -130,6 +131,7 @@ public class ServeJuiceManager : MonoBehaviour
         proceduralServeChime = GenerateProceduralChime(587.33f, 880.00f, 0.22f); // D5 -> A5 upbeat chime
         proceduralPyramidChime = GenerateProceduralFanfare();
         proceduralClinkSound = GenerateMetallicClink(2800f, 0.08f);
+        proceduralSlipSound = GenerateProceduralSlipSound();
         proceduralAssetsReady = true;
     }
 
@@ -642,14 +644,15 @@ public class ServeJuiceManager : MonoBehaviour
     /// Spawns a spilled liquid puddle strictly on the ground floor.
     /// If worldPos is in mid-air, liquid droplets fall down to the floor first before the puddle appears.
     /// Randomly uses puddle sprites Cups_60 or Cups_61.
+    /// Can be a harmless cosmetic stain or a hazardous slippery puddle.
     /// </summary>
-    public void SpawnFloorStain(Vector3 worldPos, Color liquidColor)
+    public void SpawnFloorStain(Vector3 worldPos, Color liquidColor, bool isSlipperyHazard = false)
     {
         InitProceduralAssets();
-        StartCoroutine(SpawnFloorStainRoutine(worldPos, liquidColor));
+        StartCoroutine(SpawnFloorStainRoutine(worldPos, liquidColor, isSlipperyHazard));
     }
 
-    private IEnumerator SpawnFloorStainRoutine(Vector3 worldPos, Color liquidColor)
+    private IEnumerator SpawnFloorStainRoutine(Vector3 worldPos, Color liquidColor, bool isSlipperyHazard)
     {
         int groundMask = LayerMask.GetMask("Ground");
         if (groundMask == 0) groundMask = 1 << 6;
@@ -707,7 +710,7 @@ public class ServeJuiceManager : MonoBehaviour
         }
 
         // Form the liquid puddle on the floor!
-        SpawnPuddleOnGround(groundPos, liquidColor);
+        SpawnPuddleOnGround(groundPos, liquidColor, isSlipperyHazard);
     }
 
     private void SpawnAirSpillDroplets(Vector3 startPos, float groundY, Color liquidColor, int count)
@@ -799,9 +802,9 @@ public class ServeJuiceManager : MonoBehaviour
         if (go != null) Destroy(go);
     }
 
-    private void SpawnPuddleOnGround(Vector3 groundPos, Color liquidColor)
+    private void SpawnPuddleOnGround(Vector3 groundPos, Color liquidColor, bool isSlipperyHazard)
     {
-        GameObject stainGo = new GameObject("SpillFloorPuddle");
+        GameObject stainGo = new GameObject(isSlipperyHazard ? "SpillFloorHazardPuddle" : "SpillFloorPuddle");
         stainGo.transform.position = groundPos;
 
         SpriteRenderer sr = stainGo.AddComponent<SpriteRenderer>();
@@ -835,6 +838,10 @@ public class ServeJuiceManager : MonoBehaviour
         // Snappy pop-in expansion animation
         stainGo.transform.localScale = new Vector3(0.15f, 0.15f, 1f);
         StartCoroutine(AnimatePuddlePopRoutine(stainGo, sr, puddleCol, 5.0f));
+
+        // Attach LiquidFloorPuddle component
+        LiquidFloorPuddle puddleComp = stainGo.AddComponent<LiquidFloorPuddle>();
+        puddleComp.Initialize(isSlipperyHazard, puddleCol, 5.0f);
     }
 
     private IEnumerator AnimatePuddlePopRoutine(GameObject go, SpriteRenderer sr, Color baseColor, float totalDuration)
@@ -932,6 +939,56 @@ public class ServeJuiceManager : MonoBehaviour
         src.volume = volume;
         src.Play();
         Destroy(audioGo, proceduralClinkSound.length + 0.1f);
+    }
+
+    /// <summary>
+    /// Plays a cartoon-style slip whoosh/screech sound when stepping on a hazardous puddle.
+    /// </summary>
+    public void PlayProceduralSlip(Vector3 pos, float volume = 0.55f)
+    {
+        InitProceduralAssets();
+        if (proceduralSlipSound == null) return;
+
+        GameObject audioGo = new GameObject("PuddleSlipSFX");
+        audioGo.transform.position = pos;
+        AudioSource src = audioGo.AddComponent<AudioSource>();
+        src.clip = proceduralSlipSound;
+        src.pitch = Random.Range(0.95f, 1.12f);
+        src.volume = volume;
+        src.Play();
+        Destroy(audioGo, proceduralSlipSound.length + 0.1f);
+    }
+
+    /// <summary>
+    /// Spawns a burst of splash droplets at the puddle position when stepped on.
+    /// </summary>
+    public void SpawnPuddleSplash(Vector3 pos, Color liquidColor, int count = 4)
+    {
+        SpawnGroundImpactSplash(pos, liquidColor, count);
+    }
+
+    private AudioClip GenerateProceduralSlipSound()
+    {
+        int sampleRate = 44100;
+        float duration = 0.16f;
+        int sampleCount = Mathf.RoundToInt(sampleRate * duration);
+        float[] samples = new float[sampleCount];
+
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float t = (float)i / sampleRate;
+            float progress = t / duration;
+            // Upward frequency sweep (420Hz -> 880Hz) + fast pitch glide
+            float freq = Mathf.Lerp(420f, 880f, progress);
+            float envelope = Mathf.Sin(progress * Mathf.PI); // Smooth attack and release
+            float sine = Mathf.Sin(2f * Mathf.PI * freq * t);
+            float mod = Mathf.Sin(2f * Mathf.PI * 28f * t) * 0.25f; // Slight cartoon vibrato/warble
+            samples[i] = (sine + mod) * envelope * 0.4f;
+        }
+
+        AudioClip clip = AudioClip.Create("ProceduralSlip", sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     private Sprite GeneratePixelDustSprite()

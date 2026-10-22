@@ -1487,7 +1487,8 @@ public class PlayerTray : MonoBehaviour
 
         AudioClip breakClip = cup.Data.BreakSound != null ? cup.Data.BreakSound : defaultBreakSfx;
         FallingCupImpactShatter shatter = fallingGo.GetComponent<FallingCupImpactShatter>() ?? fallingGo.AddComponent<FallingCupImpactShatter>();
-        shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, cup.LiquidColor);
+        bool isHazard = (UnityEngine.Random.value < 0.01f); // 1% chance for player-dropped/thrown cups to be slippery
+        shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, cup.LiquidColor, isHazard);
     }
 
     private void HandleCupBreak(Cup cup, bool spawnBreakVfxAtTray = true)
@@ -1501,7 +1502,8 @@ public class PlayerTray : MonoBehaviour
             Vector2 playerVel = movement != null ? movement.Velocity : Vector2.zero;
 
             SpawnSpillDroplets(breakPos, cup.LiquidColor, 5, playerVel);
-            ServeJuiceManager.Instance?.SpawnFloorStain(breakPos, cup.LiquidColor);
+            bool isHazard = (UnityEngine.Random.value < 0.01f);
+            ServeJuiceManager.Instance?.SpawnFloorStain(breakPos, cup.LiquidColor, isHazard);
 
             if (cup.Data.ShardSprites != null && cup.Data.ShardSprites.Length > 0)
             {

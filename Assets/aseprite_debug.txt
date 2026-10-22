@@ -1,5 +1,5 @@
 === ASEPRITE & PLAYER VISUALS SETUP ===
-Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 44
+Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [GameObject] Name='TavernGirl_AnimPack'
   - [Texture2D] Name='TavernGirl_AnimPack'
   - [AnimationClip] Name='Idle Back'
@@ -44,6 +44,11 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 44
   - [AnimatorState] Name='Right Walk'
   - [AnimatorState] Name='Left Walk'
   - [AsepriteImportData] Name=''
+  - [AnimatorState] Name='Slip or surprise 3 side '
+  - [AnimationClip] Name='Slip or surprise 3 side '
+  - [Sprite] Name='Frame_24'
+  - [Sprite] Name='Frame_25'
+  - [Sprite] Name='Frame_26'
 Found Player: Player
   - Animator: TavernGirl_AnimPack
   - SpriteRenderer: Player

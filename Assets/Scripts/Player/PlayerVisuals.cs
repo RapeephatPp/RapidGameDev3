@@ -140,6 +140,7 @@ public class PlayerVisuals : MonoBehaviour
             movement.OnJumped += HandleJumped;
             movement.OnLanded += HandleLanded;
             movement.OnHardLanding += HandleHardLanding;
+            movement.OnSlipDashed += HandleSlipDashed;
         }
         if (weapon != null)
         {
@@ -160,6 +161,7 @@ public class PlayerVisuals : MonoBehaviour
             movement.OnJumped -= HandleJumped;
             movement.OnLanded -= HandleLanded;
             movement.OnHardLanding -= HandleHardLanding;
+            movement.OnSlipDashed -= HandleSlipDashed;
         }
         if (weapon != null)
         {
@@ -548,6 +550,14 @@ public class PlayerVisuals : MonoBehaviour
                 int aimDir = (weapon.AimDirection.x >= 0f) ? 1 : -1;
                 TriggerTurn(aimDir);
             }
+        }
+    }
+
+    private void HandleSlipDashed(float direction, Color liquidColor)
+    {
+        if (enableSquashStretch)
+        {
+            squashStretchScale = new Vector3(1.35f, 0.72f, 1f);
         }
     }
 
