@@ -1,7 +1,8 @@
+using System.Collections; // จำเป็นสำหรับการทำ Coroutine
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using System.Collections; // จำเป็นสำหรับการทำ Coroutine
-
+using UnityEngine.Audio; 
+using UnityEngine.UI;
 public class PauseMenu : MonoBehaviour
 {
     public static bool GameIsPaused = false;
@@ -13,12 +14,25 @@ public class PauseMenu : MonoBehaviour
     public Vector2 offScreenPosition = new Vector2(0, -1000f); // ตำแหน่งตอนซ่อน (อยู่ด้านล่างจอ)
     public Vector2 onScreenPosition = new Vector2(0, 0f);      // ตำแหน่งตอนโชว์ (กลางจอ)
 
+    [Header("Audio Settings")]
+    public AudioMixer mainMixer; // ใส่ Audio Mixer หลักของเกม
+    public Slider volumeSlider;  // ใส่แถบเลื่อนเสียง
+
     void Start()
     {
         // ตอนเริ่มเกม ให้จับเมนูไปไว้ตำแหน่งด้านล่างจอก่อน
         if (menuContainer != null)
         {
             menuContainer.anchoredPosition = offScreenPosition;
+        }
+
+        if (volumeSlider != null)
+        {
+            float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
+            volumeSlider.value = savedVol;
+
+            // ผูกฟังก์ชัน SetVolume ให้ทำงานอัตโนมัติเมื่อเลื่อน Slider
+            volumeSlider.onValueChanged.AddListener(SetVolume);
         }
     }
 
@@ -85,9 +99,19 @@ public class PauseMenu : MonoBehaviour
         }
     }
 
-    public void OpenOptions()
+    public void SetVolume(float sliderValue)
     {
-        Debug.Log("เปิดหน้าต่าง Option");
+        // แปลงค่าจาก Slider (0-1) เป็นเดซิเบล (-80 ถึง 0)
+        float dbVolume = Mathf.Log10(sliderValue) * 20f;
+
+        if (mainMixer != null)
+        {
+            // ใช้ชื่อพารามิเตอร์ที่ Expose ไว้ (ต้องตรงกับใน Audio Mixer)
+            mainMixer.SetFloat("MasterVolume", dbVolume);
+        }
+
+        // บันทึกค่าเสียงลงในเครื่อง
+        PlayerPrefs.SetFloat("GameVolume", sliderValue);
     }
 
     public void LoadMainMenu()
