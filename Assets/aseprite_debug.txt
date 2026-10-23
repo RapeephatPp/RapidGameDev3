@@ -8,6 +8,7 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [AnimationClip] Name='Idle Right'
   - [AnimationClip] Name='Left Walk'
   - [AnimationClip] Name='Right Walk'
+  - [AnimationClip] Name='Slip or surprise 3 side '
   - [AnimatorController] Name='TavernGirl_AnimPack'
   - [Sprite] Name='Frame_0'
   - [Sprite] Name='Frame_1'
@@ -33,6 +34,9 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [Sprite] Name='Frame_21'
   - [Sprite] Name='Frame_22'
   - [Sprite] Name='Frame_23'
+  - [Sprite] Name='Frame_24'
+  - [Sprite] Name='Frame_25'
+  - [Sprite] Name='Frame_26'
   - [Animator] Name='TavernGirl_AnimPack'
   - [SpriteRenderer] Name='TavernGirl_AnimPack'
   - [Transform] Name='TavernGirl_AnimPack'
@@ -43,12 +47,8 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [AnimatorState] Name='Idle Left'
   - [AnimatorState] Name='Right Walk'
   - [AnimatorState] Name='Left Walk'
-  - [AsepriteImportData] Name=''
   - [AnimatorState] Name='Slip or surprise 3 side '
-  - [AnimationClip] Name='Slip or surprise 3 side '
-  - [Sprite] Name='Frame_24'
-  - [Sprite] Name='Frame_25'
-  - [Sprite] Name='Frame_26'
+  - [AsepriteImportData] Name=''
 Found Player: Player
   - Animator: TavernGirl_AnimPack
   - SpriteRenderer: Player
