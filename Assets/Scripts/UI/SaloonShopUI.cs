@@ -109,6 +109,12 @@ public class SaloonShopUI : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        // [แก้ไข] คืนค่า Singleton 
+        if (_instance == this) _instance = null;
+    }
+
     private void ResolvePixelFonts()
     {
         if (titlePixelFont == null || bodyPixelFont == null)
@@ -116,6 +122,8 @@ public class SaloonShopUI : MonoBehaviour
             Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
             for (int i = 0; i < allFonts.Length; i++)
             {
+                if (allFonts[i] == null) continue; // [แก้ไข] ป้องกันเช็คเจอออบเจ็กต์พัง
+
                 if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
                 {
                     titlePixelFont = allFonts[i];
@@ -141,6 +149,7 @@ public class SaloonShopUI : MonoBehaviour
             Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
             foreach (var s in allSprites)
             {
+                if (s == null) continue; // [แก้ไข] เซฟตี้เพิ่มเติม
                 if (s.name.Contains("RGD3_Card") || s.name.Contains("Card"))
                 {
                     cardBackgroundSprite = s;
@@ -206,21 +215,14 @@ public class SaloonShopUI : MonoBehaviour
         {
             shopPanel.SetActive(false);
         }
-
-        // Note: DayManager has already advanced to the day and is waiting in Preparation phase.
-        // ShiftFlowRoutine unblocks and transitions to ActiveShift automatically.
     }
 
-    /// <summary>
-    /// Draws 1 random Daily Hazard Contract (replaces previous day's contract) and displays it on the centerpiece card.
-    /// </summary>
     public void RollCards()
     {
         currentDrawnContract = UpgradeManager.Instance != null
             ? UpgradeManager.Instance.RollNewDailyContract()
             : UpgradeCardData.GetMasterCardPool()[0];
 
-        // Hide side cards if any exist from earlier scene drafts
         for (int i = 1; i < cardElements.Length; i++)
         {
             if (cardElements[i] != null && cardElements[i].cardRoot != null)
@@ -248,7 +250,7 @@ public class SaloonShopUI : MonoBehaviour
             if (crt != null)
             {
                 crt.anchoredPosition = new Vector2(0f, 8f);
-                crt.sizeDelta = new Vector2(260f, 364f); // Large 1-Card centerpiece (80x112 aspect ratio)
+                crt.sizeDelta = new Vector2(260f, 364f);
             }
         }
 
@@ -287,7 +289,6 @@ public class SaloonShopUI : MonoBehaviour
 
     public void BuyCard(int slotIndex)
     {
-        // Clicking the card accepts the contract and starts the next day
         CloseShop();
     }
 
@@ -393,7 +394,7 @@ public class SaloonShopUI : MonoBehaviour
             rt.offsetMax = Vector2.zero;
 
             Image bg = shopGo.AddComponent<Image>();
-            bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f); // Dark Saloon Black Screen (ฉากดำ)
+            bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
             bg.raycastTarget = true;
         }
         else
@@ -416,7 +417,6 @@ public class SaloonShopUI : MonoBehaviour
 
         shopPanel = shopTr.gameObject;
 
-        // Title
         Transform titleTr = shopTr.Find("ShopTitle");
         if (titleTr == null)
         {
@@ -448,7 +448,6 @@ public class SaloonShopUI : MonoBehaviour
             titleLabel.text = "★ DAILY SALOON RISK & HAZARD CONTRACT ★";
         }
 
-        // Vault Bank
         Transform vaultTr = shopTr.Find("VaultLabel");
         if (vaultTr == null)
         {
@@ -476,7 +475,6 @@ public class SaloonShopUI : MonoBehaviour
             vaultLabel = vaultTr.GetComponent<Text>();
         }
 
-        // Notice Label
         Transform noticeTr = shopTr.Find("NoticeLabel");
         if (noticeTr == null)
         {
@@ -504,14 +502,12 @@ public class SaloonShopUI : MonoBehaviour
             noticeLabel = noticeTr.GetComponent<Text>();
         }
 
-        // Hide old extra cards if present
         for (int i = 1; i < 3; i++)
         {
             Transform oldCard = shopTr.Find($"ShopCard_{i}");
             if (oldCard != null) oldCard.gameObject.SetActive(false);
         }
 
-        // Build / Bind Centerpiece Single Card (ShopCard_0)
         string cardName = "ShopCard_0";
         Transform cTr = shopTr.Find(cardName);
         GameObject cGo;
@@ -543,7 +539,6 @@ public class SaloonShopUI : MonoBehaviour
         cImg.color = Color.white;
         if (cardBackgroundSprite != null) cImg.sprite = cardBackgroundSprite;
 
-        // Card Title
         Transform ctTr = cGo.transform.Find("Title");
         Text cText;
         if (ctTr == null)
@@ -577,7 +572,6 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        // Card Icon
         Transform ciTr = cGo.transform.Find("Icon");
         Text ciText;
         if (ciTr == null)
@@ -606,7 +600,6 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        // Card Desc
         Transform cdTr = cGo.transform.Find("Desc");
         Text cdText;
         if (cdTr == null)
@@ -641,7 +634,6 @@ public class SaloonShopUI : MonoBehaviour
             if (cdText != null) cdText.fontSize = 15;
         }
 
-        // Status / Accept Button on Card
         Transform btnTr = cGo.transform.Find("BuyBtn");
         GameObject btnGo;
         Button btn;
@@ -708,7 +700,6 @@ public class SaloonShopUI : MonoBehaviour
             ownedBadge = obTr != null ? obTr.gameObject : null
         };
 
-        // Bottom Next Day Button
         Transform nextTr = shopTr.Find("NextDayBtn");
         if (nextTr == null)
         {
@@ -757,7 +748,6 @@ public class SaloonShopUI : MonoBehaviour
         nextDayButton.onClick.RemoveAllListeners();
         nextDayButton.onClick.AddListener(CloseShop);
 
-        // Bottom Reroll Button
         Transform reTr = shopTr.Find("RerollBtn");
         if (reTr == null)
         {

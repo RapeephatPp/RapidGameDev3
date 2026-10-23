@@ -49,11 +49,16 @@ public class SaloonHUD : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
+
         DayManager.OnPhaseChanged -= HandlePhaseChanged;
         DayManager.OnShiftTimeUpdated -= HandleShiftTimeUpdated;
         DayManager.OnEarningsUpdated -= HandleEarningsUpdated;
         DayManager.OnDayStarted -= HandleDayStarted;
         CustomerNPC.OnAnyCustomerServed -= HandleCustomerServed;
+
+        // [แก้ไข] ยกเลิก Event ป้องกัน Memory Leak
+        Font.textureRebuilt -= HandleFontTextureRebuilt;
     }
 
     private void ResolvePixelFonts()
@@ -63,6 +68,8 @@ public class SaloonHUD : MonoBehaviour
             Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
             for (int i = 0; i < allFonts.Length; i++)
             {
+                if (allFonts[i] == null) continue; // [แก้ไข] ป้องกัน Error
+
                 if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
                 {
                     titlePixelFont = allFonts[i];
@@ -73,15 +80,14 @@ public class SaloonHUD : MonoBehaviour
                 }
             }
 
-            // Fallback: if one is found, use it for both
             if (titlePixelFont == null) titlePixelFont = statsPixelFont;
             if (statsPixelFont == null) statsPixelFont = titlePixelFont;
 
-            // Ultimate fallback to any pixel font found
             if (titlePixelFont == null && allFonts.Length > 0)
             {
                 for (int i = 0; i < allFonts.Length; i++)
                 {
+                    if (allFonts[i] == null) continue;
                     if (allFonts[i].name.Contains("Wario") || allFonts[i].name.Contains("Zood"))
                     {
                         titlePixelFont = allFonts[i];
@@ -91,7 +97,7 @@ public class SaloonHUD : MonoBehaviour
                 }
             }
         }
-        // Enforce Point filtering on font textures for maximum pixel sharpness
+
         MakeFontPixelCrisp(titlePixelFont);
         MakeFontPixelCrisp(statsPixelFont);
         Font.textureRebuilt -= HandleFontTextureRebuilt;
@@ -152,6 +158,7 @@ public class SaloonHUD : MonoBehaviour
         Font titleF = titlePixelFont != null ? titlePixelFont : statsPixelFont;
         Font statsF = statsPixelFont != null ? statsPixelFont : titleF;
 
+        // ... (โครงสร้างเดิมที่เหลือไม่เปลี่ยนแปลง)
         if (dayLabel == null || clockLabel == null || phaseLabel == null)
         {
             GameObject topCenterGo = new GameObject("HUD_TopCenter");
@@ -238,6 +245,7 @@ public class SaloonHUD : MonoBehaviour
         Text[] allTexts = Resources.FindObjectsOfTypeAll<Text>();
         for (int i = 0; i < allTexts.Length; i++)
         {
+            if (allTexts[i] == null) continue; // [แก้ไข] ป้องกัน MissingReferenceException
             if (allTexts[i].gameObject.name.Equals(objName, System.StringComparison.OrdinalIgnoreCase))
             {
                 return allTexts[i];
@@ -398,12 +406,18 @@ public class SaloonHUD : MonoBehaviour
 
         while (elapsed < duration)
         {
+            // [แก้ไข] ดักเช็คเผื่อถูก Destroy กลางทาง ป้องกัน Coroutine Crash
+            if (toastLabel == null) yield break;
+
             elapsed += Time.unscaledDeltaTime;
             float alpha = Mathf.Clamp01(1f - (elapsed / duration) * 0.8f);
             toastLabel.color = new Color(color.r, color.g, color.b, alpha);
             yield return null;
         }
 
-        toastLabel.color = new Color(color.r, color.g, color.b, 0f);
+        if (toastLabel != null)
+        {
+            toastLabel.color = new Color(color.r, color.g, color.b, 0f);
+        }
     }
 }

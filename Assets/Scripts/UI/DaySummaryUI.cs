@@ -45,6 +45,9 @@ public class DaySummaryUI : MonoBehaviour
     {
         DayManager.OnDayCompleted -= HandleDayCompleted;
         DayManager.OnDayStarted -= HandleDayStarted;
+
+        // [แก้ไข] ยกเลิกการผูก Event เพื่อป้องกัน Memory Leak
+        Font.textureRebuilt -= HandleFontTextureRebuilt;
     }
 
     private void ResolvePixelFonts()
@@ -54,6 +57,8 @@ public class DaySummaryUI : MonoBehaviour
             Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
             for (int i = 0; i < allFonts.Length; i++)
             {
+                if (allFonts[i] == null) continue; // [แก้ไข] ป้องกัน Error จากออบเจ็กต์ที่ถูกทำลายแล้ว
+
                 if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
                 {
                     titlePixelFont = allFonts[i];
@@ -132,7 +137,7 @@ public class DaySummaryUI : MonoBehaviour
             Image simg = summaryPanel.GetComponent<Image>();
             if (simg != null)
             {
-                simg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f); // Dark Saloon Black Screen (ฉากดำ)
+                simg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
             }
 
             if (titleLabel == null) titleLabel = FindChildText(summaryPanel, "SummaryTitleText");
@@ -160,7 +165,7 @@ public class DaySummaryUI : MonoBehaviour
             rt.offsetMax = Vector2.zero;
 
             Image img = summaryPanel.AddComponent<Image>();
-            img.color = new Color(0.01f, 0.01f, 0.02f, 0.96f); // Dark Saloon Black Screen (ฉากดำ)
+            img.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
             img.raycastTarget = true;
 
             titleLabel = CreateText(summaryPanel.transform, "SummaryTitleText", new Vector2(0, 160), new Vector2(600, 40), "DAY 1 REPORT", 32, FontStyle.Bold, goldColor, TextAnchor.MiddleCenter, titleF);

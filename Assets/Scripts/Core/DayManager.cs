@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement; // [เพิ่มบรรทัดนี้] เพื่อให้เรียกดูชื่อ Scene ปัจจุบันได้
 
 public enum DayPhase
 {
@@ -52,7 +53,8 @@ public class DayManager : MonoBehaviour
     public static DayManager Instance { get; private set; }
 
     [Header("Day Profiles")]
-    [SerializeField] private DayProfile[] predefinedDays = new DayProfile[]
+    [SerializeField]
+    private DayProfile[] predefinedDays = new DayProfile[]
     {
         new DayProfile(100, 75f, 4.5f, 8.5f, 4, 0.25f), // Day 1
         new DayProfile(220, 80f, 3.5f, 7.0f, 5, 0.35f), // Day 2
@@ -103,9 +105,23 @@ public class DayManager : MonoBehaviour
 
     private Coroutine activeShiftCoroutine = null;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    /*[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void EnsureManagerExists()
     {
+        // 1. วิธีที่ชัวร์ที่สุด: เช็คว่าในหน้าต่าง Hierarchy มีสคริปต์เมนูของเราหรือไม่
+        if (UnityEngine.Object.FindAnyObjectByType<MainMenuManager>() != null)
+        {
+            return; // ถ้ามี แสดงว่าอยู่หน้า Main Menu ห้ามสร้างระบบเกมเพลย์เด็ดขาด!
+        }
+
+        // 2. ดักเช็คจากชื่อ Scene สำรองไว้ (เผื่อใช้ชื่ออื่นที่มีคำว่า Menu)
+        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        if (currentScene.Contains("Menu") || currentScene.Contains("Main"))
+        {
+            return;
+        }
+
+        // --- ส่วนของการสร้างระบบเกมเพลย์ ---
         if (Instance == null && FindAnyObjectByType<DayManager>() == null)
         {
             GameObject managerGo = new GameObject("DayManager");
@@ -132,7 +148,7 @@ public class DayManager : MonoBehaviour
             es.AddComponent<UnityEngine.EventSystems.EventSystem>();
             es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
         }
-    }
+    }*/
 
     private void Awake()
     {
