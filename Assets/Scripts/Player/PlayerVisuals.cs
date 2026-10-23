@@ -66,6 +66,10 @@ public class PlayerVisuals : MonoBehaviour
     private Vector3 originalSpriteLocalScale = Vector3.one;
     private Vector3 squashStretchScale = Vector3.one;
 
+    // Running footstep dust cadence
+    private float footstepDustTimer = 0f;
+    private const float FootstepDustInterval = 0.18f;
+
     // Runtime state
     private VisualState currentState = VisualState.IdleProfile;
     private Sprite[] currentAnimationFrames;
@@ -189,6 +193,26 @@ public class PlayerVisuals : MonoBehaviour
         UpdateTurnTimer();
         UpdateAnimationState();
         ApplyAnimation();
+        UpdateFootstepDust();
+    }
+
+    private void UpdateFootstepDust()
+    {
+        if (movement != null && movement.IsGrounded && Mathf.Abs(movement.Velocity.x) > 2.8f)
+        {
+            footstepDustTimer += Time.deltaTime;
+            if (footstepDustTimer >= FootstepDustInterval)
+            {
+                footstepDustTimer = 0f;
+                Vector3 feetPos = GetFeetPosition();
+                int dir = movement.FacingDirection != 0 ? movement.FacingDirection : (movement.Velocity.x >= 0 ? 1 : -1);
+                ServeJuiceManager.Instance?.SpawnDustPuff(feetPos + new Vector3(-dir * 0.12f, 0.02f, 0f), 1, new Vector2(-dir * 0.7f, 0.22f), 0.75f);
+            }
+        }
+        else
+        {
+            footstepDustTimer = FootstepDustInterval * 0.7f;
+        }
     }
 
     private void LateUpdate()
@@ -523,7 +547,7 @@ public class PlayerVisuals : MonoBehaviour
         if (movement != null && movement.IsGrounded && Mathf.Abs(movement.Velocity.x) > 2.0f)
         {
             Vector3 feetPos = GetFeetPosition();
-            ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, 3, new Vector2(-newDirection * 1.5f, 0.25f));
+            ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, 3, new Vector2(-newDirection * 1.5f, 0.25f), 0.85f);
             if (enableSquashStretch)
             {
                 squashStretchScale = new Vector3(1.15f, 0.88f, 1f);
@@ -541,7 +565,7 @@ public class PlayerVisuals : MonoBehaviour
         }
 
         Vector3 feetPos = GetFeetPosition();
-        ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, isDoubleJump ? 4 : 3, Vector2.down * 0.35f);
+        ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, isDoubleJump ? 4 : 3, Vector2.down * 0.35f, 0.85f);
     }
 
     private void HandleLanded(float fallSpeed)
@@ -554,7 +578,7 @@ public class PlayerVisuals : MonoBehaviour
 
         Vector3 feetPos = GetFeetPosition();
         int dustCount = Mathf.Clamp(Mathf.RoundToInt(fallSpeed * 0.8f), 3, 7);
-        ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, dustCount);
+        ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, dustCount, default, 0.85f);
     }
 
     private void HandleHardLanding(float severity)

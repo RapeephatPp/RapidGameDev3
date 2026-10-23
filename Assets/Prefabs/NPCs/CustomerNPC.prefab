@@ -444,6 +444,7 @@ MonoBehaviour:
   walkLeftFrames:
   - {fileID: -3341327956683219304, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
   - {fileID: -2615033452742317581, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  deadFrame: {fileID: 639511310860581514, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
 --- !u!114 &-3552772787481519703
 MonoBehaviour:
   m_ObjectHideFlags: 0

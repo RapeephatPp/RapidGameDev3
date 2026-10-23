@@ -14,7 +14,8 @@ public enum CustomerVisualState
     IdleRight,          // Frames 15-16: Standing idle facing right
     IdleLeft,           // Frames 17-18: Standing idle facing left
     WalkRight,          // Frames 19-20: Walking right
-    WalkLeft            // Frames 21-22: Walking left
+    WalkLeft,           // Frames 21-22: Walking left
+    Defeated            // Frame 23: Lying down knocked out / dead
 }
 
 public class CustomerVisuals : MonoBehaviour
@@ -28,7 +29,7 @@ public class CustomerVisuals : MonoBehaviour
     [SerializeField] private bool useAnimator = true;
     [SerializeField] private float animationFps = 3.5f;
 
-    [Header("Sprite Frames (Direct Fallback - 23 frames total)")]
+    [Header("Sprite Frames (Direct Fallback - 24 frames total)")]
     [Tooltip("Frames 0-1: Standing idle facing forward")]
     [SerializeField] private Sprite[] idleFrames;
 
@@ -59,6 +60,9 @@ public class CustomerVisuals : MonoBehaviour
     [Tooltip("Frames 21-22: Walking left")]
     [SerializeField] private Sprite[] walkLeftFrames;
 
+    [Tooltip("Frame 23: Knocked out / dead lying on floor")]
+    [SerializeField] private Sprite deadFrame;
+
     // Runtime state
     private CustomerVisualState currentState = CustomerVisualState.Idle;
     private int currentFrameIndex = 0;
@@ -66,9 +70,10 @@ public class CustomerVisuals : MonoBehaviour
     private int currentAnimHash = 0;
     private bool animatorReady = false;
 
-    // Cheer bounce state
+    // Cheer bounce & hit reaction state
     private float bounceTimer = 0f;
     private Vector3 originalLocalScale = Vector3.one;
+    private Coroutine hitReactionCoroutine;
 
     public CustomerVisualState CurrentState => currentState;
 
@@ -88,12 +93,15 @@ public class CustomerVisuals : MonoBehaviour
         SetState(CustomerVisualState.Idle);
     }
 
+    public Sprite DeadFrame => deadFrame;
+
     public void EnsureFramesLoaded()
     {
         bool hasAllFrames = frontStandingDrinkFrames != null && frontStandingDrinkFrames.Length > 0 && frontStandingDrinkFrames[0] != null &&
                             sittingDrinkFrames != null && sittingDrinkFrames.Length > 0 && sittingDrinkFrames[0] != null &&
                             walkRightFrames != null && walkRightFrames.Length > 0 && walkRightFrames[0] != null &&
-                            idleRightFrames != null && idleRightFrames.Length > 0 && idleRightFrames[0] != null;
+                            idleRightFrames != null && idleRightFrames.Length > 0 && idleRightFrames[0] != null &&
+                            deadFrame != null;
         if (hasAllFrames) return;
 
 #if UNITY_EDITOR
@@ -101,12 +109,12 @@ public class CustomerVisuals : MonoBehaviour
         Object[] subAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(npcPath);
         if (subAssets != null && subAssets.Length > 0)
         {
-            Sprite[] loaded = new Sprite[23];
+            Sprite[] loaded = new Sprite[24];
             foreach (var obj in subAssets)
             {
                 if (obj is Sprite s && s.name.StartsWith("Frame_"))
                 {
-                    if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 23)
+                    if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 24)
                     {
                         loaded[idx] = s;
                     }
@@ -173,11 +181,81 @@ public class CustomerVisuals : MonoBehaviour
 
     public void PlayCheerBounce()
     {
+        if (hitReactionCoroutine != null) return;
         bounceTimer = 0.6f;
+    }
+
+    /// <summary>
+    /// Plays visceral flinch hit reaction: white flash, squash & stretch, and damped recoil tilt.
+    /// </summary>
+    public void PlayHitReaction(Vector2 hitDirection, float intensity = 1.0f)
+    {
+        bounceTimer = 0f;
+        if (hitReactionCoroutine != null)
+        {
+            StopCoroutine(hitReactionCoroutine);
+        }
+        hitReactionCoroutine = StartCoroutine(HitReactionRoutine(hitDirection, intensity));
+    }
+
+    private System.Collections.IEnumerator HitReactionRoutine(Vector2 hitDirection, float intensity)
+    {
+        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        Color originalColor = Color.white;
+        Quaternion originalRot = Quaternion.identity;
+
+        float duration = 0.28f;
+        float elapsed = 0f;
+        float dirX = Mathf.Sign(hitDirection.x != 0 ? hitDirection.x : 1f);
+        float tiltAngle = -dirX * 14f * intensity;
+        float flashDuration = 0.08f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+
+            // Flash effect: rapid white/red burst during initial impact
+            if (spriteRenderer != null)
+            {
+                if (elapsed < flashDuration)
+                {
+                    spriteRenderer.color = (Mathf.FloorToInt(elapsed * 45f) % 2 == 0) ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white;
+                }
+                else
+                {
+                    float blend = (elapsed - flashDuration) / (duration - flashDuration);
+                    spriteRenderer.color = Color.Lerp(Color.white, originalColor, blend);
+                }
+            }
+
+            // Damped harmonic recoil oscillation
+            float recoilEnvelope = Mathf.Exp(-t * 6f);
+            float recoilOsc = Mathf.Cos(t * Mathf.PI * 4f) * recoilEnvelope;
+
+            float scaleX = 1f - (0.24f * intensity * recoilOsc);
+            float scaleY = 1f + (0.30f * intensity * recoilOsc);
+            transform.localScale = new Vector3(originalLocalScale.x * scaleX, originalLocalScale.y * scaleY, originalLocalScale.z);
+
+            float currentTilt = tiltAngle * recoilEnvelope;
+            transform.localRotation = Quaternion.Euler(0, 0, currentTilt);
+
+            yield return null;
+        }
+
+        transform.localScale = originalLocalScale;
+        transform.localRotation = originalRot;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = originalColor;
+        }
+        hitReactionCoroutine = null;
     }
 
     private void UpdateBounce()
     {
+        if (hitReactionCoroutine != null) return;
+
         if (bounceTimer > 0f)
         {
             bounceTimer -= Time.deltaTime;
@@ -310,7 +388,33 @@ public class CustomerVisuals : MonoBehaviour
             case CustomerVisualState.IdleLeft: return idleLeftFrames;
             case CustomerVisualState.WalkRight: return walkRightFrames;
             case CustomerVisualState.WalkLeft: return walkLeftFrames;
+            case CustomerVisualState.Defeated: return deadFrame != null ? new Sprite[] { deadFrame } : idleFrames;
             default: return idleFrames;
+        }
+    }
+
+    /// <summary>
+    /// Switches to the KO / dead sprite (Frame_23) lying down flat on the floor.
+    /// </summary>
+    public void PlayDefeated(int facingDirection = 1)
+    {
+        if (hitReactionCoroutine != null)
+        {
+            StopCoroutine(hitReactionCoroutine);
+            hitReactionCoroutine = null;
+        }
+        if (animator != null)
+        {
+            animator.enabled = false;
+        }
+        transform.localRotation = Quaternion.identity;
+        transform.localScale = originalLocalScale;
+        SetFacing(facingDirection);
+        SetState(CustomerVisualState.Defeated);
+        if (spriteRenderer != null && deadFrame != null)
+        {
+            spriteRenderer.sprite = deadFrame;
+            spriteRenderer.flipX = (facingDirection < 0);
         }
     }
 
@@ -330,6 +434,10 @@ public class CustomerVisuals : MonoBehaviour
             idleLeftFrames = new Sprite[] { allFrames[17], allFrames[18] };
             walkRightFrames = new Sprite[] { allFrames[19], allFrames[20] };
             walkLeftFrames = new Sprite[] { allFrames[21], allFrames[22] };
+            if (allFrames.Length >= 24)
+            {
+                deadFrame = allFrames[23];
+            }
         }
         else if (allFrames.Length >= 14)
         {

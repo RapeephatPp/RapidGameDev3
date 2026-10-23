@@ -58,7 +58,7 @@ public class Bullet : MonoBehaviour
         if (shootable != null)
         {
             shootable.OnShot(transform.right);
-            SpawnHitEffect();
+            SpawnHitEffect(isCharacter: true);
             Destroy(gameObject);
             return;
         }
@@ -66,7 +66,7 @@ public class Bullet : MonoBehaviour
         // Ignore non-shootable triggers (like coin magnets, puddles, stairs)
         if (other.isTrigger) return;
 
-        SpawnHitEffect();
+        SpawnHitEffect(isCharacter: false);
         Destroy(gameObject);
     }
 
@@ -75,21 +75,30 @@ public class Bullet : MonoBehaviour
         if (IsPlayerOrAttachment(collision.collider)) return;
 
         var shootable = collision.gameObject.GetComponentInParent<IShootable>();
+        bool isChar = (shootable != null);
         if (shootable != null)
         {
             shootable.OnShot(transform.right);
         }
 
-        SpawnHitEffect();
+        SpawnHitEffect(isCharacter: isChar);
         Destroy(gameObject);
     }
 
-    private void SpawnHitEffect()
+    private void SpawnHitEffect(bool isCharacter = false)
     {
         if (hitEffectPrefab != null)
         {
             Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
         }
-        ServeJuiceManager.Instance?.SpawnBulletImpactSparks(transform.position, -transform.right);
+
+        if (isCharacter)
+        {
+            ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(transform.position, transform.right, false);
+        }
+        else
+        {
+            ServeJuiceManager.Instance?.SpawnBulletImpactSparks(transform.position, -transform.right);
+        }
     }
 }

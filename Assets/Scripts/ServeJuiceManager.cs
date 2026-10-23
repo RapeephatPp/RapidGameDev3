@@ -43,6 +43,18 @@ public class ServeJuiceManager : MonoBehaviour
     [Tooltip("Array of all spill puddle sprites (Cups_60, Cups_61, Cups_62, Cups_63, Cups_64)")]
     [SerializeField] private Sprite[] puddleSprites;
 
+    [Header("ParticleSprite Asset References")]
+    [Tooltip("Player footstep/jump/land dust sprites (ParticleSprite_5, ParticleSprite_6, ParticleSprite_7)")]
+    [SerializeField] private Sprite[] footDustSprites;
+    [Tooltip("Checkered burst flash for bullet impacts (ParticleSprite_11)")]
+    [SerializeField] private Sprite impactCheckeredSprite;
+    [Tooltip("Shockwave ring for bullet impacts (ParticleSprite_15)")]
+    [SerializeField] private Sprite impactRingSprite;
+    [Tooltip("Dazed/stunned cartoon orbiting stars (ParticleSprite_4, ParticleSprite_12)")]
+    [SerializeField] private Sprite[] dazedStarSprites;
+    [Tooltip("Bullet ricochet & impact spark particles (ParticleSprite_1, ParticleSprite_4)")]
+    [SerializeField] private Sprite[] sparkSprites;
+
     // Cached procedural assets
     private Sprite proceduralStarSprite;
     private Sprite proceduralDustSprite;
@@ -119,6 +131,49 @@ public class ServeJuiceManager : MonoBehaviour
                 {
                     puddleSprites = list.ToArray();
                 }
+            }
+        }
+
+        if (footDustSprites == null || footDustSprites.Length == 0 || footDustSprites[0] == null || impactCheckeredSprite == null || impactRingSprite == null)
+        {
+            var partAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/ParticleSprite.aseprite");
+            if (partAssets != null)
+            {
+                var dustList = new System.Collections.Generic.List<Sprite>();
+                var starList = new System.Collections.Generic.List<Sprite>();
+                var sparkList = new System.Collections.Generic.List<Sprite>();
+
+                foreach (var a in partAssets)
+                {
+                    if (a is Sprite s)
+                    {
+                        if (s.name == "ParticleSprite_5" || s.name == "ParticleSprite_6" || s.name == "ParticleSprite_7")
+                        {
+                            dustList.Add(s);
+                        }
+                        else if (s.name == "ParticleSprite_11")
+                        {
+                            impactCheckeredSprite = s;
+                        }
+                        else if (s.name == "ParticleSprite_15")
+                        {
+                            impactRingSprite = s;
+                        }
+                        else if (s.name == "ParticleSprite_4" || s.name == "ParticleSprite_12")
+                        {
+                            starList.Add(s);
+                        }
+                        else if (s.name == "ParticleSprite_1" || s.name == "ParticleSprite_2" || s.name == "ParticleSprite_3")
+                        {
+                            sparkList.Add(s);
+                        }
+                    }
+                }
+
+                dustList.Sort((x, y) => string.Compare(x.name, y.name, System.StringComparison.Ordinal));
+                if (dustList.Count > 0) footDustSprites = dustList.ToArray();
+                if (starList.Count > 0) dazedStarSprites = starList.ToArray();
+                if (sparkList.Count > 0) sparkSprites = sparkList.ToArray();
             }
         }
 #endif
@@ -309,7 +364,9 @@ public class ServeJuiceManager : MonoBehaviour
             starGo.transform.position = origin + new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(-0.1f, 0.2f), 0f);
 
             SpriteRenderer sr = starGo.AddComponent<SpriteRenderer>();
-            sr.sprite = proceduralStarSprite;
+            sr.sprite = (dazedStarSprites != null && dazedStarSprites.Length > 0)
+                ? dazedStarSprites[Random.Range(0, dazedStarSprites.Length)]
+                : proceduralStarSprite;
             sr.sortingOrder = 36;
             Color starCol = isPyramid ?
                 (Random.value > 0.5f ? new Color(1f, 0.85f, 0.2f) : new Color(0.4f, 0.9f, 1f)) :
@@ -557,36 +614,49 @@ public class ServeJuiceManager : MonoBehaviour
 
     /// <summary>
     /// Spawns soft footstep/landing dust particles at character feet.
+    /// Incorporates ParticleSprite_5, ParticleSprite_6, and ParticleSprite_7.
     /// </summary>
-    public void SpawnDustPuff(Vector3 position, int count = 3, Vector2 baseVelocity = default)
+    public void SpawnDustPuff(Vector3 position, int count = 3, Vector2 baseVelocity = default, float scaleMultiplier = 1f)
     {
         InitProceduralAssets();
+        EnsureExternalSpritesLoaded();
+
         for (int i = 0; i < count; i++)
         {
             GameObject dustGo = new GameObject($"DustPuff_{i}");
-            dustGo.transform.position = position + new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(-0.04f, 0.04f), 0f);
+            dustGo.transform.position = position + new Vector3(Random.Range(-0.12f, 0.12f), Random.Range(-0.03f, 0.03f), 0f);
 
             SpriteRenderer sr = dustGo.AddComponent<SpriteRenderer>();
-            sr.sprite = proceduralDustSprite;
-            sr.sortingOrder = 18;
-            sr.color = new Color(0.92f, 0.88f, 0.80f, 0.82f);
 
-            float angle = Random.Range(30f, 150f) * Mathf.Deg2Rad;
-            float speed = Random.Range(0.8f, 2.2f);
+            // Pick randomly between ParticleSprite_5, ParticleSprite_6, ParticleSprite_7
+            Sprite dustSprite = null;
+            if (footDustSprites != null && footDustSprites.Length > 0)
+            {
+                dustSprite = footDustSprites[Random.Range(0, footDustSprites.Length)];
+            }
+            if (dustSprite == null) dustSprite = proceduralDustSprite;
+
+            sr.sprite = dustSprite;
+            sr.sortingOrder = 18;
+            sr.color = new Color(0.93f, 0.89f, 0.82f, 0.85f); // warm saloon wood dust
+
+            float angle = Random.Range(25f, 155f) * Mathf.Deg2Rad;
+            float speed = Random.Range(0.6f, 1.8f);
             Vector2 vel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed + baseVelocity;
             float life = Random.Range(0.24f, 0.38f);
+            float rotSpeed = Random.Range(-45f, 45f);
 
-            StartCoroutine(AnimateDustRoutine(dustGo, sr, vel, life));
+            StartCoroutine(AnimateDustRoutine(dustGo, sr, vel, life, rotSpeed, scaleMultiplier));
         }
     }
 
-    private IEnumerator AnimateDustRoutine(GameObject go, SpriteRenderer sr, Vector2 initialVel, float lifetime)
+    private IEnumerator AnimateDustRoutine(GameObject go, SpriteRenderer sr, Vector2 initialVel, float lifetime, float rotSpeed = 0f, float scaleMultiplier = 1f)
     {
         if (go == null) yield break;
         float elapsed = 0f;
         Vector2 vel = initialVel;
-        Vector3 startScale = Vector3.one * Random.Range(0.45f, 0.7f);
-        Vector3 endScale = startScale * 1.6f;
+        Vector3 startScale = Vector3.one * Random.Range(0.38f, 0.55f) * scaleMultiplier;
+        Vector3 endScale = startScale * 1.35f;
         Color col = sr != null ? sr.color : Color.white;
 
         while (elapsed < lifetime)
@@ -595,9 +665,14 @@ public class ServeJuiceManager : MonoBehaviour
             elapsed += Time.deltaTime;
             float t = elapsed / lifetime;
 
-            vel = Vector2.Lerp(vel, Vector2.zero, Time.deltaTime * 6.0f);
+            vel = Vector2.Lerp(vel, Vector2.up * 0.35f, Time.deltaTime * 5.0f);
             go.transform.position += (Vector3)(vel * Time.deltaTime);
             go.transform.localScale = Vector3.Lerp(startScale, endScale, t);
+
+            if (rotSpeed != 0f)
+            {
+                go.transform.Rotate(0, 0, rotSpeed * Time.deltaTime);
+            }
 
             if (sr != null)
             {
@@ -953,6 +1028,192 @@ public class ServeJuiceManager : MonoBehaviour
         }
 
         SpawnDustPuff(hitPos, 2, normal * 1.5f);
+    }
+
+    /// <summary>
+    /// Spawns visceral bullet impact feedback when striking an NPC or character.
+    /// Incorporates ParticleSprite_11 (checkered flash), ParticleSprite_15 (shockwave ring),
+    /// impact sparks (ParticleSprite_1/4), and clothing dust puffs (ParticleSprite_5).
+    /// </summary>
+    public void SpawnBulletCharacterImpact(Vector3 hitPos, Vector2 hitDir, bool isDefeated = false)
+    {
+        InitProceduralAssets();
+        EnsureExternalSpritesLoaded();
+
+        // 1. Checkered impact burst flash (ParticleSprite_11)
+        if (impactCheckeredSprite != null)
+        {
+            GameObject flashGo = new GameObject("CharacterImpactFlash");
+            flashGo.transform.position = hitPos;
+            SpriteRenderer sr = flashGo.AddComponent<SpriteRenderer>();
+            sr.sprite = impactCheckeredSprite;
+            sr.sortingOrder = 35;
+            sr.color = new Color(1f, 0.95f, 0.65f, 1f); // hot spark yellow
+            flashGo.transform.localScale = Vector3.one * (isDefeated ? 1.6f : 1.2f);
+            flashGo.transform.rotation = Quaternion.Euler(0, 0, Random.Range(0f, 360f));
+            StartCoroutine(AnimateQuickFlashRoutine(flashGo, sr, 0.08f));
+        }
+
+        // 2. Shockwave expanding ring (ParticleSprite_15)
+        if (impactRingSprite != null)
+        {
+            GameObject ringGo = new GameObject("CharacterImpactRing");
+            ringGo.transform.position = hitPos;
+            SpriteRenderer sr = ringGo.AddComponent<SpriteRenderer>();
+            sr.sprite = impactRingSprite;
+            sr.sortingOrder = 34;
+            sr.color = new Color(1f, 1f, 1f, 0.9f);
+            StartCoroutine(AnimateExpandingRingRoutine(ringGo, sr, 0.12f, isDefeated ? 1.8f : 1.3f));
+        }
+
+        // 3. Impact sparks flying away from bullet entry
+        int sparkCount = isDefeated ? Random.Range(6, 9) : Random.Range(4, 6);
+        Vector2 spreadBase = hitDir.sqrMagnitude > 0.01f ? hitDir.normalized : Vector2.right;
+        float baseAngle = Mathf.Atan2(spreadBase.y, spreadBase.x) * Mathf.Rad2Deg;
+
+        for (int i = 0; i < sparkCount; i++)
+        {
+            GameObject sparkGo = new GameObject($"CharacterImpactSpark_{i}");
+            sparkGo.transform.position = hitPos;
+            SpriteRenderer sr = sparkGo.AddComponent<SpriteRenderer>();
+
+            Sprite sparkSprite = null;
+            if (sparkSprites != null && sparkSprites.Length > 0)
+            {
+                sparkSprite = sparkSprites[Random.Range(0, sparkSprites.Length)];
+            }
+            if (sparkSprite == null) sparkSprite = bulletSparkSprite ?? proceduralStarSprite;
+
+            sr.sprite = sparkSprite;
+            sr.sortingOrder = 33;
+            sr.color = (Random.value > 0.4f) ? new Color(1f, 0.92f, 0.4f, 1f) : new Color(1f, 0.5f, 0.2f, 1f);
+
+            float spreadAngle = (baseAngle + Random.Range(-45f, 45f)) * Mathf.Deg2Rad;
+            float speed = Random.Range(2.5f, 6.0f);
+            Vector2 vel = new Vector2(Mathf.Cos(spreadAngle), Mathf.Sin(spreadAngle)) * speed;
+            float life = Random.Range(0.16f, 0.28f);
+
+            StartCoroutine(AnimateSparkleRoutine(sparkGo, sr, vel, life));
+        }
+
+        // 4. Cloth/dust puff from character
+        SpawnDustPuff(hitPos, isDefeated ? 4 : 2, spreadBase * 1.2f);
+    }
+
+    /// <summary>
+    /// Spawns cartoon dazed stars (ParticleSprite_12, 13, 4) orbiting in an ellipse above a stunned NPC's head.
+    /// </summary>
+    public void SpawnDazedStars(Transform target, float duration = 1.0f)
+    {
+        InitProceduralAssets();
+        EnsureExternalSpritesLoaded();
+        if (target == null) return;
+        StartCoroutine(DazedStarsRoutine(target, duration));
+    }
+
+    private IEnumerator DazedStarsRoutine(Transform target, float duration)
+    {
+        if (target == null) yield break;
+
+        Sprite[] stars = (dazedStarSprites != null && dazedStarSprites.Length > 0) ? dazedStarSprites : new Sprite[] { proceduralStarSprite };
+        int starCount = 3;
+        GameObject[] starGos = new GameObject[starCount];
+        SpriteRenderer[] starSrs = new SpriteRenderer[starCount];
+
+        for (int i = 0; i < starCount; i++)
+        {
+            starGos[i] = new GameObject($"DazedStar_{i}");
+            starSrs[i] = starGos[i].AddComponent<SpriteRenderer>();
+            starSrs[i].sprite = stars[i % stars.Length];
+            starSrs[i].sortingOrder = 36;
+            starSrs[i].color = new Color(1f, 0.95f, 0.35f, 1f); // bright cartoon yellow
+            starGos[i].transform.localScale = Vector3.one * 0.9f;
+        }
+
+        float elapsed = 0f;
+        float orbitAngle = 0f;
+        float orbitSpeed = 400f; // degrees per second
+        float radiusX = 0.36f;
+        float radiusY = 0.12f;
+
+        while (elapsed < duration && target != null)
+        {
+            elapsed += Time.deltaTime;
+            orbitAngle += orbitSpeed * Time.deltaTime;
+
+            Vector3 headCenter = target.position + Vector3.up * 1.15f;
+            float alpha = (elapsed > duration - 0.25f) ? Mathf.Clamp01((duration - elapsed) / 0.25f) : 1f;
+
+            for (int i = 0; i < starCount; i++)
+            {
+                if (starGos[i] == null) continue;
+                float angleRad = (orbitAngle + i * (360f / starCount)) * Mathf.Deg2Rad;
+                float x = Mathf.Cos(angleRad) * radiusX;
+                float y = Mathf.Sin(angleRad) * radiusY + Mathf.Sin(elapsed * 8f + i) * 0.04f;
+                starGos[i].transform.position = headCenter + new Vector3(x, y, 0f);
+
+                // Small pulsing scale
+                float pulse = 0.85f + Mathf.Sin(elapsed * 10f + i * 2f) * 0.15f;
+                starGos[i].transform.localScale = Vector3.one * pulse;
+
+                if (starSrs[i] != null)
+                {
+                    Color c = starSrs[i].color;
+                    starSrs[i].color = new Color(c.r, c.g, c.b, alpha);
+                }
+            }
+            yield return null;
+        }
+
+        for (int i = 0; i < starCount; i++)
+        {
+            if (starGos[i] != null) Destroy(starGos[i]);
+        }
+    }
+
+    private IEnumerator AnimateQuickFlashRoutine(GameObject go, SpriteRenderer sr, float lifetime)
+    {
+        if (go == null) yield break;
+        float elapsed = 0f;
+        Vector3 initialScale = go.transform.localScale;
+        Color c = sr != null ? sr.color : Color.white;
+
+        while (elapsed < lifetime)
+        {
+            if (go == null) yield break;
+            elapsed += Time.deltaTime;
+            float t = elapsed / lifetime;
+            go.transform.localScale = initialScale * (1f + t * 0.4f);
+            if (sr != null)
+            {
+                sr.color = new Color(c.r, c.g, c.b, 1f - t);
+            }
+            yield return null;
+        }
+        if (go != null) Destroy(go);
+    }
+
+    private IEnumerator AnimateExpandingRingRoutine(GameObject go, SpriteRenderer sr, float lifetime, float maxScale = 1.3f)
+    {
+        if (go == null) yield break;
+        float elapsed = 0f;
+        Vector3 startScale = Vector3.one * 0.35f;
+        Vector3 endScale = Vector3.one * maxScale;
+        Color c = sr != null ? sr.color : Color.white;
+
+        while (elapsed < lifetime)
+        {
+            if (go == null) yield break;
+            elapsed += Time.deltaTime;
+            float t = elapsed / lifetime;
+            go.transform.localScale = Vector3.Lerp(startScale, endScale, t);
+            if (sr != null)
+            {
+                sr.color = new Color(c.r, c.g, c.b, Mathf.Lerp(c.a, 0f, t * t));
+            }
+            yield return null;
+        }
+        if (go != null) Destroy(go);
     }
 
     public void PlayProceduralClink(Vector3 pos, float volume = 0.4f)

@@ -122,6 +122,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     private int pendingDrinkPrice = 20;
     private float staggerTimer = 0f;
     private Coroutine attackCoroutine;
+    private Coroutine knockbackCoroutine;
 
     // Runtime stair navigation state
     private StairTeleportZone currentStairTarget;
@@ -1309,6 +1310,49 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
     }
 
+    public void StartKnockback(Vector2 hitDirection, float distance, float duration)
+    {
+        if (state == CustomerState.Defeated || state == CustomerState.Despawned) return;
+        if (knockbackCoroutine != null) StopCoroutine(knockbackCoroutine);
+        knockbackCoroutine = StartCoroutine(KnockbackRoutine(hitDirection, distance, duration));
+    }
+
+    private IEnumerator KnockbackRoutine(Vector2 hitDirection, float distance, float duration)
+    {
+        float dirX = Mathf.Sign(hitDirection.x != 0 ? hitDirection.x : 1f);
+        float startX = transform.position.x;
+        float startY = transform.position.y;
+        float targetX = startX + dirX * distance;
+
+        // Check horizontal raycast to not penetrate walls
+        int obstacleMask = LayerMask.GetMask("Default", "Ground");
+        if (obstacleMask != 0)
+        {
+            RaycastHit2D hit = Physics2D.Raycast(transform.position + Vector3.up * 0.4f, Vector2.right * dirX, distance, obstacleMask);
+            if (hit.collider != null && !hit.collider.isTrigger && !hit.transform.IsChildOf(transform))
+            {
+                targetX = hit.point.x - dirX * 0.2f;
+            }
+        }
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float easeOut = 1f - Mathf.Pow(1f - t, 2f); // quadratic ease-out
+
+            float curX = Mathf.Lerp(startX, targetX, easeOut);
+            float gy = GetGroundedY(curX, startY);
+            transform.position = new Vector3(curX, gy, transform.position.z);
+            yield return null;
+        }
+
+        float finalGy = GetGroundedY(targetX, startY);
+        transform.position = new Vector3(targetX, finalGy, transform.position.z);
+        knockbackCoroutine = null;
+    }
+
     /// <summary>
     /// Invoked when a thrown or falling mug physically impacts this NPC.
     /// Deals damage/stagger to hostiles, catches running thieves, or splashes/annoys innocent patrons.
@@ -1322,7 +1366,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // Flinch reaction
         if (visuals != null)
         {
-            visuals.PlayCheerBounce();
+            visuals.PlayHitReaction(knockDir, 0.85f);
         }
 
         // 1. Dine & Dash Thief (running or stealing)
@@ -1356,9 +1400,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 }
                 state = CustomerState.Staggered;
                 staggerTimer = 1.0f;
-                transform.position += (Vector3)(knockDir * 0.85f);
-                float gy = GetGroundedY(transform.position.x, transform.position.y);
-                transform.position = new Vector3(transform.position.x, gy, transform.position.z);
+                ServeJuiceManager.Instance?.SpawnDazedStars(transform, staggerTimer);
+                StartKnockback(knockDir, 0.85f, 0.22f);
 
                 SaloonHUD.ShowNotification("💥 THUG HIT BY FLYING MUG! STAGGERED!", Color.yellow);
             }
@@ -1381,9 +1424,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         // 3. Innocent Patrons (Standard, Critic, Hothead, or Thief still seated)
         // Flinch knockback along throw dir
-        transform.position += (Vector3)(knockDir * 0.35f);
-        float groundY = GetGroundedY(transform.position.x, transform.position.y);
-        transform.position = new Vector3(transform.position.x, groundY, transform.position.z);
+        StartKnockback(knockDir, 0.45f, 0.18f);
 
         // Deduct 30% patience
         ReducePatienceByPercentage(0.30f);
@@ -1399,10 +1440,21 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (state == CustomerState.Defeated || state == CustomerState.Despawned) return;
 
+        // Trigger visceral visual hit reaction, hitstop and screen shake
+        if (visuals != null) visuals.PlayHitReaction(hitDirection, 1.25f);
+        ServeJuiceManager.Instance?.DoHitstop(0.055f);
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.14f, 0.18f);
+        }
+
+        Vector3 hitPoint = transform.position + Vector3.up * 0.5f;
+
         if (archetype == CustomerArchetype.DineAndDash && 
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
             state = CustomerState.Defeated;
+            ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
             int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
             int bounty = pendingDrinkPrice + (20 * bountyMult);
             if (CoinMagnetManager.Instance != null)
@@ -1427,14 +1479,16 @@ public class CustomerNPC : MonoBehaviour, IShootable
                     attackCoroutine = null;
                 }
                 state = CustomerState.Staggered;
-                staggerTimer = 0.75f;
-                transform.position += (Vector3)(hitDirection.normalized * 0.75f);
+                staggerTimer = 0.85f;
+                ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, false);
+                ServeJuiceManager.Instance?.SpawnDazedStars(transform, staggerTimer);
+                StartKnockback(hitDirection, 0.75f, 0.22f);
                 SaloonHUD.ShowNotification("💥 THUG STAGGERED! SHOOT AGAIN!", Color.yellow);
-                if (visuals != null) visuals.PlayCheerBounce();
             }
             else if (thugHealth <= 0)
             {
                 state = CustomerState.Defeated;
+                ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
                 int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
                 int outlawBounty = 35 * bountyMult;
                 if (CoinMagnetManager.Instance != null)
@@ -1450,14 +1504,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         // Hit an innocent seated or walking customer!
+        ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, false);
         DayManager.Instance?.DeductSheriffFine(15);
         SaloonHUD.ShowNotification("💥 INNOCENT SHOT! FLEEING SALOON! -$15 FINE", Color.red);
-        if (visuals != null) visuals.PlayCheerBounce();
-
-        if (CameraFollow2D.Instance != null)
-        {
-            CameraFollow2D.Instance.Shake(0.12f, 0.2f);
-        }
 
         // Release table or standing spot immediately
         if (assignedTable != null)
@@ -1467,10 +1516,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         if (orderBubble != null) orderBubble.HideOrder();
 
-        // Bullet knockback and ground snapping
-        transform.position += (Vector3)(hitDirection.normalized * 0.75f);
-        float gy = GetGroundedY(transform.position.x, transform.position.y);
-        transform.position = new Vector3(transform.position.x, gy, transform.position.z);
+        // Smooth knockback slide
+        StartKnockback(hitDirection, 0.65f, 0.20f);
 
         // Flees the saloon in terror
         state = CustomerState.DashingToExit;
@@ -1481,14 +1528,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
             visuals.SetState(exitDir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
         }
 
-        // Saloon panic: all other waiting patrons lose 25% patience and panic-bounce
+        // Saloon panic: all other waiting patrons lose 25% patience and flinch
         CustomerNPC[] allCustomers = UnityEngine.Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
         foreach (var c in allCustomers)
         {
             if (c != this && c.State == CustomerState.WaitingForDrink)
             {
                 c.ReducePatienceByPercentage(0.25f);
-                if (c.visuals != null) c.visuals.PlayCheerBounce();
+                if (c.visuals != null) c.visuals.PlayHitReaction(hitDirection * 0.3f, 0.6f);
             }
         }
 
@@ -1498,10 +1545,70 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private IEnumerator DefeatedRoutine(Vector2 hitDirection)
     {
-        transform.position += (Vector3)(hitDirection.normalized * 1.2f);
-        transform.rotation = Quaternion.Euler(0, 0, (hitDirection.x > 0 ? -75f : 75f));
+        if (assignedTable != null)
+        {
+            assignedTable.Vacate();
+            assignedTable = null;
+        }
+        if (orderBubble != null) orderBubble.HideOrder();
 
-        yield return new WaitForSeconds(1.2f);
+        float dirX = Mathf.Sign(hitDirection.x != 0 ? hitDirection.x : 1f);
+        float startX = transform.position.x;
+        float startY = transform.position.y;
+        float groundY = GetGroundedY(startX, startY);
+
+        float arcDuration = 0.38f;
+        float elapsed = 0f;
+        float targetX = startX + dirX * 1.35f;
+        float targetRot = -dirX * 75f;
+
+        // Spawn dazed stars during launch
+        ServeJuiceManager.Instance?.SpawnDazedStars(transform, 1.2f);
+
+        while (elapsed < arcDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / arcDuration);
+
+            float curX = Mathf.Lerp(startX, targetX, t);
+            float curY = Mathf.Lerp(startY, groundY, t) + Mathf.Sin(t * Mathf.PI) * 0.55f;
+            transform.position = new Vector3(curX, curY, transform.position.z);
+            transform.rotation = Quaternion.Euler(0, 0, Mathf.Lerp(0, targetRot, t));
+            yield return null;
+        }
+
+        transform.position = new Vector3(targetX, groundY, transform.position.z);
+        transform.rotation = Quaternion.identity;
+
+        // Switch to the defeated lying down sprite (Frame_23) flat on the floor
+        if (visuals != null)
+        {
+            visuals.PlayDefeated((int)dirX);
+        }
+
+        // Floor impact dust puff
+        ServeJuiceManager.Instance?.SpawnDustPuff(transform.position, 3, Vector2.up * 0.35f, 0.75f);
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.08f, 0.10f);
+        }
+
+        // Smooth fade out
+        SpriteRenderer sr = visuals != null ? visuals.GetComponentInChildren<SpriteRenderer>() : GetComponentInChildren<SpriteRenderer>();
+        float fadeDuration = 0.8f;
+        float fadeElapsed = 0f;
+        Color initCol = sr != null ? sr.color : Color.white;
+
+        while (fadeElapsed < fadeDuration)
+        {
+            fadeElapsed += Time.deltaTime;
+            float ft = fadeElapsed / fadeDuration;
+            if (sr != null)
+            {
+                sr.color = new Color(initCol.r, initCol.g, initCol.b, Mathf.Lerp(initCol.a, 0f, ft));
+            }
+            yield return null;
+        }
 
         state = CustomerState.Despawned;
         Destroy(gameObject);
