@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement; // [เพิ่มบรรทัดนี้] เพื่อให้เรียกดูชื่อ Scene ปัจจุบันได้
+using UnityEngine.SceneManagement; // [รฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรยทร‘ยดรฏยฟยฝรฏยฟยฝรฏยฟยฝ] รฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรฏยฟยฝรยกรฏยฟยฝรยชรฏยฟยฝรฏยฟยฝรฏยฟยฝ Scene รฏยฟยฝร‘ยจรฏยฟยฝรยบร‘ยนรฏยฟยฝรฏยฟยฝ
 
 public enum DayPhase
 {
@@ -105,50 +105,7 @@ public class DayManager : MonoBehaviour
 
     private Coroutine activeShiftCoroutine = null;
 
-    /*[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void EnsureManagerExists()
-    {
-        // 1. วิธีที่ชัวร์ที่สุด: เช็คว่าในหน้าต่าง Hierarchy มีสคริปต์เมนูของเราหรือไม่
-        if (UnityEngine.Object.FindAnyObjectByType<MainMenuManager>() != null)
-        {
-            return; // ถ้ามี แสดงว่าอยู่หน้า Main Menu ห้ามสร้างระบบเกมเพลย์เด็ดขาด!
-        }
 
-        // 2. ดักเช็คจากชื่อ Scene สำรองไว้ (เผื่อใช้ชื่ออื่นที่มีคำว่า Menu)
-        string currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-        if (currentScene.Contains("Menu") || currentScene.Contains("Main"))
-        {
-            return;
-        }
-
-        // --- ส่วนของการสร้างระบบเกมเพลย์ ---
-        if (Instance == null && FindAnyObjectByType<DayManager>() == null)
-        {
-            GameObject managerGo = new GameObject("DayManager");
-            managerGo.AddComponent<DayManager>();
-        }
-
-        Canvas canvas = FindAnyObjectByType<Canvas>();
-        if (canvas != null)
-        {
-            if (canvas.GetComponent<SaloonHUD>() == null && FindAnyObjectByType<SaloonHUD>() == null)
-            {
-                canvas.gameObject.AddComponent<SaloonHUD>();
-            }
-
-            if (canvas.GetComponent<DaySummaryUI>() == null && FindAnyObjectByType<DaySummaryUI>() == null)
-            {
-                canvas.gameObject.AddComponent<DaySummaryUI>();
-            }
-        }
-
-        if (FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
-        {
-            GameObject es = new GameObject("EventSystem");
-            es.AddComponent<UnityEngine.EventSystems.EventSystem>();
-            es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-        }
-    }*/
 
     private void Awake()
     {

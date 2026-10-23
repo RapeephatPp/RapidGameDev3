@@ -94,7 +94,8 @@ public class SaloonShopUI : MonoBehaviour
         }
         else if (_instance != this)
         {
-            Destroy(gameObject);
+            // Destroy only the duplicate Component, NEVER the GameObject (which is the Canvas!)
+            Destroy(this);
             return;
         }
 
@@ -377,12 +378,33 @@ public class SaloonShopUI : MonoBehaviour
 
     public void EnsureUIComponents()
     {
+        if (this == null || gameObject == null) return;
+
         Canvas canvas = GetComponentInParent<Canvas>() ?? UnityEngine.Object.FindAnyObjectByType<Canvas>();
         if (canvas == null) return;
 
-        Transform shopTr = canvas.transform.Find("SaloonShopPanel");
+        Transform shopTr = (shopPanel != null) ? shopPanel.transform : null;
         if (shopTr == null)
         {
+            shopTr = canvas.transform.Find("SaloonShopPanel");
+            if (shopTr == null)
+            {
+                Transform[] allTransforms = canvas.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < allTransforms.Length; i++)
+                {
+                    if (allTransforms[i] != null && allTransforms[i].name == "SaloonShopPanel")
+                    {
+                        shopTr = allTransforms[i];
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (shopTr == null)
+        {
+            if (!Application.isPlaying) return; // Do not auto-generate GameObjects in Editor mode
+
             GameObject shopGo = new GameObject("SaloonShopPanel");
             shopGo.transform.SetParent(canvas.transform, false);
             shopTr = shopGo.transform;
@@ -397,24 +419,8 @@ public class SaloonShopUI : MonoBehaviour
             bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
             bg.raycastTarget = true;
         }
-        else
-        {
-            RectTransform rt = shopTr.GetComponent<RectTransform>();
-            if (rt != null)
-            {
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.offsetMin = Vector2.zero;
-                rt.offsetMax = Vector2.zero;
-            }
-            Image bg = shopTr.GetComponent<Image>();
-            if (bg != null)
-            {
-                bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
-                bg.raycastTarget = true;
-            }
-        }
 
+        if (shopTr == null) return;
         shopPanel = shopTr.gameObject;
 
         Transform titleTr = shopTr.Find("ShopTitle");

@@ -3,14 +3,8 @@ using UnityEditor;
 using UnityEngine;
 using System.IO;
 
-[InitializeOnLoad]
 public static class CheckWoodBG
 {
-    static CheckWoodBG()
-    {
-        EditorApplication.delayCall += Check;
-    }
-
     [MenuItem("RapidGD/Debug WoodBG Pixels")]
     public static void Check()
     {

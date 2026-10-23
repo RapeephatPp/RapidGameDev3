@@ -117,35 +117,38 @@ public class DaySummaryUI : MonoBehaviour
     {
         if (summaryPanel == null)
         {
-            GameObject existing = GameObject.Find("DaySummaryPanel");
-            if (existing != null)
+            Canvas canvas = GetComponentInParent<Canvas>() ?? FindAnyObjectByType<Canvas>();
+            if (canvas != null)
             {
-                summaryPanel = existing;
+                Transform found = canvas.transform.Find("DaySummaryPanel");
+                if (found == null)
+                {
+                    // Search inactive children across hierarchy
+                    Transform[] allTransforms = canvas.GetComponentsInChildren<Transform>(true);
+                    for (int i = 0; i < allTransforms.Length; i++)
+                    {
+                        if (allTransforms[i] != null && allTransforms[i].name == "DaySummaryPanel")
+                        {
+                            found = allTransforms[i];
+                            break;
+                        }
+                    }
+                }
+                if (found != null)
+                {
+                    summaryPanel = found.gameObject;
+                }
             }
         }
 
         if (summaryPanel != null)
         {
-            RectTransform srt = summaryPanel.GetComponent<RectTransform>();
-            if (srt != null)
-            {
-                srt.anchorMin = Vector2.zero;
-                srt.anchorMax = Vector2.one;
-                srt.offsetMin = Vector2.zero;
-                srt.offsetMax = Vector2.zero;
-            }
-            Image simg = summaryPanel.GetComponent<Image>();
-            if (simg != null)
-            {
-                simg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
-            }
-
             if (titleLabel == null) titleLabel = FindChildText(summaryPanel, "SummaryTitleText");
             if (statusBadgeLabel == null) statusBadgeLabel = FindChildText(summaryPanel, "SummaryStatusText");
             if (detailsLabel == null) detailsLabel = FindChildText(summaryPanel, "SummaryDetailsText");
             if (promptLabel == null) promptLabel = FindChildText(summaryPanel, "SummaryPromptText");
         }
-        else
+        else if (Application.isPlaying)
         {
             Canvas canvas = GetComponentInParent<Canvas>();
             if (canvas == null) canvas = FindAnyObjectByType<Canvas>();

@@ -57,7 +57,7 @@ public class SaloonHUD : MonoBehaviour
         DayManager.OnDayStarted -= HandleDayStarted;
         CustomerNPC.OnAnyCustomerServed -= HandleCustomerServed;
 
-        // [แก้ไข] ยกเลิก Event ป้องกัน Memory Leak
+        // [à¹à¸à¹‰à¹„à¸‚] à¸¢à¸à¹€à¸¥à¸´à¸ Event à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ Memory Leak
         Font.textureRebuilt -= HandleFontTextureRebuilt;
     }
 
@@ -68,7 +68,7 @@ public class SaloonHUD : MonoBehaviour
             Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
             for (int i = 0; i < allFonts.Length; i++)
             {
-                if (allFonts[i] == null) continue; // [แก้ไข] ป้องกัน Error
+                if (allFonts[i] == null) continue; // [à¹à¸à¹‰à¹„à¸‚] à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ Error
 
                 if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
                 {
@@ -158,85 +158,118 @@ public class SaloonHUD : MonoBehaviour
         Font titleF = titlePixelFont != null ? titlePixelFont : statsPixelFont;
         Font statsF = statsPixelFont != null ? statsPixelFont : titleF;
 
-        // ... (โครงสร้างเดิมที่เหลือไม่เปลี่ยนแปลง)
+        // Check if existing containers already exist on Canvas before spawning
+        Transform tcExisting = canvas.transform.Find("HUD_TopCenter");
+        Transform trExisting = canvas.transform.Find("HUD_TopRight");
+        Transform tlExisting = canvas.transform.Find("HUD_TopLeft");
+        Transform toastExisting = canvas.transform.Find("ToastText");
+
         if (dayLabel == null || clockLabel == null || phaseLabel == null)
         {
-            GameObject topCenterGo = new GameObject("HUD_TopCenter");
-            topCenterGo.transform.SetParent(canvas.transform, false);
-            RectTransform tcRt = topCenterGo.AddComponent<RectTransform>();
-            tcRt.anchorMin = new Vector2(0.5f, 1f);
-            tcRt.anchorMax = new Vector2(0.5f, 1f);
-            tcRt.pivot = new Vector2(0.5f, 1f);
-            tcRt.anchoredPosition = new Vector2(0, -10);
-            tcRt.sizeDelta = new Vector2(300, 80);
+            GameObject topCenterGo = tcExisting != null ? tcExisting.gameObject : null;
+            if (topCenterGo == null && Application.isPlaying)
+            {
+                topCenterGo = new GameObject("HUD_TopCenter");
+                topCenterGo.transform.SetParent(canvas.transform, false);
+                RectTransform tcRt = topCenterGo.AddComponent<RectTransform>();
+                tcRt.anchorMin = new Vector2(0.5f, 1f);
+                tcRt.anchorMax = new Vector2(0.5f, 1f);
+                tcRt.pivot = new Vector2(0.5f, 1f);
+                tcRt.anchoredPosition = new Vector2(0, -10);
+                tcRt.sizeDelta = new Vector2(300, 80);
+            }
 
-            if (dayLabel == null)
-                dayLabel = CreateSimpleText(topCenterGo.transform, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 24, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, titleF);
+            if (topCenterGo != null)
+            {
+                if (dayLabel == null)
+                    dayLabel = topCenterGo.transform.Find("DayText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topCenterGo.transform, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 24, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, titleF) : null);
 
-            if (clockLabel == null)
-                clockLabel = CreateSimpleText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, statsF);
+                if (clockLabel == null)
+                    clockLabel = topCenterGo.transform.Find("ClockText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, statsF) : null);
 
-            if (phaseLabel == null)
-                phaseLabel = CreateSimpleText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF);
+                if (phaseLabel == null)
+                    phaseLabel = topCenterGo.transform.Find("PhaseText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF) : null);
+            }
         }
 
         if (quotaLabel == null || bankLabel == null)
         {
-            GameObject topRightGo = new GameObject("HUD_TopRight");
-            topRightGo.transform.SetParent(canvas.transform, false);
-            RectTransform trRt = topRightGo.AddComponent<RectTransform>();
-            trRt.anchorMin = new Vector2(1f, 1f);
-            trRt.anchorMax = new Vector2(1f, 1f);
-            trRt.pivot = new Vector2(1f, 1f);
-            trRt.anchoredPosition = new Vector2(-25, -12);
-            trRt.sizeDelta = new Vector2(320, 80);
+            GameObject topRightGo = trExisting != null ? trExisting.gameObject : null;
+            if (topRightGo == null && Application.isPlaying)
+            {
+                topRightGo = new GameObject("HUD_TopRight");
+                topRightGo.transform.SetParent(canvas.transform, false);
+                RectTransform trRt = topRightGo.AddComponent<RectTransform>();
+                trRt.anchorMin = new Vector2(1f, 1f);
+                trRt.anchorMax = new Vector2(1f, 1f);
+                trRt.pivot = new Vector2(1f, 1f);
+                trRt.anchoredPosition = new Vector2(-25, -12);
+                trRt.sizeDelta = new Vector2(320, 80);
+            }
 
-            if (quotaLabel == null)
-                quotaLabel = CreateSimpleText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA: $0 / $100", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF);
+            if (topRightGo != null)
+            {
+                if (quotaLabel == null)
+                    quotaLabel = topRightGo.transform.Find("QuotaText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA:  / ", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF) : null);
 
-            if (bankLabel == null)
-                bankLabel = CreateSimpleText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: $0", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF);
+                if (bankLabel == null)
+                    bankLabel = topRightGo.transform.Find("BankText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: ", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF) : null);
+            }
         }
 
         if (drinksServedLabel == null || quickdrawLabel == null)
         {
-            GameObject topLeftGo = new GameObject("HUD_TopLeft");
-            topLeftGo.transform.SetParent(canvas.transform, false);
-            RectTransform tlRt = topLeftGo.AddComponent<RectTransform>();
-            tlRt.anchorMin = new Vector2(0f, 1f);
-            tlRt.anchorMax = new Vector2(0f, 1f);
-            tlRt.pivot = new Vector2(0f, 1f);
-            tlRt.anchoredPosition = new Vector2(25, -12);
-            tlRt.sizeDelta = new Vector2(280, 80);
+            GameObject topLeftGo = tlExisting != null ? tlExisting.gameObject : null;
+            if (topLeftGo == null && Application.isPlaying)
+            {
+                topLeftGo = new GameObject("HUD_TopLeft");
+                topLeftGo.transform.SetParent(canvas.transform, false);
+                RectTransform tlRt = topLeftGo.AddComponent<RectTransform>();
+                tlRt.anchorMin = new Vector2(0f, 1f);
+                tlRt.anchorMax = new Vector2(0f, 1f);
+                tlRt.pivot = new Vector2(0f, 1f);
+                tlRt.anchoredPosition = new Vector2(25, -12);
+                tlRt.sizeDelta = new Vector2(280, 80);
+            }
 
-            if (drinksServedLabel == null)
-                drinksServedLabel = CreateSimpleText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, statsF);
+            if (topLeftGo != null)
+            {
+                if (drinksServedLabel == null)
+                    drinksServedLabel = topLeftGo.transform.Find("ServedText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, statsF) : null);
 
-            if (quickdrawLabel == null)
-                quickdrawLabel = CreateSimpleText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, statsF);
+                if (quickdrawLabel == null)
+                    quickdrawLabel = topLeftGo.transform.Find("QuickdrawText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, statsF) : null);
+            }
         }
 
         if (toastLabel == null)
         {
-            GameObject toastGo = new GameObject("ToastText");
-            toastGo.transform.SetParent(canvas.transform, false);
-            RectTransform toastRt = toastGo.AddComponent<RectTransform>();
-            toastRt.anchorMin = new Vector2(0f, 1f);
-            toastRt.anchorMax = new Vector2(0f, 1f);
-            toastRt.pivot = new Vector2(0f, 1f);
-            toastRt.anchoredPosition = new Vector2(25, -75);
-            toastRt.sizeDelta = new Vector2(300, 30);
+            if (toastExisting != null)
+            {
+                toastLabel = toastExisting.GetComponent<Text>();
+            }
+            else if (Application.isPlaying)
+            {
+                GameObject toastGo = new GameObject("ToastText");
+                toastGo.transform.SetParent(canvas.transform, false);
+                RectTransform toastRt = toastGo.AddComponent<RectTransform>();
+                toastRt.anchorMin = new Vector2(0f, 1f);
+                toastRt.anchorMax = new Vector2(0f, 1f);
+                toastRt.pivot = new Vector2(0f, 1f);
+                toastRt.anchoredPosition = new Vector2(25, -95);
+                toastRt.sizeDelta = new Vector2(480, 36);
 
-            toastLabel = toastGo.AddComponent<Text>();
-            toastLabel.font = statsF;
-            toastLabel.fontSize = 20;
-            toastLabel.fontStyle = FontStyle.Bold;
-            toastLabel.color = new Color(successGreen.r, successGreen.g, successGreen.b, 0f);
-            toastLabel.alignment = TextAnchor.MiddleLeft;
+                toastLabel = toastGo.AddComponent<Text>();
+                toastLabel.font = statsF;
+                toastLabel.fontSize = 20;
+                toastLabel.fontStyle = FontStyle.Bold;
+                toastLabel.color = new Color(successGreen.r, successGreen.g, successGreen.b, 0f);
+                toastLabel.alignment = TextAnchor.MiddleLeft;
 
-            Outline ol = toastGo.AddComponent<Outline>();
-            ol.effectColor = new Color(0, 0, 0, 0.95f);
-            ol.effectDistance = new Vector2(1.2f, -1.2f);
+                Outline ol = toastGo.AddComponent<Outline>();
+                ol.effectColor = new Color(0, 0, 0, 0.95f);
+                ol.effectDistance = new Vector2(1.2f, -1.2f);
+            }
         }
     }
 
@@ -245,7 +278,7 @@ public class SaloonHUD : MonoBehaviour
         Text[] allTexts = Resources.FindObjectsOfTypeAll<Text>();
         for (int i = 0; i < allTexts.Length; i++)
         {
-            if (allTexts[i] == null) continue; // [แก้ไข] ป้องกัน MissingReferenceException
+            if (allTexts[i] == null) continue; // [à¹à¸à¹‰à¹„à¸‚] à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ MissingReferenceException
             if (allTexts[i].gameObject.name.Equals(objName, System.StringComparison.OrdinalIgnoreCase))
             {
                 return allTexts[i];
@@ -300,7 +333,7 @@ public class SaloonHUD : MonoBehaviour
                 break;
             case DayPhase.ActiveShift:
                 var contract = UpgradeManager.Instance != null ? UpgradeManager.Instance.ActiveContract : null;
-                phaseLabel.text = contract != null ? $"⚠️ {contract.title}" : "SALOON OPEN";
+                phaseLabel.text = contract != null ? $"âš ï¸ {contract.title}" : "SALOON OPEN";
                 phaseLabel.color = contract != null ? goldAccentColor : successGreen;
                 break;
             case DayPhase.LastCall:
@@ -406,7 +439,7 @@ public class SaloonHUD : MonoBehaviour
 
         while (elapsed < duration)
         {
-            // [แก้ไข] ดักเช็คเผื่อถูก Destroy กลางทาง ป้องกัน Coroutine Crash
+            // [à¹à¸à¹‰à¹„à¸‚] à¸”à¸±à¸à¹€à¸Šà¹‡à¸„à¹€à¸œà¸·à¹ˆà¸­à¸–à¸¹à¸ Destroy à¸à¸¥à¸²à¸‡à¸—à¸²à¸‡ à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ Coroutine Crash
             if (toastLabel == null) yield break;
 
             elapsed += Time.unscaledDeltaTime;

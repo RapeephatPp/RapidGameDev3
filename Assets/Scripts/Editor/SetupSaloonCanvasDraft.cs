@@ -4,7 +4,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-[InitializeOnLoad]
 public static class SetupSaloonCanvasDraft
 {
     private const string PATH_M5X7 = "Assets/TextMesh Pro/Fonts/m5x7.ttf";
@@ -13,12 +12,7 @@ public static class SetupSaloonCanvasDraft
     private const string PATH_WARIOLAND = "Assets/TextMesh Pro/Fonts/Warioland4chmc-VApe.ttf";
     private const string PATH_ZOODHARIT = "Assets/TextMesh Pro/Fonts/ZoodHarit4Bit-thai.ttf";
 
-    static SetupSaloonCanvasDraft()
-    {
-        EditorApplication.delayCall += EnsureDraftExists;
-    }
-
-    [MenuItem("RapidGD/Setup Saloon Canvas Draft")]
+    [MenuItem("RapidGD/Setup Saloon Canvas Draft (Manual)")]
     public static void EnsureDraftExists()
     {
         ApplyFontPreset(PATH_ABADDON_BOLD, PATH_M5X7);
