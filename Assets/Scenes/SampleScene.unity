@@ -10888,6 +10888,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 430172675}
     m_Modifications:
+    - target: {fileID: 729737043655172586, guid: a80ce8e9199cc7f4181c53fb9dd5243f, type: 3}
+      propertyPath: swapMustacheOnHurt
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 729737043655172586, guid: a80ce8e9199cc7f4181c53fb9dd5243f, type: 3}
+      propertyPath: swapMustacheOnSurprise
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6941337182390534493, guid: a80ce8e9199cc7f4181c53fb9dd5243f, type: 3}
       propertyPath: m_Name
       value: Bartender

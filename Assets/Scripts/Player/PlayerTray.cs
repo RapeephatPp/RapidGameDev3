@@ -1082,7 +1082,7 @@ public class PlayerTray : MonoBehaviour
         UpdateVisualSlots();
     }
 
-    public bool IsCarryingPyramid => currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid;
+    public bool IsCarryingPyramid => (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid) || cups.Count >= 6;
 
     /// <summary>
     /// Removes and returns one cup from the tray (for placing down onto a counter slot).
@@ -1110,11 +1110,11 @@ public class PlayerTray : MonoBehaviour
     /// <summary>
     /// Spawns a physical thrown or falling cup that flies through the air and shatters on impact.
     /// </summary>
-    public void SpawnThrownCup(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
+    public GameObject SpawnThrownCup(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
     {
-        if (cup == null || cup.Data == null) return;
+        if (cup == null || cup.Data == null) return null;
         SpawnSpillDroplets(worldPos, cup.LiquidColor, 4, initialVelocity);
-        SpawnFallingCupBody(cup, worldPos, initialVelocity, angularVel);
+        return SpawnFallingCupBody(cup, worldPos, initialVelocity, angularVel);
     }
 
     /// <summary>
@@ -1144,6 +1144,8 @@ public class PlayerTray : MonoBehaviour
             currentTrayOrder = null;
             UpdateVisualSlots();
 
+            List<Collider2D> thrownColliders = new List<Collider2D>();
+
             for (int i = 0; i < toThrow.Count; i++)
             {
                 Cup cup = toThrow[i];
@@ -1153,7 +1155,24 @@ public class PlayerTray : MonoBehaviour
                 Vector2 spreadDir = new Vector2(aimDir.x * cos - aimDir.y * sin, aimDir.x * sin + aimDir.y * cos).normalized;
                 Vector2 vel = spreadDir * UnityEngine.Random.Range(8.5f, 12f) + Vector2.up * UnityEngine.Random.Range(2.0f, 3.8f);
                 Vector3 spawnPos = headPos + new Vector3(cup.LocalX, cup.LayerIndex * 0.22f, 0f);
-                SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+                GameObject thrownGo = SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+                if (thrownGo != null)
+                {
+                    Collider2D c = thrownGo.GetComponent<Collider2D>();
+                    if (c != null) thrownColliders.Add(c);
+                }
+            }
+
+            // Prevent all thrown pyramid cups from colliding with or knocking each other mid-air
+            for (int a = 0; a < thrownColliders.Count; a++)
+            {
+                for (int b = a + 1; b < thrownColliders.Count; b++)
+                {
+                    if (thrownColliders[a] != null && thrownColliders[b] != null)
+                    {
+                        Physics2D.IgnoreCollision(thrownColliders[a], thrownColliders[b], true);
+                    }
+                }
             }
 
             trayBobVelY += 1.8f;
@@ -1417,9 +1436,9 @@ public class PlayerTray : MonoBehaviour
         HandleCupBreak(cup, spawnBreakVfxAtTray: false);
     }
 
-    private void SpawnFallingCupBody(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
+    private GameObject SpawnFallingCupBody(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
     {
-        if (cup == null || cup.Data == null) return;
+        if (cup == null || cup.Data == null) return null;
 
         GameObject prefab = cup.GetPrefab();
         GameObject fallingGo;
@@ -1443,14 +1462,69 @@ public class PlayerTray : MonoBehaviour
         sr.sortingOrder = 25;
         sr.color = (cup.IsCracked && !cup.HasCustomCrackedSprite) ? new Color(1f, 0.68f, 0.68f, 0.96f) : Color.white;
 
+        // Ensure liquid color is valid and vivid
+        Color liquidCol = cup.LiquidColor;
+        if (liquidCol.a < 0.1f)
+        {
+            liquidCol.a = 1f;
+        }
+
+        // Apply to CupLiquid component and disable it so Start() does not randomize the color
+        CupLiquid cupLiq = fallingGo.GetComponent<CupLiquid>() ?? fallingGo.GetComponentInChildren<CupLiquid>(true);
+        if (cupLiq != null)
+        {
+            cupLiq.SetColor(liquidCol);
+            cupLiq.enabled = false;
+        }
+
+        // Synchronize liquid sprite renderer child
         Transform liquidChild = fallingGo.transform.Find("liquid");
+        if (liquidChild == null)
+        {
+            foreach (Transform t in fallingGo.GetComponentsInChildren<Transform>(true))
+            {
+                if (t != fallingGo.transform && t.name.IndexOf("liquid", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    liquidChild = t;
+                    break;
+                }
+            }
+        }
+
         if (liquidChild != null)
         {
             SpriteRenderer liqSr = liquidChild.GetComponent<SpriteRenderer>();
             if (liqSr != null)
             {
-                liqSr.color = cup.LiquidColor;
-                liqSr.sortingOrder = 24;
+                liqSr.color = liquidCol;
+                liqSr.sortingLayerID = sr.sortingLayerID;
+                liqSr.sortingOrder = sr.sortingOrder - 1;
+                liqSr.enabled = true;
+            }
+        }
+        else
+        {
+            // If the instantiated cup didn't have a liquid child, check if the variant prefab defines one
+            GameObject variantPrefab = cup.Data != null ? cup.Data.GetVariantPrefab(cup.VariantIndex) : null;
+            Transform prefabLiq = variantPrefab != null ? variantPrefab.transform.Find("liquid") : null;
+            if (prefabLiq != null)
+            {
+                SpriteRenderer prefabLiqSr = prefabLiq.GetComponent<SpriteRenderer>();
+                if (prefabLiqSr != null && prefabLiqSr.sprite != null)
+                {
+                    GameObject liqGo = new GameObject("liquid");
+                    liqGo.transform.SetParent(fallingGo.transform, false);
+                    liqGo.transform.localPosition = prefabLiq.localPosition;
+                    liqGo.transform.localRotation = Quaternion.identity;
+                    liqGo.transform.localScale = prefabLiq.localScale;
+
+                    SpriteRenderer newLiqSr = liqGo.AddComponent<SpriteRenderer>();
+                    newLiqSr.sprite = prefabLiqSr.sprite;
+                    newLiqSr.color = liquidCol;
+                    newLiqSr.sortingLayerID = sr.sortingLayerID;
+                    newLiqSr.sortingOrder = sr.sortingOrder - 1;
+                    newLiqSr.enabled = true;
+                }
             }
         }
 
@@ -1488,7 +1562,9 @@ public class PlayerTray : MonoBehaviour
         AudioClip breakClip = cup.Data.BreakSound != null ? cup.Data.BreakSound : defaultBreakSfx;
         FallingCupImpactShatter shatter = fallingGo.GetComponent<FallingCupImpactShatter>() ?? fallingGo.AddComponent<FallingCupImpactShatter>();
         bool isHazard = (UnityEngine.Random.value < 0.01f); // 1% chance for player-dropped/thrown cups to be slippery
-        shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, cup.LiquidColor, isHazard);
+        shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, liquidCol, isHazard);
+
+        return fallingGo;
     }
 
     private void HandleCupBreak(Cup cup, bool spawnBreakVfxAtTray = true)

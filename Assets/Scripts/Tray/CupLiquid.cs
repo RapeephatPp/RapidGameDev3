@@ -27,8 +27,14 @@ public class CupLiquid : MonoBehaviour
     [Range(0.7f, 1f)] [SerializeField] private float minValue = 0.9f;
 
     public Color CurrentColor { get; private set; }
+    private bool colorExplicitlySet = false;
 
     private void Awake()
+    {
+        EnsureLiquidRenderer();
+    }
+
+    private void EnsureLiquidRenderer()
     {
         // ค้นหา Child ที่ชื่อ "liquid" หากไม่ได้ลากใส่ใน Inspector
         if (liquidRenderer == null)
@@ -40,14 +46,26 @@ public class CupLiquid : MonoBehaviour
             }
             else
             {
-                liquidRenderer = GetComponentInChildren<SpriteRenderer>();
+                // Fallback ค้นหาในลูกทั้งหมดที่มีคำว่า liquid
+                foreach (Transform t in transform)
+                {
+                    if (t.name.IndexOf("liquid", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        liquidRenderer = t.GetComponent<SpriteRenderer>();
+                        if (liquidRenderer != null) break;
+                    }
+                }
+                if (liquidRenderer == null)
+                {
+                    liquidRenderer = GetComponentInChildren<SpriteRenderer>();
+                }
             }
         }
     }
 
     private void Start()
     {
-        if (randomizeOnStart)
+        if (randomizeOnStart && !colorExplicitlySet)
         {
             SetRandomColor();
         }
@@ -81,7 +99,10 @@ public class CupLiquid : MonoBehaviour
     /// </summary>
     public void SetColor(Color color)
     {
+        colorExplicitlySet = true;
+        randomizeOnStart = false;
         CurrentColor = color;
+        EnsureLiquidRenderer();
         if (liquidRenderer != null)
         {
             liquidRenderer.color = color;

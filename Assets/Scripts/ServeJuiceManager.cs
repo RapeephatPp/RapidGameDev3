@@ -33,13 +33,15 @@ public class ServeJuiceManager : MonoBehaviour
     [SerializeField] private AudioClip customServeChime;
     [SerializeField] private AudioClip customPyramidFanfare;
 
-    [Header("Sprite References (GunnBullet_3, Cups_60, Cups_61)")]
+    [Header("Sprite References (GunnBullet_3, Cups_60..Cups_64)")]
     [Tooltip("Sparks / muzzle flash sprite from GunnBullet_3")]
     [SerializeField] private Sprite bulletSparkSprite;
-    [Tooltip("Spill puddle sprite 1 from Cups_60")]
+    [Tooltip("Spill puddle sprite 1 from Cups_60 (legacy fallback)")]
     [SerializeField] private Sprite puddleSprite60;
-    [Tooltip("Spill puddle sprite 2 from Cups_61")]
+    [Tooltip("Spill puddle sprite 2 from Cups_61 (legacy fallback)")]
     [SerializeField] private Sprite puddleSprite61;
+    [Tooltip("Array of all spill puddle sprites (Cups_60, Cups_61, Cups_62, Cups_63, Cups_64)")]
+    [SerializeField] private Sprite[] puddleSprites;
 
     // Cached procedural assets
     private Sprite proceduralStarSprite;
@@ -93,18 +95,29 @@ public class ServeJuiceManager : MonoBehaviour
             }
         }
 
-        if (puddleSprite60 == null || puddleSprite61 == null)
+        if (puddleSprites == null || puddleSprites.Length == 0 || puddleSprites[0] == null || puddleSprite60 == null || puddleSprite61 == null)
         {
             var cupAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/Cups.aseprite");
             if (cupAssets != null)
             {
+                var list = new System.Collections.Generic.List<Sprite>();
                 foreach (var a in cupAssets)
                 {
                     if (a is Sprite s)
                     {
                         if (s.name == "Cups_60") puddleSprite60 = s;
                         else if (s.name == "Cups_61") puddleSprite61 = s;
+
+                        if (s.name == "Cups_60" || s.name == "Cups_61" || s.name == "Cups_62" || s.name == "Cups_63" || s.name == "Cups_64")
+                        {
+                            list.Add(s);
+                        }
                     }
+                }
+                list.Sort((x, y) => string.Compare(x.name, y.name, System.StringComparison.Ordinal));
+                if (list.Count > 0)
+                {
+                    puddleSprites = list.ToArray();
                 }
             }
         }
@@ -809,23 +822,39 @@ public class ServeJuiceManager : MonoBehaviour
 
         SpriteRenderer sr = stainGo.AddComponent<SpriteRenderer>();
 
-        // Pick randomly between Cups_60 and Cups_61
+        // Pick randomly from all puddle variations (Cups_60, Cups_61, Cups_62, Cups_63, Cups_64)
         Sprite chosenSprite = null;
-        if (puddleSprite60 != null && puddleSprite61 != null)
+        if (puddleSprites != null && puddleSprites.Length > 0)
         {
-            chosenSprite = (Random.value > 0.5f) ? puddleSprite60 : puddleSprite61;
+            var validSprites = new System.Collections.Generic.List<Sprite>();
+            for (int i = 0; i < puddleSprites.Length; i++)
+            {
+                if (puddleSprites[i] != null) validSprites.Add(puddleSprites[i]);
+            }
+            if (validSprites.Count > 0)
+            {
+                chosenSprite = validSprites[Random.Range(0, validSprites.Count)];
+            }
         }
-        else if (puddleSprite60 != null)
+
+        if (chosenSprite == null)
         {
-            chosenSprite = puddleSprite60;
-        }
-        else if (puddleSprite61 != null)
-        {
-            chosenSprite = puddleSprite61;
-        }
-        else
-        {
-            chosenSprite = proceduralStainSprite;
+            if (puddleSprite60 != null && puddleSprite61 != null)
+            {
+                chosenSprite = (Random.value > 0.5f) ? puddleSprite60 : puddleSprite61;
+            }
+            else if (puddleSprite60 != null)
+            {
+                chosenSprite = puddleSprite60;
+            }
+            else if (puddleSprite61 != null)
+            {
+                chosenSprite = puddleSprite61;
+            }
+            else
+            {
+                chosenSprite = proceduralStainSprite;
+            }
         }
 
         sr.sprite = chosenSprite;

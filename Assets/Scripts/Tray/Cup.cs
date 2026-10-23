@@ -250,6 +250,8 @@ public class FallingCupImpactShatter : MonoBehaviour
     {
         if (hasShattered) return;
         if (collision.gameObject.CompareTag("Player") || collision.gameObject.GetComponentInParent<PlayerTray>() != null) return;
+        // Do not shatter upon hitting another falling or thrown cup
+        if (collision.gameObject.GetComponent<FallingCupImpactShatter>() != null || collision.gameObject.GetComponentInParent<FallingCupImpactShatter>() != null) return;
 
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         Vector2 vel = rb != null && rb.linearVelocity.sqrMagnitude > 0.1f ? rb.linearVelocity : collision.relativeVelocity;
@@ -261,6 +263,8 @@ public class FallingCupImpactShatter : MonoBehaviour
     {
         if (hasShattered) return;
         if (other.CompareTag("Player") || other.GetComponentInParent<PlayerTray>() != null) return;
+        // Do not shatter upon hitting another falling or thrown cup trigger
+        if (other.GetComponent<FallingCupImpactShatter>() != null || other.GetComponentInParent<FallingCupImpactShatter>() != null) return;
 
         // Check for NPC or Bartender triggers
         CustomerNPC npc = other.GetComponentInParent<CustomerNPC>();

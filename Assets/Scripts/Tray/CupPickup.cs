@@ -139,7 +139,9 @@ public class CupPickup : MonoBehaviour
             int matchedVariant = (spriteRenderer != null && spriteRenderer.sprite != null)
                 ? cupData.FindVariantIndexBySprite(spriteRenderer.sprite)
                 : -1;
-            bool success = tray.PickUpDrink(cupData, matchedVariant);
+            CupLiquid liq = GetComponent<CupLiquid>() ?? GetComponentInChildren<CupLiquid>();
+            Color? liqColor = (liq != null && liq.CurrentColor.a > 0.1f) ? (Color?)liq.CurrentColor : null;
+            bool success = tray.PickUpDrink(cupData, matchedVariant, liqColor);
             if (success)
             {
                 PlayPickupSound();

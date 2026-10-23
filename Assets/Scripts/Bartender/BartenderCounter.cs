@@ -1461,8 +1461,9 @@ public class BartenderCounter : MonoBehaviour
         if (slot.CurrentTray != null && slot.CurrentTray.OrderType == TrayOrderType.Pyramid)
         {
             TrayOrder pyramid = slot.TakeTray();
-            if (pyramid != null)
+            if (pyramid != null && pyramid.Items != null)
             {
+                var thrownColliders = new System.Collections.Generic.List<Collider2D>();
                 for (int i = 0; i < pyramid.Items.Count; i++)
                 {
                     var item = pyramid.Items[i];
@@ -1473,8 +1474,26 @@ public class BartenderCounter : MonoBehaviour
                     Vector2 spreadDir = new Vector2(throwDir.x * cos - throwDir.y * sin, throwDir.x * sin + throwDir.y * cos).normalized;
                     Vector2 vel = spreadDir * UnityEngine.Random.Range(8.5f, 12f) + Vector2.up * UnityEngine.Random.Range(2.0f, 3.8f);
                     Vector3 spawnPos = throwOrigin + new Vector3(item.RelativeLocalX, item.LayerIndex * 0.22f, 0f);
-                    playerTrayInRange.SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+                    GameObject thrownGo = playerTrayInRange.SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+                    if (thrownGo != null)
+                    {
+                        Collider2D c = thrownGo.GetComponent<Collider2D>();
+                        if (c != null) thrownColliders.Add(c);
+                    }
                 }
+
+                // Prevent all thrown pyramid cups from colliding with or knocking each other mid-air
+                for (int a = 0; a < thrownColliders.Count; a++)
+                {
+                    for (int b = a + 1; b < thrownColliders.Count; b++)
+                    {
+                        if (thrownColliders[a] != null && thrownColliders[b] != null)
+                        {
+                            Physics2D.IgnoreCollision(thrownColliders[a], thrownColliders[b], true);
+                        }
+                    }
+                }
+
                 SaloonHUD.ShowNotification("💥 YEETED PYRAMID TRAY FROM COUNTER!", new Color(1f, 0.45f, 0.3f));
             }
         }
