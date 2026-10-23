@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1fdbf89d5f5b51419af25ca15dad2af, type: 3}
+  m_Name: Card_CrystalGlassware
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
+  cardType: 1
+  title: CRYSTAL GLASSWARE
+  iconSprite: {fileID: 0}
+  iconGlyph: "\U0001F377"
+  hazardText: Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).
+  rewardText: All drinks sell for +$15 extra base price!
+  description: "HAZARD: Ultra-thin crystal! Cups shatter in 1 hard impact (no crack
+    warning).\n\nBONUS: All drinks sell for +$15 extra base price!"
+  price: 0
+  trayFrictionMultiplier: 1
+  cupSlideSpeedMultiplier: 1
+  isCrystalGlassware: 1
+  cupWeightTorqueMultiplier: 1
+  wobbleRateMultiplier: 1
+  extraDrinkFlatBonus: 15
+  tipMultiplier: 1
+  outlawBountyMultiplier: 1
+  customerPatienceMultiplier: 1
+  outlawSpawnMultiplier: 1
+  bartenderPrepMultiplier: 1
+  recoilPenaltyMultiplier: 1

@@ -9086,55 +9086,37 @@ MonoBehaviour:
     cardBg: {fileID: 397538125}
     titleText: {fileID: 91567040}
     iconText: {fileID: 290174526}
+    iconImage: {fileID: 0}
     descText: {fileID: 445870665}
     priceText: {fileID: 0}
     buyButton: {fileID: 620531262}
     buyButtonText: {fileID: 25343239}
     ownedBadge: {fileID: 1340107055}
-    boundCard:
-      cardType: 0
-      title: 
-      hazardText: 
-      rewardText: 
-      description: 
-      price: 0
-      iconGlyph: 
+    boundCard: {fileID: 0}
     isPurchased: 0
   - cardRoot: {fileID: 0}
     cardBg: {fileID: 0}
     titleText: {fileID: 0}
     iconText: {fileID: 0}
+    iconImage: {fileID: 0}
     descText: {fileID: 0}
     priceText: {fileID: 0}
     buyButton: {fileID: 0}
     buyButtonText: {fileID: 0}
     ownedBadge: {fileID: 0}
-    boundCard:
-      cardType: 0
-      title: 
-      hazardText: 
-      rewardText: 
-      description: 
-      price: 0
-      iconGlyph: 
+    boundCard: {fileID: 0}
     isPurchased: 0
   - cardRoot: {fileID: 0}
     cardBg: {fileID: 0}
     titleText: {fileID: 0}
     iconText: {fileID: 0}
+    iconImage: {fileID: 0}
     descText: {fileID: 0}
     priceText: {fileID: 0}
     buyButton: {fileID: 0}
     buyButtonText: {fileID: 0}
     ownedBadge: {fileID: 0}
-    boundCard:
-      cardType: 0
-      title: 
-      hazardText: 
-      rewardText: 
-      description: 
-      price: 0
-      iconGlyph: 
+    boundCard: {fileID: 0}
     isPurchased: 0
   overrideCardLayoutFromCode: 0
   titleOffset: {x: 0, y: 0}
@@ -9731,6 +9713,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56c86ce3e47391c4cb3d9c9ad931e69a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeManager
+  cardPool:
+  - {fileID: 11400000, guid: a1100001e1fdbf89d5f5b51419af2501, type: 2}
+  - {fileID: 11400000, guid: a1100002e1fdbf89d5f5b51419af2502, type: 2}
+  - {fileID: 11400000, guid: a1100003e1fdbf89d5f5b51419af2503, type: 2}
+  - {fileID: 11400000, guid: a1100004e1fdbf89d5f5b51419af2504, type: 2}
+  - {fileID: 11400000, guid: a1100005e1fdbf89d5f5b51419af2505, type: 2}
+  - {fileID: 11400000, guid: a1100006e1fdbf89d5f5b51419af2506, type: 2}
   ownedCardsList: 
 --- !u!1 &1780305152
 GameObject:

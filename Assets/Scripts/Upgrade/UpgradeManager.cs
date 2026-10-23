@@ -27,6 +27,10 @@ public class UpgradeManager : MonoBehaviour
         }
     }
 
+    [Header("Card Database (Scriptable Objects)")]
+    [Tooltip("List of all available Upgrade Card ScriptableObjects. Designers can add new cards here freely.")]
+    [SerializeField] private List<UpgradeCardData> cardPool = new List<UpgradeCardData>();
+
     [Header("Active Daily Hazard Contract (Replaces Every Day)")]
     [SerializeField] private List<UpgradeCardType> ownedCardsList = new List<UpgradeCardType>();
 
@@ -40,30 +44,31 @@ public class UpgradeManager : MonoBehaviour
 
     public UpgradeCardData ActiveContract => activeContract;
     public UpgradeCardType? LastContractType => lastContractType;
+    public List<UpgradeCardData> CardPool => cardPool;
 
-    // --- Daily Hazard & Physics Multipliers ---
-    public float TrayFrictionMultiplier => HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.45f : 1.0f;
-    public float CupSlideSpeedMultiplier => HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.45f : 1.0f;
-    public bool IsCrystalGlassware => HasUpgrade(UpgradeCardType.CrystalGlassware);
-    public float CupWeightTorqueMultiplier => HasUpgrade(UpgradeCardType.HeavyPour) ? 1.60f : 1.0f;
-    public int ExtraDrinkFlatBonus =>
+    // --- Daily Hazard & Physics Multipliers (Reads directly from Active ScriptableObject Contract) ---
+    public float TrayFrictionMultiplier => activeContract != null ? activeContract.trayFrictionMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.45f : 1.0f);
+    public float CupSlideSpeedMultiplier => activeContract != null ? activeContract.cupSlideSpeedMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.45f : 1.0f);
+    public bool IsCrystalGlassware => activeContract != null ? activeContract.isCrystalGlassware : HasUpgrade(UpgradeCardType.CrystalGlassware);
+    public float CupWeightTorqueMultiplier => activeContract != null ? activeContract.cupWeightTorqueMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 1.60f : 1.0f);
+    public int ExtraDrinkFlatBonus => activeContract != null ? activeContract.extraDrinkFlatBonus : (
         (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 15 : 0) +
         (HasUpgrade(UpgradeCardType.HeavyPour) ? 15 : 0) +
-        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 10 : 0);
+        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 10 : 0));
 
-    public float OutlawSpawnMultiplier => HasUpgrade(UpgradeCardType.OutlawRaid) ? 2.0f : 1.0f;
-    public int OutlawBountyMultiplier => HasUpgrade(UpgradeCardType.OutlawRaid) ? 2 : 1;
-    public float CustomerPatienceMultiplier => HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.75f : 1.0f;
+    public float OutlawSpawnMultiplier => activeContract != null ? activeContract.outlawSpawnMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 2.0f : 1.0f);
+    public int OutlawBountyMultiplier => activeContract != null ? activeContract.outlawBountyMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 2 : 1);
+    public float CustomerPatienceMultiplier => activeContract != null ? activeContract.customerPatienceMultiplier : (HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.75f : 1.0f);
 
-    // --- Shared / Legacy Multipliers ---
-    public float WobbleRateMultiplier => HasUpgrade(UpgradeCardType.HeavyPour) ? 1.35f : 1.0f;
+    // --- Shared Multipliers ---
+    public float WobbleRateMultiplier => activeContract != null ? activeContract.wobbleRateMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 1.35f : 1.0f);
     public int BonusTraySlots => 0;
     public float MoveSpeedMultiplier => 1.0f;
-    public float TipMultiplier =>
+    public float TipMultiplier => activeContract != null ? activeContract.tipMultiplier : (
         HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.40f :
-        (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.30f : 1.0f);
-    public float BartenderPrepMultiplier => HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.60f : 1.0f;
-    public float RecoilPenaltyMultiplier => HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.0f : 1.0f;
+        (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.30f : 1.0f));
+    public float BartenderPrepMultiplier => activeContract != null ? activeContract.bartenderPrepMultiplier : (HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.60f : 1.0f);
+    public float RecoilPenaltyMultiplier => activeContract != null ? activeContract.recoilPenaltyMultiplier : (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.0f : 1.0f);
     public float EnemySlowDurationMultiplier => 1.0f;
 
     private void Awake()
@@ -86,6 +91,19 @@ public class UpgradeManager : MonoBehaviour
         foreach (var card in ownedCardsList)
         {
             ownedUpgrades.Add(card);
+        }
+
+        if (cardPool == null || cardPool.Count == 0)
+        {
+            var loaded = Resources.LoadAll<UpgradeCardData>("Cards");
+            if (loaded != null && loaded.Length > 0)
+            {
+                cardPool = new List<UpgradeCardData>(loaded);
+            }
+            else
+            {
+                cardPool = UpgradeCardData.GetMasterCardPool();
+            }
         }
 
         DayManager.OnDayStarted += HandleDayStarted;
@@ -134,12 +152,15 @@ public class UpgradeManager : MonoBehaviour
     /// </summary>
     public UpgradeCardData RollNewDailyContract()
     {
-        List<UpgradeCardData> pool = UpgradeCardData.GetMasterCardPool();
-        if (pool.Count == 0) return null;
+        List<UpgradeCardData> pool = (cardPool != null && cardPool.Count > 0)
+            ? cardPool
+            : UpgradeCardData.GetMasterCardPool();
+        if (pool == null || pool.Count == 0) return null;
 
         List<UpgradeCardData> candidates = new List<UpgradeCardData>();
         foreach (var c in pool)
         {
+            if (c == null) continue;
             if (!lastContractType.HasValue || c.cardType != lastContractType.Value)
             {
                 candidates.Add(c);
@@ -182,4 +203,24 @@ public class UpgradeManager : MonoBehaviour
         bubbleWrapShieldAvailable = false;
         OnDailyContractChanged?.Invoke(null);
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Populate Cards From Project")]
+    public void PopulateCardsFromProject()
+    {
+        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:UpgradeCardData");
+        cardPool.Clear();
+        foreach (var guid in guids)
+        {
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            var card = UnityEditor.AssetDatabase.LoadAssetAtPath<UpgradeCardData>(path);
+            if (card != null && !cardPool.Contains(card))
+            {
+                cardPool.Add(card);
+            }
+        }
+        UnityEditor.EditorUtility.SetDirty(this);
+        Debug.Log($"[UpgradeManager] Successfully populated {cardPool.Count} cards from project!");
+    }
+#endif
 }

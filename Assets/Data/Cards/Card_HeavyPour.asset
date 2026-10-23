@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1fdbf89d5f5b51419af25ca15dad2af, type: 3}
+  m_Name: Card_HeavyPour
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
+  cardType: 2
+  title: HEAVY POUR
+  iconSprite: {fileID: 0}
+  iconGlyph: "\U0001F37A"
+  hazardText: Overfilled mugs! Cups weigh +60% more and tip the tray faster.
+  rewardText: Earn +$15 bonus payout on every delivered drink!
+  description: "HAZARD: Overfilled mugs! Cups weigh +60% more and tip the tray faster.\n\nBONUS:
+    Earn +$15 bonus payout on every delivered drink!"
+  price: 0
+  trayFrictionMultiplier: 1
+  cupSlideSpeedMultiplier: 1
+  isCrystalGlassware: 0
+  cupWeightTorqueMultiplier: 1.6
+  wobbleRateMultiplier: 1.35
+  extraDrinkFlatBonus: 15
+  tipMultiplier: 1
+  outlawBountyMultiplier: 1
+  customerPatienceMultiplier: 1
+  outlawSpawnMultiplier: 1
+  bartenderPrepMultiplier: 1
+  recoilPenaltyMultiplier: 1

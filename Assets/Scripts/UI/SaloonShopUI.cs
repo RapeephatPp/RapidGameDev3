@@ -10,6 +10,7 @@ public class ShopCardUIElement
     public Image cardBg;
     public Text titleText;
     public Text iconText;
+    public Image iconImage;
     public Text descText;
     public Text priceText;
     public Button buyButton;
@@ -271,7 +272,32 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         if (elem.titleText != null) elem.titleText.text = card.title;
-        if (elem.iconText != null) elem.iconText.text = card.iconGlyph;
+
+        // Support both Sprite icon and Text glyph
+        if (card.iconSprite != null)
+        {
+            if (elem.iconImage == null && elem.iconText != null)
+            {
+                elem.iconImage = elem.iconText.GetComponent<Image>();
+                if (elem.iconImage == null) elem.iconImage = elem.iconText.gameObject.AddComponent<Image>();
+            }
+            if (elem.iconImage != null)
+            {
+                elem.iconImage.enabled = true;
+                elem.iconImage.sprite = card.iconSprite;
+            }
+            if (elem.iconText != null) elem.iconText.enabled = false;
+        }
+        else
+        {
+            if (elem.iconImage != null) elem.iconImage.enabled = false;
+            if (elem.iconText != null)
+            {
+                elem.iconText.enabled = true;
+                elem.iconText.text = card.iconGlyph;
+            }
+        }
+
         if (elem.descText != null)
         {
             elem.descText.text = $"⚠️ HAZARD:\n{card.hazardText}\n\n💰 BONUS:\n{card.rewardText}";
@@ -714,6 +740,7 @@ public class SaloonShopUI : MonoBehaviour
             cardBg = cImg,
             titleText = cText,
             iconText = ciText,
+            iconImage = ciTr != null ? ciTr.GetComponent<Image>() : null,
             descText = cdText,
             priceText = null,
             buyButton = btn,

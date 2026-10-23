@@ -23,73 +23,185 @@ public enum UpgradeCardType
     ToughSkin
 }
 
-[System.Serializable]
-public class UpgradeCardData
+[CreateAssetMenu(fileName = "Card_NewCard", menuName = "RapidGD3/Upgrade Card", order = 1)]
+public class UpgradeCardData : ScriptableObject
 {
-    public UpgradeCardType cardType;
-    public string title;
-    public string hazardText;
-    public string rewardText;
-    public string description;
-    public int price;
-    public string iconGlyph;
+    [Header("1. Card Identity & Display Info")]
+    [Tooltip("Unique card identifier or enum type")]
+    public UpgradeCardType cardType = UpgradeCardType.SlipperyVarnish;
 
-    public UpgradeCardData(
+    [Tooltip("Card Title shown on the brown banner")]
+    public string title = "NEW CONTRACT";
+
+    [Tooltip("Optional 2D Sprite icon for the upper white box")]
+    public Sprite iconSprite;
+
+    [Tooltip("Fallback Text Glyph / Emoji if no Sprite is assigned")]
+    public string iconGlyph = "⚠️";
+
+    [TextArea(2, 4)]
+    [Tooltip("Hazard explanation shown on the lower card")]
+    public string hazardText = "Hazard effect details";
+
+    [TextArea(2, 4)]
+    [Tooltip("Bonus reward explanation shown on the lower card")]
+    public string rewardText = "Bonus reward details";
+
+    [Tooltip("Formatted description (Auto-generated or custom)")]
+    [TextArea(3, 5)]
+    public string description;
+
+    [Tooltip("Card cost (0 for daily contracts)")]
+    public int price = 0;
+
+    [Header("2. Tray & Physics Modifiers")]
+    [Tooltip("Tray friction multiplier (e.g. 0.45 for Slippery Varnish, default 1.0)")]
+    [Range(0.1f, 3.0f)]
+    public float trayFrictionMultiplier = 1.0f;
+
+    [Tooltip("Cup slide speed multiplier (e.g. 1.45 for Slippery Varnish, default 1.0)")]
+    [Range(0.1f, 3.0f)]
+    public float cupSlideSpeedMultiplier = 1.0f;
+
+    [Tooltip("Whether cups shatter instantly on 1 impact without cracking (Crystal Glassware)")]
+    public bool isCrystalGlassware = false;
+
+    [Tooltip("Cup weight & torque multiplier on tray (e.g. 1.6 for Heavy Pour, default 1.0)")]
+    [Range(0.5f, 3.0f)]
+    public float cupWeightTorqueMultiplier = 1.0f;
+
+    [Tooltip("Tray wobble instability multiplier (e.g. 1.35 for Heavy Pour, default 1.0)")]
+    [Range(0.5f, 3.0f)]
+    public float wobbleRateMultiplier = 1.0f;
+
+    [Header("3. Economy & Score Modifiers")]
+    [Tooltip("Flat cash bonus added to every successfully served drink (e.g. +$15)")]
+    public int extraDrinkFlatBonus = 0;
+
+    [Tooltip("Tip multiplier paid by satisfied customers (e.g. 1.4 for +40% tips, default 1.0)")]
+    [Range(0.5f, 3.0f)]
+    public float tipMultiplier = 1.0f;
+
+    [Tooltip("Bounty multiplier for defeating Outlaws (e.g. 2 for 2x bounty, default 1)")]
+    [Range(1, 5)]
+    public int outlawBountyMultiplier = 1;
+
+    [Header("4. Customers & Bartender Modifiers")]
+    [Tooltip("Customer patience loss speed multiplier (e.g. 0.75 for 25% faster patience loss, default 1.0)")]
+    [Range(0.2f, 2.0f)]
+    public float customerPatienceMultiplier = 1.0f;
+
+    [Tooltip("Outlaw & Dine-and-Dash spawn rate multiplier (e.g. 2.0 for 2x spawns, default 1.0)")]
+    [Range(0.5f, 5.0f)]
+    public float outlawSpawnMultiplier = 1.0f;
+
+    [Tooltip("Bartender prep time multiplier (e.g. 0.60 for 40% faster pouring, default 1.0)")]
+    [Range(0.2f, 2.0f)]
+    public float bartenderPrepMultiplier = 1.0f;
+
+    [Header("5. Combat & Gun Modifiers")]
+    [Tooltip("Gun recoil kick penalty multiplier on tray balance (e.g. 2.0 for 2x recoil, default 1.0)")]
+    [Range(0.5f, 5.0f)]
+    public float recoilPenaltyMultiplier = 1.0f;
+
+    private void OnValidate()
+    {
+        if (string.IsNullOrEmpty(description) || description.StartsWith("HAZARD:"))
+        {
+            description = $"HAZARD: {hazardText}\n\nBONUS: {rewardText}";
+        }
+    }
+
+    public static UpgradeCardData CreateRuntimeCard(
         UpgradeCardType type,
         string title,
         string hazardText,
         string rewardText,
         string icon = "⚠️")
     {
-        this.cardType = type;
-        this.title = title;
-        this.hazardText = hazardText;
-        this.rewardText = rewardText;
-        this.description = $"HAZARD: {hazardText}\n\nBONUS: {rewardText}";
-        this.price = 0;
-        this.iconGlyph = icon;
+        UpgradeCardData card = ScriptableObject.CreateInstance<UpgradeCardData>();
+        card.cardType = type;
+        card.title = title;
+        card.hazardText = hazardText;
+        card.rewardText = rewardText;
+        card.description = $"HAZARD: {hazardText}\n\nBONUS: {rewardText}";
+        card.price = 0;
+        card.iconGlyph = icon;
+
+        switch (type)
+        {
+            case UpgradeCardType.SlipperyVarnish:
+                card.trayFrictionMultiplier = 0.45f;
+                card.cupSlideSpeedMultiplier = 1.45f;
+                card.tipMultiplier = 1.40f;
+                break;
+            case UpgradeCardType.CrystalGlassware:
+                card.isCrystalGlassware = true;
+                card.extraDrinkFlatBonus = 15;
+                break;
+            case UpgradeCardType.HeavyPour:
+                card.cupWeightTorqueMultiplier = 1.60f;
+                card.wobbleRateMultiplier = 1.35f;
+                card.extraDrinkFlatBonus = 15;
+                break;
+            case UpgradeCardType.OutlawRaid:
+                card.outlawSpawnMultiplier = 2.0f;
+                card.outlawBountyMultiplier = 2;
+                break;
+            case UpgradeCardType.HighProofRecoil:
+                card.recoilPenaltyMultiplier = 2.0f;
+                card.tipMultiplier = 1.30f;
+                break;
+            case UpgradeCardType.ThirstyRush:
+                card.customerPatienceMultiplier = 0.75f;
+                card.bartenderPrepMultiplier = 0.60f;
+                card.extraDrinkFlatBonus = 10;
+                break;
+        }
+
+        return card;
     }
 
     public static List<UpgradeCardData> GetMasterCardPool()
     {
         return new List<UpgradeCardData>
         {
-            new UpgradeCardData(
+            CreateRuntimeCard(
                 UpgradeCardType.SlipperyVarnish,
                 "SLIPPERY VARNISH",
                 "Freshly waxed tray! Cups slide 45% faster when tilting.",
                 "Generous patrons pay +40% higher speed tips!",
                 "🧊"
             ),
-            new UpgradeCardData(
+            CreateRuntimeCard(
                 UpgradeCardType.CrystalGlassware,
                 "CRYSTAL GLASSWARE",
                 "Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).",
                 "All drinks sell for +$15 extra base price!",
                 "🍷"
             ),
-            new UpgradeCardData(
+            CreateRuntimeCard(
                 UpgradeCardType.HeavyPour,
                 "HEAVY POUR",
                 "Overfilled mugs! Cups weigh +60% more and tip the tray faster.",
                 "Earn +$15 bonus payout on every delivered drink!",
                 "🍺"
             ),
-            new UpgradeCardData(
+            CreateRuntimeCard(
                 UpgradeCardType.OutlawRaid,
                 "OUTLAW RAID",
                 "Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!",
                 "Sheriff pays 2x Bounty ($50) for every outlaw stopped!",
                 "🤠"
             ),
-            new UpgradeCardData(
+            CreateRuntimeCard(
                 UpgradeCardType.HighProofRecoil,
                 "HIGH-PROOF POWDER",
                 "Heavy gunpowder! Revolver shots kick your tray 2x harder.",
                 "All drinks grant +30% tips & faster gun reload!",
                 "💥"
             ),
-            new UpgradeCardData(
+            CreateRuntimeCard(
                 UpgradeCardType.ThirstyRush,
                 "THIRSTY RUSH HOUR",
                 "Rowdy crowd! Customers lose patience 25% faster.",

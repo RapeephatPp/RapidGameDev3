@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1fdbf89d5f5b51419af25ca15dad2af, type: 3}
+  m_Name: Card_OutlawRaid
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
+  cardType: 3
+  title: OUTLAW RAID
+  iconSprite: {fileID: 0}
+  iconGlyph: "\U0001F920"
+  hazardText: Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!
+  rewardText: Sheriff pays 2x Bounty ($50) for every outlaw stopped!
+  description: "HAZARD: Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!\n\nBONUS:
+    Sheriff pays 2x Bounty ($50) for every outlaw stopped!"
+  price: 0
+  trayFrictionMultiplier: 1
+  cupSlideSpeedMultiplier: 1
+  isCrystalGlassware: 0
+  cupWeightTorqueMultiplier: 1
+  wobbleRateMultiplier: 1
+  extraDrinkFlatBonus: 0
+  tipMultiplier: 1
+  outlawBountyMultiplier: 2
+  customerPatienceMultiplier: 1
+  outlawSpawnMultiplier: 2
+  bartenderPrepMultiplier: 1
+  recoilPenaltyMultiplier: 1
