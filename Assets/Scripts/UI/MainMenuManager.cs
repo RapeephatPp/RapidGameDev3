@@ -5,8 +5,8 @@ public class MainMenuManager : MonoBehaviour
 {
     public void PlayGame()
     {
+        SceneFader.Instance.FadeToScene("GameScene");
         
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
     }
 
     public void OpenSettings()
@@ -17,7 +17,12 @@ public class MainMenuManager : MonoBehaviour
 
     public void QuitGame()
     {
-        Debug.Log("ออกจากเกม"); 
-        Application.Quit(); 
+        Debug.Log("กำลังเฟดจอเพื่อออกจากเกม...");
+
+        // ใช้ FadeAndExecute เฟดจอมืดให้เสร็จก่อน แล้วจึงรันคำสั่งภายในวงเล็บ () => { ... }
+        SceneFader.Instance.FadeAndExecute(() =>
+        {
+            Application.Quit();
+        });
     }
 }
