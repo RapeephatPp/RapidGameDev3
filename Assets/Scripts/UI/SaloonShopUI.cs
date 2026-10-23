@@ -73,6 +73,22 @@ public class SaloonShopUI : MonoBehaviour
     [SerializeField] private Text rerollButtonText;
     [SerializeField] private ShopCardUIElement[] cardElements = new ShopCardUIElement[3];
 
+    [Header("Card Layout Alignment (Optional Offsets)")]
+    [Tooltip("When true, the code applies the offsets and sizes below. When false (default), code NEVER overrides your Unity Inspector/Scene transforms!")]
+    [SerializeField] private bool overrideCardLayoutFromCode = false;
+
+    [Tooltip("Title offset relative to card center (fits inside Title Border)")]
+    [SerializeField] private Vector2 titleOffset = new Vector2(0f, 0f);
+    [SerializeField] private Vector2 titleSize = new Vector2(210f, 26f);
+
+    [Tooltip("Icon offset relative to card center (fits inside IconBG white box)")]
+    [SerializeField] private Vector2 iconOffset = new Vector2(0f, 75f);
+    [SerializeField] private Vector2 iconSize = new Vector2(90f, 90f);
+
+    [Tooltip("Description text offset relative to card center (fits in lower brown area)")]
+    [SerializeField] private Vector2 descOffset = new Vector2(0f, -75f);
+    [SerializeField] private Vector2 descSize = new Vector2(210f, 115f);
+
     private bool isOpen = false;
     private const int REROLL_COST = 20;
     private Coroutine noticeRoutine;
@@ -247,12 +263,11 @@ public class SaloonShopUI : MonoBehaviour
         if (elem.cardRoot != null)
         {
             elem.cardRoot.SetActive(true);
-            RectTransform crt = elem.cardRoot.GetComponent<RectTransform>();
-            if (crt != null)
-            {
-                crt.anchoredPosition = new Vector2(0f, 8f);
-                crt.sizeDelta = new Vector2(260f, 364f);
-            }
+        }
+
+        if (overrideCardLayoutFromCode)
+        {
+            ApplyCardLayoutOffsets();
         }
 
         if (elem.titleText != null) elem.titleText.text = card.title;
@@ -532,12 +547,6 @@ public class SaloonShopUI : MonoBehaviour
         else
         {
             cGo = cTr.gameObject;
-            RectTransform crt = cGo.GetComponent<RectTransform>();
-            if (crt != null)
-            {
-                crt.anchoredPosition = new Vector2(0f, 8f);
-                crt.sizeDelta = new Vector2(260f, 364f);
-            }
         }
 
         Image cImg = cGo.GetComponent<Image>();
@@ -552,16 +561,21 @@ public class SaloonShopUI : MonoBehaviour
             GameObject ctGo = new GameObject("Title");
             ctGo.transform.SetParent(cGo.transform, false);
             RectTransform ctrt = ctGo.AddComponent<RectTransform>();
-            ctrt.anchorMin = new Vector2(0.5f, 1f);
-            ctrt.anchorMax = new Vector2(0.5f, 1f);
-            ctrt.pivot = new Vector2(0.5f, 1f);
-            ctrt.anchoredPosition = new Vector2(0f, -26f);
-            ctrt.sizeDelta = new Vector2(230f, 36f);
+            ctrt.anchorMin = new Vector2(0.5f, 0.5f);
+            ctrt.anchorMax = new Vector2(0.5f, 0.5f);
+            ctrt.pivot = new Vector2(0.5f, 0.5f);
+            ctrt.anchoredPosition = titleOffset;
+            ctrt.sizeDelta = titleSize;
             cText = ctGo.AddComponent<Text>();
-            cText.fontSize = 18;
+            cText.fontSize = 16;
             cText.fontStyle = FontStyle.Bold;
             cText.alignment = TextAnchor.MiddleCenter;
             cText.color = goldColor;
+            cText.resizeTextForBestFit = true;
+            cText.resizeTextMinSize = 11;
+            cText.resizeTextMaxSize = 16;
+            cText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            cText.verticalOverflow = VerticalWrapMode.Truncate;
 
             Outline ol = ctGo.AddComponent<Outline>();
             ol.effectColor = Color.black;
@@ -570,11 +584,13 @@ public class SaloonShopUI : MonoBehaviour
         else
         {
             cText = ctTr.GetComponent<Text>();
-            RectTransform ctrt = ctTr.GetComponent<RectTransform>();
-            if (ctrt != null)
+            if (cText != null)
             {
-                ctrt.anchoredPosition = new Vector2(0f, -26f);
-                ctrt.sizeDelta = new Vector2(230f, 36f);
+                cText.resizeTextForBestFit = true;
+                cText.resizeTextMinSize = 11;
+                cText.resizeTextMaxSize = 16;
+                cText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                cText.verticalOverflow = VerticalWrapMode.Truncate;
             }
         }
 
@@ -588,8 +604,8 @@ public class SaloonShopUI : MonoBehaviour
             cirt.anchorMin = new Vector2(0.5f, 0.5f);
             cirt.anchorMax = new Vector2(0.5f, 0.5f);
             cirt.pivot = new Vector2(0.5f, 0.5f);
-            cirt.anchoredPosition = new Vector2(0f, 68f);
-            cirt.sizeDelta = new Vector2(80f, 65f);
+            cirt.anchoredPosition = iconOffset;
+            cirt.sizeDelta = iconSize;
             ciText = ciGo.AddComponent<Text>();
             ciText.fontSize = 40;
             ciText.alignment = TextAnchor.MiddleCenter;
@@ -598,12 +614,6 @@ public class SaloonShopUI : MonoBehaviour
         else
         {
             ciText = ciTr.GetComponent<Text>();
-            RectTransform cirt = ciTr.GetComponent<RectTransform>();
-            if (cirt != null)
-            {
-                cirt.anchoredPosition = new Vector2(0f, 68f);
-                cirt.sizeDelta = new Vector2(80f, 65f);
-            }
         }
 
         Transform cdTr = cGo.transform.Find("Desc");
@@ -616,13 +626,18 @@ public class SaloonShopUI : MonoBehaviour
             cdrt.anchorMin = new Vector2(0.5f, 0.5f);
             cdrt.anchorMax = new Vector2(0.5f, 0.5f);
             cdrt.pivot = new Vector2(0.5f, 0.5f);
-            cdrt.anchoredPosition = new Vector2(0f, -32f);
-            cdrt.sizeDelta = new Vector2(226f, 145f);
+            cdrt.anchoredPosition = descOffset;
+            cdrt.sizeDelta = descSize;
             cdText = cdGo.AddComponent<Text>();
-            cdText.fontSize = 15;
+            cdText.fontSize = 13;
             cdText.lineSpacing = 1.05f;
             cdText.alignment = TextAnchor.MiddleCenter;
             cdText.color = parchmentColor;
+            cdText.resizeTextForBestFit = true;
+            cdText.resizeTextMinSize = 10;
+            cdText.resizeTextMaxSize = 13;
+            cdText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            cdText.verticalOverflow = VerticalWrapMode.Truncate;
 
             Outline ol = cdGo.AddComponent<Outline>();
             ol.effectColor = Color.black;
@@ -631,13 +646,15 @@ public class SaloonShopUI : MonoBehaviour
         else
         {
             cdText = cdTr.GetComponent<Text>();
-            RectTransform cdrt = cdTr.GetComponent<RectTransform>();
-            if (cdrt != null)
+            if (cdText != null)
             {
-                cdrt.anchoredPosition = new Vector2(0f, -32f);
-                cdrt.sizeDelta = new Vector2(226f, 145f);
+                cdText.resizeTextForBestFit = true;
+                cdText.resizeTextMinSize = 10;
+                cdText.resizeTextMaxSize = 13;
+                cdText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                cdText.verticalOverflow = VerticalWrapMode.Truncate;
+                cdText.lineSpacing = 1.05f;
             }
-            if (cdText != null) cdText.fontSize = 15;
         }
 
         Transform btnTr = cGo.transform.Find("BuyBtn");
@@ -679,8 +696,6 @@ public class SaloonShopUI : MonoBehaviour
         else
         {
             btnGo = btnTr.gameObject;
-            RectTransform btnrt = btnGo.GetComponent<RectTransform>();
-            if (btnrt != null) btnrt.sizeDelta = new Vector2(200f, 36f);
             btn = btnGo.GetComponent<Button>();
             if (btn == null) btn = btnGo.AddComponent<Button>();
             Transform bttTr = btnGo.transform.Find("Text");
@@ -705,6 +720,11 @@ public class SaloonShopUI : MonoBehaviour
             buyButtonText = btnText,
             ownedBadge = obTr != null ? obTr.gameObject : null
         };
+
+        if (overrideCardLayoutFromCode)
+        {
+            ApplyCardLayoutOffsets();
+        }
 
         Transform nextTr = shopTr.Find("NextDayBtn");
         if (nextTr == null)
@@ -801,5 +821,99 @@ public class SaloonShopUI : MonoBehaviour
 
         rerollButton.onClick.RemoveAllListeners();
         rerollButton.onClick.AddListener(RerollCards);
+    }
+
+    [ContextMenu("Snap Card Text To Frames")]
+    public void ApplyCardLayoutOffsets()
+    {
+        if (cardElements == null) return;
+
+        for (int i = 0; i < cardElements.Length; i++)
+        {
+            var elem = cardElements[i];
+            if (elem == null || elem.cardRoot == null) continue;
+
+            Transform rootTr = elem.cardRoot.transform;
+
+            // Ensure background frames (if separated sprites exist) are behind text
+            Transform iconBg = rootTr.Find("IconBG");
+            if (iconBg != null) iconBg.SetAsFirstSibling();
+
+            Transform titleBorder = rootTr.Find("Title Border") ?? rootTr.Find("TitleBorder");
+            if (titleBorder != null)
+            {
+                if (iconBg != null) titleBorder.SetSiblingIndex(1);
+                else titleBorder.SetAsFirstSibling();
+            }
+
+            // Adjust Title (fits into Title Border horizontal bar)
+            if (elem.titleText == null)
+            {
+                Transform tTr = rootTr.Find("Title");
+                if (tTr != null) elem.titleText = tTr.GetComponent<Text>();
+            }
+            if (elem.titleText != null)
+            {
+                RectTransform trt = elem.titleText.rectTransform;
+                trt.anchorMin = new Vector2(0.5f, 0.5f);
+                trt.anchorMax = new Vector2(0.5f, 0.5f);
+                trt.pivot = new Vector2(0.5f, 0.5f);
+                trt.anchoredPosition = titleOffset;
+                trt.sizeDelta = titleSize;
+                elem.titleText.resizeTextForBestFit = true;
+                elem.titleText.resizeTextMinSize = 11;
+                elem.titleText.resizeTextMaxSize = 16;
+                elem.titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                elem.titleText.verticalOverflow = VerticalWrapMode.Truncate;
+                elem.titleText.alignment = TextAnchor.MiddleCenter;
+            }
+
+            // Adjust Icon (fits into IconBG upper white frame)
+            if (elem.iconText == null)
+            {
+                Transform iTr = rootTr.Find("Icon");
+                if (iTr != null) elem.iconText = iTr.GetComponent<Text>();
+            }
+            if (elem.iconText != null)
+            {
+                RectTransform irt = elem.iconText.rectTransform;
+                irt.anchorMin = new Vector2(0.5f, 0.5f);
+                irt.anchorMax = new Vector2(0.5f, 0.5f);
+                irt.pivot = new Vector2(0.5f, 0.5f);
+                irt.anchoredPosition = iconOffset;
+                irt.sizeDelta = iconSize;
+                elem.iconText.alignment = TextAnchor.MiddleCenter;
+            }
+
+            // Adjust Desc (fits into lower brown card area without overflowing)
+            if (elem.descText == null)
+            {
+                Transform dTr = rootTr.Find("Desc");
+                if (dTr != null) elem.descText = dTr.GetComponent<Text>();
+            }
+            if (elem.descText != null)
+            {
+                RectTransform drt = elem.descText.rectTransform;
+                drt.anchorMin = new Vector2(0.5f, 0.5f);
+                drt.anchorMax = new Vector2(0.5f, 0.5f);
+                drt.pivot = new Vector2(0.5f, 0.5f);
+                drt.anchoredPosition = descOffset;
+                drt.sizeDelta = descSize;
+                elem.descText.resizeTextForBestFit = true;
+                elem.descText.resizeTextMinSize = 10;
+                elem.descText.resizeTextMaxSize = 13;
+                elem.descText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                elem.descText.verticalOverflow = VerticalWrapMode.Truncate;
+                elem.descText.alignment = TextAnchor.MiddleCenter;
+                elem.descText.lineSpacing = 1.05f;
+            }
+
+            // Keep texts and interactive elements rendering on top
+            if (elem.iconText != null) elem.iconText.transform.SetAsLastSibling();
+            if (elem.titleText != null) elem.titleText.transform.SetAsLastSibling();
+            if (elem.descText != null) elem.descText.transform.SetAsLastSibling();
+            if (elem.buyButton != null) elem.buyButton.transform.SetAsLastSibling();
+            if (elem.ownedBadge != null) elem.ownedBadge.transform.SetAsLastSibling();
+        }
     }
 }
