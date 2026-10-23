@@ -20,6 +20,11 @@ public class PauseMenu : MonoBehaviour
 
     void Start()
     {
+
+        if (pauseMenuUI != null)
+        {
+            pauseMenuUI.SetActive(false);
+        }
         // ตอนเริ่มเกม ให้จับเมนูไปไว้ตำแหน่งด้านล่างจอก่อน
         if (menuContainer != null)
         {
@@ -38,6 +43,10 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
+        if (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen)
+        {
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (GameIsPaused)
