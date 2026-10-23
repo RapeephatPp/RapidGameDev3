@@ -1,0 +1,832 @@
+fileFormatVersion: 2
+guid: 1ea745106ad61a7409a4dc5fab81e3ea
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3057370649468114121
+    second: TavernGirl_AnimPack-Sheet_0
+  - first:
+      213: -2397701807883783108
+    second: TavernGirl_AnimPack-Sheet_1
+  - first:
+      213: -3360562722650927386
+    second: TavernGirl_AnimPack-Sheet_2
+  - first:
+      213: 8906657221012410100
+    second: TavernGirl_AnimPack-Sheet_3
+  - first:
+      213: -4508375405045737389
+    second: TavernGirl_AnimPack-Sheet_4
+  - first:
+      213: 5298640825211080584
+    second: TavernGirl_AnimPack-Sheet_5
+  - first:
+      213: 1846793542160612945
+    second: TavernGirl_AnimPack-Sheet_6
+  - first:
+      213: -8229225183040804405
+    second: TavernGirl_AnimPack-Sheet_7
+  - first:
+      213: -2312363519756369913
+    second: TavernGirl_AnimPack-Sheet_8
+  - first:
+      213: -935845907420423348
+    second: TavernGirl_AnimPack-Sheet_9
+  - first:
+      213: -5714481441752210450
+    second: TavernGirl_AnimPack-Sheet_10
+  - first:
+      213: 2391905847948693243
+    second: TavernGirl_AnimPack-Sheet_11
+  - first:
+      213: 7959187348306020269
+    second: TavernGirl_AnimPack-Sheet_12
+  - first:
+      213: -3835064636709635148
+    second: TavernGirl_AnimPack-Sheet_13
+  - first:
+      213: 5974348376246007505
+    second: TavernGirl_AnimPack-Sheet_14
+  - first:
+      213: -2253268086594094796
+    second: TavernGirl_AnimPack-Sheet_15
+  - first:
+      213: -4841945636430072822
+    second: TavernGirl_AnimPack-Sheet_16
+  - first:
+      213: -1074019917420556038
+    second: TavernGirl_AnimPack-Sheet_17
+  - first:
+      213: 1291483035157212658
+    second: TavernGirl_AnimPack-Sheet_18
+  - first:
+      213: -6660022445145998443
+    second: TavernGirl_AnimPack-Sheet_19
+  - first:
+      213: -9083331515455143913
+    second: TavernGirl_AnimPack-Sheet_20
+  - first:
+      213: 301253701343291047
+    second: TavernGirl_AnimPack-Sheet_21
+  - first:
+      213: -2182535057457722437
+    second: TavernGirl_AnimPack-Sheet_22
+  - first:
+      213: -1468143410794870378
+    second: TavernGirl_AnimPack-Sheet_23
+  - first:
+      213: 5346527412197988308
+    second: TavernGirl_AnimPack-Sheet_24
+  - first:
+      213: 723146442134699138
+    second: TavernGirl_AnimPack-Sheet_25
+  - first:
+      213: 8436290894787527589
+    second: TavernGirl_AnimPack-Sheet_26
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_0
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 132
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c490443866fd6a20800000000000000
+      internalID: 3057370649468114121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_1
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 132
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3476c7c8e6a9bed0800000000000000
+      internalID: -2397701807883783108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_2
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 132
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6eec8fe3202ec51d0800000000000000
+      internalID: -3360562722650927386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 132
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fecc929d8dca9b70800000000000000
+      internalID: 8906657221012410100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_4
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 132
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 358142c94780f61c0800000000000000
+      internalID: -4508375405045737389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_5
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 132
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88fc613d1cd888940800000000000000
+      internalID: 5298640825211080584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_6
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 100
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15ef7fd11f021a910800000000000000
+      internalID: 1846793542160612945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_7
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 100
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc9672cdb4bebcd80800000000000000
+      internalID: -8229225183040804405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_8
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 100
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 700895551a5d8efd0800000000000000
+      internalID: -2312363519756369913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_9
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 100
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4bd3b30b153303f0800000000000000
+      internalID: -935845907420423348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_10
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 100
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee32cc4c76512b0b0800000000000000
+      internalID: -5714481441752210450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_11
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 100
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfe492322b1c13120800000000000000
+      internalID: 2391905847948693243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_12
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 68
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da7409449b6b47e60800000000000000
+      internalID: 7959187348306020269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_13
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 68
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bb724e280d17cac0800000000000000
+      internalID: -3835064636709635148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_14
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 68
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d6339ad13629e250800000000000000
+      internalID: 5974348376246007505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_15
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 68
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 439b5d21d98cab0e0800000000000000
+      internalID: -2253268086594094796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_16
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 68
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0435dee814fdccb0800000000000000
+      internalID: -4841945636430072822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_17
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 68
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af0147453905811f0800000000000000
+      internalID: -1074019917420556038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_18
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 36
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fd2df75af44ce110800000000000000
+      internalID: 1291483035157212658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_19
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 36
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59bb1f85fd8d293a0800000000000000
+      internalID: -6660022445145998443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_20
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 36
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7108f2cbc1681f180800000000000000
+      internalID: -9083331515455143913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_21
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 36
+        width: 19
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a6a6df25a44e2400800000000000000
+      internalID: 301253701343291047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_22
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 36
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbb4566cde316b1e0800000000000000
+      internalID: -2182535057457722437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_23
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 36
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 699cd30b85b10abe0800000000000000
+      internalID: -1468143410794870378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_24
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 4
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d713f1ba5ea23a40800000000000000
+      internalID: 5346527412197988308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_25
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 4
+        width: 19
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28cb6049bd1290a00800000000000000
+      internalID: 723146442134699138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TavernGirl_AnimPack-Sheet_26
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 4
+        width: 19
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a34ca51fd9b31570800000000000000
+      internalID: 8436290894787527589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TavernGirl_AnimPack-Sheet_0: 3057370649468114121
+      TavernGirl_AnimPack-Sheet_1: -2397701807883783108
+      TavernGirl_AnimPack-Sheet_10: -5714481441752210450
+      TavernGirl_AnimPack-Sheet_11: 2391905847948693243
+      TavernGirl_AnimPack-Sheet_12: 7959187348306020269
+      TavernGirl_AnimPack-Sheet_13: -3835064636709635148
+      TavernGirl_AnimPack-Sheet_14: 5974348376246007505
+      TavernGirl_AnimPack-Sheet_15: -2253268086594094796
+      TavernGirl_AnimPack-Sheet_16: -4841945636430072822
+      TavernGirl_AnimPack-Sheet_17: -1074019917420556038
+      TavernGirl_AnimPack-Sheet_18: 1291483035157212658
+      TavernGirl_AnimPack-Sheet_19: -6660022445145998443
+      TavernGirl_AnimPack-Sheet_2: -3360562722650927386
+      TavernGirl_AnimPack-Sheet_20: -9083331515455143913
+      TavernGirl_AnimPack-Sheet_21: 301253701343291047
+      TavernGirl_AnimPack-Sheet_22: -2182535057457722437
+      TavernGirl_AnimPack-Sheet_23: -1468143410794870378
+      TavernGirl_AnimPack-Sheet_24: 5346527412197988308
+      TavernGirl_AnimPack-Sheet_25: 723146442134699138
+      TavernGirl_AnimPack-Sheet_26: 8436290894787527589
+      TavernGirl_AnimPack-Sheet_3: 8906657221012410100
+      TavernGirl_AnimPack-Sheet_4: -4508375405045737389
+      TavernGirl_AnimPack-Sheet_5: 5298640825211080584
+      TavernGirl_AnimPack-Sheet_6: 1846793542160612945
+      TavernGirl_AnimPack-Sheet_7: -8229225183040804405
+      TavernGirl_AnimPack-Sheet_8: -2312363519756369913
+      TavernGirl_AnimPack-Sheet_9: -935845907420423348
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
