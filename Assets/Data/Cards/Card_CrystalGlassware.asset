@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardText: All drinks sell for +$15 extra base price!
   description: "HAZARD: Ultra-thin crystal! Cups shatter in 1 hard impact (no crack
     warning).\n\nBONUS: All drinks sell for +$15 extra base price!"
-  price: 0
+  price: 40
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 1

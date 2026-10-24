@@ -25,6 +25,7 @@ public static class CardAssetGenerator
             "Freshly waxed tray! Cups slide 45% faster when tilting.",
             "Generous patrons pay +40% higher speed tips!",
             "🧊",
+            price: 30,
             trayFriction: 0.45f,
             cupSlideSpeed: 1.45f,
             tipMult: 1.40f
@@ -37,6 +38,7 @@ public static class CardAssetGenerator
             "Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).",
             "All drinks sell for +$15 extra base price!",
             "🍷",
+            price: 40,
             isCrystal: true,
             flatBonus: 15
         );
@@ -48,6 +50,7 @@ public static class CardAssetGenerator
             "Overfilled mugs! Cups weigh +60% more and tip the tray faster.",
             "Earn +$15 bonus payout on every delivered drink!",
             "🍺",
+            price: 35,
             cupWeightTorque: 1.60f,
             wobbleRate: 1.35f,
             flatBonus: 15
@@ -60,6 +63,7 @@ public static class CardAssetGenerator
             "Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!",
             "Sheriff pays 2x Bounty ($50) for every outlaw stopped!",
             "🤠",
+            price: 50,
             outlawSpawn: 2.0f,
             outlawBounty: 2
         );
@@ -71,6 +75,7 @@ public static class CardAssetGenerator
             "Heavy gunpowder! Revolver shots kick your tray 2x harder.",
             "All drinks grant +30% tips & faster gun reload!",
             "💥",
+            price: 40,
             recoilPenalty: 2.0f,
             tipMult: 1.30f
         );
@@ -82,6 +87,7 @@ public static class CardAssetGenerator
             "Rowdy crowd! Customers lose patience 25% faster.",
             "Bartender pours 40% faster & +$10 bonus per drink!",
             "🔥",
+            price: 45,
             patienceMult: 0.75f,
             prepMult: 0.60f,
             flatBonus: 10
@@ -106,6 +112,7 @@ public static class CardAssetGenerator
         string hazard,
         string reward,
         string glyph,
+        int price = 0,
         float trayFriction = 1f,
         float cupSlideSpeed = 1f,
         bool isCrystal = false,
@@ -134,7 +141,7 @@ public static class CardAssetGenerator
         card.rewardText = reward;
         card.description = $"HAZARD: {hazard}\n\nBONUS: {reward}";
         card.iconGlyph = glyph;
-        card.price = 0;
+        card.price = price;
 
         card.trayFrictionMultiplier = trayFriction;
         card.cupSlideSpeedMultiplier = cupSlideSpeed;

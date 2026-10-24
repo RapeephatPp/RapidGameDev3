@@ -210,7 +210,13 @@ public class SaloonShopUI : MonoBehaviour
         }
         if (nextDayButtonText != null)
         {
-            nextDayButtonText.text = $"START DAY {currentDisplayDay} [SPACE]";
+            nextDayButtonText.text = "START WITHOUT CONTRACT [SPACE]";
+        }
+
+        if (nextDayButton != null)
+        {
+            nextDayButton.onClick.RemoveAllListeners();
+            nextDayButton.onClick.AddListener(StartWithoutContract);
         }
 
         if (shopPanel != null)
@@ -219,9 +225,17 @@ public class SaloonShopUI : MonoBehaviour
             shopPanel.transform.SetAsLastSibling();
         }
 
+        // Initially ensure no hazard contract is active until player pays for it
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.ClearDailyContract();
+        }
+
         RollCards();
         UpdateVaultDisplay();
-        ShowNotice($"Press [SPACE] to Begin Day {currentDisplayDay} Shift | [R] Reroll ($20)", goldColor);
+
+        int contractPrice = currentDrawnContract != null ? currentDrawnContract.price : 0;
+        ShowNotice($"[ENTER] Sign Contract (${contractPrice}) | [SPACE] Play Safe (No Contract) | [R] Reroll ($20)", goldColor);
     }
 
     public void CloseShop()
@@ -238,7 +252,7 @@ public class SaloonShopUI : MonoBehaviour
     public void RollCards()
     {
         currentDrawnContract = UpgradeManager.Instance != null
-            ? UpgradeManager.Instance.RollNewDailyContract()
+            ? UpgradeManager.Instance.DrawCandidateContract()
             : UpgradeCardData.GetMasterCardPool()[0];
 
         for (int i = 1; i < cardElements.Length; i++)
@@ -259,7 +273,7 @@ public class SaloonShopUI : MonoBehaviour
     {
         if (elem == null || card == null) return;
         elem.boundCard = card;
-        elem.isPurchased = true;
+        elem.isPurchased = false;
 
         if (elem.cardRoot != null)
         {
@@ -302,15 +316,31 @@ public class SaloonShopUI : MonoBehaviour
         {
             elem.descText.text = $"⚠️ HAZARD:\n{card.hazardText}\n\n💰 BONUS:\n{card.rewardText}";
         }
+
+        int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+        bool canAfford = currentBank >= card.price;
+
         if (elem.buyButtonText != null)
         {
-            elem.buyButtonText.text = $"ACTIVE IN DAY {currentDisplayDay}";
-            elem.buyButtonText.color = goldColor;
+            if (canAfford)
+            {
+                elem.buyButtonText.text = $"SIGN CONTRACT (${card.price}) [ENTER]";
+                elem.buyButtonText.color = goldColor;
+            }
+            else
+            {
+                elem.buyButtonText.text = $"NEED ${card.price} (HAVE ${currentBank})";
+                elem.buyButtonText.color = new Color(0.85f, 0.45f, 0.45f);
+            }
         }
+
         if (elem.buyButton != null)
         {
             elem.buyButton.interactable = true;
+            elem.buyButton.onClick.RemoveAllListeners();
+            elem.buyButton.onClick.AddListener(BuyCurrentContract);
         }
+
         if (elem.ownedBadge != null)
         {
             elem.ownedBadge.SetActive(false);
@@ -329,9 +359,45 @@ public class SaloonShopUI : MonoBehaviour
         }
     }
 
+    public void BuyCurrentContract()
+    {
+        if (currentDrawnContract == null) return;
+
+        int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+        if (currentBank < currentDrawnContract.price)
+        {
+            ShowNotice($"NOT ENOUGH MONEY IN VAULT! Need ${currentDrawnContract.price} (Have ${currentBank})", failRed);
+            return;
+        }
+
+        if (DayManager.Instance != null)
+        {
+            DayManager.Instance.SpendFromBank(currentDrawnContract.price);
+        }
+
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.SetDailyContract(currentDrawnContract);
+        }
+
+        SaloonHUD.ShowNotification($"CONTRACT SIGNED: {currentDrawnContract.title}! (-${currentDrawnContract.price})", successGreen);
+        CloseShop();
+    }
+
+    public void StartWithoutContract()
+    {
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.ClearDailyContract();
+        }
+
+        SaloonHUD.ShowNotification("PLAYING SAFE — STANDARD SHIFT (NO CONTRACT)", parchmentColor);
+        CloseShop();
+    }
+
     public void BuyCard(int slotIndex)
     {
-        CloseShop();
+        BuyCurrentContract();
     }
 
     public void RerollCards()
@@ -350,7 +416,7 @@ public class SaloonShopUI : MonoBehaviour
 
         RollCards();
         UpdateVaultDisplay();
-        ShowNotice($"DREW NEW CONTRACT: {currentDrawnContract?.title}! (-${REROLL_COST})", successGreen);
+        ShowNotice($"DREW: {currentDrawnContract?.title} (${currentDrawnContract?.price})! (-${REROLL_COST})", successGreen);
     }
 
     public void ShowNotice(string msg, Color col)
@@ -368,7 +434,8 @@ public class SaloonShopUI : MonoBehaviour
         yield return new WaitForSecondsRealtime(delay);
         if (noticeLabel != null)
         {
-            noticeLabel.text = $"Press [SPACE] to Begin Day {currentDisplayDay} Shift | [R] Reroll ($20)";
+            int price = currentDrawnContract != null ? currentDrawnContract.price : 0;
+            noticeLabel.text = $"[ENTER] Sign Contract (${price}) | [SPACE] Play Safe (No Contract) | [R] Reroll ($20)";
             noticeLabel.color = parchmentColor;
         }
     }
@@ -390,9 +457,13 @@ public class SaloonShopUI : MonoBehaviour
         {
             RerollCards();
         }
-        else if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
         {
-            CloseShop();
+            BuyCurrentContract();
+        }
+        else if (Input.GetKeyDown(KeyCode.Space))
+        {
+            StartWithoutContract();
         }
     }
 
@@ -762,11 +833,11 @@ public class SaloonShopUI : MonoBehaviour
             nrt.anchorMin = new Vector2(0.5f, 0f);
             nrt.anchorMax = new Vector2(0.5f, 0f);
             nrt.pivot = new Vector2(0.5f, 0f);
-            nrt.anchoredPosition = new Vector2(145f, 38f);
-            nrt.sizeDelta = new Vector2(270f, 46f);
+            nrt.anchoredPosition = new Vector2(160f, 38f);
+            nrt.sizeDelta = new Vector2(300f, 46f);
 
             Image nImg = nGo.AddComponent<Image>();
-            nImg.color = new Color(0.18f, 0.28f, 0.14f, 0.95f);
+            nImg.color = new Color(0.24f, 0.20f, 0.16f, 0.95f);
             nextDayButton = nGo.AddComponent<Button>();
 
             GameObject ntGo = new GameObject("Text");
@@ -776,10 +847,10 @@ public class SaloonShopUI : MonoBehaviour
             ntrt.anchorMax = Vector2.one;
             ntrt.sizeDelta = Vector2.zero;
             nextDayButtonText = ntGo.AddComponent<Text>();
-            nextDayButtonText.fontSize = 15;
+            nextDayButtonText.fontSize = 14;
             nextDayButtonText.fontStyle = FontStyle.Bold;
             nextDayButtonText.alignment = TextAnchor.MiddleCenter;
-            nextDayButtonText.color = goldColor;
+            nextDayButtonText.color = parchmentColor;
 
             Outline ol = ntGo.AddComponent<Outline>();
             ol.effectColor = Color.black;
@@ -795,11 +866,11 @@ public class SaloonShopUI : MonoBehaviour
 
         if (nextDayButtonText != null)
         {
-            nextDayButtonText.text = "ACCEPT & START DAY [SPACE]";
+            nextDayButtonText.text = "START WITHOUT CONTRACT [SPACE]";
         }
 
         nextDayButton.onClick.RemoveAllListeners();
-        nextDayButton.onClick.AddListener(CloseShop);
+        nextDayButton.onClick.AddListener(StartWithoutContract);
 
         Transform reTr = shopTr.Find("RerollBtn");
         if (reTr == null)

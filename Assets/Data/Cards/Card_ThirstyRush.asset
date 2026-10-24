@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardText: Bartender pours 40% faster & +$10 bonus per drink!
   description: "HAZARD: Rowdy crowd! Customers lose patience 25% faster.\n\nBONUS:
     Bartender pours 40% faster & +$10 bonus per drink!"
-  price: 0
+  price: 45
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

@@ -131,28 +131,34 @@ public class UpgradeCardData : ScriptableObject
         switch (type)
         {
             case UpgradeCardType.SlipperyVarnish:
+                card.price = 30;
                 card.trayFrictionMultiplier = 0.45f;
                 card.cupSlideSpeedMultiplier = 1.45f;
                 card.tipMultiplier = 1.40f;
                 break;
             case UpgradeCardType.CrystalGlassware:
+                card.price = 40;
                 card.isCrystalGlassware = true;
                 card.extraDrinkFlatBonus = 15;
                 break;
             case UpgradeCardType.HeavyPour:
+                card.price = 35;
                 card.cupWeightTorqueMultiplier = 1.60f;
                 card.wobbleRateMultiplier = 1.35f;
                 card.extraDrinkFlatBonus = 15;
                 break;
             case UpgradeCardType.OutlawRaid:
+                card.price = 50;
                 card.outlawSpawnMultiplier = 2.0f;
                 card.outlawBountyMultiplier = 2;
                 break;
             case UpgradeCardType.HighProofRecoil:
+                card.price = 40;
                 card.recoilPenaltyMultiplier = 2.0f;
                 card.tipMultiplier = 1.30f;
                 break;
             case UpgradeCardType.ThirstyRush:
+                card.price = 45;
                 card.customerPatienceMultiplier = 0.75f;
                 card.bartenderPrepMultiplier = 0.60f;
                 card.extraDrinkFlatBonus = 10;

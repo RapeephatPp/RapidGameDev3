@@ -148,9 +148,20 @@ public class UpgradeManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Rolls a random daily contract, avoiding repeating yesterday's contract if possible.
+    /// Clears any active daily hazard contract so the player plays a standard, safe shift.
     /// </summary>
-    public UpgradeCardData RollNewDailyContract()
+    public void ClearDailyContract()
+    {
+        activeContract = null;
+        ownedUpgrades.Clear();
+        ownedCardsList.Clear();
+        OnDailyContractChanged?.Invoke(null);
+    }
+
+    /// <summary>
+    /// Draws a random candidate contract without activating it, allowing the player to buy, reroll, or skip.
+    /// </summary>
+    public UpgradeCardData DrawCandidateContract()
     {
         List<UpgradeCardData> pool = (cardPool != null && cardPool.Count > 0)
             ? cardPool
@@ -168,8 +179,19 @@ public class UpgradeManager : MonoBehaviour
         }
 
         if (candidates.Count == 0) candidates = pool;
-        UpgradeCardData chosen = candidates[UnityEngine.Random.Range(0, candidates.Count)];
-        SetDailyContract(chosen);
+        return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+    }
+
+    /// <summary>
+    /// Rolls a random daily contract, avoiding repeating yesterday's contract if possible.
+    /// </summary>
+    public UpgradeCardData RollNewDailyContract()
+    {
+        UpgradeCardData chosen = DrawCandidateContract();
+        if (chosen != null)
+        {
+            SetDailyContract(chosen);
+        }
         return chosen;
     }
 

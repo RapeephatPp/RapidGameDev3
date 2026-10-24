@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardText: Earn +$15 bonus payout on every delivered drink!
   description: "HAZARD: Overfilled mugs! Cups weigh +60% more and tip the tray faster.\n\nBONUS:
     Earn +$15 bonus payout on every delivered drink!"
-  price: 0
+  price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

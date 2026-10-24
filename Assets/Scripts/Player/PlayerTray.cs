@@ -491,7 +491,7 @@ public class PlayerTray : MonoBehaviour
         // 2. High-Impact Swinging Tray Physics
         // While airborne (!isGrounded), the player has no solid footing: self-leveling hand spring is weaker
         // and horizontal air-steering destabilizes the tray much more strongly!
-        bool isPyramidOrder = currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid;
+        bool isPyramidOrder = cups.Count > 0 && currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid;
         bool isPyramidProtected = isPyramidOrder && pyramidPickupGraceTimer > 0f;
         float effectiveMaxAngle = isPyramidOrder ? 28f : Mathf.Max(38f, maxTrayAngle);
 
@@ -1046,7 +1046,11 @@ public class PlayerTray : MonoBehaviour
     /// </summary>
     public TrayOrder UnloadWholeTray()
     {
-        if (cups.Count == 0) return null;
+        if (cups.Count == 0)
+        {
+            currentTrayOrder = null;
+            return null;
+        }
 
         TrayOrderType type = (currentTrayOrder != null) ? currentTrayOrder.OrderType : (cups.Count >= 6 ? TrayOrderType.Pyramid : (cups.Count == 2 ? TrayOrderType.Pair : TrayOrderType.Single));
         TrayOrder returnedOrder = TrayOrder.CreateFromCups(cups, type);
@@ -1082,7 +1086,19 @@ public class PlayerTray : MonoBehaviour
         UpdateVisualSlots();
     }
 
-    public bool IsCarryingPyramid => (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid) || cups.Count >= 6;
+    /// <summary>
+    /// Cleans and clears the entire tray state completely.
+    /// Useful for new shifts, resets, or clearing broken orders.
+    /// </summary>
+    public void ClearTray()
+    {
+        cups.Clear();
+        currentTrayOrder = null;
+        pyramidPickupGraceTimer = 0f;
+        UpdateVisualSlots();
+    }
+
+    public bool IsCarryingPyramid => cups.Count > 0 && ((currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid) || cups.Count >= 6);
 
     /// <summary>
     /// Removes and returns one cup from the tray (for placing down onto a counter slot).
@@ -1207,6 +1223,13 @@ public class PlayerTray : MonoBehaviour
     public bool CanPickUp(CupData cupData)
     {
         if (cupData == null) return false;
+
+        // Auto-heal ghost order if tray has no actual cups
+        if (cups.Count == 0 && currentTrayOrder != null)
+        {
+            currentTrayOrder = null;
+        }
+
         if (HasOddCup) return false;
         if (IsCarryingPyramid) return false;
 
@@ -1220,6 +1243,11 @@ public class PlayerTray : MonoBehaviour
 
     public bool PickUpDrink(CupData cupData, int variantIndex = -1, Color? customLiquidColor = null, int initialDamageTaken = 0)
     {
+        if (cups.Count == 0 && currentTrayOrder != null)
+        {
+            currentTrayOrder = null;
+        }
+
         if (!CanPickUp(cupData)) return false;
 
         float spawnX = FindBalancedSpawnX();
@@ -1326,6 +1354,10 @@ public class PlayerTray : MonoBehaviour
         }
 
         cups.Remove(chosen);
+        if (cups.Count == 0)
+        {
+            currentTrayOrder = null;
+        }
         PlayClink(chosen.Data?.ClinkSound);
         UpdateVisualSlots();
         return chosen;
@@ -1355,6 +1387,10 @@ public class PlayerTray : MonoBehaviour
         }
 
         cups.Remove(chosen);
+        if (cups.Count == 0)
+        {
+            currentTrayOrder = null;
+        }
         PlayClink(chosen.Data?.ClinkSound);
         UpdateVisualSlots();
         return chosen;
@@ -1570,6 +1606,10 @@ public class PlayerTray : MonoBehaviour
     private void HandleCupBreak(Cup cup, bool spawnBreakVfxAtTray = true)
     {
         cups.Remove(cup);
+        if (cups.Count == 0)
+        {
+            currentTrayOrder = null;
+        }
         UpdateVisualSlots();
 
         if (spawnBreakVfxAtTray && cup.Data != null)

@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardText: All drinks grant +30% tips & faster gun reload!
   description: "HAZARD: Heavy gunpowder! Revolver shots kick your tray 2x harder.\n\nBONUS:
     All drinks grant +30% tips & faster gun reload!"
-  price: 0
+  price: 40
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

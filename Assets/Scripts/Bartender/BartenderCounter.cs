@@ -1564,7 +1564,7 @@ public class BartenderCounter : MonoBehaviour
             }
             else
             {
-                if (tray.IsCarryingPyramid)
+                if (tray.IsCarryingPyramid && tray.HasDrinks)
                 {
                     SaloonHUD.ShowNotification("CANNOT CARRY EXTRA DRINKS WHILE BALANCING PYRAMID TOWER!", new Color(1f, 0.45f, 0.35f));
                     PlaySound(noOrderSound);
@@ -1772,7 +1772,7 @@ public class BartenderCounter : MonoBehaviour
             playerTray = cachedPlayerTray;
         }
 
-        bool playerCarryingPyramid = playerTray != null && (playerTray.IsCarryingPyramid || (playerTray.CurrentTrayOrder != null && playerTray.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid));
+        bool playerCarryingPyramid = playerTray != null && playerTray.HasDrinks && (playerTray.IsCarryingPyramid || (playerTray.CurrentTrayOrder != null && playerTray.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid));
         bool playerPyramidClaimed = false;
 
         List<Cup> inFlightPlayerCups = new List<Cup>();

@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardText: Generous patrons pay +40% higher speed tips!
   description: "HAZARD: Freshly waxed tray! Cups slide 45% faster when tilting.\n\nBONUS:
     Generous patrons pay +40% higher speed tips!"
-  price: 0
+  price: 30
   trayFrictionMultiplier: 0.45
   cupSlideSpeedMultiplier: 1.45
   isCrystalGlassware: 0

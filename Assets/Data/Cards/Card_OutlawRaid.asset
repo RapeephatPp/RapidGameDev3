@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardText: Sheriff pays 2x Bounty ($50) for every outlaw stopped!
   description: "HAZARD: Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!\n\nBONUS:
     Sheriff pays 2x Bounty ($50) for every outlaw stopped!"
-  price: 0
+  price: 50
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0
