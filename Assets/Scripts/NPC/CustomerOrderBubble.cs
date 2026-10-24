@@ -6,6 +6,8 @@ public class CustomerOrderBubble : MonoBehaviour
     [SerializeField] private SpriteRenderer bubbleRenderer;
     [SerializeField] private SpriteRenderer cupIconRenderer;
     [SerializeField] private TextMesh countBadgeText;
+    [Tooltip("Optional custom font for order count badge (e.g. m5x7). Leave null to use default font.")]
+    [SerializeField] private Font customBadgeFont;
 
     [Header("Bubble Settings")]
     [SerializeField] private Sprite bubbleSprite;
@@ -187,24 +189,33 @@ public class CustomerOrderBubble : MonoBehaviour
 
     private void EnsureCountBadge()
     {
-        if (countBadgeText != null) return;
-        Transform child = transform.Find("CountBadge");
-        if (child == null)
+        if (countBadgeText == null)
         {
-            GameObject go = new GameObject("CountBadge");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0.24f, 0.28f, 0f);
-            countBadgeText = go.AddComponent<TextMesh>();
-            countBadgeText.characterSize = 0.055f;
-            countBadgeText.fontSize = 20;
-            countBadgeText.alignment = TextAlignment.Center;
-            countBadgeText.anchor = TextAnchor.MiddleCenter;
-            MeshRenderer mr = go.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = 14;
+            Transform child = transform.Find("CountBadge");
+            if (child == null)
+            {
+                GameObject go = new GameObject("CountBadge");
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(0.24f, 0.28f, 0f);
+                countBadgeText = go.AddComponent<TextMesh>();
+                countBadgeText.characterSize = 0.055f;
+                countBadgeText.fontSize = 20;
+                countBadgeText.alignment = TextAlignment.Center;
+                countBadgeText.anchor = TextAnchor.MiddleCenter;
+                MeshRenderer mr = go.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sortingOrder = 14;
+            }
+            else
+            {
+                countBadgeText = child.GetComponent<TextMesh>();
+            }
         }
-        else
+
+        if (countBadgeText != null && customBadgeFont != null)
         {
-            countBadgeText = child.GetComponent<TextMesh>();
+            countBadgeText.font = customBadgeFont;
+            MeshRenderer mr = countBadgeText.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = customBadgeFont.material;
         }
     }
 

@@ -809,7 +809,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 135147292}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
   m_Name: 
@@ -838,7 +838,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.96, g: 0.82, b: 0.35, a: 1}
+  m_Color: {r: 1, g: 0, b: 0.5017612, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -846,7 +846,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: a8bca15bdbc9a4c40bd2fed6170eaaa7, type: 3}
     m_FontSize: 30
     m_FontStyle: 1
     m_BestFit: 0
@@ -9031,6 +9031,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DaySummaryUI
   titlePixelFont: {fileID: 0}
   detailsPixelFont: {fileID: 0}
+  overrideExistingFonts: 0
   summaryPanel: {fileID: 0}
   titleLabel: {fileID: 0}
   statusBadgeLabel: {fileID: 0}
@@ -9050,6 +9051,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SaloonHUD
   titlePixelFont: {fileID: 0}
   statsPixelFont: {fileID: 0}
+  overrideExistingFonts: 0
   dayLabel: {fileID: 0}
   clockLabel: {fileID: 0}
   phaseLabel: {fileID: 0}
@@ -9072,6 +9074,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SaloonShopUI
   titlePixelFont: {fileID: 0}
   bodyPixelFont: {fileID: 0}
+  overrideExistingFonts: 0
   cardBackgroundSprite: {fileID: 0}
   shopPanel: {fileID: 2147317712}
   titleLabel: {fileID: 135147296}

@@ -55,6 +55,10 @@ public class ServeJuiceManager : MonoBehaviour
     [Tooltip("Bullet ricochet & impact spark particles (ParticleSprite_1, ParticleSprite_4)")]
     [SerializeField] private Sprite[] sparkSprites;
 
+    [Header("Font References (Optional)")]
+    [Tooltip("Custom font for floating serve/score popup numbers (e.g. m5x7). Leave null to use default font.")]
+    [SerializeField] private Font floatingScoreFont;
+
     // Cached procedural assets
     private Sprite proceduralStarSprite;
     private Sprite proceduralDustSprite;
@@ -295,6 +299,14 @@ public class ServeJuiceManager : MonoBehaviour
         mainMesh.color = color;
         MeshRenderer mainMr = textObj.GetComponent<MeshRenderer>();
         if (mainMr != null) mainMr.sortingOrder = 35;
+
+        if (floatingScoreFont != null)
+        {
+            shadowMesh.font = floatingScoreFont;
+            if (shadowMr != null) shadowMr.sharedMaterial = floatingScoreFont.material;
+            mainMesh.font = floatingScoreFont;
+            if (mainMr != null) mainMr.sharedMaterial = floatingScoreFont.material;
+        }
 
         // Animate floating text
         StartCoroutine(AnimateFloatingTextRoutine(textObj, mainMesh, shadowMesh));

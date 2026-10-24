@@ -59,6 +59,8 @@ public class SaloonShopUI : MonoBehaviour
     [Header("Fonts")]
     [SerializeField] private Font titlePixelFont;
     [SerializeField] private Font bodyPixelFont;
+    [Tooltip("If true, forcibly overrides existing fonts assigned on UI labels in Inspector. If false (default), keeps user-assigned fonts intact!")]
+    [SerializeField] private bool overrideExistingFonts = false;
 
     [Header("Sprites")]
     [SerializeField] private Sprite cardBackgroundSprite;
@@ -472,20 +474,30 @@ public class SaloonShopUI : MonoBehaviour
         Font tf = titlePixelFont != null ? titlePixelFont : bodyPixelFont;
         Font bf = bodyPixelFont != null ? bodyPixelFont : tf;
 
-        if (titleLabel != null) titleLabel.font = tf;
-        if (vaultLabel != null) vaultLabel.font = tf;
-        if (noticeLabel != null) noticeLabel.font = bf;
-        if (nextDayButtonText != null) nextDayButtonText.font = tf;
-        if (rerollButtonText != null) rerollButtonText.font = tf;
+        ApplyFontToText(titleLabel, tf);
+        ApplyFontToText(vaultLabel, tf);
+        ApplyFontToText(noticeLabel, bf);
+        ApplyFontToText(nextDayButtonText, tf);
+        ApplyFontToText(rerollButtonText, tf);
 
         for (int i = 0; i < cardElements.Length; i++)
         {
             if (cardElements[i] == null) continue;
-            if (cardElements[i].titleText != null) cardElements[i].titleText.font = tf;
-            if (cardElements[i].descText != null) cardElements[i].descText.font = bf;
-            if (cardElements[i].priceText != null) cardElements[i].priceText.font = tf;
-            if (cardElements[i].buyButtonText != null) cardElements[i].buyButtonText.font = tf;
+            ApplyFontToText(cardElements[i].titleText, tf);
+            ApplyFontToText(cardElements[i].descText, bf);
+            ApplyFontToText(cardElements[i].priceText, tf);
+            ApplyFontToText(cardElements[i].buyButtonText, tf);
         }
+    }
+
+    private void ApplyFontToText(Text label, Font fallbackFont)
+    {
+        if (label == null) return;
+        if (overrideExistingFonts || label.font == null)
+        {
+            if (fallbackFont != null) label.font = fallbackFont;
+        }
+        MakeFontPixelCrisp(label.font);
     }
 
     public void EnsureUIComponents()

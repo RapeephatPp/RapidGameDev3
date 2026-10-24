@@ -10,6 +10,8 @@ public class SaloonHUD : MonoBehaviour
     [SerializeField] private Font titlePixelFont;
     [Tooltip("Stats and numbers font (e.g. m5x7)")]
     [SerializeField] private Font statsPixelFont;
+    [Tooltip("If true, forcibly overrides existing fonts assigned on UI labels in Inspector. If false (default), keeps user-assigned fonts intact!")]
+    [SerializeField] private bool overrideExistingFonts = false;
 
     [Header("Top-Center Draft Text")]
     [SerializeField] private Text dayLabel;
@@ -122,22 +124,38 @@ public class SaloonHUD : MonoBehaviour
         MakeFontPixelCrisp(titlePixelFont);
         MakeFontPixelCrisp(statsPixelFont);
 
-        if (titlePixelFont != null && dayLabel != null)
-        {
-            dayLabel.font = titlePixelFont;
-        }
+        ApplyFontToText(dayLabel, titlePixelFont);
 
         Font body = statsPixelFont != null ? statsPixelFont : titlePixelFont;
-        if (body != null)
+        ApplyFontToText(clockLabel, body);
+        ApplyFontToText(phaseLabel, body);
+        ApplyFontToText(quotaLabel, body);
+        ApplyFontToText(bankLabel, body);
+        ApplyFontToText(drinksServedLabel, body);
+        ApplyFontToText(quickdrawLabel, body);
+        ApplyFontToText(toastLabel, body);
+    }
+
+    private void ApplyFontToText(Text label, Font fallbackFont)
+    {
+        if (label == null) return;
+        if (overrideExistingFonts || label.font == null)
         {
-            if (clockLabel != null) clockLabel.font = body;
-            if (phaseLabel != null) phaseLabel.font = body;
-            if (quotaLabel != null) quotaLabel.font = body;
-            if (bankLabel != null) bankLabel.font = body;
-            if (drinksServedLabel != null) drinksServedLabel.font = body;
-            if (quickdrawLabel != null) quickdrawLabel.font = body;
-            if (toastLabel != null) toastLabel.font = body;
+            if (fallbackFont != null) label.font = fallbackFont;
         }
+        MakeFontPixelCrisp(label.font);
+    }
+
+    private Text GetOrCreateChildText(Transform parent, string name, Vector2 pos, Vector2 size, string initialText, int fontSize, FontStyle style, Color color, TextAnchor align, Font font)
+    {
+        if (parent == null) return null;
+        Transform existing = parent.Find(name);
+        if (existing != null)
+        {
+            return existing.GetComponent<Text>();
+        }
+        if (!Application.isPlaying) return null;
+        return CreateSimpleText(parent, name, pos, size, initialText, fontSize, style, color, align, font);
     }
 
     private void BindOrCreateTextDrafts()
@@ -182,13 +200,13 @@ public class SaloonHUD : MonoBehaviour
             if (topCenterGo != null)
             {
                 if (dayLabel == null)
-                    dayLabel = topCenterGo.transform.Find("DayText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topCenterGo.transform, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 24, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, titleF) : null);
+                    dayLabel = GetOrCreateChildText(topCenterGo.transform, "DayText", new Vector2(0, 0), new Vector2(280, 24), "DAY 1", 24, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, titleF);
 
                 if (clockLabel == null)
-                    clockLabel = topCenterGo.transform.Find("ClockText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, statsF) : null);
+                    clockLabel = GetOrCreateChildText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, statsF);
 
                 if (phaseLabel == null)
-                    phaseLabel = topCenterGo.transform.Find("PhaseText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF) : null);
+                    phaseLabel = GetOrCreateChildText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF);
             }
         }
 
@@ -210,10 +228,10 @@ public class SaloonHUD : MonoBehaviour
             if (topRightGo != null)
             {
                 if (quotaLabel == null)
-                    quotaLabel = topRightGo.transform.Find("QuotaText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA:  / ", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF) : null);
+                    quotaLabel = GetOrCreateChildText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA:  / ", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF);
 
                 if (bankLabel == null)
-                    bankLabel = topRightGo.transform.Find("BankText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: ", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF) : null);
+                    bankLabel = GetOrCreateChildText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: ", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF);
             }
         }
 
@@ -235,10 +253,10 @@ public class SaloonHUD : MonoBehaviour
             if (topLeftGo != null)
             {
                 if (drinksServedLabel == null)
-                    drinksServedLabel = topLeftGo.transform.Find("ServedText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, statsF) : null);
+                    drinksServedLabel = GetOrCreateChildText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, statsF);
 
                 if (quickdrawLabel == null)
-                    quickdrawLabel = topLeftGo.transform.Find("QuickdrawText")?.GetComponent<Text>() ?? (Application.isPlaying ? CreateSimpleText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, statsF) : null);
+                    quickdrawLabel = GetOrCreateChildText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, statsF);
             }
         }
 

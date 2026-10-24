@@ -10,6 +10,8 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private Font titlePixelFont;
     [Tooltip("Details and stats font (e.g. m5x7)")]
     [SerializeField] private Font detailsPixelFont;
+    [Tooltip("If true, forcibly overrides existing fonts assigned on UI labels in Inspector. If false (default), keeps user-assigned fonts intact!")]
+    [SerializeField] private bool overrideExistingFonts = false;
 
     [Header("Scene Summary Bindings")]
     [SerializeField] private GameObject summaryPanel;
@@ -100,17 +102,20 @@ public class DaySummaryUI : MonoBehaviour
         Font titleF = titlePixelFont != null ? titlePixelFont : detailsPixelFont;
         Font bodyF = detailsPixelFont != null ? detailsPixelFont : titleF;
 
-        if (titleF != null)
-        {
-            if (titleLabel != null) titleLabel.font = titleF;
-            if (statusBadgeLabel != null) statusBadgeLabel.font = titleF;
-        }
+        ApplyFontToText(titleLabel, titleF);
+        ApplyFontToText(statusBadgeLabel, titleF);
+        ApplyFontToText(detailsLabel, bodyF);
+        ApplyFontToText(promptLabel, bodyF);
+    }
 
-        if (bodyF != null)
+    private void ApplyFontToText(Text label, Font fallbackFont)
+    {
+        if (label == null) return;
+        if (overrideExistingFonts || label.font == null)
         {
-            if (detailsLabel != null) detailsLabel.font = bodyF;
-            if (promptLabel != null) promptLabel.font = bodyF;
+            if (fallbackFont != null) label.font = fallbackFont;
         }
+        MakeFontPixelCrisp(label.font);
     }
 
     private void BindOrCreateSummaryDraft()
