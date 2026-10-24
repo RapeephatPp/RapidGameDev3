@@ -12,8 +12,8 @@ public class PlayerVisuals : MonoBehaviour
         IdleFront, // Facing camera/screen when idle
         IdleBack,  // Facing back when serving drinks to customers
         Walk,
-        TurnFront, // สถานะหันมองตรงระหว่างกลับทิศทาง (Left <-> Front <-> Right)
-        Slip       // ท่าลื่นพุ่ง (Slip or surprise 3 side)
+        TurnFront, // Transition (Left <-> Front <-> Right)
+        Slip       // Slip-dash on puddle
     }
 
     [Header("Dependencies")]
@@ -62,11 +62,9 @@ public class PlayerVisuals : MonoBehaviour
     [Header("Juice & Game Feel (Squash, Stretch & Dust)")]
     [SerializeField] private bool enableSquashStretch = true;
     [SerializeField] private float squashRecoverySpeed = 13f;
-
     private Vector3 originalSpriteLocalScale = Vector3.one;
     private Vector3 squashStretchScale = Vector3.one;
 
-    // Running footstep dust cadence
     private float footstepDustTimer = 0f;
     private const float FootstepDustInterval = 0.18f;
 
@@ -235,30 +233,43 @@ public class PlayerVisuals : MonoBehaviour
                 currentFacingDirection = targetFacingDirection;
             }
         }
+        else
+        {
+            // Failsafe: หากไม่ได้อยู่ในช่วงหันตัว ทิศทางปัจจุบันต้องตรงกับเป้าหมายเสมอ ป้องกัน Deadlock
+            currentFacingDirection = targetFacingDirection;
+        }
     }
 
     private void UpdateAnimationState()
     {
-        // 0. กำลังลื่นพุ่งบนแอ่งน้ำ (Slip-Dash)
+        // 0. สถานะลื่นสไลด์ (Slip-Dash)
         if (movement != null && movement.IsSlipDashing)
         {
             idleFrontTimer = 0f;
             isTurning = false;
             serveTimer = 0f;
             currentFacingDirection = movement.FacingDirection != 0 ? movement.FacingDirection : currentFacingDirection;
+            targetFacingDirection = currentFacingDirection;
             SetVisualState(VisualState.Slip);
             return;
         }
 
-        // 1. กำลังเสิร์ฟน้ำให้ลูกค้า (หันหลังให้หน้าจอ)
+        // 1. สถานะเสิร์ฟน้ำ (หันหลังให้หน้าจอ)
         if (serveTimer > 0f)
         {
-            // ถ้าผู้เล่นกดเคลื่อนที่ หรือกำลังเคลื่อนที่อยู่ ให้ยกเลิกท่าเสิร์ฟทันที เพื่อไม่ให้เกิดอาการหุ่นเลื่อนไถลขัดตา
+            // ถ้าผู้เล่นกดเดิน หรือตัวละครเคลื่อนที่ ให้ยกเลิกท่าเสิร์ฟทันที และซิงค์ทิศทางตามการเคลื่อนที่
             bool playerMoving = (movement != null && Mathf.Abs(movement.MoveInputX) > 0.05f) ||
                                 (movement != null && Mathf.Abs(movement.Velocity.x) > 0.25f);
             if (playerMoving)
             {
                 serveTimer = 0f;
+                if (movement != null && Mathf.Abs(movement.MoveInputX) > 0.05f)
+                {
+                    int moveDir = movement.MoveInputX > 0f ? 1 : -1;
+                    targetFacingDirection = moveDir;
+                    currentFacingDirection = moveDir;
+                    isTurning = false;
+                }
             }
             else
             {
@@ -286,20 +297,20 @@ public class PlayerVisuals : MonoBehaviour
             desiredDirection = movement.FacingDirection;
         }
 
-        // ถ้ามีการสลับทิศทาง (เช่น ซ้าย -> ขวา หรือ ขวา -> ซ้าย) ให้เริ่มช่วงหันมองตรง
-        if (desiredDirection != 0 && desiredDirection != targetFacingDirection)
+        // สั่งเริ่มการหันตัว
+        if (desiredDirection != 0)
         {
             TriggerTurn(desiredDirection);
         }
 
-        // 3. ถ้าอยู่ในช่วงกลับตัว ให้แสดงท่ามองตรง (TurnFront) ทันที
+        // 3. ถ้าอยู่ในช่วงกลับตัว ให้แสดงท่ามองตรง (TurnFront)
         if (isTurning)
         {
             SetVisualState(VisualState.TurnFront);
             return;
         }
 
-        // 4. สถานะเดินหรือหยุดนิ่งตามปกติ
+        // 4. สถานะเดินหรือหยุดนิ่ง
         bool isMoving = false;
         if (movement != null)
         {
@@ -309,6 +320,18 @@ public class PlayerVisuals : MonoBehaviour
         if (isMoving)
         {
             idleFrontTimer = 0f;
+
+            // Anti-Moonwalk Guardrail: ถ้ากำลังเดินและไม่ได้เล็งปืน ทิศทางต้องตรงกับปุ่มเดินเสมอ
+            if (!isAiming && movement != null && Mathf.Abs(movement.MoveInputX) > 0.05f)
+            {
+                int inputDir = movement.MoveInputX > 0f ? 1 : -1;
+                if (!isTurning && currentFacingDirection != inputDir)
+                {
+                    currentFacingDirection = inputDir;
+                    targetFacingDirection = inputDir;
+                }
+            }
+
             SetVisualState(VisualState.Walk);
         }
         else
@@ -330,11 +353,20 @@ public class PlayerVisuals : MonoBehaviour
 
     private void TriggerTurn(int newDir)
     {
-        if (newDir == 0 || newDir == targetFacingDirection) return;
+        if (newDir == 0) return;
+
+        // ปลดล็อก Deadlock: หากเป้าหมายตรงกันแต่ค่าปัจจุบันยังค้างอยู่ ให้ซิงค์ทันที
+        if (newDir == targetFacingDirection)
+        {
+            if (!isTurning && currentFacingDirection != targetFacingDirection)
+            {
+                currentFacingDirection = targetFacingDirection;
+            }
+            return;
+        }
 
         targetFacingDirection = newDir;
 
-        // ถ้าทิศทางเปลี่ยนไปตรงข้ามกับทิศเดิม และมีระยะเวลา transition
         if (targetFacingDirection != currentFacingDirection && turnTransitionDuration > 0f)
         {
             isTurning = true;
@@ -344,7 +376,6 @@ public class PlayerVisuals : MonoBehaviour
         }
         else
         {
-            // เปลี่ยนกลับมาทิศทางเดิมระหว่างกำลังหมุน ยกเลิกการหัน
             isTurning = false;
             currentFacingDirection = targetFacingDirection;
         }
@@ -387,7 +418,7 @@ public class PlayerVisuals : MonoBehaviour
         switch (currentState)
         {
             case VisualState.TurnFront:
-                return "Turn Front"; // สลับไป Idle Front อัตโนมัติถ้าไม่มีคลิป Turn Front
+                return "Turn Front";
             case VisualState.IdleFront:
                 return "Idle Front";
             case VisualState.IdleBack:
@@ -406,7 +437,6 @@ public class PlayerVisuals : MonoBehaviour
     {
         if (animator == null) return;
 
-        // ถ้าเรียกคลิป Turn Front แล้วไม่มี state ให้ใช้ Idle Front แทน
         if (clipName == "Turn Front" && !animator.HasState(0, Animator.StringToHash("Turn Front")) && !animator.HasState(0, Animator.StringToHash("TurnFront")))
         {
             clipName = "Idle Front";
@@ -505,6 +535,7 @@ public class PlayerVisuals : MonoBehaviour
                 if (slipSp == null && idleRightFrames != null && idleRightFrames.Length > 0) slipSp = idleRightFrames[0];
                 slipFrameBuffer[0] = slipSp;
                 return slipFrameBuffer;
+
             case VisualState.Walk:
                 frames = (currentFacingDirection == -1) ? walkLeftFrames : walkRightFrames;
                 break;
@@ -543,7 +574,6 @@ public class PlayerVisuals : MonoBehaviour
     private void HandleFacingDirectionChanged(int newDirection)
     {
         TriggerTurn(newDirection);
-
         if (movement != null && movement.IsGrounded && Mathf.Abs(movement.Velocity.x) > 2.0f)
         {
             Vector3 feetPos = GetFeetPosition();
@@ -563,7 +593,6 @@ public class PlayerVisuals : MonoBehaviour
             float squashX = 1f / stretchY;
             squashStretchScale = new Vector3(squashX, stretchY, 1f);
         }
-
         Vector3 feetPos = GetFeetPosition();
         ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, isDoubleJump ? 4 : 3, Vector2.down * 0.35f, 0.85f);
     }
@@ -575,7 +604,6 @@ public class PlayerVisuals : MonoBehaviour
             float severity = Mathf.Clamp(fallSpeed / 9f, 0.15f, 0.42f);
             squashStretchScale = new Vector3(1f + severity * 0.75f, 1f - severity * 0.65f, 1f);
         }
-
         Vector3 feetPos = GetFeetPosition();
         int dustCount = Mathf.Clamp(Mathf.RoundToInt(fallSpeed * 0.8f), 3, 7);
         ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, dustCount, default, 0.85f);
@@ -624,7 +652,10 @@ public class PlayerVisuals : MonoBehaviour
     {
         serveTimer = duration;
         idleFrontTimer = 0f;
+        // เคลียร์การหมุนตัวเดิมและซิงค์ทิศทางทันที ป้องกัน Deadlock
         isTurning = false;
+        turnTimer = 0f;
+        currentFacingDirection = targetFacingDirection;
         SetVisualState(VisualState.IdleBack);
     }
 
