@@ -75,12 +75,44 @@ public class CustomerVisuals : MonoBehaviour
     private Vector3 originalLocalScale = Vector3.one;
     private Coroutine hitReactionCoroutine;
 
+    [Header("Color Tint & Archetype Visuals")]
+    [SerializeField] private Color baseColor = Color.white;
+    private Color currentTint = Color.white;
+
+    public Color BaseColor
+    {
+        get => baseColor;
+        set
+        {
+            baseColor = value;
+            currentTint = value;
+            if (spriteRenderer != null && hitReactionCoroutine == null)
+            {
+                spriteRenderer.color = baseColor;
+            }
+        }
+    }
+
+    public Color CurrentTint => currentTint;
+    public bool IsHitReacting => hitReactionCoroutine != null;
+
     public CustomerVisualState CurrentState => currentState;
+    public int CurrentFrameIndex => currentFrameIndex;
+    public Sprite CurrentSprite => spriteRenderer != null ? spriteRenderer.sprite : null;
 
     private void Awake()
     {
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        if (spriteRenderer != null)
+        {
+            if (spriteRenderer.color != Color.white)
+            {
+                baseColor = spriteRenderer.color;
+            }
+            currentTint = baseColor;
+        }
 
         if (animator == null) animator = GetComponent<Animator>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
@@ -171,8 +203,13 @@ public class CustomerVisuals : MonoBehaviour
         }
     }
 
+    private int facingDirection = 1;
+    public int FacingDirection => facingDirection;
+    public SpriteRenderer MainRenderer => spriteRenderer;
+
     public void SetFacing(int direction)
     {
+        facingDirection = direction;
         if (spriteRenderer != null)
         {
             spriteRenderer.flipX = (direction < 0);
@@ -183,6 +220,30 @@ public class CustomerVisuals : MonoBehaviour
     {
         if (hitReactionCoroutine != null) return;
         bounceTimer = 0.6f;
+    }
+
+    public void SetCurrentColor(Color color)
+    {
+        currentTint = color;
+        if (spriteRenderer != null && hitReactionCoroutine == null)
+        {
+            spriteRenderer.color = color;
+        }
+    }
+
+    public void StopHitReaction()
+    {
+        if (hitReactionCoroutine != null)
+        {
+            StopCoroutine(hitReactionCoroutine);
+            hitReactionCoroutine = null;
+        }
+        transform.localScale = originalLocalScale;
+        transform.localRotation = Quaternion.identity;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = currentTint;
+        }
     }
 
     /// <summary>
@@ -201,7 +262,7 @@ public class CustomerVisuals : MonoBehaviour
     private System.Collections.IEnumerator HitReactionRoutine(Vector2 hitDirection, float intensity)
     {
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-        Color originalColor = Color.white;
+        Color targetColor = currentTint;
         Quaternion originalRot = Quaternion.identity;
 
         float duration = 0.28f;
@@ -225,7 +286,7 @@ public class CustomerVisuals : MonoBehaviour
                 else
                 {
                     float blend = (elapsed - flashDuration) / (duration - flashDuration);
-                    spriteRenderer.color = Color.Lerp(Color.white, originalColor, blend);
+                    spriteRenderer.color = Color.Lerp(Color.white, targetColor, blend);
                 }
             }
 
@@ -247,7 +308,7 @@ public class CustomerVisuals : MonoBehaviour
         transform.localRotation = originalRot;
         if (spriteRenderer != null)
         {
-            spriteRenderer.color = originalColor;
+            spriteRenderer.color = targetColor;
         }
         hitReactionCoroutine = null;
     }
@@ -415,6 +476,7 @@ public class CustomerVisuals : MonoBehaviour
         {
             spriteRenderer.sprite = deadFrame;
             spriteRenderer.flipX = (facingDirection < 0);
+            spriteRenderer.color = currentTint;
         }
     }
 

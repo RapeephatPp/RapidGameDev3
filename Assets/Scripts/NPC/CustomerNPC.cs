@@ -88,6 +88,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     [Header("References")]
     [SerializeField] private CustomerVisuals visuals;
     [SerializeField] private CustomerOrderBubble orderBubble;
+    [SerializeField] private CustomerCigaretteProp cigaretteProp;
 
     [Header("Audio (Optional)")]
     [SerializeField] private AudioClip serveSound;
@@ -147,6 +148,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public int TotalDeliveredCount => totalDeliveredCount;
     public int TotalCoinsEarned => totalCoinsEarned;
     public CustomerPersonality Personality => personality;
+    public float PatienceTimer => patienceTimer;
+    public float PatienceDuration => patienceDuration;
 
     public void SetPersonality(CustomerPersonality p)
     {
@@ -161,26 +164,76 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public void SetArchetype(CustomerArchetype arch)
     {
         archetype = arch;
+        Color archCol = Color.white;
+
         if (archetype == CustomerArchetype.Hothead)
         {
             patienceDuration = 12f;
+            archCol = new Color(1f, 0.94f, 0.90f, 1f);
         }
         else if (archetype == CustomerArchetype.Thug)
         {
             thugHealth = 2;
             walkSpeed = 2.3f;
-            var sr = GetComponentInChildren<SpriteRenderer>();
-            if (sr != null)
-            {
-                sr.color = new Color(0.82f, 0.72f, 0.95f, 1f); // Outlaw purple bandana tint
-            }
+            archCol = new Color(0.82f, 0.72f, 0.95f, 1f); // Outlaw purple bandana tint
         }
         else if (archetype == CustomerArchetype.DineAndDash)
         {
+            archCol = new Color(0.96f, 0.92f, 0.75f, 1f); // Shifty goldish tint
+        }
+
+        if (visuals == null) visuals = GetComponent<CustomerVisuals>();
+        if (visuals != null)
+        {
+            visuals.BaseColor = archCol;
+        }
+        else
+        {
             var sr = GetComponentInChildren<SpriteRenderer>();
-            if (sr != null)
+            if (sr != null) sr.color = archCol;
+        }
+
+        EnsureCigaretteProp(archetype == CustomerArchetype.Hothead);
+    }
+
+    public void EnsureCigaretteProp(bool enable)
+    {
+        if (cigaretteProp == null)
+        {
+            cigaretteProp = GetComponentInChildren<CustomerCigaretteProp>(true);
+        }
+
+        if (enable)
+        {
+            if (cigaretteProp == null)
             {
-                sr.color = new Color(0.96f, 0.92f, 0.75f, 1f); // Shifty goldish tint
+                Transform found = transform.Find("Cigarette") ?? transform.Find("CigaretteProp");
+                if (found != null)
+                {
+                    cigaretteProp = found.GetComponent<CustomerCigaretteProp>();
+                    if (cigaretteProp == null) cigaretteProp = found.gameObject.AddComponent<CustomerCigaretteProp>();
+                }
+                else
+                {
+                    GameObject propGo = new GameObject("Cigarette");
+                    propGo.transform.SetParent(transform, false);
+                    cigaretteProp = propGo.AddComponent<CustomerCigaretteProp>();
+                }
+            }
+
+            if (cigaretteProp != null)
+            {
+                cigaretteProp.gameObject.SetActive(true);
+                cigaretteProp.enabled = true;
+                cigaretteProp.EnsureSpritesLoaded();
+            }
+        }
+        else
+        {
+            if (cigaretteProp != null)
+            {
+                cigaretteProp.gameObject.SetActive(false);
+                cigaretteProp.enabled = false;
             }
         }
     }
@@ -235,6 +288,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         IgnorePhysicalCollisions();
+        EnsureCigaretteProp(archetype == CustomerArchetype.Hothead);
     }
 
     private void Start()
@@ -393,14 +447,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
             patienceTimer -= Time.deltaTime / Mathf.Max(0.25f, patienceMult);
 
             // Visual feedback for Hothead when time is running low
-            if (archetype == CustomerArchetype.Hothead && patienceTimer < 5f && visuals != null)
+            if (archetype == CustomerArchetype.Hothead && patienceTimer < 5f && visuals != null && !visuals.IsHitReacting)
             {
                 float t = Mathf.PingPong(Time.time * 6f, 1f);
-                var sr = visuals.GetComponentInChildren<SpriteRenderer>();
-                if (sr != null)
-                {
-                    sr.color = Color.Lerp(Color.white, new Color(1f, 0.35f, 0.35f), t);
-                }
+                Color angryColor = Color.Lerp(visuals.BaseColor, new Color(1f, 0.35f, 0.35f), t);
+                visuals.SetCurrentColor(angryColor);
             }
         }
         else
@@ -1545,6 +1596,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private IEnumerator DefeatedRoutine(Vector2 hitDirection)
     {
+        if (visuals != null)
+        {
+            visuals.StopHitReaction();
+        }
+
         if (assignedTable != null)
         {
             assignedTable.Vacate();
@@ -1555,12 +1611,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         float dirX = Mathf.Sign(hitDirection.x != 0 ? hitDirection.x : 1f);
         float startX = transform.position.x;
         float startY = transform.position.y;
-        float groundY = GetGroundedY(startX, startY);
+        float travelDist = 1.35f;
+        float targetX = startX + dirX * travelDist;
+        float targetGroundY = GetGroundedY(targetX, startY);
 
-        float arcDuration = 0.38f;
+        float arcDuration = 0.36f;
         float elapsed = 0f;
-        float targetX = startX + dirX * 1.35f;
-        float targetRot = -dirX * 75f;
+        float arcHeight = 0.65f;
+        float targetRot = -dirX * 85f;
 
         // Spawn dazed stars during launch
         ServeJuiceManager.Instance?.SpawnDazedStars(transform, 1.2f);
@@ -1571,13 +1629,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
             float t = Mathf.Clamp01(elapsed / arcDuration);
 
             float curX = Mathf.Lerp(startX, targetX, t);
-            float curY = Mathf.Lerp(startY, groundY, t) + Mathf.Sin(t * Mathf.PI) * 0.55f;
+            float curY = Mathf.Lerp(startY, targetGroundY, t) + Mathf.Sin(t * Mathf.PI) * arcHeight;
             transform.position = new Vector3(curX, curY, transform.position.z);
             transform.rotation = Quaternion.Euler(0, 0, Mathf.Lerp(0, targetRot, t));
             yield return null;
         }
 
-        transform.position = new Vector3(targetX, groundY, transform.position.z);
+        // Align cleanly at ground landing point
+        transform.position = new Vector3(targetX, targetGroundY, transform.position.z);
         transform.rotation = Quaternion.identity;
 
         // Switch to the defeated lying down sprite (Frame_23) flat on the floor
@@ -1586,18 +1645,44 @@ public class CustomerNPC : MonoBehaviour, IShootable
             visuals.PlayDefeated((int)dirX);
         }
 
-        // Floor impact dust puff
-        ServeJuiceManager.Instance?.SpawnDustPuff(transform.position, 3, Vector2.up * 0.35f, 0.75f);
+        // Floor impact juice: Dust puff + punchy screen shake
+        ServeJuiceManager.Instance?.SpawnDustPuff(transform.position, 4, Vector2.up * 0.4f, 0.85f);
         if (CameraFollow2D.Instance != null)
         {
-            CameraFollow2D.Instance.Shake(0.08f, 0.10f);
+            CameraFollow2D.Instance.Shake(0.12f, 0.12f);
         }
 
-        // Smooth fade out
+        // Visceral ground impact squash & spring bounce with subtle floor friction slide
+        float impactDuration = 0.22f;
+        float impactElapsed = 0f;
+
+        while (impactElapsed < impactDuration)
+        {
+            impactElapsed += Time.deltaTime;
+            float it = Mathf.Clamp01(impactElapsed / impactDuration);
+
+            // Damped spring oscillation: squashes wide on landing, rebounds, and settles
+            float bounceOsc = Mathf.Sin(it * Mathf.PI * 2.5f) * Mathf.Exp(-it * 5f);
+            float sX = 1f + (0.32f * bounceOsc);
+            float sY = 1f - (0.28f * bounceOsc);
+            transform.localScale = new Vector3(sX, sY, 1f);
+
+            // Subtle floor slide with friction
+            float slideSpeed = (1f - it) * 0.45f * Time.deltaTime;
+            transform.position += new Vector3(dirX * slideSpeed, 0f, 0f);
+
+            yield return null;
+        }
+        transform.localScale = Vector3.one;
+
+        // Lie knocked out briefly before fading away
+        yield return new WaitForSeconds(0.35f);
+
+        // Smooth fade out preserving archetype color tint
         SpriteRenderer sr = visuals != null ? visuals.GetComponentInChildren<SpriteRenderer>() : GetComponentInChildren<SpriteRenderer>();
-        float fadeDuration = 0.8f;
+        float fadeDuration = 0.75f;
         float fadeElapsed = 0f;
-        Color initCol = sr != null ? sr.color : Color.white;
+        Color initCol = visuals != null ? visuals.CurrentTint : (sr != null ? sr.color : Color.white);
 
         while (fadeElapsed < fadeDuration)
         {

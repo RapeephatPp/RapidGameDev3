@@ -6109,8 +6109,8 @@ MonoBehaviour:
   fallGravityMultiplier: 1.35
   coyoteTime: 0.12
   jumpBufferTime: 0.12
-  groundCheckOffset: {x: 0, y: -0.65}
-  groundCheckSize: {x: 0.5, y: 0.12}
+  groundCheckOffset: {x: 0.04, y: 0.36}
+  groundCheckSize: {x: 0.5, y: 0.29}
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
@@ -10812,6 +10812,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerSpawner
   customerPrefab: {fileID: 3760257650521615164, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
+  hotheadPrefab: {fileID: 2292908418121731994, guid: 358d8846fe1d12d4c880f2af7d84d8fd, type: 3}
+  dineAndDashPrefab: {fileID: 8183795296183361087, guid: 7142a751aa2cbd3459f4fb87415eec19, type: 3}
+  thugPrefab: {fileID: 5193816427072366691, guid: 306b076897a87df49bac2c49c40260c1, type: 3}
   entranceDoors:
   - {fileID: 1994851797}
   - {fileID: 1362873860}

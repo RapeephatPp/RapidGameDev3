@@ -5,8 +5,16 @@ using UnityEngine;
 public class CustomerSpawner : MonoBehaviour
 {
     [Header("Prefab & Spawning")]
-    [Tooltip("CustomerNPC Prefab to spawn")]
+    [Tooltip("Main CustomerNPC Prefab (Regular Customer)")]
     [SerializeField] private GameObject customerPrefab;
+
+    [Header("Archetype Prefab Variants (Optional Overrides)")]
+    [Tooltip("Optional prefab variant for Hothead customer")]
+    [SerializeField] private GameObject hotheadPrefab;
+    [Tooltip("Optional prefab variant for Dine & Dash thief")]
+    [SerializeField] private GameObject dineAndDashPrefab;
+    [Tooltip("Optional prefab variant for Thug outlaw")]
+    [SerializeField] private GameObject thugPrefab;
 
     [Header("Entrance Doors (Multi-Door)")]
     [Tooltip("List of entrance doors. Customers will randomly enter through one of these doors.")]
@@ -127,6 +135,17 @@ public class CustomerSpawner : MonoBehaviour
 
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
+#if UNITY_EDITOR
+        if (hotheadPrefab == null)
+            hotheadPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC_Hothead.prefab");
+        if (thugPrefab == null)
+            thugPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC_Thug.prefab");
+        if (dineAndDashPrefab == null)
+            dineAndDashPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC_DineAndDash.prefab");
+        if (customerPrefab == null)
+            customerPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC.prefab");
+#endif
+
         FindAndConfigureEntrances();
 
         spawnTimer = initialSpawnDelay;
@@ -172,6 +191,21 @@ public class CustomerSpawner : MonoBehaviour
         entranceDoors = validDoors.ToArray();
     }
 
+    public GameObject GetPrefabForArchetype(CustomerArchetype arch)
+    {
+        switch (arch)
+        {
+            case CustomerArchetype.Hothead:
+                return hotheadPrefab != null ? hotheadPrefab : customerPrefab;
+            case CustomerArchetype.DineAndDash:
+                return dineAndDashPrefab != null ? dineAndDashPrefab : customerPrefab;
+            case CustomerArchetype.Thug:
+                return thugPrefab != null ? thugPrefab : customerPrefab;
+            default:
+                return customerPrefab;
+        }
+    }
+
     private void Update()
     {
         if (!autoSpawn || customerPrefab == null) return;
@@ -180,6 +214,26 @@ public class CustomerSpawner : MonoBehaviour
         if (spawnTimer <= 0f)
         {
             TrySpawnCustomer();
+        }
+    }
+
+    private GameObject SafeInstantiatePrefab(GameObject prefab, Vector3 pos, Quaternion rot)
+    {
+        GameObject toInstantiate = prefab != null ? prefab : customerPrefab;
+        if (toInstantiate == null) return null;
+
+        try
+        {
+            return Instantiate(toInstantiate, pos, rot);
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogError($"[CustomerSpawner] Prefab instantiation failed for '{(toInstantiate != null ? toInstantiate.name : "null")}': {ex.Message}. Falling back to default CustomerNPC prefab.");
+            if (toInstantiate != customerPrefab && customerPrefab != null)
+            {
+                return Instantiate(customerPrefab, pos, rot);
+            }
+            throw;
         }
     }
 
@@ -204,11 +258,14 @@ public class CustomerSpawner : MonoBehaviour
         Vector3 exitPos = spawnPos;
 
         CustomerArchetype rolledArchetype = RollArchetype();
+        GameObject targetPrefab = GetPrefabForArchetype(rolledArchetype);
+        if (targetPrefab == null) targetPrefab = customerPrefab;
+        if (targetPrefab == null) return null;
 
         // 2. If Thug, spawns immediately without needing a table!
         if (rolledArchetype == CustomerArchetype.Thug)
         {
-            GameObject thugGo = Instantiate(customerPrefab, spawnPos, Quaternion.identity);
+            GameObject thugGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
             CustomerNPC thugNpc = thugGo.GetComponent<CustomerNPC>();
             if (thugNpc != null)
             {
@@ -270,7 +327,7 @@ public class CustomerSpawner : MonoBehaviour
         }
 
         // 4. Spawn customer at the chosen entrance door
-        GameObject customerGo = Instantiate(customerPrefab, spawnPos, Quaternion.identity);
+        GameObject customerGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
         CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
         if (npc != null)
         {
@@ -310,10 +367,14 @@ public class CustomerSpawner : MonoBehaviour
     /// </summary>
     public CustomerNPC SpawnCustomerAtTableImmediately(CustomerTable table)
     {
-        if (table == null || customerPrefab == null) return null;
+        if (table == null) return null;
+
+        GameObject targetPrefab = GetPrefabForArchetype(CustomerArchetype.Regular);
+        if (targetPrefab == null) targetPrefab = customerPrefab;
+        if (targetPrefab == null) return null;
 
         Vector3 spawnPos = table.SeatPosition;
-        GameObject customerGo = Instantiate(customerPrefab, spawnPos, Quaternion.identity);
+        GameObject customerGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
         CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
         if (npc != null)
         {
