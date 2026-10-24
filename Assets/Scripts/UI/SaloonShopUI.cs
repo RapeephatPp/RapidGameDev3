@@ -316,7 +316,7 @@ public class SaloonShopUI : MonoBehaviour
 
         if (elem.descText != null)
         {
-            elem.descText.text = $"⚠️ HAZARD:\n{card.hazardText}\n\n💰 BONUS:\n{card.rewardText}";
+            elem.descText.text = $" HAZARD:\n{card.hazardText}\n\n BONUS:\n{card.rewardText}";
         }
 
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
@@ -447,7 +447,7 @@ public class SaloonShopUI : MonoBehaviour
         int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (vaultLabel != null)
         {
-            vaultLabel.text = $"SALOON VAULT: ${bank}";
+            vaultLabel.text = $"Your Money: ${bank}";
         }
     }
 

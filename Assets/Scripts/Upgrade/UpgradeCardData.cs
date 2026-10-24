@@ -176,43 +176,37 @@ public class UpgradeCardData : ScriptableObject
                 UpgradeCardType.SlipperyVarnish,
                 "SLIPPERY VARNISH",
                 "Freshly waxed tray! Cups slide 45% faster when tilting.",
-                "Generous patrons pay +40% higher speed tips!",
-                "🧊"
+                "Generous patrons pay +40% higher speed tips!"             
             ),
             CreateRuntimeCard(
                 UpgradeCardType.CrystalGlassware,
                 "CRYSTAL GLASSWARE",
                 "Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).",
-                "All drinks sell for +$15 extra base price!",
-                "🍷"
+                "All drinks sell for +$15 extra base price!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.HeavyPour,
                 "HEAVY POUR",
                 "Overfilled mugs! Cups weigh +60% more and tip the tray faster.",
-                "Earn +$15 bonus payout on every delivered drink!",
-                "🍺"
+                "Earn +$15 bonus payout on every delivered drink!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.OutlawRaid,
                 "OUTLAW RAID",
                 "Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!",
-                "Sheriff pays 2x Bounty ($50) for every outlaw stopped!",
-                "🤠"
+                "Sheriff pays 2x Bounty ($50) for every outlaw stopped!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.HighProofRecoil,
                 "HIGH-PROOF POWDER",
                 "Heavy gunpowder! Revolver shots kick your tray 2x harder.",
-                "All drinks grant +30% tips & faster gun reload!",
-                "💥"
+                "All drinks grant +30% tips & faster gun reload!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.ThirstyRush,
                 "THIRSTY RUSH HOUR",
                 "Rowdy crowd! Customers lose patience 25% faster.",
-                "Bartender pours 40% faster & +$10 bonus per drink!",
-                "🔥"
+                "Bartender pours 40% faster & +$10 bonus per drink!"
             )
         };
     }
