@@ -68,6 +68,75 @@ public static class CustomerArchetypeDebugMenu
         }
     }
 
+    [MenuItem("RapidGD/Test Spawns/5. Force Nearby Customer to Order Odd Cup")]
+    public static void ForceOrderOddCup()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test spawns!");
+            return;
+        }
+
+        CustomerNPC[] allNPCs = Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
+        CustomerNPC targetNPC = null;
+        GameObject player = GameObject.FindWithTag("Player");
+        Vector3 playerPos = player != null ? player.transform.position : Vector3.zero;
+
+        float minDist = float.MaxValue;
+        foreach (var npc in allNPCs)
+        {
+            if (npc == null || npc.IsLeaving) continue;
+            float d = Vector2.Distance(playerPos, npc.transform.position);
+            if (d < minDist)
+            {
+                minDist = d;
+                targetNPC = npc;
+            }
+        }
+
+        if (targetNPC != null)
+        {
+            CupData oddCup = AssetDatabase.LoadAssetAtPath<CupData>("Assets/Data/Cups/OddCup_CupData.asset");
+            targetNPC.ForceTestOrder(TrayOrderType.OddCup, oddCup);
+            SaloonHUD.ShowNotification($"🧪 [TEST] {targetNPC.name.ToUpper()} ORDERED ODD CUP!", Color.magenta);
+        }
+        else
+        {
+            SaloonHUD.ShowNotification("🧪 [TEST] NO ACTIVE CUSTOMER FOUND!", Color.red);
+        }
+    }
+
+    [MenuItem("RapidGD/Test Spawns/6. Place Random Odd Cup On Counter")]
+    public static void PlaceOddCupOnCounter()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test!");
+            return;
+        }
+
+        BartenderCounter counter = Object.FindAnyObjectByType<BartenderCounter>();
+        if (counter != null)
+        {
+            CupData oddCup = AssetDatabase.LoadAssetAtPath<CupData>("Assets/Data/Cups/OddCup_CupData.asset");
+            if (oddCup != null)
+            {
+                int randomVariant = UnityEngine.Random.Range(0, oddCup.VariantCount);
+                TrayOrder order = TrayOrder.CreateSingle(oddCup, randomVariant);
+                var emptySlot = counter.GetFirstEmptySlot();
+                if (emptySlot != null)
+                {
+                    emptySlot.PlaceTray(order);
+                    SaloonHUD.ShowNotification($"🧪 [TEST] PLACED ODD CUP VARIANT #{randomVariant + 1} ON COUNTER!", Color.green);
+                }
+                else
+                {
+                    SaloonHUD.ShowNotification("🧪 [TEST] NO EMPTY COUNTER SLOT!", Color.red);
+                }
+            }
+        }
+    }
+
     [MenuItem("RapidGD/Shop/Open Upgrade Shop (Test)")]
     public static void OpenUpgradeShop()
     {

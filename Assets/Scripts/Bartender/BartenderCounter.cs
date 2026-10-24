@@ -1984,7 +1984,14 @@ public class BartenderCounter : MonoBehaviour
                 testOrder = TrayOrder.CreatePair(drink, drink2);
                 break;
             case TrayOrderType.OddCup:
-                CupData oddCup = System.Array.Find(standardMenu, d => d != null && d.CupType == CupType.OddCup) ?? drink;
+                CupData oddCup = System.Array.Find(standardMenu, d => d != null && d.CupType == CupType.OddCup);
+#if UNITY_EDITOR
+                if (oddCup == null)
+                {
+                    oddCup = UnityEditor.AssetDatabase.LoadAssetAtPath<CupData>("Assets/Data/Cups/OddCup_CupData.asset");
+                }
+#endif
+                if (oddCup == null) oddCup = drink;
                 testOrder = TrayOrder.CreateSingle(oddCup);
                 break;
             default:
@@ -2172,7 +2179,7 @@ public class BartenderCounter : MonoBehaviour
         return closestEmpty ?? GetFirstEmptySlot();
     }
 
-    private CounterSlot GetFirstEmptySlot()
+    public CounterSlot GetFirstEmptySlot()
     {
         if (counterSlots == null) return null;
         for (int i = 0; i < counterSlots.Length; i++)

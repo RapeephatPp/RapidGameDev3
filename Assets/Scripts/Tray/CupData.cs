@@ -118,28 +118,51 @@ public class CupData : ScriptableObject
         EnsurePrefabsLoaded();
     }
 
-    public void EnsurePrefabsLoaded()
+    [ContextMenu("Rebuild Variants From Folder")]
+    public void ForceRebuildVariants()
     {
 #if UNITY_EDITOR
-        if (cupVariantPrefabs == null || cupVariantPrefabs.Length == 0 || cupVariantPrefabs[0] == null)
-        {
-            string folder = cupType switch
-            {
-                CupType.Glass => "Assets/Prefabs/GlassCups",
-                CupType.Ceramic => "Assets/Prefabs/CeramicCups",
-                CupType.Wood => "Assets/Prefabs/WoodCups",
-                CupType.OddCup => "Assets/Prefabs/OddCups",
-                _ => "Assets/Prefabs/GlassCups"
-            };
+        cupVariantPrefabs = null;
+        cupVariants = null;
+        EnsurePrefabsLoaded(force: true);
+        UnityEditor.EditorUtility.SetDirty(this);
+        UnityEditor.AssetDatabase.SaveAssets();
+        Debug.Log($"[CupData] Rebuilt {cupName} variants! Found {VariantCount} variants.");
+#endif
+    }
 
-            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { folder });
+    public void EnsurePrefabsLoaded(bool force = false)
+    {
+#if UNITY_EDITOR
+        string folder = cupType switch
+        {
+            CupType.Glass => "Assets/Prefabs/GlassCups",
+            CupType.Ceramic => "Assets/Prefabs/CeramicCups",
+            CupType.Wood => "Assets/Prefabs/WoodCups",
+            CupType.OddCup => "Assets/Prefabs/OddCups",
+            _ => "Assets/Prefabs/GlassCups"
+        };
+
+        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { folder });
+        int foundCount = guids != null ? guids.Length : 0;
+        bool countMismatch = cupVariantPrefabs == null || cupVariantPrefabs.Length != foundCount;
+        bool hasNull = cupVariantPrefabs != null && System.Array.Exists(cupVariantPrefabs, p => p == null);
+
+        if (force || countMismatch || hasNull || (cupVariantPrefabs != null && cupVariantPrefabs.Length == 0))
+        {
             if (guids != null && guids.Length > 0)
             {
-                var list = new List<GameObject>();
+                var paths = new List<string>(guids.Length);
                 for (int i = 0; i < guids.Length; i++)
                 {
-                    string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
-                    GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                    paths.Add(UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]));
+                }
+                paths.Sort(CompareNaturalPaths);
+
+                var list = new List<GameObject>(paths.Count);
+                for (int i = 0; i < paths.Count; i++)
+                {
+                    GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);
                     if (prefab != null)
                     {
                         list.Add(prefab);
@@ -168,6 +191,29 @@ public class CupData : ScriptableObject
     }
 
 #if UNITY_EDITOR
+    private static int CompareNaturalPaths(string a, string b)
+    {
+        string nameA = System.IO.Path.GetFileNameWithoutExtension(a);
+        string nameB = System.IO.Path.GetFileNameWithoutExtension(b);
+
+        int numA = ExtractVariantNumber(nameA);
+        int numB = ExtractVariantNumber(nameB);
+
+        if (numA != numB) return numA.CompareTo(numB);
+        return string.Compare(nameA, nameB, System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int ExtractVariantNumber(string name)
+    {
+        if (!name.Contains("Variant")) return 0;
+        int lastSpace = name.LastIndexOf(' ');
+        if (lastSpace >= 0 && int.TryParse(name.Substring(lastSpace + 1), out int n))
+        {
+            return n + 1;
+        }
+        return 1;
+    }
+
     private static readonly Dictionary<string, string[]> KnownCrackMapBySpriteName = new Dictionary<string, string[]>
     {
         // WoodCups (5 variants, 2 crack stages each: Row y=115 -> y=99 -> y=83)
@@ -274,6 +320,8 @@ public class CupData : ScriptableObject
 
             cupVariants[i] = entry;
         }
+
+        UnityEditor.EditorUtility.SetDirty(this);
     }
 
     private Sprite[] FindMatchingCrackedSprites(Sprite intact, Dictionary<string, Sprite> spritesByName, List<Sprite> allSprites)

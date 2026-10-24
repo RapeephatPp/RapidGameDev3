@@ -61,12 +61,16 @@ PrefabInstance:
       value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 9190581868668008794, guid: 622e929f46d6dd64288c792fb02a8b6b, type: 3}
+      propertyPath: m_Size.y
+      value: 0.9375
+      objectReference: {fileID: 0}
+    - target: {fileID: 9190581868668008794, guid: 622e929f46d6dd64288c792fb02a8b6b, type: 3}
       propertyPath: m_SpriteTilingProperty.oldSize.x
       value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 9190581868668008794, guid: 622e929f46d6dd64288c792fb02a8b6b, type: 3}
       propertyPath: m_SpriteTilingProperty.oldSize.y
-      value: 0.8125
+      value: 0.9375
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
