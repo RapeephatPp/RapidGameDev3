@@ -49,16 +49,4 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [AnimatorState] Name='Left Walk'
   - [AnimatorState] Name='Slip or surprise 3 side '
   - [AsepriteImportData] Name=''
-Found Player: Player
-  - Animator: TavernGirl_AnimPack
-  - SpriteRenderer: Player
-  - PlayerMovement: Found
-  - PlayerVisuals: Found
-  -> Populated 24 animation frames on PlayerVisuals.
-  -> Configured PlayerWeapon references (gunPivot, gunRenderer, firePoint, aim offsets).
-  -> Configured PlayerTray slots & Odd Cup visual renderers.
-  -> Configured CupPickup components and synced per-cup crack sprites on CupData & prefabs.
-  -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.
-  -> Configured unified CustomerSpawner across 2 entrance doors.
-  -> Scene saved with all visual references connected!
-=== SETUP COMPLETE ===
+WARNING: Player GameObject not found in currently active scene.
