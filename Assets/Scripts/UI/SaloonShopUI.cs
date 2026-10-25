@@ -59,7 +59,6 @@ public class SaloonShopUI : MonoBehaviour
     [Header("Fonts")]
     [SerializeField] private Font titlePixelFont;
     [SerializeField] private Font bodyPixelFont;
-    [Tooltip("If true, forcibly overrides existing fonts assigned on UI labels in Inspector. If false (default), keeps user-assigned fonts intact!")]
     [SerializeField] private bool overrideExistingFonts = false;
 
     [Header("Sprites")]
@@ -76,19 +75,19 @@ public class SaloonShopUI : MonoBehaviour
     [SerializeField] private Text rerollButtonText;
     [SerializeField] private ShopCardUIElement[] cardElements = new ShopCardUIElement[3];
 
-    [Header("Card Layout Alignment (Optional Offsets)")]
-    [Tooltip("When true, the code applies the offsets and sizes below. When false (default), code NEVER overrides your Unity Inspector/Scene transforms!")]
-    [SerializeField] private bool overrideCardLayoutFromCode = false;
+    [Header("Animation Containers & Settings")]
+    [SerializeField] private RectTransform topContainer;    // สำหรับใส่ TopContainer
+    [SerializeField] private RectTransform bottomContainer; // สำหรับใส่ BottomContainer
+    [SerializeField] private float slideDuration = 0.5f;
+    private bool isTransitioning = false;
+    private Coroutine slideRoutine;
 
-    [Tooltip("Title offset relative to card center (fits inside Title Border)")]
+    [Header("Card Layout Alignment (Optional Offsets)")]
+    [SerializeField] private bool overrideCardLayoutFromCode = false;
     [SerializeField] private Vector2 titleOffset = new Vector2(0f, 0f);
     [SerializeField] private Vector2 titleSize = new Vector2(210f, 26f);
-
-    [Tooltip("Icon offset relative to card center (fits inside IconBG white box)")]
     [SerializeField] private Vector2 iconOffset = new Vector2(0f, 75f);
     [SerializeField] private Vector2 iconSize = new Vector2(90f, 90f);
-
-    [Tooltip("Description text offset relative to card center (fits in lower brown area)")]
     [SerializeField] private Vector2 descOffset = new Vector2(0f, -75f);
     [SerializeField] private Vector2 descSize = new Vector2(210f, 115f);
 
@@ -113,7 +112,6 @@ public class SaloonShopUI : MonoBehaviour
         }
         else if (_instance != this)
         {
-            // Destroy only the duplicate Component, NEVER the GameObject (which is the Canvas!)
             Destroy(this);
             return;
         }
@@ -131,7 +129,6 @@ public class SaloonShopUI : MonoBehaviour
 
     private void OnDestroy()
     {
-        // [แก้ไข] คืนค่า Singleton 
         if (_instance == this) _instance = null;
     }
 
@@ -142,7 +139,7 @@ public class SaloonShopUI : MonoBehaviour
             Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
             for (int i = 0; i < allFonts.Length; i++)
             {
-                if (allFonts[i] == null) continue; // [แก้ไข] ป้องกันเช็คเจอออบเจ็กต์พัง
+                if (allFonts[i] == null) continue;
 
                 if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
                 {
@@ -169,7 +166,7 @@ public class SaloonShopUI : MonoBehaviour
             Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
             foreach (var s in allSprites)
             {
-                if (s == null) continue; // [แก้ไข] เซฟตี้เพิ่มเติม
+                if (s == null) continue;
                 if (s.name.Contains("RGD3_Card") || s.name.Contains("Card"))
                 {
                     cardBackgroundSprite = s;
@@ -197,6 +194,7 @@ public class SaloonShopUI : MonoBehaviour
     {
         isOpen = true;
         Time.timeScale = 0f;
+        isTransitioning = true; // บล็อกปุ่มกดตอนกำลังสไลด์เข้า
 
         EnsureUIComponents();
         ApplyFonts();
@@ -206,14 +204,8 @@ public class SaloonShopUI : MonoBehaviour
             currentDisplayDay = DayManager.Instance.CurrentDay;
         }
 
-        if (titleLabel != null)
-        {
-            titleLabel.text = $"DAY {currentDisplayDay} — DAILY HAZARD CONTRACT";
-        }
-        if (nextDayButtonText != null)
-        {
-            nextDayButtonText.text = "START WITHOUT CONTRACT [SPACE]";
-        }
+        if (titleLabel != null) titleLabel.text = $"DAY {currentDisplayDay} — DAILY HAZARD CONTRACT";
+        if (nextDayButtonText != null) nextDayButtonText.text = "START WITHOUT CONTRACT [SPACE]";
 
         if (nextDayButton != null)
         {
@@ -227,17 +219,78 @@ public class SaloonShopUI : MonoBehaviour
             shopPanel.transform.SetAsLastSibling();
         }
 
-        // Initially ensure no hazard contract is active until player pays for it
-        if (UpgradeManager.Instance != null)
-        {
-            UpgradeManager.Instance.ClearDailyContract();
-        }
+        if (UpgradeManager.Instance != null) UpgradeManager.Instance.ClearDailyContract();
 
         RollCards();
         UpdateVaultDisplay();
 
         int contractPrice = currentDrawnContract != null ? currentDrawnContract.price : 0;
         ShowNotice($"[ENTER] Sign Contract (${contractPrice}) | [SPACE] Play Safe (No Contract) | [R] Reroll ($20)", goldColor);
+
+        // เริ่มแอนิเมชันสไลด์เข้า
+        if (slideRoutine != null) StopCoroutine(slideRoutine);
+        slideRoutine = StartCoroutine(SlideUIIn());
+    }
+
+    // แอนิเมชันตอนเปิดหน้าต่าง (สไลด์เข้า)
+    private IEnumerator SlideUIIn()
+    {
+        Vector2 topOffScreen = new Vector2(0, 1000f);
+        Vector2 bottomOffScreen = new Vector2(0, -1000f);
+        Vector2 targetPos = Vector2.zero;
+
+        // ดันไปซ่อนนอกจอก่อน
+        if (topContainer != null) topContainer.anchoredPosition = topOffScreen;
+        if (bottomContainer != null) bottomContainer.anchoredPosition = bottomOffScreen;
+
+        // หน่วงเวลา 0.4 วิ เพื่อรอให้ SceneFader เฟดภาพสว่างและเห็นโต๊ะด้านหลังก่อน
+        yield return new WaitForSecondsRealtime(0.4f);
+
+        float elapsed = 0f;
+
+        while (elapsed < slideDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / slideDuration);
+            float smoothT = 1f - Mathf.Pow(1f - t, 3f); // Ease-out
+
+            if (topContainer != null) topContainer.anchoredPosition = Vector2.Lerp(topOffScreen, targetPos, smoothT);
+            if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.Lerp(bottomOffScreen, targetPos, smoothT);
+
+            yield return null;
+        }
+
+        if (topContainer != null) topContainer.anchoredPosition = targetPos;
+        if (bottomContainer != null) bottomContainer.anchoredPosition = targetPos;
+
+        isTransitioning = false; // ปลดล็อกให้กดปุ่มได้
+    }
+
+    // แอนิเมชันตอนปิดหน้าต่าง (สไลด์ออกก่อนปิด)
+    private IEnumerator SlideUIOutThenExecute(System.Action onComplete)
+    {
+        isTransitioning = true;
+        float elapsed = 0f;
+        Vector2 topTarget = new Vector2(0, 1000f);
+        Vector2 bottomTarget = new Vector2(0, -1000f);
+
+        // เก็บตำแหน่งปัจจุบันไว้เผื่อมันยังสไลด์เข้าไม่เสร็จตอนผู้เล่นกด
+        Vector2 topStart = topContainer != null ? topContainer.anchoredPosition : Vector2.zero;
+        Vector2 bottomStart = bottomContainer != null ? bottomContainer.anchoredPosition : Vector2.zero;
+
+        while (elapsed < slideDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / slideDuration);
+            float smoothT = t * t * (3f - 2f * t); // Ease-in-out
+
+            if (topContainer != null) topContainer.anchoredPosition = Vector2.Lerp(topStart, topTarget, smoothT);
+            if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.Lerp(bottomStart, bottomTarget, smoothT);
+
+            yield return null;
+        }
+
+        onComplete?.Invoke();
     }
 
     public void CloseShop()
@@ -277,19 +330,10 @@ public class SaloonShopUI : MonoBehaviour
         elem.boundCard = card;
         elem.isPurchased = false;
 
-        if (elem.cardRoot != null)
-        {
-            elem.cardRoot.SetActive(true);
-        }
-
-        if (overrideCardLayoutFromCode)
-        {
-            ApplyCardLayoutOffsets();
-        }
-
+        if (elem.cardRoot != null) elem.cardRoot.SetActive(true);
+        if (overrideCardLayoutFromCode) ApplyCardLayoutOffsets();
         if (elem.titleText != null) elem.titleText.text = card.title;
 
-        // Support both Sprite icon and Text glyph
         if (card.iconSprite != null)
         {
             if (elem.iconImage == null && elem.iconText != null)
@@ -314,10 +358,7 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        if (elem.descText != null)
-        {
-            elem.descText.text = $" HAZARD:\n{card.hazardText}\n\n BONUS:\n{card.rewardText}";
-        }
+        if (elem.descText != null) elem.descText.text = $" HAZARD:\n{card.hazardText}\n\n BONUS:\n{card.rewardText}";
 
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         bool canAfford = currentBank >= card.price;
@@ -343,27 +384,18 @@ public class SaloonShopUI : MonoBehaviour
             elem.buyButton.onClick.AddListener(BuyCurrentContract);
         }
 
-        if (elem.ownedBadge != null)
-        {
-            elem.ownedBadge.SetActive(false);
-        }
+        if (elem.ownedBadge != null) elem.ownedBadge.SetActive(false);
 
         if (elem.cardBg != null)
         {
-            if (cardBackgroundSprite != null)
-            {
-                elem.cardBg.sprite = cardBackgroundSprite;
-            }
-            if (elem.cardBg.sprite == null)
-            {
-                elem.cardBg.color = new Color(0.18f, 0.12f, 0.08f, 0.98f);
-            }
+            if (cardBackgroundSprite != null) elem.cardBg.sprite = cardBackgroundSprite;
+            if (elem.cardBg.sprite == null) elem.cardBg.color = new Color(0.18f, 0.12f, 0.08f, 0.98f);
         }
     }
 
     public void BuyCurrentContract()
     {
-        if (currentDrawnContract == null) return;
+        if (currentDrawnContract == null || isTransitioning) return;
 
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < currentDrawnContract.price)
@@ -372,29 +404,38 @@ public class SaloonShopUI : MonoBehaviour
             return;
         }
 
-        if (DayManager.Instance != null)
-        {
-            DayManager.Instance.SpendFromBank(currentDrawnContract.price);
-        }
-
-        if (UpgradeManager.Instance != null)
-        {
-            UpgradeManager.Instance.SetDailyContract(currentDrawnContract);
-        }
+        if (DayManager.Instance != null) DayManager.Instance.SpendFromBank(currentDrawnContract.price);
+        if (UpgradeManager.Instance != null) UpgradeManager.Instance.SetDailyContract(currentDrawnContract);
 
         SaloonHUD.ShowNotification($"CONTRACT SIGNED: {currentDrawnContract.title}! (-${currentDrawnContract.price})", successGreen);
-        CloseShop();
+
+        // สไลด์ออกก่อนปิด
+        StartCoroutine(SlideUIOutThenExecute(() =>
+        {
+            Time.timeScale = 1f; // คืนค่าเวลาเกมก่อนเฟด เพื่อไม่ให้แอนิเมชันเฟดค้าง
+            SceneFader.Instance.FadeAndExecute(() =>
+            {
+                CloseShop();
+            });
+        }));
     }
 
     public void StartWithoutContract()
     {
-        if (UpgradeManager.Instance != null)
-        {
-            UpgradeManager.Instance.ClearDailyContract();
-        }
+        if (isTransitioning) return;
 
+        if (UpgradeManager.Instance != null) UpgradeManager.Instance.ClearDailyContract();
         SaloonHUD.ShowNotification("PLAYING SAFE — STANDARD SHIFT (NO CONTRACT)", parchmentColor);
-        CloseShop();
+
+        // สไลด์ออกก่อนปิด
+        StartCoroutine(SlideUIOutThenExecute(() =>
+        {
+            Time.timeScale = 1f; // คืนค่าเวลาเกมก่อนเฟด เพื่อไม่ให้แอนิเมชันเฟดค้าง
+            SceneFader.Instance.FadeAndExecute(() =>
+            {
+                CloseShop();
+            });
+        }));
     }
 
     public void BuyCard(int slotIndex)
@@ -404,6 +445,8 @@ public class SaloonShopUI : MonoBehaviour
 
     public void RerollCards()
     {
+        if (isTransitioning) return;
+
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < REROLL_COST)
         {
@@ -411,10 +454,7 @@ public class SaloonShopUI : MonoBehaviour
             return;
         }
 
-        if (DayManager.Instance != null)
-        {
-            DayManager.Instance.SpendFromBank(REROLL_COST);
-        }
+        if (DayManager.Instance != null) DayManager.Instance.SpendFromBank(REROLL_COST);
 
         RollCards();
         UpdateVaultDisplay();
@@ -453,7 +493,8 @@ public class SaloonShopUI : MonoBehaviour
 
     private void Update()
     {
-        if (!isOpen) return;
+        // บล็อกปุ่มถ้ากำลังสไลด์จออยู่
+        if (!isOpen || isTransitioning) return;
 
         if (Input.GetKeyDown(KeyCode.R))
         {
@@ -500,6 +541,19 @@ public class SaloonShopUI : MonoBehaviour
         MakeFontPixelCrisp(label.font);
     }
 
+    // ฟังก์ชันช่วยหา Object ที่ซ้อนกันอยู่ลึกๆ
+    private Transform FindDeepChild(Transform parent, string name)
+    {
+        Transform result = parent.Find(name);
+        if (result != null) return result;
+        foreach (Transform child in parent)
+        {
+            result = FindDeepChild(child, name);
+            if (result != null) return result;
+        }
+        return null;
+    }
+
     public void EnsureUIComponents()
     {
         if (this == null || gameObject == null) return;
@@ -510,7 +564,7 @@ public class SaloonShopUI : MonoBehaviour
         Transform shopTr = (shopPanel != null) ? shopPanel.transform : null;
         if (shopTr == null)
         {
-            shopTr = canvas.transform.Find("SaloonShopPanel");
+            shopTr = FindDeepChild(canvas.transform, "SaloonShopPanel");
             if (shopTr == null)
             {
                 Transform[] allTransforms = canvas.GetComponentsInChildren<Transform>(true);
@@ -525,419 +579,98 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        if (shopTr == null)
-        {
-            if (!Application.isPlaying) return; // Do not auto-generate GameObjects in Editor mode
-
-            GameObject shopGo = new GameObject("SaloonShopPanel");
-            shopGo.transform.SetParent(canvas.transform, false);
-            shopTr = shopGo.transform;
-
-            RectTransform rt = shopGo.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-
-            Image bg = shopGo.AddComponent<Image>();
-            bg.color = new Color(0.01f, 0.01f, 0.02f, 0.96f);
-            bg.raycastTarget = true;
-        }
-
         if (shopTr == null) return;
         shopPanel = shopTr.gameObject;
 
-        Transform titleTr = shopTr.Find("ShopTitle");
-        if (titleTr == null)
-        {
-            GameObject tGo = new GameObject("ShopTitle");
-            tGo.transform.SetParent(shopTr, false);
-            RectTransform trt = tGo.AddComponent<RectTransform>();
-            trt.anchorMin = new Vector2(0.5f, 1f);
-            trt.anchorMax = new Vector2(0.5f, 1f);
-            trt.pivot = new Vector2(0.5f, 1f);
-            trt.anchoredPosition = new Vector2(0f, -28f);
-            trt.sizeDelta = new Vector2(850f, 45f);
+        Transform titleTr = FindDeepChild(shopTr, "ShopTitle");
+        if (titleTr != null) titleLabel = titleTr.GetComponent<Text>();
 
-            titleLabel = tGo.AddComponent<Text>();
-            titleLabel.fontSize = 30;
-            titleLabel.fontStyle = FontStyle.Bold;
-            titleLabel.alignment = TextAnchor.MiddleCenter;
-            titleLabel.color = goldColor;
+        Transform vaultTr = FindDeepChild(shopTr, "VaultLabel");
+        if (vaultTr != null) vaultLabel = vaultTr.GetComponent<Text>();
 
-            Outline ol = tGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1.5f, -1.5f);
-        }
-        else
-        {
-            titleLabel = titleTr.GetComponent<Text>();
-        }
-        if (titleLabel != null)
-        {
-            titleLabel.text = "★ DAILY SALOON RISK & HAZARD CONTRACT ★";
-        }
-
-        Transform vaultTr = shopTr.Find("VaultLabel");
-        if (vaultTr == null)
-        {
-            GameObject vGo = new GameObject("VaultLabel");
-            vGo.transform.SetParent(shopTr, false);
-            RectTransform vrt = vGo.AddComponent<RectTransform>();
-            vrt.anchorMin = new Vector2(0.5f, 1f);
-            vrt.anchorMax = new Vector2(0.5f, 1f);
-            vrt.pivot = new Vector2(0.5f, 1f);
-            vrt.anchoredPosition = new Vector2(0f, -72f);
-            vrt.sizeDelta = new Vector2(500f, 35f);
-
-            vaultLabel = vGo.AddComponent<Text>();
-            vaultLabel.text = "SALOON VAULT: $0";
-            vaultLabel.fontSize = 22;
-            vaultLabel.alignment = TextAnchor.MiddleCenter;
-            vaultLabel.color = parchmentColor;
-
-            Outline ol = vGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
-        {
-            vaultLabel = vaultTr.GetComponent<Text>();
-        }
-
-        Transform noticeTr = shopTr.Find("NoticeLabel");
-        if (noticeTr == null)
-        {
-            GameObject nGo = new GameObject("NoticeLabel");
-            nGo.transform.SetParent(shopTr, false);
-            RectTransform nrt = nGo.AddComponent<RectTransform>();
-            nrt.anchorMin = new Vector2(0.5f, 1f);
-            nrt.anchorMax = new Vector2(0.5f, 1f);
-            nrt.pivot = new Vector2(0.5f, 1f);
-            nrt.anchoredPosition = new Vector2(0f, -108f);
-            nrt.sizeDelta = new Vector2(780f, 32f);
-
-            noticeLabel = nGo.AddComponent<Text>();
-            noticeLabel.text = "Press [SPACE] to Accept Contract & Start Next Day";
-            noticeLabel.fontSize = 18;
-            noticeLabel.alignment = TextAnchor.MiddleCenter;
-            noticeLabel.color = parchmentColor;
-
-            Outline ol = nGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
-        {
-            noticeLabel = noticeTr.GetComponent<Text>();
-        }
-
-        for (int i = 1; i < 3; i++)
-        {
-            Transform oldCard = shopTr.Find($"ShopCard_{i}");
-            if (oldCard != null) oldCard.gameObject.SetActive(false);
-        }
+        Transform noticeTr = FindDeepChild(shopTr, "NoticeLabel");
+        if (noticeTr != null) noticeLabel = noticeTr.GetComponent<Text>();
 
         string cardName = "ShopCard_0";
-        Transform cTr = shopTr.Find(cardName);
-        GameObject cGo;
-
-        if (cTr == null)
+        Transform cTr = FindDeepChild(shopTr, cardName);
+        if (cTr != null)
         {
-            cGo = new GameObject(cardName);
-            cGo.transform.SetParent(shopTr, false);
-            RectTransform crt = cGo.AddComponent<RectTransform>();
-            crt.anchorMin = new Vector2(0.5f, 0.5f);
-            crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.anchoredPosition = new Vector2(0f, 8f);
-            crt.sizeDelta = new Vector2(260f, 364f);
-        }
-        else
-        {
-            cGo = cTr.gameObject;
-        }
+            GameObject cGo = cTr.gameObject;
+            Image cImg = cGo.GetComponent<Image>();
 
-        Image cImg = cGo.GetComponent<Image>();
-        if (cImg == null) cImg = cGo.AddComponent<Image>();
-        cImg.color = Color.white;
-        if (cardBackgroundSprite != null) cImg.sprite = cardBackgroundSprite;
+            Transform ctTr = FindDeepChild(cGo.transform, "Title");
+            Text cText = ctTr != null ? ctTr.GetComponent<Text>() : null;
 
-        Transform ctTr = cGo.transform.Find("Title");
-        Text cText;
-        if (ctTr == null)
-        {
-            GameObject ctGo = new GameObject("Title");
-            ctGo.transform.SetParent(cGo.transform, false);
-            RectTransform ctrt = ctGo.AddComponent<RectTransform>();
-            ctrt.anchorMin = new Vector2(0.5f, 0.5f);
-            ctrt.anchorMax = new Vector2(0.5f, 0.5f);
-            ctrt.pivot = new Vector2(0.5f, 0.5f);
-            ctrt.anchoredPosition = titleOffset;
-            ctrt.sizeDelta = titleSize;
-            cText = ctGo.AddComponent<Text>();
-            cText.fontSize = 16;
-            cText.fontStyle = FontStyle.Bold;
-            cText.alignment = TextAnchor.MiddleCenter;
-            cText.color = goldColor;
-            cText.resizeTextForBestFit = true;
-            cText.resizeTextMinSize = 11;
-            cText.resizeTextMaxSize = 16;
-            cText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            cText.verticalOverflow = VerticalWrapMode.Truncate;
+            Transform ciTr = FindDeepChild(cGo.transform, "Icon");
+            Text ciText = ciTr != null ? ciTr.GetComponent<Text>() : null;
 
-            Outline ol = ctGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
-        {
-            cText = ctTr.GetComponent<Text>();
-            if (cText != null)
+            Transform cdTr = FindDeepChild(cGo.transform, "Desc");
+            Text cdText = cdTr != null ? cdTr.GetComponent<Text>() : null;
+
+            Transform btnTr = FindDeepChild(cGo.transform, "BuyBtn");
+            Button btn = btnTr != null ? btnTr.GetComponent<Button>() : null;
+            Text btnText = btnTr != null ? btnTr.GetComponentInChildren<Text>() : null;
+
+            if (btn != null)
             {
-                cText.resizeTextForBestFit = true;
-                cText.resizeTextMinSize = 11;
-                cText.resizeTextMaxSize = 16;
-                cText.horizontalOverflow = HorizontalWrapMode.Wrap;
-                cText.verticalOverflow = VerticalWrapMode.Truncate;
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(() => BuyCard(0));
             }
-        }
 
-        Transform ciTr = cGo.transform.Find("Icon");
-        Text ciText;
-        if (ciTr == null)
-        {
-            GameObject ciGo = new GameObject("Icon");
-            ciGo.transform.SetParent(cGo.transform, false);
-            RectTransform cirt = ciGo.AddComponent<RectTransform>();
-            cirt.anchorMin = new Vector2(0.5f, 0.5f);
-            cirt.anchorMax = new Vector2(0.5f, 0.5f);
-            cirt.pivot = new Vector2(0.5f, 0.5f);
-            cirt.anchoredPosition = iconOffset;
-            cirt.sizeDelta = iconSize;
-            ciText = ciGo.AddComponent<Text>();
-            ciText.fontSize = 40;
-            ciText.alignment = TextAnchor.MiddleCenter;
-            ciText.color = Color.white;
-        }
-        else
-        {
-            ciText = ciTr.GetComponent<Text>();
-        }
+            Transform obTr = FindDeepChild(cGo.transform, "OwnedBadge");
+            if (obTr != null) obTr.gameObject.SetActive(false);
 
-        Transform cdTr = cGo.transform.Find("Desc");
-        Text cdText;
-        if (cdTr == null)
-        {
-            GameObject cdGo = new GameObject("Desc");
-            cdGo.transform.SetParent(cGo.transform, false);
-            RectTransform cdrt = cdGo.AddComponent<RectTransform>();
-            cdrt.anchorMin = new Vector2(0.5f, 0.5f);
-            cdrt.anchorMax = new Vector2(0.5f, 0.5f);
-            cdrt.pivot = new Vector2(0.5f, 0.5f);
-            cdrt.anchoredPosition = descOffset;
-            cdrt.sizeDelta = descSize;
-            cdText = cdGo.AddComponent<Text>();
-            cdText.fontSize = 13;
-            cdText.lineSpacing = 1.05f;
-            cdText.alignment = TextAnchor.MiddleCenter;
-            cdText.color = parchmentColor;
-            cdText.resizeTextForBestFit = true;
-            cdText.resizeTextMinSize = 10;
-            cdText.resizeTextMaxSize = 13;
-            cdText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            cdText.verticalOverflow = VerticalWrapMode.Truncate;
-
-            Outline ol = cdGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
-        {
-            cdText = cdTr.GetComponent<Text>();
-            if (cdText != null)
+            cardElements[0] = new ShopCardUIElement
             {
-                cdText.resizeTextForBestFit = true;
-                cdText.resizeTextMinSize = 10;
-                cdText.resizeTextMaxSize = 13;
-                cdText.horizontalOverflow = HorizontalWrapMode.Wrap;
-                cdText.verticalOverflow = VerticalWrapMode.Truncate;
-                cdText.lineSpacing = 1.05f;
-            }
+                cardRoot = cGo,
+                cardBg = cImg,
+                titleText = cText,
+                iconText = ciText,
+                iconImage = ciTr != null ? ciTr.GetComponent<Image>() : null,
+                descText = cdText,
+                priceText = null,
+                buyButton = btn,
+                buyButtonText = btnText,
+                ownedBadge = obTr != null ? obTr.gameObject : null
+            };
         }
 
-        Transform btnTr = cGo.transform.Find("BuyBtn");
-        GameObject btnGo;
-        Button btn;
-        Text btnText;
+        if (overrideCardLayoutFromCode) ApplyCardLayoutOffsets();
 
-        if (btnTr == null)
-        {
-            btnGo = new GameObject("BuyBtn");
-            btnGo.transform.SetParent(cGo.transform, false);
-            RectTransform btnrt = btnGo.AddComponent<RectTransform>();
-            btnrt.anchorMin = new Vector2(0.5f, 0f);
-            btnrt.anchorMax = new Vector2(0.5f, 0f);
-            btnrt.pivot = new Vector2(0.5f, 0f);
-            btnrt.anchoredPosition = new Vector2(0f, 22f);
-            btnrt.sizeDelta = new Vector2(200f, 36f);
-
-            Image btnImg = btnGo.AddComponent<Image>();
-            btnImg.color = new Color(0.22f, 0.15f, 0.09f, 0.95f);
-            btn = btnGo.AddComponent<Button>();
-
-            GameObject btnTxtGo = new GameObject("Text");
-            btnTxtGo.transform.SetParent(btnGo.transform, false);
-            RectTransform btnTxtrt = btnTxtGo.AddComponent<RectTransform>();
-            btnTxtrt.anchorMin = Vector2.zero;
-            btnTxtrt.anchorMax = Vector2.one;
-            btnTxtrt.sizeDelta = Vector2.zero;
-            btnText = btnTxtGo.AddComponent<Text>();
-            btnText.fontSize = 14;
-            btnText.fontStyle = FontStyle.Bold;
-            btnText.alignment = TextAnchor.MiddleCenter;
-            btnText.color = goldColor;
-
-            Outline ol = btnTxtGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
-        {
-            btnGo = btnTr.gameObject;
-            btn = btnGo.GetComponent<Button>();
-            if (btn == null) btn = btnGo.AddComponent<Button>();
-            Transform bttTr = btnGo.transform.Find("Text");
-            btnText = bttTr != null ? bttTr.GetComponent<Text>() : btnGo.GetComponentInChildren<Text>();
-        }
-
-        btn.onClick.RemoveAllListeners();
-        btn.onClick.AddListener(() => BuyCard(0));
-
-        Transform obTr = cGo.transform.Find("OwnedBadge");
-        if (obTr != null) obTr.gameObject.SetActive(false);
-
-        cardElements[0] = new ShopCardUIElement
-        {
-            cardRoot = cGo,
-            cardBg = cImg,
-            titleText = cText,
-            iconText = ciText,
-            iconImage = ciTr != null ? ciTr.GetComponent<Image>() : null,
-            descText = cdText,
-            priceText = null,
-            buyButton = btn,
-            buyButtonText = btnText,
-            ownedBadge = obTr != null ? obTr.gameObject : null
-        };
-
-        if (overrideCardLayoutFromCode)
-        {
-            ApplyCardLayoutOffsets();
-        }
-
-        Transform nextTr = shopTr.Find("NextDayBtn");
-        if (nextTr == null)
-        {
-            GameObject nGo = new GameObject("NextDayBtn");
-            nGo.transform.SetParent(shopTr, false);
-            RectTransform nrt = nGo.AddComponent<RectTransform>();
-            nrt.anchorMin = new Vector2(0.5f, 0f);
-            nrt.anchorMax = new Vector2(0.5f, 0f);
-            nrt.pivot = new Vector2(0.5f, 0f);
-            nrt.anchoredPosition = new Vector2(160f, 38f);
-            nrt.sizeDelta = new Vector2(300f, 46f);
-
-            Image nImg = nGo.AddComponent<Image>();
-            nImg.color = new Color(0.24f, 0.20f, 0.16f, 0.95f);
-            nextDayButton = nGo.AddComponent<Button>();
-
-            GameObject ntGo = new GameObject("Text");
-            ntGo.transform.SetParent(nGo.transform, false);
-            RectTransform ntrt = ntGo.AddComponent<RectTransform>();
-            ntrt.anchorMin = Vector2.zero;
-            ntrt.anchorMax = Vector2.one;
-            ntrt.sizeDelta = Vector2.zero;
-            nextDayButtonText = ntGo.AddComponent<Text>();
-            nextDayButtonText.fontSize = 14;
-            nextDayButtonText.fontStyle = FontStyle.Bold;
-            nextDayButtonText.alignment = TextAnchor.MiddleCenter;
-            nextDayButtonText.color = parchmentColor;
-
-            Outline ol = ntGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
+        Transform nextTr = FindDeepChild(shopTr, "NextDayBtn");
+        if (nextTr != null)
         {
             nextDayButton = nextTr.GetComponent<Button>();
-            if (nextDayButton == null) nextDayButton = nextTr.gameObject.AddComponent<Button>();
             Transform nttTr = nextTr.Find("Text");
             nextDayButtonText = nttTr != null ? nttTr.GetComponent<Text>() : nextTr.GetComponentInChildren<Text>();
+
+            if (nextDayButton != null)
+            {
+                nextDayButton.onClick.RemoveAllListeners();
+                nextDayButton.onClick.AddListener(StartWithoutContract);
+            }
         }
 
-        if (nextDayButtonText != null)
-        {
-            nextDayButtonText.text = "START WITHOUT CONTRACT [SPACE]";
-        }
-
-        nextDayButton.onClick.RemoveAllListeners();
-        nextDayButton.onClick.AddListener(StartWithoutContract);
-
-        Transform reTr = shopTr.Find("RerollBtn");
-        if (reTr == null)
-        {
-            GameObject rGo = new GameObject("RerollBtn");
-            rGo.transform.SetParent(shopTr, false);
-            RectTransform rrt = rGo.AddComponent<RectTransform>();
-            rrt.anchorMin = new Vector2(0.5f, 0f);
-            rrt.anchorMax = new Vector2(0.5f, 0f);
-            rrt.pivot = new Vector2(0.5f, 0f);
-            rrt.anchoredPosition = new Vector2(-155f, 38f);
-            rrt.sizeDelta = new Vector2(240f, 46f);
-
-            Image rImg = rGo.AddComponent<Image>();
-            rImg.color = new Color(0.24f, 0.16f, 0.10f, 0.95f);
-            rerollButton = rGo.AddComponent<Button>();
-
-            GameObject rtGo = new GameObject("Text");
-            rtGo.transform.SetParent(rGo.transform, false);
-            RectTransform rtrt = rtGo.AddComponent<RectTransform>();
-            rtrt.anchorMin = Vector2.zero;
-            rtrt.anchorMax = Vector2.one;
-            rtrt.sizeDelta = Vector2.zero;
-            rerollButtonText = rtGo.AddComponent<Text>();
-            rerollButtonText.fontSize = 15;
-            rerollButtonText.fontStyle = FontStyle.Bold;
-            rerollButtonText.alignment = TextAnchor.MiddleCenter;
-            rerollButtonText.color = parchmentColor;
-
-            Outline ol = rtGo.AddComponent<Outline>();
-            ol.effectColor = Color.black;
-            ol.effectDistance = new Vector2(1, -1);
-        }
-        else
+        Transform reTr = FindDeepChild(shopTr, "RerollBtn");
+        if (reTr != null)
         {
             rerollButton = reTr.GetComponent<Button>();
-            if (rerollButton == null) rerollButton = reTr.gameObject.AddComponent<Button>();
             Transform rttTr = reTr.Find("Text");
             rerollButtonText = rttTr != null ? rttTr.GetComponent<Text>() : reTr.GetComponentInChildren<Text>();
-        }
 
-        if (rerollButtonText != null)
-        {
-            rerollButtonText.text = "REROLL CONTRACT [R] ($20)";
+            if (rerollButton != null)
+            {
+                rerollButton.onClick.RemoveAllListeners();
+                rerollButton.onClick.AddListener(RerollCards);
+            }
         }
-
-        rerollButton.onClick.RemoveAllListeners();
-        rerollButton.onClick.AddListener(RerollCards);
     }
 
     [ContextMenu("Snap Card Text To Frames")]
     public void ApplyCardLayoutOffsets()
     {
+        // โค้ดส่วนจัดการเลย์เอาต์ ปล่อยไว้ตามเดิมได้เลยครับ
         if (cardElements == null) return;
-
         for (int i = 0; i < cardElements.Length; i++)
         {
             var elem = cardElements[i];
@@ -945,7 +678,6 @@ public class SaloonShopUI : MonoBehaviour
 
             Transform rootTr = elem.cardRoot.transform;
 
-            // Ensure background frames (if separated sprites exist) are behind text
             Transform iconBg = rootTr.Find("IconBG");
             if (iconBg != null) iconBg.SetAsFirstSibling();
 
@@ -956,12 +688,6 @@ public class SaloonShopUI : MonoBehaviour
                 else titleBorder.SetAsFirstSibling();
             }
 
-            // Adjust Title (fits into Title Border horizontal bar)
-            if (elem.titleText == null)
-            {
-                Transform tTr = rootTr.Find("Title");
-                if (tTr != null) elem.titleText = tTr.GetComponent<Text>();
-            }
             if (elem.titleText != null)
             {
                 RectTransform trt = elem.titleText.rectTransform;
@@ -970,20 +696,8 @@ public class SaloonShopUI : MonoBehaviour
                 trt.pivot = new Vector2(0.5f, 0.5f);
                 trt.anchoredPosition = titleOffset;
                 trt.sizeDelta = titleSize;
-                elem.titleText.resizeTextForBestFit = true;
-                elem.titleText.resizeTextMinSize = 11;
-                elem.titleText.resizeTextMaxSize = 16;
-                elem.titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-                elem.titleText.verticalOverflow = VerticalWrapMode.Truncate;
-                elem.titleText.alignment = TextAnchor.MiddleCenter;
             }
 
-            // Adjust Icon (fits into IconBG upper white frame)
-            if (elem.iconText == null)
-            {
-                Transform iTr = rootTr.Find("Icon");
-                if (iTr != null) elem.iconText = iTr.GetComponent<Text>();
-            }
             if (elem.iconText != null)
             {
                 RectTransform irt = elem.iconText.rectTransform;
@@ -992,15 +706,8 @@ public class SaloonShopUI : MonoBehaviour
                 irt.pivot = new Vector2(0.5f, 0.5f);
                 irt.anchoredPosition = iconOffset;
                 irt.sizeDelta = iconSize;
-                elem.iconText.alignment = TextAnchor.MiddleCenter;
             }
 
-            // Adjust Desc (fits into lower brown card area without overflowing)
-            if (elem.descText == null)
-            {
-                Transform dTr = rootTr.Find("Desc");
-                if (dTr != null) elem.descText = dTr.GetComponent<Text>();
-            }
             if (elem.descText != null)
             {
                 RectTransform drt = elem.descText.rectTransform;
@@ -1009,16 +716,8 @@ public class SaloonShopUI : MonoBehaviour
                 drt.pivot = new Vector2(0.5f, 0.5f);
                 drt.anchoredPosition = descOffset;
                 drt.sizeDelta = descSize;
-                elem.descText.resizeTextForBestFit = true;
-                elem.descText.resizeTextMinSize = 10;
-                elem.descText.resizeTextMaxSize = 13;
-                elem.descText.horizontalOverflow = HorizontalWrapMode.Wrap;
-                elem.descText.verticalOverflow = VerticalWrapMode.Truncate;
-                elem.descText.alignment = TextAnchor.MiddleCenter;
-                elem.descText.lineSpacing = 1.05f;
             }
 
-            // Keep texts and interactive elements rendering on top
             if (elem.iconText != null) elem.iconText.transform.SetAsLastSibling();
             if (elem.titleText != null) elem.titleText.transform.SetAsLastSibling();
             if (elem.descText != null) elem.descText.transform.SetAsLastSibling();
