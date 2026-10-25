@@ -10,7 +10,13 @@ using UnityEngine;
 [CustomEditor(typeof(AudioManager))]
 public class AudioManagerEditor : Editor
 {
-    private string folder = "Assets/_Audio/Clips";
+    private const string FolderPref = "AudioManagerEditor.clipsFolder";
+    private string folder = "Assets/Sounds";
+
+    private void OnEnable()
+    {
+        folder = EditorPrefs.GetString(FolderPref, "Assets/Sounds");
+    }
 
     private struct Rule
     {
@@ -32,9 +38,9 @@ public class AudioManagerEditor : Editor
     private static readonly Rule[] Rules =
     {
         // Gameplay
-        R(SoundId.GlassPickUp,    AudioBus.Sfx, 0.9f, 0.05f, 0f,    "glasspickup"),
+        R(SoundId.GlassPickUp,    AudioBus.Sfx, 0.9f, 0.05f, 0f,    "glasspickup", "=pickup"),
         R(SoundId.GlassPutDown,   AudioBus.Sfx, 0.9f, 0.05f, 0f,    "glassputdown"),
-        R(SoundId.GlassWobble,    AudioBus.Sfx, 0.8f, 0.05f, 0.15f, "glassshake"),
+        R(SoundId.GlassWobble,    AudioBus.Sfx, 0.35f, 0.05f, 0.2f, "glassshake", "clinkglass", "glassclink"),
         R(SoundId.GlassBreak,     AudioBus.Sfx, 1.0f, 0.03f, 0f,    "glassbroken", "glassbreak"),
         R(SoundId.Spill,          AudioBus.Sfx, 0.9f, 0.05f, 0f,    "spill", "splash"),
         R(SoundId.Slip,           AudioBus.Sfx, 0.9f, 0f,    0f,    "slidedown"),
@@ -73,6 +79,18 @@ public class AudioManagerEditor : Editor
         R(SoundId.MusicDay,       AudioBus.Music,    0.6f, 0f, 0f,  "westernchiptune"),
         R(SoundId.AmbSaloon,      AudioBus.Ambience, 0.5f, 0f, 0f,  "tavernambience"),
         R(SoundId.AmbWind,        AudioBus.Ambience, 0.35f, 0f, 0f, "desertwindloop"),
+        R(SoundId.Jump,           AudioBus.Sfx, 0.7f, 0.05f, 0.05f, "jumpsound"),
+        R(SoundId.PickUpWood,     AudioBus.Sfx, 0.8f, 0.05f, 0f,    "pickupwood"),
+        R(SoundId.PickUpCeramic,  AudioBus.Sfx, 0.8f, 0.05f, 0f,    "pickupceramic"),
+        R(SoundId.BreakWood,      AudioBus.Sfx, 1.0f, 0.03f, 0f,    "breakwood"),
+        R(SoundId.BreakCeramic,   AudioBus.Sfx, 1.0f, 0.03f, 0f,    "breakceramic"),
+        R(SoundId.ClinkWood,      AudioBus.Sfx, 0.3f, 0.05f, 0.2f,  "clinkwood"),
+        R(SoundId.ClinkCeramic,   AudioBus.Sfx, 0.3f, 0.05f, 0.2f,  "clinkceramic"),
+        R(SoundId.PlayerHurt,     AudioBus.Sfx, 1.0f, 0.03f, 0.1f,  "playerhurt", "playerhit"),
+        R(SoundId.NpcStun,        AudioBus.Sfx, 0.9f, 0.03f, 0f,    "npcstun"),
+        R(SoundId.CardFlip,       AudioBus.Ui,  0.8f, 0.03f, 0f,    "cardflip"),
+        R(SoundId.CardSelect,     AudioBus.Ui,  0.8f, 0f,    0f,    "cardselect"),
+        R(SoundId.Pour,           AudioBus.Sfx, 0.8f, 0.03f, 0f,    "pour", "pouring", "pourglass"),
     };
 
     public override void OnInspectorGUI()
@@ -80,7 +98,9 @@ public class AudioManagerEditor : Editor
         DrawDefaultInspector();
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Auto-fill", EditorStyles.boldLabel);
+        EditorGUI.BeginChangeCheck();
         folder = EditorGUILayout.TextField("Clips folder", folder);
+        if (EditorGUI.EndChangeCheck()) EditorPrefs.SetString(FolderPref, folder);
         EditorGUILayout.HelpBox("Replaces the whole 'entries' list. Run it first, then tweak volumes by hand.", MessageType.Info);
         if (GUILayout.Button("Auto-fill entries from folder")) AutoFill();
     }
@@ -94,6 +114,7 @@ public class AudioManagerEditor : Editor
     {
         foreach (var k in keys)
         {
+            if (k.StartsWith("=")) { if (name == k.Substring(1)) return true; continue; }   // "=pickup" = exact file name
             if (k.Length >= 5 ? name.Contains(k) : name == k) return true;
         }
         return false;
@@ -128,6 +149,7 @@ public class AudioManagerEditor : Editor
 
             mgr.entries.Add(new AudioManager.Entry
             {
+                name = rule.id.ToString(),
                 id = rule.id,
                 bus = rule.bus,
                 clips = matched,

@@ -42,6 +42,8 @@ public class AudioAutoTriggers : MonoBehaviour
         public string onlyWhileActive = "";
         [Tooltip("If any visible UI text contains one of these parts (separate with |), play the ERROR sound instead. Empty = off")]
         public string errorIfTextContains = "";
+        [Tooltip("Do NOT play while an object with one of these name parts is active (separate with |). Empty = off")]
+        public string unlessActive = "";
 #if ENABLE_INPUT_SYSTEM
         [NonSerialized] public UnityEngine.InputSystem.Key parsedKey;
         [NonSerialized] public bool ok;
@@ -49,6 +51,17 @@ public class AudioAutoTriggers : MonoBehaviour
         [NonSerialized] public KeyCode parsedKey;
         [NonSerialized] public bool ok;
 #endif
+    }
+
+    [Serializable]
+    public class LogRule
+    {
+        [Tooltip("Text to look for in a Console line (not case sensitive). Use & to require several words, e.g. picked up&ceramic")]
+        public string contains = "";
+        public Action action = Action.Play;
+        public SoundId sound;
+        public float cooldown = 0.2f;
+        [NonSerialized] public float lastFired = -999f;
     }
 
     private class Tracked
@@ -67,6 +80,9 @@ public class AudioAutoTriggers : MonoBehaviour
     [Header("Key presses")]
     public List<KeyRule> keyRules = new List<KeyRule>();
 
+    [Header("Console log triggers (the game already prints events like 'Player picked up ...')")]
+    public List<LogRule> logRules = new List<LogRule>();
+
     [Header("UI")]
     [Tooltip("Click on any UI Button = UiButton sound (UiError if the button is not interactable)")]
     public bool uiClickSound = true;
@@ -84,6 +100,11 @@ public class AudioAutoTriggers : MonoBehaviour
     [Tooltip("No steps while moving up/down faster than this (units/second) - i.e. jumping")]
     public float maxVerticalSpeed = 1.0f;
 
+    [Header("Jump sound from player movement (covers double jump)")]
+    public bool jumpSound = true;
+    [Tooltip("A sudden gain in upward speed (units/second) bigger than this counts as a jump / double jump")]
+    public float jumpKick = 3f;
+
     [Header("On start")]
     public bool playStartMusic = true;
     public SoundId startMusic = SoundId.MusicMenu;
@@ -97,6 +118,9 @@ public class AudioAutoTriggers : MonoBehaviour
     private bool needBaseline = true;
 
     private Transform player;
+    private Rigidbody2D playerRb;
+    private float prevVy;
+    private float lastJump = -999f;
     private Vector3 lastPos;
     private float stride;
     private float nextPlayerSearch;
@@ -125,6 +149,17 @@ public class AudioAutoTriggers : MonoBehaviour
             new KeyRule { key = "Alpha2", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
             new KeyRule { key = "Alpha3", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
             new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
+            // day summary screen
+            new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "DaySummaryPanel" },
+            new KeyRule { key = "Return", sound = SoundId.UiConfirm, onlyWhileActive = "DaySummaryPanel" },
+            new KeyRule { key = "R",      sound = SoundId.UiButton,  onlyWhileActive = "DaySummaryPanel" },
+        };
+        logRules = new List<LogRule>
+        {
+            new LogRule { contains = "entered via",              sound = SoundId.DoorSwing },
+            new LogRule { contains = "picked up&ceramic",        sound = SoundId.PickUpCeramic },
+            new LogRule { contains = "picked up&wooden",         sound = SoundId.PickUpWood },
+            new LogRule { contains = "picked up&glass",          sound = SoundId.GlassPickUp },
         };
     }
 
@@ -139,11 +174,44 @@ public class AudioAutoTriggers : MonoBehaviour
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
+        Application.logMessageReceived += OnLog;
     }
 
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        Application.logMessageReceived -= OnLog;
+    }
+
+    private void OnLog(string condition, string stackTrace, LogType type)
+    {
+        if (logRules == null || logRules.Count == 0 || string.IsNullOrEmpty(condition)) return;
+        if (condition.StartsWith("[AudioAuto]") || condition.StartsWith("[Audio]")) return;   // our own lines
+
+        string lower = condition.ToLowerInvariant();
+        foreach (var r in logRules)
+        {
+            if (r == null || string.IsNullOrEmpty(r.contains)) continue;
+            if (Time.unscaledTime - r.lastFired < r.cooldown) continue;
+
+            bool all = true;
+            foreach (var part in r.contains.Split('&'))
+            {
+                string p = part.Trim().ToLowerInvariant();
+                if (p.Length > 0 && !lower.Contains(p)) { all = false; break; }
+            }
+            if (!all) continue;
+
+            r.lastFired = Time.unscaledTime;
+            switch (r.action)
+            {
+                case Action.Play: AudioManager.Play(r.sound); break;
+                case Action.PlayMusic: AudioManager.PlayMusic(r.sound); break;
+                case Action.StopMusic: AudioManager.StopMusic(); break;
+                case Action.PlayLoop: AudioManager.PlayLoop(r.sound); break;
+                case Action.StopLoop: AudioManager.StopLoop(r.sound); break;
+            }
+        }
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -235,6 +303,13 @@ public class AudioAutoTriggers : MonoBehaviour
         }
     }
 
+    private bool KeyAllowed(KeyRule k)
+    {
+        if (!IsAnyActive(k.onlyWhileActive)) return false;
+        if (!string.IsNullOrEmpty(k.unlessActive) && IsAnyActive(k.unlessActive)) return false;
+        return true;
+    }
+
     private bool IsAnyActive(string nameParts)
     {
         if (string.IsNullOrEmpty(nameParts)) return true;
@@ -273,14 +348,14 @@ public class AudioAutoTriggers : MonoBehaviour
         foreach (var k in keyRules)
         {
             if (k == null || !k.ok) continue;
-            if (kb[k.parsedKey].wasPressedThisFrame && IsAnyActive(k.onlyWhileActive))
+            if (kb[k.parsedKey].wasPressedThisFrame && KeyAllowed(k))
                 AudioManager.Play(KeySound(k));
         }
 #elif ENABLE_LEGACY_INPUT_MANAGER
         foreach (var k in keyRules)
         {
             if (k == null || !k.ok) continue;
-            if (Input.GetKeyDown(k.parsedKey) && IsAnyActive(k.onlyWhileActive))
+            if (Input.GetKeyDown(k.parsedKey) && KeyAllowed(k))
                 AudioManager.Play(KeySound(k));
         }
 #endif
@@ -374,7 +449,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private void UpdateFootsteps()
     {
-        if (!footsteps) return;
+        if (!footsteps && !jumpSound) return;
 
         if (player == null)
         {
@@ -383,8 +458,10 @@ public class AudioAutoTriggers : MonoBehaviour
             var go = GameObject.Find(playerObjectName);
             if (go == null) return;
             player = go.transform;
+            playerRb = go.GetComponentInChildren<Rigidbody2D>();
             lastPos = player.position;
             stride = 0f;
+            prevVy = 0f;
             return;
         }
 
@@ -392,10 +469,30 @@ public class AudioAutoTriggers : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         float dx = Mathf.Abs(p.x - lastPos.x);
         float dy = Mathf.Abs(p.y - lastPos.y);
+
+        // vertical speed: from the Rigidbody2D if it is dynamic, otherwise from the position change
+        float vy;
+        if (playerRb != null && playerRb.bodyType == RigidbodyType2D.Dynamic) vy = playerRb.linearVelocity.y;
+        else vy = dt > 0f ? (p.y - lastPos.y) / dt : 0f;
         lastPos = p;
 
-        if (Time.timeScale == 0f || dt <= 0f || dx > 2f || dy > 2f) { stride = 0f; return; }   // paused / teleport
-        if (horizontalOnly && dy / dt > maxVerticalSpeed) { stride = 0f; return; }              // jumping / falling
+        if (Time.timeScale == 0f || dt <= 0f || dx > 2f || dy > 2f)   // paused / teleport
+        {
+            stride = 0f;
+            prevVy = vy;
+            return;
+        }
+
+        // jump + double jump = sudden gain of upward speed (gravity only ever lowers it)
+        if (jumpSound && vy > 2f && vy - prevVy > jumpKick && Time.unscaledTime - lastJump > 0.1f)
+        {
+            lastJump = Time.unscaledTime;
+            AudioManager.Play(SoundId.Jump);
+        }
+        prevVy = vy;
+
+        if (!footsteps) return;
+        if (horizontalOnly && Mathf.Abs(vy) > maxVerticalSpeed) { stride = 0f; return; }   // in the air
 
         stride += horizontalOnly ? dx : Mathf.Sqrt(dx * dx + dy * dy);
         if (stride >= strideLength)

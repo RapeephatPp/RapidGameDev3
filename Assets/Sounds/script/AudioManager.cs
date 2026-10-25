@@ -20,7 +20,11 @@ public enum SoundId
     // UI
     UiButton, UiBack, UiConfirm, UiError,
     // Music / ambience
-    MusicMenu, MusicDay, AmbSaloon, AmbWind
+    MusicMenu, MusicDay, AmbSaloon, AmbWind,
+    // Added later - always keep new ids at the END
+    Jump,
+    PickUpWood, PickUpCeramic, BreakWood, BreakCeramic, ClinkWood, ClinkCeramic,
+    PlayerHurt, NpcStun, CardFlip, CardSelect, Pour
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }
@@ -38,6 +42,8 @@ public class AudioManager : MonoBehaviour
     [Serializable]
     public class Entry
     {
+        [Tooltip("Label only (filled automatically) - makes the list show names instead of Element 0, 1, 2")]
+        public string name;
         public SoundId id;
         public AudioBus bus = AudioBus.Sfx;
         public AudioClip[] clips;                 // several clips = random pick
@@ -90,6 +96,13 @@ public class AudioManager : MonoBehaviour
         musicSource = CreateSource("Music");
         musicSource.loop = true;
         musicSource.outputAudioMixerGroup = musicGroup;
+    }
+
+    private void OnValidate()
+    {
+        if (entries == null) return;
+        foreach (var e in entries)
+            if (e != null) e.name = e.id.ToString();
     }
 
     private void OnDestroy()
@@ -174,9 +187,24 @@ public class AudioManager : MonoBehaviour
         return clip != null;
     }
 
+    // Until a dedicated clip exists, wood / ceramic variants reuse the glass sound.
+    private static readonly Dictionary<SoundId, SoundId> Fallbacks = new Dictionary<SoundId, SoundId>
+    {
+        { SoundId.PickUpWood,    SoundId.GlassPickUp },
+        { SoundId.PickUpCeramic, SoundId.GlassPickUp },
+        { SoundId.BreakWood,     SoundId.GlassBreak },
+        { SoundId.BreakCeramic,  SoundId.GlassBreak },
+        { SoundId.ClinkWood,     SoundId.GlassWobble },
+        { SoundId.ClinkCeramic,  SoundId.GlassWobble },
+    };
+
     private void PlayInternal(SoundId id)
     {
-        if (!TryGet(id, out Entry e, out AudioClip clip)) return;
+        if (!TryGet(id, out Entry e, out AudioClip clip))
+        {
+            if (Fallbacks.TryGetValue(id, out SoundId fb)) PlayInternal(fb);
+            return;
+        }
 
         if (e.minInterval > 0f && lastPlayed.TryGetValue(id, out float t) &&
             Time.unscaledTime - t < e.minInterval) return;
