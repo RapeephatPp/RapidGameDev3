@@ -101,6 +101,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     [Header("Archetype & Outlaws")]
     [SerializeField] private CustomerArchetype archetype = CustomerArchetype.Regular;
+    [Tooltip("Chance that a spawned Hothead NPC is smoking a cigarette (Shootable under the Saloon's No Smoking rule!)")]
+    [Range(0f, 1f)]
+    [SerializeField] private float hotheadSmokingChance = 0.55f;
+    [Tooltip("Bounty reward for eliminating a rule-breaking smoking NPC")]
+    [SerializeField] private int noSmokingBounty = 15;
     [SerializeField] private int thugHealth = 2;
     [SerializeField] private float dashSpeedMultiplier = 1.85f;
     [SerializeField] private float attackRange = 1.3f;
@@ -110,6 +115,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     // Runtime state
     private CustomerState state = CustomerState.Spawning;
+    private bool isSmoking = false;
+    private bool smokingRolled = false;
     private CupData currentOrder;
     private int currentOrderVariantIndex = 0;
     private Color currentOrderLiquidColor = Color.white;
@@ -150,6 +157,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public CustomerPersonality Personality => personality;
     public float PatienceTimer => patienceTimer;
     public float PatienceDuration => patienceDuration;
+    public bool IsSmoking => isSmoking;
+
+    public void SetSmoking(bool smoking)
+    {
+        isSmoking = smoking;
+        smokingRolled = true;
+        EnsureCigaretteProp(isSmoking);
+    }
 
     public void SetPersonality(CustomerPersonality p)
     {
@@ -170,16 +185,27 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             patienceDuration = 12f;
             archCol = new Color(1f, 0.94f, 0.90f, 1f);
+            isSmoking = UnityEngine.Random.value < hotheadSmokingChance;
+            smokingRolled = true;
         }
         else if (archetype == CustomerArchetype.Thug)
         {
             thugHealth = 2;
             walkSpeed = 2.3f;
             archCol = new Color(0.82f, 0.72f, 0.95f, 1f); // Outlaw purple bandana tint
+            isSmoking = false;
+            smokingRolled = true;
         }
         else if (archetype == CustomerArchetype.DineAndDash)
         {
             archCol = new Color(0.96f, 0.92f, 0.75f, 1f); // Shifty goldish tint
+            isSmoking = false;
+            smokingRolled = true;
+        }
+        else
+        {
+            isSmoking = false;
+            smokingRolled = true;
         }
 
         if (visuals == null) visuals = GetComponent<CustomerVisuals>();
@@ -193,7 +219,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             if (sr != null) sr.color = archCol;
         }
 
-        EnsureCigaretteProp(archetype == CustomerArchetype.Hothead);
+        EnsureCigaretteProp(isSmoking);
     }
 
     public void EnsureCigaretteProp(bool enable)
@@ -288,7 +314,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         IgnorePhysicalCollisions();
-        EnsureCigaretteProp(archetype == CustomerArchetype.Hothead);
+        if (!smokingRolled)
+        {
+            isSmoking = (archetype == CustomerArchetype.Hothead) && (UnityEngine.Random.value < hotheadSmokingChance);
+            smokingRolled = true;
+        }
+        EnsureCigaretteProp(isSmoking);
     }
 
     private void Start()
@@ -1068,6 +1099,26 @@ public class CustomerNPC : MonoBehaviour, IShootable
         state = CustomerState.Drinking;
         if (orderBubble != null) orderBubble.HideOrder();
 
+        if (assignedTable != null)
+        {
+            assignedTable.PlaceServedCups(cupsDelivered);
+        }
+
+        if (visuals != null)
+        {
+            visuals.PlayCheerBounce();
+            bool isStanding = personality == CustomerPersonality.CounterCowboy || (assignedTable != null && assignedTable.IsStandingSpot);
+            if (isStanding)
+            {
+                bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
+                visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
+            }
+            else
+            {
+                visuals.SetState(CustomerVisualState.SittingDrink);
+            }
+        }
+
         if (playerObj != null)
         {
             PlayerVisuals pVis = playerObj.GetComponent<PlayerVisuals>() ?? playerObj.GetComponentInChildren<PlayerVisuals>();
@@ -1132,6 +1183,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
         state = CustomerState.Drinking;
         if (orderBubble != null) orderBubble.HideOrder();
 
+        if (assignedTable != null)
+        {
+            assignedTable.PlaceServedCup(cup);
+        }
+
         if (visuals != null)
         {
             visuals.PlayCheerBounce();
@@ -1177,7 +1233,22 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private IEnumerator DrinkingRoutine()
     {
-        yield return new WaitForSeconds(drinkingDuration);
+        float duration = Mathf.Max(0.1f, drinkingDuration);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            if (assignedTable != null)
+            {
+                assignedTable.SetServedDrinkLiquidRatio(1f - Mathf.Clamp01(elapsed / duration));
+            }
+            yield return null;
+        }
+
+        if (assignedTable != null)
+        {
+            assignedTable.SetServedDrinkLiquidRatio(0f);
+        }
 
         state = CustomerState.Satisfied;
 
@@ -1220,6 +1291,10 @@ public class CustomerNPC : MonoBehaviour, IShootable
         else
         {
             yield return new WaitForSeconds(nextOrderDelay);
+            if (assignedTable != null)
+            {
+                assignedTable.ClearServedDrinks();
+            }
             ChooseNewOrder();
         }
     }
@@ -1473,7 +1548,25 @@ public class CustomerNPC : MonoBehaviour, IShootable
             return;
         }
 
-        // 3. Innocent Patrons (Standard, Critic, Hothead, or Thief still seated)
+        // 2b. Smoking Hothead (Breaking Saloon's No Smoking Rule!)
+        if (isSmoking)
+        {
+            state = CustomerState.Defeated;
+            EnsureCigaretteProp(false);
+            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+            int smokerBounty = noSmokingBounty * bountyMult;
+            if (CoinMagnetManager.Instance != null && smokerBounty > 0)
+            {
+                CoinMagnetManager.Instance.SpawnCoins(transform.position, smokerBounty);
+            }
+            DayManager.Instance?.AddBounty(smokerBounty, "NO SMOKING ENFORCED");
+            SaloonHUD.ShowNotification($"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
+
+            StartCoroutine(DefeatedRoutine(knockDir));
+            return;
+        }
+
+        // 3. Innocent Patrons (Standard, Critic, Non-Smoking Hothead, or Thief still seated)
         // Flinch knockback along throw dir
         StartKnockback(knockDir, 0.45f, 0.18f);
 
@@ -1551,6 +1644,25 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
                 StartCoroutine(DefeatedRoutine(hitDirection));
             }
+            return;
+        }
+
+        // Smoking Hothead (Breaking Saloon's No Smoking Rule -> Legal to Shoot!)
+        if (isSmoking)
+        {
+            state = CustomerState.Defeated;
+            EnsureCigaretteProp(false);
+            ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
+            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+            int smokerBounty = noSmokingBounty * bountyMult;
+            if (CoinMagnetManager.Instance != null && smokerBounty > 0)
+            {
+                CoinMagnetManager.Instance.SpawnCoins(transform.position, smokerBounty);
+            }
+            DayManager.Instance?.AddBounty(smokerBounty, "NO SMOKING ENFORCED");
+            SaloonHUD.ShowNotification($"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
+
+            StartCoroutine(DefeatedRoutine(hitDirection));
             return;
         }
 

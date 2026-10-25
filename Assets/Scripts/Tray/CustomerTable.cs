@@ -38,6 +38,14 @@ public class CustomerTable : MonoBehaviour
     [SerializeField] private Sprite happyCustomerSprite;
     [SerializeField] private Sprite waitingCustomerSprite;
 
+    [Header("Served Drink Visuals on Table")]
+    [Tooltip("Local offset from the table root where served drinks are placed on the tabletop surface.")]
+    [SerializeField] private Vector3 tableDrinkOffset = new Vector3(0f, 0.88f, 0f);
+    [Tooltip("Base sorting order for drinks placed on the table (Table is -5, so -3 renders in front of table and behind characters).")]
+    [SerializeField] private int tableDrinkSortingOrder = -3;
+    [Tooltip("If true, standing spots at the counter will also display a placed drink sprite.")]
+    [SerializeField] private bool showDrinkOnStandingSpots = false;
+
     [Header("Delivery Timing")]
     [Tooltip("Delay between orders after customer finishes their drink (seconds)")]
     [SerializeField] private float nextOrderDelay = 4f;
@@ -56,6 +64,13 @@ public class CustomerTable : MonoBehaviour
     private int totalDeliveredCount = 0;
     private int totalCoinsEarned = 0;
     private float nextServeAttemptTime = 0f;
+
+    // Served drink visual state
+    private Transform servedDrinkContainer;
+    private readonly List<SpriteRenderer> servedCupRenderers = new List<SpriteRenderer>();
+    private readonly List<Vector3> servedLiquidBaseScales = new List<Vector3>();
+    private readonly List<Vector3> servedLiquidBasePositions = new List<Vector3>();
+    private Coroutine servedLandingRoutine;
 
     public TableSeatState SeatState => seatState;
     public Vector3 SeatPosition => transform.position + seatOffset;
@@ -284,6 +299,7 @@ public class CustomerTable : MonoBehaviour
     {
         customer = null;
         seatState = TableSeatState.Vacant;
+        ClearServedDrinks();
     }
 
     private void Update()
@@ -359,6 +375,8 @@ public class CustomerTable : MonoBehaviour
 
     private void ExecuteSuccessfulWholeTrayDelivery(List<Cup> cups, GameObject playerObj)
     {
+        PlaceServedCups(cups);
+
         int earnedCoins = 0;
         foreach (var c in cups)
         {
@@ -402,6 +420,8 @@ public class CustomerTable : MonoBehaviour
 
     private void ExecuteSuccessfulDelivery(Cup cup, GameObject playerObj)
     {
+        PlaceServedCup(cup);
+
         totalDeliveredCount++;
         int earnedCoins = cup.Data != null ? cup.Data.BasePrice : 20;
         totalCoinsEarned += earnedCoins;
@@ -453,8 +473,266 @@ public class CustomerTable : MonoBehaviour
 
         yield return new WaitForSeconds(nextOrderDelay);
 
+        ClearServedDrinks();
         hasOrder = true;
         UpdateOrderVisuals();
+    }
+
+    /// <summary>
+    /// Places a single served cup visual onto the tabletop surface.
+    /// </summary>
+    public void PlaceServedCup(Cup cup)
+    {
+        if (cup == null || cup.Data == null) return;
+        PlaceServedCups(new List<Cup> { cup });
+    }
+
+    /// <summary>
+    /// Places one or more served cups (e.g., Single, OddCup, or Pyramid stack) onto the tabletop surface.
+    /// </summary>
+    public void PlaceServedCups(IList<Cup> cups)
+    {
+        if (isStandingSpot && !showDrinkOnStandingSpots) return;
+        if (cups == null || cups.Count == 0)
+        {
+            ClearServedDrinks();
+            return;
+        }
+
+        EnsureServedDrinkContainer();
+        EnsureServedCupRenderers(cups.Count);
+
+        servedDrinkContainer.localPosition = tableDrinkOffset;
+        servedDrinkContainer.localScale = Vector3.one;
+        servedDrinkContainer.gameObject.SetActive(true);
+
+        // Canonical pyramid/pair horizontal offsets per layer so multi-cup deliveries stack neatly on the table
+        int[] layerCounts = new int[4];
+
+        for (int i = 0; i < cups.Count; i++)
+        {
+            Cup c = cups[i];
+            SpriteRenderer sr = servedCupRenderers[i];
+            if (sr == null || c == null || c.Data == null)
+            {
+                if (sr != null) Cup.SyncVisualFromPrefab(sr, null, 0, Color.white, false);
+                continue;
+            }
+
+            int layerIdx = Mathf.Clamp(c.LayerIndex, 0, 3);
+            int idxInLayer = layerCounts[layerIdx]++;
+
+            float localX = 0f;
+            if (cups.Count == 1)
+            {
+                localX = 0f;
+            }
+            else if (cups.Count == 2 && layerIdx == 0)
+            {
+                localX = (idxInLayer == 0) ? -0.16f : 0.16f;
+            }
+            else
+            {
+                // Pyramid layout
+                if (layerIdx == 0)
+                {
+                    float[] row0 = { -0.22f, 0f, 0.22f };
+                    localX = row0[idxInLayer % row0.Length];
+                }
+                else if (layerIdx == 1)
+                {
+                    float[] row1 = { -0.11f, 0.11f };
+                    localX = row1[idxInLayer % row1.Length];
+                }
+                else
+                {
+                    localX = 0f;
+                }
+            }
+
+            Cup.SyncVisualFromPrefab(sr, c.Data, c.VariantIndex, c.LiquidColor, true, c.DamageTaken);
+            float bottomOffset = (sr.sprite != null) ? sr.sprite.bounds.min.y : -0.25f;
+            float localY = -bottomOffset + (layerIdx * 0.32f);
+
+            sr.transform.localPosition = new Vector3(localX, localY, 0f);
+            sr.transform.localRotation = Quaternion.identity;
+            sr.transform.localScale = Vector3.one;
+            sr.sortingOrder = tableDrinkSortingOrder + (layerIdx * 2);
+
+            Transform childLiquid = sr.transform.Find("liquid");
+            if (childLiquid != null)
+            {
+                SpriteRenderer liqSr = childLiquid.GetComponent<SpriteRenderer>();
+                if (liqSr != null)
+                {
+                    liqSr.sortingOrder = sr.sortingOrder - 1;
+                }
+                servedLiquidBaseScales[i] = childLiquid.localScale;
+                servedLiquidBasePositions[i] = childLiquid.localPosition;
+            }
+        }
+
+        for (int i = cups.Count; i < servedCupRenderers.Count; i++)
+        {
+            if (servedCupRenderers[i] != null)
+            {
+                Cup.SyncVisualFromPrefab(servedCupRenderers[i], null, 0, Color.white, false);
+            }
+        }
+
+        if (servedLandingRoutine != null)
+        {
+            StopCoroutine(servedLandingRoutine);
+        }
+        if (gameObject.activeInHierarchy)
+        {
+            servedLandingRoutine = StartCoroutine(PlayServedLandingPopRoutine());
+        }
+    }
+
+    /// <summary>
+    /// Smoothly drains the liquid inside the served cup(s) on the table as the customer drinks (ratio: 1 = full, 0 = empty).
+    /// </summary>
+    public void SetServedDrinkLiquidRatio(float ratio)
+    {
+        if (servedDrinkContainer == null || !servedDrinkContainer.gameObject.activeSelf) return;
+
+        float clamped = Mathf.Clamp01(ratio);
+        for (int i = 0; i < servedCupRenderers.Count; i++)
+        {
+            SpriteRenderer sr = servedCupRenderers[i];
+            if (sr == null || !sr.enabled) continue;
+
+            Transform childLiquid = sr.transform.Find("liquid");
+            if (childLiquid == null) continue;
+
+            SpriteRenderer liqSr = childLiquid.GetComponent<SpriteRenderer>();
+            if (liqSr == null) continue;
+
+            if (clamped <= 0.02f)
+            {
+                liqSr.enabled = false;
+            }
+            else
+            {
+                liqSr.enabled = true;
+                Vector3 baseScale = (i < servedLiquidBaseScales.Count) ? servedLiquidBaseScales[i] : Vector3.one;
+                Vector3 basePos = (i < servedLiquidBasePositions.Count) ? servedLiquidBasePositions[i] : Vector3.zero;
+
+                childLiquid.localScale = new Vector3(baseScale.x, baseScale.y * clamped, baseScale.z);
+
+                // Shift slightly downward as liquid drains so the bottom of the liquid stays at the bottom of the cup
+                float spriteHeight = (liqSr.sprite != null) ? liqSr.sprite.bounds.size.y * baseScale.y : 0.2f;
+                float dropOffset = (1f - clamped) * spriteHeight * 0.45f;
+                childLiquid.localPosition = new Vector3(basePos.x, basePos.y - dropOffset, basePos.z);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Clears any served drink visuals from the table.
+    /// </summary>
+    public void ClearServedDrinks()
+    {
+        if (servedLandingRoutine != null)
+        {
+            StopCoroutine(servedLandingRoutine);
+            servedLandingRoutine = null;
+        }
+
+        for (int i = 0; i < servedCupRenderers.Count; i++)
+        {
+            if (servedCupRenderers[i] != null)
+            {
+                Cup.SyncVisualFromPrefab(servedCupRenderers[i], null, 0, Color.white, false);
+            }
+        }
+
+        if (servedDrinkContainer != null)
+        {
+            servedDrinkContainer.localScale = Vector3.one;
+            servedDrinkContainer.gameObject.SetActive(false);
+        }
+    }
+
+    private void EnsureServedDrinkContainer()
+    {
+        if (servedDrinkContainer != null) return;
+
+        Transform existing = transform.Find("TableServedDrinks");
+        if (existing != null)
+        {
+            servedDrinkContainer = existing;
+        }
+        else
+        {
+            GameObject go = new GameObject("TableServedDrinks");
+            go.transform.SetParent(transform, false);
+            servedDrinkContainer = go.transform;
+        }
+        servedDrinkContainer.localPosition = tableDrinkOffset;
+    }
+
+    private void EnsureServedCupRenderers(int requiredCount)
+    {
+        EnsureServedDrinkContainer();
+
+        while (servedCupRenderers.Count < requiredCount)
+        {
+            int idx = servedCupRenderers.Count;
+            string cupObjName = $"ServedCup_{idx}";
+            Transform child = servedDrinkContainer.Find(cupObjName);
+            if (child == null)
+            {
+                GameObject go = new GameObject(cupObjName);
+                go.transform.SetParent(servedDrinkContainer, false);
+                child = go.transform;
+            }
+
+            SpriteRenderer sr = child.GetComponent<SpriteRenderer>();
+            if (sr == null)
+            {
+                sr = child.gameObject.AddComponent<SpriteRenderer>();
+            }
+            sr.sortingOrder = tableDrinkSortingOrder;
+
+            servedCupRenderers.Add(sr);
+            servedLiquidBaseScales.Add(Vector3.one);
+            servedLiquidBasePositions.Add(Vector3.zero);
+        }
+    }
+
+    private IEnumerator PlayServedLandingPopRoutine()
+    {
+        if (servedDrinkContainer == null) yield break;
+
+        float duration = 0.20f;
+        float elapsed = 0f;
+        Vector3 basePos = tableDrinkOffset;
+
+        while (elapsed < duration)
+        {
+            if (servedDrinkContainer == null) yield break;
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            // Dampened squash-and-stretch pop on landing
+            float wave = Mathf.Sin(t * Mathf.PI * 2f) * (1f - t);
+            float scaleX = 1f + wave * 0.22f;
+            float scaleY = 1f - wave * 0.18f;
+            float hopY = Mathf.Sin(t * Mathf.PI) * (1f - t) * 0.06f;
+
+            servedDrinkContainer.localScale = new Vector3(scaleX, scaleY, 1f);
+            servedDrinkContainer.localPosition = basePos + new Vector3(0f, hopY, 0f);
+            yield return null;
+        }
+
+        if (servedDrinkContainer != null)
+        {
+            servedDrinkContainer.localScale = Vector3.one;
+            servedDrinkContainer.localPosition = basePos;
+        }
+        servedLandingRoutine = null;
     }
 
     private void UpdateOrderVisuals()
@@ -473,5 +751,11 @@ public class CustomerTable : MonoBehaviour
     {
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(SeatPosition, 0.25f);
+
+        if (!isStandingSpot || showDrinkOnStandingSpots)
+        {
+            Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.9f);
+            Gizmos.DrawWireSphere(transform.position + tableDrinkOffset, 0.14f);
+        }
     }
 }

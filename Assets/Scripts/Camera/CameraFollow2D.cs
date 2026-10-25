@@ -97,6 +97,10 @@ public class CameraFollow2D : MonoBehaviour
             {
                 target = player.transform;
             }
+            else
+            {
+                Debug.LogWarning($"[CameraFollow2D] 'target' is not assigned on '{name}' and no GameObject with tag 'Player' was found in the scene!", this);
+            }
         }
     }
 

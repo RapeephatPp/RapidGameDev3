@@ -78,6 +78,11 @@ public class StairTeleportZone : MonoBehaviour
         {
             interactPrompt.SetActive(false);
         }
+
+        if (destinationPoint == null)
+        {
+            Debug.LogWarning($"[StairTeleportZone] 'destinationPoint' is not assigned on '{name}'! Characters cannot teleport using this staircase.", this);
+        }
     }
 
     private void Update()
@@ -144,6 +149,11 @@ public class StairTeleportZone : MonoBehaviour
             {
                 interactPrompt.SetActive(false);
             }
+
+        if (destinationPoint == null)
+        {
+            Debug.LogWarning($"[StairTeleportZone] 'destinationPoint' is not assigned on '{name}'! Characters cannot teleport using this staircase.", this);
+        }
             playerTransform = null;
             playerRb = null;
             playerMovement = null;
@@ -182,6 +192,11 @@ public class StairTeleportZone : MonoBehaviour
         if (interactPrompt != null)
         {
             interactPrompt.SetActive(false);
+        }
+
+        if (destinationPoint == null)
+        {
+            Debug.LogWarning($"[StairTeleportZone] 'destinationPoint' is not assigned on '{name}'! Characters cannot teleport using this staircase.", this);
         }
     }
 

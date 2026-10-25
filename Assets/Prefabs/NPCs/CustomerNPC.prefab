@@ -488,6 +488,8 @@ MonoBehaviour:
   audioSource: {fileID: 0}
   feetGroundOffset: -0.16
   archetype: 0
+  hotheadSmokingChance: 0.55
+  noSmokingBounty: 15
   thugHealth: 2
   dashSpeedMultiplier: 1.85
   attackRange: 1.3

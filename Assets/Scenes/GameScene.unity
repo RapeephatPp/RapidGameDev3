@@ -4023,6 +4023,9 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   happyCustomerSprite: {fileID: 0}
   waitingCustomerSprite: {fileID: 0}
+  tableDrinkOffset: {x: 0, y: 0.88, z: 0}
+  tableDrinkSortingOrder: -3
+  showDrinkOnStandingSpots: 0
   nextOrderDelay: 4
   serveSound: {fileID: 0}
   customerHappySound: {fileID: 0}
@@ -7182,6 +7185,9 @@ MonoBehaviour:
   orderBubble: {fileID: 0}
   happyCustomerSprite: {fileID: 0}
   waitingCustomerSprite: {fileID: 0}
+  tableDrinkOffset: {x: 0, y: 0.88, z: 0}
+  tableDrinkSortingOrder: -3
+  showDrinkOnStandingSpots: 0
   nextOrderDelay: 4
   serveSound: {fileID: 0}
   customerHappySound: {fileID: 0}

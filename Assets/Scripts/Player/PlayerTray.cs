@@ -121,6 +121,15 @@ public class PlayerTray : MonoBehaviour
         ResolveHierarchyReferences();
         EnsureVisualSlots();
 
+        if (trayTransform == null)
+        {
+            Debug.LogError($"[PlayerTray] 'trayTransform' is missing on '{name}'! Drink balancing and tray display will fail.", this);
+        }
+        if (slotRenderers == null || slotRenderers.Length == 0)
+        {
+            Debug.LogWarning($"[PlayerTray] 'slotRenderers' is empty on '{name}'. Cups will not render visually on the tray.", this);
+        }
+
         if (trayTransform != null)
         {
             originalTrayRotation = trayTransform.localRotation;

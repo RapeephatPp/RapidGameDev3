@@ -148,6 +148,15 @@ public class CustomerSpawner : MonoBehaviour
 
         FindAndConfigureEntrances();
 
+        if (customerPrefab == null)
+        {
+            Debug.LogError($"[CustomerSpawner] 'customerPrefab' is not assigned on '{name}'! Customers cannot spawn.", this);
+        }
+        if (drinksMenu == null || drinksMenu.Length == 0)
+        {
+            Debug.LogWarning($"[CustomerSpawner] 'drinksMenu' has no drinks assigned on '{name}'. Customers will use default drinks.", this);
+        }
+
         spawnTimer = initialSpawnDelay;
     }
 
@@ -185,6 +194,7 @@ public class CustomerSpawner : MonoBehaviour
 
         if (validDoors.Count == 0)
         {
+            Debug.LogWarning($"[CustomerSpawner] No entrance doors assigned or found in scene on '{name}'. Falling back to spawner transform as entrance.", this);
             validDoors.Add(transform);
         }
 
@@ -346,7 +356,14 @@ public class CustomerSpawner : MonoBehaviour
 
             if (rolledArchetype == CustomerArchetype.Hothead)
             {
-                SaloonHUD.ShowNotification("😡 IMPATIENT CUSTOMER ENTERED!", new Color(1f, 0.6f, 0.2f));
+                if (npc.IsSmoking)
+                {
+                    SaloonHUD.ShowNotification("🚭 SMOKING HOTHEAD ENTERED! (NO SMOKING!)", new Color(1f, 0.55f, 0.18f));
+                }
+                else
+                {
+                    SaloonHUD.ShowNotification("😡 IMPATIENT CUSTOMER ENTERED!", new Color(1f, 0.6f, 0.2f));
+                }
             }
             else if (rolledArchetype == CustomerArchetype.DineAndDash)
             {

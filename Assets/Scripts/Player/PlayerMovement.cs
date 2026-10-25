@@ -123,6 +123,10 @@ public class PlayerMovement : MonoBehaviour
         if (characterSprite == null)
         {
             characterSprite = GetComponentInChildren<SpriteRenderer>();
+            if (characterSprite == null)
+            {
+                Debug.LogWarning($"[PlayerMovement] 'characterSprite' is missing on '{name}'. Character sprite flipping will not work.", this);
+            }
         }
 
         if (weapon == null)

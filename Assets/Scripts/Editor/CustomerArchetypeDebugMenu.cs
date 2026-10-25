@@ -36,7 +36,7 @@ public static class CustomerArchetypeDebugMenu
         }
     }
 
-    [MenuItem("RapidGD/Test Spawns/3. Spawn Hothead (Impatient & Table Slam)")]
+    [MenuItem("RapidGD/Test Spawns/3. Spawn Hothead (Random Smoking / Non-Smoking)")]
     public static void SpawnHothead()
     {
         if (!Application.isPlaying)
@@ -49,6 +49,27 @@ public static class CustomerArchetypeDebugMenu
         {
             CustomerSpawner.Instance.ConfigureArchetypes(0f, 1f, 0f, 0f);
             CustomerSpawner.Instance.TrySpawnCustomer();
+        }
+    }
+
+    [MenuItem("RapidGD/Test Spawns/3b. Spawn Smoking Hothead (Shootable - No Smoking!)")]
+    public static void SpawnSmokingHothead()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test spawns!");
+            return;
+        }
+
+        if (CustomerSpawner.Instance != null)
+        {
+            CustomerSpawner.Instance.ConfigureArchetypes(0f, 1f, 0f, 0f);
+            CustomerNPC npc = CustomerSpawner.Instance.TrySpawnCustomer();
+            if (npc != null)
+            {
+                npc.SetSmoking(true);
+                SaloonHUD.ShowNotification("🚭 [TEST] SMOKING HOTHEAD SPAWNED! SHOOT HIM!", new Color(1f, 0.55f, 0.18f));
+            }
         }
     }
 

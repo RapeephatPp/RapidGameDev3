@@ -103,6 +103,19 @@ public class PlayerWeapon : MonoBehaviour
         ResolveHierarchyReferences();
         SetupInput();
 
+        if (bulletPrefab == null)
+        {
+            Debug.LogError($"[PlayerWeapon] 'bulletPrefab' is not assigned on '{name}'! The player will not be able to shoot.", this);
+        }
+        if (firePoint == null)
+        {
+            Debug.LogWarning($"[PlayerWeapon] 'firePoint' is not assigned on '{name}'. Bullets will spawn at gun pivot or player position.", this);
+        }
+        if (gunPivot == null)
+        {
+            Debug.LogWarning($"[PlayerWeapon] 'gunPivot' is missing on '{name}'! Aim rotation will not function.", this);
+        }
+
         // Initialize gun position to right offset
         if (gunPivot != null)
         {

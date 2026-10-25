@@ -903,6 +903,11 @@ public class BartenderCounter : MonoBehaviour
         EnsureStandingSpots();
         EnsureMenuFallback();
         EnsureBartenderVisuals();
+
+        if (standardMenu == null || standardMenu.Length == 0 || standardMenu[0] == null)
+        {
+            Debug.LogWarning($"[BartenderCounter] 'standardMenu' has no drinks assigned on '{name}'. Bartender cannot serve standard drinks.", this);
+        }
     }
 
     private void EnsureBadgeSprites()

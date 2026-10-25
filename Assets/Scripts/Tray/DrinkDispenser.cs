@@ -28,7 +28,12 @@ public class DrinkDispenser : MonoBehaviour
     private void Awake()
     {
         Collider2D col = GetComponent<Collider2D>();
-        col.isTrigger = true;
+        if (col != null) col.isTrigger = true;
+
+        if (availableDrinks == null || availableDrinks.Length == 0)
+        {
+            Debug.LogError($"[DrinkDispenser] 'availableDrinks' has no drinks assigned on '{name}'! Dispenser cannot pour drinks.", this);
+        }
     }
 
     private void Update()
