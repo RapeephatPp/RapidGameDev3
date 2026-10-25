@@ -2808,9 +2808,9 @@ MonoBehaviour:
   interactPrompt: {fileID: 0}
   bartenderVisuals: {fileID: 916856901}
   bartenderLocalOffset: {x: 0, y: 2.15, z: 0}
-  pourSound: {fileID: 0}
-  pickupSound: {fileID: 0}
-  noOrderSound: {fileID: 0}
+  pourSound: {fileID: 8300000, guid: a3c8c806c8dc5d946a6da65f0469e490, type: 3}
+  pickupSound: {fileID: 8300000, guid: da13bfe78bdd7364fa5e206dcb364d2f, type: 3}
+  noOrderSound: {fileID: 8300000, guid: a9476ca496d562242a69ecfb39746030, type: 3}
 --- !u!1 &445870661
 GameObject:
   m_ObjectHideFlags: 0
@@ -4027,8 +4027,8 @@ MonoBehaviour:
   tableDrinkSortingOrder: -3
   showDrinkOnStandingSpots: 0
   nextOrderDelay: 4
-  serveSound: {fileID: 0}
-  customerHappySound: {fileID: 0}
+  serveSound: {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
+  customerHappySound: {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
 --- !u!61 &657605004
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -5980,6 +5980,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -2253911629886400664, guid: 39facc7ff5175b041ad514591d0bbf0e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1070194063}
+    - targetCorrespondingSourceObject: {fileID: -2253911629886400664, guid: 39facc7ff5175b041ad514591d0bbf0e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1070194064}
   m_SourcePrefab: {fileID: -8435245712485981826, guid: 39facc7ff5175b041ad514591d0bbf0e, type: 3}
 --- !u!1 &1070194054 stripped
 GameObject:
@@ -6133,11 +6136,11 @@ MonoBehaviour:
   recoilStabilityPenalty: 20
   shootScreenShakeDuration: 0.08
   shootScreenShakeMagnitude: 0.12
-  shootSound: {fileID: 0}
-  audioSource: {fileID: 0}
+  shootSound: {fileID: 8300000, guid: fda34b01170b1e24bbccc9c6429baf8a, type: 3}
+  audioSource: {fileID: 1070194064}
   casingSprite: {fileID: -8603558155374569206, guid: f66c584cb800bbe439fc620483584688, type: 3}
   muzzleFlashSprite: {fileID: -3417501889249054561, guid: f66c584cb800bbe439fc620483584688, type: 3}
-  casingClinkSound: {fileID: 0}
+  casingClinkSound: {fileID: 8300000, guid: 17992e2e3410b0446ba6a93475412907, type: 3}
 --- !u!114 &1070194060
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6165,9 +6168,9 @@ MonoBehaviour:
   maxTrayAngle: 34
   pyramidPickupGraceDuration: 1
   maxWobble: 100
-  audioSource: {fileID: 0}
-  defaultBreakSfx: {fileID: 0}
-  defaultClinkSfx: {fileID: 0}
+  audioSource: {fileID: 1070194064}
+  defaultBreakSfx: {fileID: 8300000, guid: 2ba3328bd655c7d4aa8e15e791083e50, type: 3}
+  defaultClinkSfx: {fileID: 8300000, guid: 101c72695dd457f4bb8f5751de0f9265, type: 3}
 --- !u!114 &1070194061
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6261,6 +6264,103 @@ MonoBehaviour:
   dropDuration: 0.32
   topSurfaceTolerance: 0.08
   platformTag: OneWayPlatform
+--- !u!82 &1070194064
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1070194054}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1112802697
 GameObject:
   m_ObjectHideFlags: 0
@@ -7189,8 +7289,8 @@ MonoBehaviour:
   tableDrinkSortingOrder: -3
   showDrinkOnStandingSpots: 0
   nextOrderDelay: 4
-  serveSound: {fileID: 0}
-  customerHappySound: {fileID: 0}
+  serveSound: {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
+  customerHappySound: {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
 --- !u!61 &1171294233
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -8576,7 +8676,7 @@ MonoBehaviour:
   requireInteractKey: 1
   dispenseCooldown: 0.6
   tapRenderer: {fileID: 0}
-  pourSound: {fileID: 0}
+  pourSound: {fileID: 8300000, guid: a3c8c806c8dc5d946a6da65f0469e490, type: 3}
 --- !u!61 &1404820944
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -9392,7 +9492,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CoinMagnetManager
   coinSprite: {fileID: 6229815043830175472, guid: 8f3812095ec0ccb45a86f3737246dedf, type: 3}
-  coinCollectSound: {fileID: 0}
+  coinCollectSound: {fileID: 8300000, guid: 101a196d34a70bd47a76c45663fc6229, type: 3}
   minBurstSpeed: 3.5
   maxBurstSpeed: 6
   burstDuration: 0.22
@@ -9777,6 +9877,374 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1780305152}
   m_CullTransparentMesh: 1
+--- !u!1 &1780759696
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1780759697}
+  - component: {fileID: 1780759699}
+  - component: {fileID: 1780759698}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1780759697
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1780759696}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2005001890}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1780759698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1780759696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca4c04251d814b84fa422a02e1d9c69b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioAutoTriggers
+  rules:
+  - nameContains: Customer
+    trigger: 0
+    action: 0
+    sound: 10
+    cooldown: 0.4
+  - nameContains: Bullet
+    trigger: 0
+    action: 0
+    sound: 18
+    cooldown: 0.1
+  - nameContains: SaloonShopPanel
+    trigger: 3
+    action: 1
+    sound: 33
+    cooldown: 0.5
+  - nameContains: SaloonShopPanel
+    trigger: 3
+    action: 0
+    sound: 22
+    cooldown: 0.5
+  - nameContains: GameOver
+    trigger: 2
+    action: 2
+    sound: 33
+    cooldown: 0.5
+  - nameContains: GameOver
+    trigger: 2
+    action: 0
+    sound: 26
+    cooldown: 0.5
+  scanInterval: 0.1
+  logChanges: 0
+  keyRules:
+  - key: Return
+    sound: 30
+    onlyWhileActive: SaloonShopPanel
+  - key: Space
+    sound: 30
+    onlyWhileActive: SaloonShopPanel
+  - key: R
+    sound: 28
+    onlyWhileActive: SaloonShopPanel
+  uiClickSound: 1
+  footsteps: 1
+  playerObjectName: Player
+  strideLength: 1
+  horizontalOnly: 1
+  maxVerticalSpeed: 1
+  playStartMusic: 1
+  startMusic: 32
+  startLoops: 2200000023000000
+--- !u!114 &1780759699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1780759696}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fab899c96a2eeca4c8794d80045f0a41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  mixer: {fileID: 24100000, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  sfxGroup: {fileID: 2695514173396750298, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  uiGroup: {fileID: -4403495844339553125, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  musicGroup: {fileID: -7604863263532235198, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  ambienceGroup: {fileID: 5225446168863208483, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  entries:
+  - id: 0
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: da13bfe78bdd7364fa5e206dcb364d2f, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 1
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 2
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 7b74c6fbc243c1b4d8f08480c0c4a8b1, type: 3}
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0.15
+  - id: 3
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 2ba3328bd655c7d4aa8e15e791083e50, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - id: 4
+    bus: 0
+    clips: []
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 5
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 21425b24b37e9eb4ea1bd21dfd225c8a, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - id: 6
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 1027eac5b0cb81440aa284b8a53f13fa, type: 3}
+    volume: 0.5
+    pitchVariance: 0.08
+    minInterval: 0.05
+  - id: 7
+    bus: 0
+    clips: []
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 8
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 101a196d34a70bd47a76c45663fc6229, type: 3}
+    volume: 0.9
+    pitchVariance: 0.03
+    minInterval: 0
+  - id: 9
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: aa69c6d269861a3429e8e1869dfbcdc3, type: 3}
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 10
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 1ebec6840b5909a4885b151f499f52fe, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0.1
+  - id: 11
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: f27c98a7a34794846976f52b4f0ca51a, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 12
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 64f817033142cf2409f6bfe9cdc37480, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 13
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: b2a318b96eeb58e459d31efee0cbac4a, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 14
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0
+  - id: 15
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 52024ad8d5bc4fb49b85a5165c4fb831, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0
+  - id: 16
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 75681d85eb8e16b4f9138a17bdce0d03, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - id: 17
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: c3cae87f9f380e54ca1e80ffc0341da2, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 18
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: fda34b01170b1e24bbccc9c6429baf8a, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0.05
+  - id: 19
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: bff55998cf4a39b468f2ed40ea74dfe1, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 20
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 73b8a18f98f78f24d8378157e9089e78, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 21
+    bus: 0
+    clips: []
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0.1
+  - id: 22
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 856f9614efabc4c47a30e793e84acba3, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - id: 23
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 3f162cf7ffec99244b3b9f128485be08, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0.5
+  - id: 24
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a90b675e48dc84640a109acdba74d0c2, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - id: 25
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 2c5d67851a81f2449a0b901f7eadf790, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - id: 26
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 7b52fff73fa266c4093c40b7b911d0db, type: 3}
+    - {fileID: 8300000, guid: f8589cfe9e1bd344b978493a9b2ca8ae, type: 3}
+    - {fileID: 8300000, guid: a3ffaea1e5a29e6489b3b7870d24d849, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - id: 27
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 419e06c9a3da32c47b10f09315ee08d7, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - id: 28
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: f5983bfd6642b304eafd9e30f886b85b, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 29
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 230b5da4a676ea7428dc5761dfd84913, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 30
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: e2aa3106b863f8747817f669d5495055, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 31
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: a9476ca496d562242a69ecfb39746030, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - id: 32
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0
+  - id: 33
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0
+  - id: 34
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: ba46c722584d5bc4e9a2701211c25815, type: 3}
+    volume: 0.5
+    pitchVariance: 0
+    minInterval: 0
+  - id: 35
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 0c42ca74ca0c9504bb2431f9bdcfd462, type: 3}
+    volume: 0.35
+    pitchVariance: 0
+    minInterval: 0
+  sfxVoices: 12
+  musicFade: 0.6
 --- !u!1 &1780861071
 GameObject:
   m_ObjectHideFlags: 0
@@ -10951,6 +11419,7 @@ Transform:
   - {fileID: 1724873515}
   - {fileID: 1776446078}
   - {fileID: 1250850652}
+  - {fileID: 1780759697}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2007776714
