@@ -9959,13 +9959,17 @@ MonoBehaviour:
   - key: Return
     sound: 30
     onlyWhileActive: SaloonShopPanel
+    errorIfTextContains: 
   - key: Space
     sound: 30
     onlyWhileActive: SaloonShopPanel
+    errorIfTextContains: 
   - key: R
     sound: 28
     onlyWhileActive: SaloonShopPanel
+    errorIfTextContains: 
   uiClickSound: 1
+  errorButtonText: NEED
   footsteps: 1
   playerObjectName: Player
   strideLength: 1
@@ -10233,7 +10237,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: ba46c722584d5bc4e9a2701211c25815, type: 3}
-    volume: 0.5
+    volume: 0.256
     pitchVariance: 0
     minInterval: 0
   - id: 35

@@ -40,6 +40,8 @@ public class AudioAutoTriggers : MonoBehaviour
         public SoundId sound;
         [Tooltip("Only while an object whose name contains one of these parts is active. Separate with |  (e.g. Contract|Shop). Empty = always")]
         public string onlyWhileActive = "";
+        [Tooltip("If any visible UI text contains one of these parts (separate with |), play the ERROR sound instead. Empty = off")]
+        public string errorIfTextContains = "";
 #if ENABLE_INPUT_SYSTEM
         [NonSerialized] public UnityEngine.InputSystem.Key parsedKey;
         [NonSerialized] public bool ok;
@@ -68,6 +70,8 @@ public class AudioAutoTriggers : MonoBehaviour
     [Header("UI")]
     [Tooltip("Click on any UI Button = UiButton sound (UiError if the button is not interactable)")]
     public bool uiClickSound = true;
+    [Tooltip("A clicked button whose label contains one of these parts (separate with |) plays the ERROR sound, e.g. NEED $50")]
+    public string errorButtonText = "NEED";
 
     [Header("Footsteps from player movement")]
     public bool footsteps = true;
@@ -104,17 +108,18 @@ public class AudioAutoTriggers : MonoBehaviour
         {
             new Rule { nameContains = "Customer", trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.DoorSwing, cooldown = 0.4f },
             new Rule { nameContains = "Bullet",   trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.GunShot,  cooldown = 0.1f },
-            new Rule { nameContains = "Contract", trigger = Trigger.Deactivated, action = Action.PlayMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
-            new Rule { nameContains = "Contract", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.PlayMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
+            new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.DayEnd, cooldown = 0.5f },
             new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = Action.StopMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
             new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.GameOver, cooldown = 0.5f },
         };
         keyRules = new List<KeyRule>
         {
             // contract screen
-            new KeyRule { key = "Return", sound = SoundId.Money,     onlyWhileActive = "Contract" },
-            new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "Contract" },
-            new KeyRule { key = "R",      sound = SoundId.UiButton,  onlyWhileActive = "Contract" },
+            new KeyRule { key = "Return", sound = SoundId.UiConfirm, onlyWhileActive = "SaloonShopPanel", errorIfTextContains = "NEED" },
+            new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "SaloonShopPanel" },
+            new KeyRule { key = "R",      sound = SoundId.UiButton,  onlyWhileActive = "SaloonShopPanel" },
             // upgrade shop (keys 1/2/3 pick a card, Space starts next day)
             new KeyRule { key = "Alpha1", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
             new KeyRule { key = "Alpha2", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
@@ -269,14 +274,14 @@ public class AudioAutoTriggers : MonoBehaviour
         {
             if (k == null || !k.ok) continue;
             if (kb[k.parsedKey].wasPressedThisFrame && IsAnyActive(k.onlyWhileActive))
-                AudioManager.Play(k.sound);
+                AudioManager.Play(KeySound(k));
         }
 #elif ENABLE_LEGACY_INPUT_MANAGER
         foreach (var k in keyRules)
         {
             if (k == null || !k.ok) continue;
             if (Input.GetKeyDown(k.parsedKey) && IsAnyActive(k.onlyWhileActive))
-                AudioManager.Play(k.sound);
+                AudioManager.Play(KeySound(k));
         }
 #endif
     }
@@ -315,9 +320,54 @@ public class AudioAutoTriggers : MonoBehaviour
         {
             var b = h.gameObject.GetComponentInParent<UnityEngine.UI.Button>();
             if (b == null) continue;
-            AudioManager.Play(b.interactable ? SoundId.UiButton : SoundId.UiError);
+            bool bad = !b.interactable || LabelContains(b, errorButtonText);
+            AudioManager.Play(bad ? SoundId.UiError : SoundId.UiButton);
             return;
         }
+    }
+
+    // ---------- text helpers (read visible UI text from outside) ----------
+
+    private static string ReadText(Component c)
+    {
+        var type = c.GetType();
+        string n = type.Name;
+        if (n != "Text" && n != "TextMeshProUGUI" && n != "TMP_Text") return null;
+        var prop = type.GetProperty("text");
+        return prop != null ? prop.GetValue(c) as string : null;
+    }
+
+    private static bool ContainsAny(string text, string parts)
+    {
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(parts)) return false;
+        string t = text.ToLowerInvariant();
+        foreach (var part in parts.Split('|'))
+        {
+            string p = part.Trim().ToLowerInvariant();
+            if (p.Length > 0 && t.Contains(p)) return true;
+        }
+        return false;
+    }
+
+    private static bool LabelContains(UnityEngine.UI.Button b, string parts)
+    {
+        foreach (var g in b.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+            if (ContainsAny(ReadText(g), parts)) return true;
+        return false;
+    }
+
+    private static bool AnyActiveTextContains(string parts)
+    {
+        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsSortMode.None))
+            if (ContainsAny(ReadText(g), parts)) return true;
+        return false;
+    }
+
+    private static SoundId KeySound(KeyRule k)
+    {
+        if (!string.IsNullOrEmpty(k.errorIfTextContains) && AnyActiveTextContains(k.errorIfTextContains))
+            return SoundId.UiError;
+        return k.sound;
     }
 
     // ---------- footsteps ----------
