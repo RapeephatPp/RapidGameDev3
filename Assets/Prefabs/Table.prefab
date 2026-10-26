@@ -285,7 +285,7 @@ MonoBehaviour:
   randomizeChairsDaily: 1
   minChairs: 1
   maxChairs: 3
-  sideChairChance: 0.126
+  sideChairChance: 0.35
   frontChairSprite: {fileID: 6278272661050181554, guid: 9256f4ab2d5e2934c92dd5717244c54f, type: 3}
   sideChairSprite: {fileID: -8454213010039863321, guid: 9256f4ab2d5e2934c92dd5717244c54f, type: 3}
   chairSortingOrder: -7

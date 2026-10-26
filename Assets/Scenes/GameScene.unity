@@ -2675,6 +2675,7 @@ GameObject:
   - component: {fileID: 430172677}
   - component: {fileID: 430172679}
   - component: {fileID: 430172680}
+  - component: {fileID: 430172681}
   m_Layer: 0
   m_Name: Bartender Counter
   m_TagString: Untagged
@@ -2891,6 +2892,103 @@ MonoBehaviour:
   pourSound: {fileID: 8300000, guid: a3c8c806c8dc5d946a6da65f0469e490, type: 3}
   pickupSound: {fileID: 8300000, guid: 107722b622f91254ca08a7ffe3434635, type: 3}
   noOrderSound: {fileID: 8300000, guid: a9476ca496d562242a69ecfb39746030, type: 3}
+--- !u!82 &430172681
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 430172674}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 0.506
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &445870661
 GameObject:
   m_ObjectHideFlags: 0
@@ -4120,7 +4218,7 @@ MonoBehaviour:
   showDrinkOnStandingSpots: 0
   nextOrderDelay: 4
   serveSound: {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
-  customerHappySound: {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
+  customerHappySound: {fileID: 0}
 --- !u!61 &657605004
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -6488,7 +6586,7 @@ MonoBehaviour:
   maxWobble: 100
   audioSource: {fileID: 1070194064}
   defaultBreakSfx: {fileID: 0}
-  defaultClinkSfx: {fileID: 0}
+  defaultClinkSfx: {fileID: 8300000, guid: 0d42b7d481a961343a1579a3eb9ff963, type: 3}
 --- !u!114 &1070194061
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6595,7 +6693,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.154
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -7621,7 +7719,7 @@ MonoBehaviour:
   showDrinkOnStandingSpots: 0
   nextOrderDelay: 4
   serveSound: {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
-  customerHappySound: {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
+  customerHappySound: {fileID: 0}
 --- !u!61 &1171294233
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -20691,8 +20789,8 @@ MonoBehaviour:
     action: 0
     sound: 40
     cooldown: 0.1
-  scanInterval: 0.1
-  logChanges: 1
+  scanInterval: 0.25
+  logChanges: 0
   keyRules:
   - key: Return
     sound: 30
@@ -20770,9 +20868,8 @@ MonoBehaviour:
     id: 2
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 2538e05980aaab84499f5bef90890447, type: 3}
-    - {fileID: 8300000, guid: 7b74c6fbc243c1b4d8f08480c0c4a8b1, type: 3}
-    volume: 0.424
+    - {fileID: 8300000, guid: 0d42b7d481a961343a1579a3eb9ff963, type: 3}
+    volume: 0.35
     pitchVariance: 0.05
     minInterval: 0.2
   - name: GlassBreak
@@ -20788,9 +20885,9 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: a8d90340b973c494c965ad119b3ec67d, type: 3}
-    volume: 1
+    volume: 0.9
     pitchVariance: 0.05
-    minInterval: 0.5
+    minInterval: 0
   - name: Slip
     id: 5
     bus: 0
@@ -20804,15 +20901,15 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 1027eac5b0cb81440aa284b8a53f13fa, type: 3}
-    volume: 0.141
+    volume: 0.08
     pitchVariance: 0.06
-    minInterval: 0.12
+    minInterval: 0.2
   - name: Drink
     id: 7
     bus: 0
     clips:
     - {fileID: 8300000, guid: 1f71a1f607eb5db469be7ccea89ca8ee, type: 3}
-    volume: 1
+    volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
   - name: Money
@@ -20820,15 +20917,15 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 101a196d34a70bd47a76c45663fc6229, type: 3}
-    volume: 0.337
+    volume: 0.9
     pitchVariance: 0.03
     minInterval: 0
   - name: Score
     id: 9
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 2c5d67851a81f2449a0b901f7eadf790, type: 3}
-    volume: 0.276
+    - {fileID: 8300000, guid: aa69c6d269861a3429e8e1869dfbcdc3, type: 3}
+    volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
   - name: DoorSwing
@@ -20836,7 +20933,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 1ebec6840b5909a4885b151f499f52fe, type: 3}
-    volume: 0.432
+    volume: 0.9
     pitchVariance: 0.05
     minInterval: 0.1
   - name: DoorBell
@@ -20844,7 +20941,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: f27c98a7a34794846976f52b4f0ca51a, type: 3}
-    volume: 0.405
+    volume: 0.8
     pitchVariance: 0
     minInterval: 0
   - name: SitDown
@@ -20868,7 +20965,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
-    volume: 0.114
+    volume: 0.8
     pitchVariance: 0.03
     minInterval: 0
   - name: CustomerUnhappy
@@ -20883,7 +20980,7 @@ MonoBehaviour:
     id: 16
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 75681d85eb8e16b4f9138a17bdce0d03, type: 3}
+    - {fileID: 8300000, guid: 139d5083b1d42b5409dd3339b616e3d6, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0
@@ -20892,7 +20989,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: c3cae87f9f380e54ca1e80ffc0341da2, type: 3}
-    volume: 0.439
+    volume: 0.8
     pitchVariance: 0
     minInterval: 0
   - name: GunShot
@@ -20932,7 +21029,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 856f9614efabc4c47a30e793e84acba3, type: 3}
-    volume: 0.493
+    volume: 0.9
     pitchVariance: 0
     minInterval: 0
   - name: TimeWarning
@@ -20948,7 +21045,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: a90b675e48dc84640a109acdba74d0c2, type: 3}
-    volume: 0.479
+    volume: 0.9
     pitchVariance: 0
     minInterval: 0
   - name: Win
@@ -21046,23 +21143,21 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 14243cac75da49d42adae4827046d787, type: 3}
-    volume: 0.371
+    volume: 0.7
     pitchVariance: 0.05
     minInterval: 0.05
   - name: PickUpWood
     id: 37
     bus: 0
-    clips:
-    - {fileID: 8300000, guid: 107722b622f91254ca08a7ffe3434635, type: 3}
+    clips: []
     volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
   - name: PickUpCeramic
     id: 38
     bus: 0
-    clips:
-    - {fileID: 8300000, guid: 107722b622f91254ca08a7ffe3434635, type: 3}
-    volume: 0.709
+    clips: []
+    volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
   - name: BreakWood
@@ -21086,15 +21181,15 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 3ae0dcd9174adaf488037d7a49c7b035, type: 3}
-    volume: 1
-    pitchVariance: 0.087
+    volume: 0.3
+    pitchVariance: 0.05
     minInterval: 0.2
   - name: ClinkCeramic
     id: 42
     bus: 0
     clips:
     - {fileID: 8300000, guid: e8bb4512794a78f49a2b40887108ec74, type: 3}
-    volume: 0.973
+    volume: 0.3
     pitchVariance: 0.05
     minInterval: 0.2
   - name: PlayerHurt
@@ -21134,10 +21229,10 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: a3c8c806c8dc5d946a6da65f0469e490, type: 3}
-    volume: 0.114
+    volume: 0.8
     pitchVariance: 0.03
     minInterval: 0
-  sfxVoices: 12
+  sfxVoices: 48
   musicFade: 0.6
 --- !u!1 &1780861071
 GameObject:
