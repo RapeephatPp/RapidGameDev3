@@ -33,7 +33,18 @@ public class CupShardSpawner : MonoBehaviour
     {
         if (shardSprites != null && shardSprites.Length > 0)
         {
-            SpawnNow(transform.position, shardSprites, minShards, maxShards, Vector2.zero);
+            SpawnNow(
+                transform.position,
+                shardSprites,
+                minShards,
+                maxShards,
+                Vector2.zero,
+                stayDurationRange.x,
+                stayDurationRange.y,
+                fadeOutDuration,
+                gravityScale,
+                maxAngularVelocity
+            );
         }
 
         if (destroyHostAfterSpawn)
@@ -67,7 +78,9 @@ public class CupShardSpawner : MonoBehaviour
         Vector2 inheritedVelocity,
         float stayMin = 2.0f,
         float stayMax = 3.2f,
-        float fadeTime = 0.85f)
+        float fadeTime = 0.85f,
+        float gravity = 2.5f,
+        float maxAngularVel = 540f)
     {
         if (sprites == null || sprites.Length == 0) return;
 
@@ -107,7 +120,7 @@ public class CupShardSpawner : MonoBehaviour
             // 3. Rigidbody2D
             Rigidbody2D rb = shardGo.AddComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Dynamic;
-            rb.gravityScale = 2.5f;
+            rb.gravityScale = gravity;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             // กระจายทิศทางซ้าย-ขวาและพุ่งขึ้นเล็กน้อย
@@ -117,7 +130,7 @@ public class CupShardSpawner : MonoBehaviour
             burstVel.x += Random.Range(-1.2f, 1.2f) + (inheritedVelocity.x * 0.35f);
 
             rb.linearVelocity = burstVel;
-            rb.angularVelocity = Random.Range(-540f, 540f);
+            rb.angularVelocity = Random.Range(-maxAngularVel, maxAngularVel);
 
             // 4. ตัวคุมการหยุดนิ่งบนพื้นและค่อยๆ จางหาย
             CupShard shardBehaviour = shardGo.AddComponent<CupShard>();

@@ -35,6 +35,10 @@ public class CameraFollow2D : MonoBehaviour
     [Tooltip("Extra aim lookahead distance while peeking to survey edges")]
     [SerializeField] private float peekExtraLookahead = 1.0f;
 
+    [Header("Cinematic Focus")]
+    [Tooltip("Smoothing time when panning or zooming to a focus target")]
+    [SerializeField] private float focusSmoothTime = 0.35f;
+
     [Header("Screen Shake Tuning")]
     [Tooltip("Global multiplier to scale all screen shakes across the game")]
     [SerializeField] private float globalShakeMultiplier = 0.5f;
@@ -50,6 +54,27 @@ public class CameraFollow2D : MonoBehaviour
 
     private float peekTimer = 0f;
     private bool isHoldingMiddleButton = false;
+
+    // Focus state
+    private Transform customFocusTarget = null;
+    private float customFocusOrtho = -1f;
+    private bool isFocusing = false;
+
+    public bool IsFocusing => isFocusing;
+
+    public void FocusOn(Transform focusTarget, float overrideOrtho = -1f)
+    {
+        customFocusTarget = focusTarget;
+        customFocusOrtho = overrideOrtho;
+        isFocusing = (focusTarget != null);
+    }
+
+    public void ReleaseFocus()
+    {
+        isFocusing = false;
+        customFocusTarget = null;
+        customFocusOrtho = -1f;
+    }
 
     public Transform Target
     {
@@ -111,19 +136,24 @@ public class CameraFollow2D : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (target == null) return;
+        Transform activeTarget = (isFocusing && customFocusTarget != null) ? customFocusTarget : target;
+        if (activeTarget == null) return;
 
         // 1. Smoothly interpolate orthographic size
-        if (cam != null && enablePeekZoom)
+        if (cam != null)
         {
-            float targetOrtho = IsPeeking ? peekOrthoSize : defaultOrthoSize;
-            cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, targetOrtho, ref currentOrthoVelocity, zoomSmoothTime);
+            float targetOrtho = (isFocusing && customFocusOrtho > 0f)
+                ? customFocusOrtho
+                : (enablePeekZoom && IsPeeking ? peekOrthoSize : defaultOrthoSize);
+
+            float currentZoomSmooth = isFocusing ? focusSmoothTime : zoomSmoothTime;
+            cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, targetOrtho, ref currentOrthoVelocity, currentZoomSmooth);
         }
 
-        Vector3 targetPosition = target.position + offset;
+        Vector3 targetPosition = activeTarget.position + offset;
 
-        // 2. Aim Lookahead with New Input System (dynamically expands when zooming out)
-        if (useAimLookahead && cam != null)
+        // 2. Aim Lookahead with New Input System (disabled during cinematic focus to keep camera steady)
+        if (!isFocusing && useAimLookahead && cam != null)
         {
             Vector2 mouseScreenPos = Vector2.zero;
             if (Mouse.current != null)
@@ -134,7 +164,7 @@ public class CameraFollow2D : MonoBehaviour
             Vector3 mouseWorldPos = cam.ScreenToWorldPoint(mouseScreenPos);
             mouseWorldPos.z = 0f;
 
-            Vector3 aimOffset = mouseWorldPos - target.position;
+            Vector3 aimOffset = mouseWorldPos - activeTarget.position;
             float peekFactor = Mathf.InverseLerp(defaultOrthoSize, peekOrthoSize, cam.orthographicSize);
             float activeLookaheadDist = lookaheadDistance + (peekFactor * peekExtraLookahead);
             Vector3 lookOffset = Vector3.ClampMagnitude(aimOffset * lookaheadWeight, activeLookaheadDist);
@@ -154,7 +184,8 @@ public class CameraFollow2D : MonoBehaviour
         }
 
         // 4. Smooth follow
-        Vector3 smoothedPos = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, smoothTime);
+        float activeSmooth = isFocusing ? focusSmoothTime : smoothTime;
+        Vector3 smoothedPos = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, activeSmooth);
 
         // 5. Screen Shake with smooth decay falloff
         if (shakeTimer > 0f)

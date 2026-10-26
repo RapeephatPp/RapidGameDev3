@@ -23,11 +23,11 @@ public class PlayerTray : MonoBehaviour
 
     [Header("Simulated Tray & Cup Physics")]
     [Tooltip("Half-width of the tray board before a sliding cup falls off the edge")]
-    [SerializeField] private float trayHalfWidth = 0.48f;
+    [SerializeField] private float trayHalfWidth = 0.42f;
     [Tooltip("Minimum spacing between cups on the tray before they clink together")]
     [SerializeField] private float cupCollisionSpacing = 0.20f;
     [Tooltip("Relative impact speed when cups collide or slam that causes cracking")]
-    [SerializeField] private float clinkCrackSpeedThreshold = 0.55f;
+    [SerializeField] private float clinkCrackSpeedThreshold = 0.92f;
     [Tooltip("Maximum angle before the tray tips over critically")]
     [SerializeField] private float maxTrayAngle = 44f;
 
@@ -733,7 +733,7 @@ public class PlayerTray : MonoBehaviour
                         cupA.SlideVelocity = avgVel - sign * relativeSpeed * 0.4f;
                         cupB.SlideVelocity = avgVel + sign * relativeSpeed * 0.4f;
 
-                        if (relativeSpeed >= 0.92f && cupA.ClinkCooldown <= 0f && cupB.ClinkCooldown <= 0f && stairTeleportGraceTimer <= 0f && !isPyramidProtected)
+                        if (relativeSpeed >= clinkCrackSpeedThreshold && cupA.ClinkCooldown <= 0f && cupB.ClinkCooldown <= 0f && stairTeleportGraceTimer <= 0f && !isPyramidProtected)
                         {
                             cupA.ClinkCooldown = 0.65f;
                             cupB.ClinkCooldown = 0.65f;
@@ -747,7 +747,7 @@ public class PlayerTray : MonoBehaviour
         }
 
         // 5. Tray Rim Bumper & Spillover (Airborne cups slide over the rim; grounded cups teeter tightly!)
-        float rimLimit = 0.42f;
+        float rimLimit = trayHalfWidth > 0f ? trayHalfWidth : 0.42f;
         float maxTeeterDuration = 0.68f; // Tightened from 1.45f!
 
         float absAngleZ = Mathf.Abs(trayAngleZ);

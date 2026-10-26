@@ -39,6 +39,31 @@ public enum CustomerArchetype
 [RequireComponent(typeof(CustomerVisuals))]
 public class CustomerNPC : MonoBehaviour, IShootable
 {
+    public static readonly List<CustomerNPC> ActiveNPCs = new List<CustomerNPC>();
+
+    private static GameObject cachedPlayer;
+    public static GameObject GetPlayer()
+    {
+        if (cachedPlayer == null)
+        {
+            cachedPlayer = GameObject.FindWithTag("Player");
+        }
+        return cachedPlayer;
+    }
+
+    private void OnEnable()
+    {
+        if (!ActiveNPCs.Contains(this))
+        {
+            ActiveNPCs.Add(this);
+        }
+    }
+
+    private void OnDisable()
+    {
+        ActiveNPCs.Remove(this);
+    }
+
     [Header("Personality & Saloon Style")]
     [Tooltip("Customer personality: TableGuest sits at a table, CounterCowboy stands at the bar counter")]
     [SerializeField] private CustomerPersonality personality = CustomerPersonality.TableGuest;
@@ -468,7 +493,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (myCol == null) return;
 
         // Ignore collisions with player
-        GameObject player = GameObject.FindWithTag("Player");
+        GameObject player = GetPlayer();
         if (player != null)
         {
             Collider2D[] pCols = player.GetComponentsInChildren<Collider2D>();
@@ -478,10 +503,10 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
         }
 
-        // Ignore collisions with other customers
-        CustomerNPC[] otherCustomers = UnityEngine.Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
-        foreach (var other in otherCustomers)
+        // Ignore collisions with other active customers
+        for (int i = 0; i < ActiveNPCs.Count; i++)
         {
+            var other = ActiveNPCs[i];
             if (other != this && other != null)
             {
                 Collider2D otherCol = other.GetComponent<Collider2D>();
@@ -628,10 +653,10 @@ public class CustomerNPC : MonoBehaviour, IShootable
             ServeJuiceManager.Instance?.SpawnFloorStain(spillPos, drinkColor, isSlipperyHazard: true);
 
             // Spook nearby customers within 4.5m
-            CustomerNPC[] allCustomers = UnityEngine.Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
-            foreach (var other in allCustomers)
+            for (int i = 0; i < ActiveNPCs.Count; i++)
             {
-                if (other != this && other.State == CustomerState.WaitingForDrink)
+                var other = ActiveNPCs[i];
+                if (other != this && other != null && other.State == CustomerState.WaitingForDrink)
                 {
                     float dist = Vector2.Distance(transform.position, other.transform.position);
                     if (dist <= 4.5f)
@@ -735,7 +760,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (playerTarget == null)
         {
-            GameObject p = GameObject.FindWithTag("Player");
+            GameObject p = GetPlayer();
             if (p != null) playerTarget = p.transform;
             if (playerTarget == null) return;
         }
@@ -1780,10 +1805,10 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         // Saloon panic: all other waiting patrons lose 25% patience and flinch
-        CustomerNPC[] allCustomers = UnityEngine.Object.FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
-        foreach (var c in allCustomers)
+        for (int i = 0; i < ActiveNPCs.Count; i++)
         {
-            if (c != this && c.State == CustomerState.WaitingForDrink)
+            var c = ActiveNPCs[i];
+            if (c != this && c != null && c.State == CustomerState.WaitingForDrink)
             {
                 c.ReducePatienceByPercentage(0.25f);
                 if (c.visuals != null) c.visuals.PlayHitReaction(hitDirection * 0.3f, 0.6f);

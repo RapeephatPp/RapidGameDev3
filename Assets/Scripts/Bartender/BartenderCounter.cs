@@ -793,8 +793,6 @@ public class BartenderCounter : MonoBehaviour
     [Header("Menu & Standard Drinks")]
     [Tooltip("Standard drink menu of the saloon")]
     [SerializeField] private CupData[] standardMenu;
-    [Tooltip("If true, bartender can prepare standard drinks when no customer orders are pending")]
-    [SerializeField] private bool allowDispenseWhenNoOrders = false;
 
     [Header("Drink Lineup Slots & Number Badges")]
     [Tooltip("ใส่ Sprite ตัวเลข 1, 2, 3 สำหรับลอยเหนือถาดไม้แต่ละ Slot")]
@@ -824,12 +822,8 @@ public class BartenderCounter : MonoBehaviour
     [Header("Autonomous Bartender Prep")]
     [Tooltip("Preparation time per drink in seconds")]
     [SerializeField] private float prepTimePerDrink = 3.2f;
-    [Tooltip("Number of ready buffer drinks the bartender keeps on the counter during quiet times")]
-    [SerializeField] private int idleBufferCount = 3;
 
     [Header("Interaction & Timers")]
-    [Tooltip("Requires pressing interaction key [E] to grab drink from counter")]
-    [SerializeField] private bool requireInteractKey = true;
     [Tooltip("Cooldown between grabbing drinks (seconds)")]
     [SerializeField] private float dispenseCooldown = 0.15f;
 
@@ -857,11 +851,15 @@ public class BartenderCounter : MonoBehaviour
     public CupData[] StandardMenu => standardMenu;
 
     [Header("Audio (Optional)")]
+    [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip pourSound;
     [SerializeField] private AudioClip pickupSound;
     [SerializeField] private AudioClip noOrderSound;
 
     // Runtime state
+    private readonly List<CustomerDrinkOrder> cachedCustomerOrders = new List<CustomerDrinkOrder>();
+    private float orderPreviewThrottleTimer = 0f;
+    private const float OrderPreviewInterval = 0.2f;
     private float nextDispenseTime = 0f;
     private bool isPlayerInRange = false;
     private PlayerTray playerTrayInRange = null;
@@ -877,8 +875,17 @@ public class BartenderCounter : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        allowDispenseWhenNoOrders = false;
-        idleBufferCount = 3;
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 0f;
+            }
+        }
 
         BoxCollider2D boxCol = GetComponent<BoxCollider2D>();
         if (boxCol != null)
@@ -2194,7 +2201,7 @@ public class BartenderCounter : MonoBehaviour
 
     private List<CustomerDrinkOrder> GetAllActiveCustomerOrders()
     {
-        List<CustomerDrinkOrder> orders = new List<CustomerDrinkOrder>();
+        cachedCustomerOrders.Clear();
 
         var tables = CustomerTable.AllTables;
         for (int i = 0; i < tables.Count; i++)
@@ -2205,28 +2212,33 @@ public class BartenderCounter : MonoBehaviour
             CustomerNPC npc = table.Customer;
             if (npc != null && npc.HasActiveOrder && npc.CurrentOrder != null)
             {
-                orders.Add(new CustomerDrinkOrder(npc.CurrentOrder, npc.CurrentOrderVariantIndex, npc.CurrentOrderLiquidColor));
+                cachedCustomerOrders.Add(new CustomerDrinkOrder(npc.CurrentOrder, npc.CurrentOrderVariantIndex, npc.CurrentOrderLiquidColor));
             }
         }
 
-        if (orders.Count == 0)
+        if (cachedCustomerOrders.Count == 0)
         {
-            CustomerNPC[] allNPCs = FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
-            foreach (var npc in allNPCs)
+            var activeNPCs = CustomerNPC.ActiveNPCs;
+            for (int i = 0; i < activeNPCs.Count; i++)
             {
+                var npc = activeNPCs[i];
                 if (npc != null && npc.HasActiveOrder && npc.CurrentOrder != null)
                 {
-                    orders.Add(new CustomerDrinkOrder(npc.CurrentOrder, npc.CurrentOrderVariantIndex, npc.CurrentOrderLiquidColor));
+                    cachedCustomerOrders.Add(new CustomerDrinkOrder(npc.CurrentOrder, npc.CurrentOrderVariantIndex, npc.CurrentOrderLiquidColor));
                 }
             }
         }
 
-        return orders;
+        return cachedCustomerOrders;
     }
 
     private void UpdateOrderPreview()
     {
         if (orderPreviewRenderer == null) return;
+
+        orderPreviewThrottleTimer += Time.deltaTime;
+        if (orderPreviewThrottleTimer < OrderPreviewInterval) return;
+        orderPreviewThrottleTimer = 0f;
 
         List<CustomerDrinkOrder> active = GetAllActiveCustomerOrders();
         if (active.Count > 0 && active[0].Drink != null)
@@ -2247,7 +2259,14 @@ public class BartenderCounter : MonoBehaviour
     {
         if (clip != null)
         {
-            AudioSource.PlayClipAtPoint(clip, transform.position);
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(clip);
+            }
+            else
+            {
+                AudioSource.PlayClipAtPoint(clip, transform.position);
+            }
         }
     }
 

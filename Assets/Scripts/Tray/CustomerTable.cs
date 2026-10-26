@@ -112,12 +112,6 @@ public class CustomerTable : MonoBehaviour
     [Tooltip("Customer NPC seated at or walking towards this table")]
     [SerializeField] private CustomerNPC customer;
 
-    [Header("Fallback Order Settings (When No CustomerNPC)")]
-    [Tooltip("If true, the customer happily accepts any drink currently on the player's tray")]
-    [SerializeField] private bool acceptAnyDrink = false;
-    [Tooltip("Specific drink wanted if acceptAnyDrink is false")]
-    [SerializeField] private CupType requestedCupType = CupType.Glass;
-
     [Header("Table Visuals (Fallback)")]
     [SerializeField] private SpriteRenderer customerRenderer;
     [SerializeField] private SpriteRenderer orderBubble;
@@ -131,10 +125,6 @@ public class CustomerTable : MonoBehaviour
     [SerializeField] private int tableDrinkSortingOrder = -3;
     [Tooltip("If true, standing spots at the counter will also display a placed drink sprite.")]
     [SerializeField] private bool showDrinkOnStandingSpots = false;
-
-    [Header("Delivery Timing")]
-    [Tooltip("Delay between orders after customer finishes their drink (seconds)")]
-    [SerializeField] private float nextOrderDelay = 4f;
 
     [Header("Audio (Optional)")]
     [SerializeField] private AudioClip serveSound;
@@ -168,6 +158,7 @@ public class CustomerTable : MonoBehaviour
     public int SeatedCustomerSortingOrder => seatedCustomerSortingOrder;
     public int StandingCustomerSortingOrder => standingCustomerSortingOrder;
     public int ChairSortingOrder => chairSortingOrder;
+    public int TableVisualSortingOrder => tableVisualSortingOrder;
     public IReadOnlyList<TableSeatSlot> SeatSlots => seatSlots;
 
     private static bool IsActiveCustomer(CustomerNPC c) =>
@@ -209,6 +200,12 @@ public class CustomerTable : MonoBehaviour
     {
         Collider2D col = GetComponent<Collider2D>();
         if (col != null) col.isTrigger = true;
+
+        SpriteRenderer tableSr = GetComponent<SpriteRenderer>();
+        if (tableSr != null && tableVisualSortingOrder != 0)
+        {
+            tableSr.sortingOrder = tableVisualSortingOrder;
+        }
 
         if (!isStandingSpot && (name.Contains("Group") || name.Contains("Party") || name == "Table (1)" || name == "Table (2)"))
         {
@@ -699,7 +696,7 @@ public class CustomerTable : MonoBehaviour
     {
         var activeCustomers = GetAllActiveCustomersWithOrders();
         if (activeCustomers.Count == 0) return;
-        GameObject playerObj = GameObject.FindWithTag("Player");
+        GameObject playerObj = CustomerNPC.GetPlayer();
         if (playerObj == null || Vector2.Distance(transform.position, playerObj.transform.position) > 2.2f) return;
         PlayerTray tray = playerObj.GetComponent<PlayerTray>() ?? playerObj.GetComponentInChildren<PlayerTray>();
         DeliverToCustomers(activeCustomers, tray, playerObj);
@@ -723,7 +720,7 @@ public class CustomerTable : MonoBehaviour
         var activeCustomers = GetAllActiveCustomersWithOrders();
         if (activeCustomers.Count == 0) return;
         GameObject playerObj = other.CompareTag("Player") ? other.gameObject : other.GetComponentInParent<PlayerMovement>()?.gameObject;
-        if (playerObj == null) playerObj = GameObject.FindWithTag("Player");
+        if (playerObj == null) playerObj = CustomerNPC.GetPlayer();
         DeliverToCustomers(activeCustomers, tray, playerObj);
     }
 

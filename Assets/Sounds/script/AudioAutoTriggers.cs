@@ -244,7 +244,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private void Scan(bool fire)
     {
-        var all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
         var mgr = AudioManager.Instance != null ? AudioManager.Instance.transform : null;
 
         seen.Clear();
@@ -433,7 +433,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private static bool AnyActiveTextContains(string parts)
     {
-        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsSortMode.None))
+        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>())
             if (ContainsAny(ReadText(g), parts)) return true;
         return false;
     }

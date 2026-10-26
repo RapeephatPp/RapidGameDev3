@@ -282,7 +282,7 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 78
-      y: 124
+      y: 180
       width: 54
       height: 8
     spriteID: 663e1e444ed2cee459c798c5f8a075fa
@@ -467,6 +467,33 @@ ScriptedImporter:
         width: 66
         height: 48
       spriteId: bc03a225800abe441aadfcb9718c9278
+    - name: Frame_6
+      frameIndex: 6
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: 43ac1710e5f85494e8093c1f586cc422
+    - name: Frame_7
+      frameIndex: 7
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: 729f9eb48f2ee1d459a5613828b9bfde
+    - name: Frame_8
+      frameIndex: 8
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: e0f1bec69c1edb34a857e792652ad3a8
     linkedCells: []
     tileCells: []
     tileSetIndex: 0

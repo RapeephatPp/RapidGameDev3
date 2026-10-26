@@ -33,23 +33,41 @@ public class BartenderTutorialManager : MonoBehaviour
     [SerializeField] private bool hasCompletedTutorialThisSession = false;
     [SerializeField] private bool isTutorialRunning = false;
 
-    [Header("Visual Floating Text Settings (Right Side of Character)")]
-    [Tooltip("World offset from the Bartender character position (positioned to the right side)")]
-    [SerializeField] private Vector3 floatingTextOffset = new Vector3(1.65f, 0.95f, 0f);
+    [Header("Existing Scene Objects (Optional)")]
+    [Tooltip("Reference to the existing BartenderFloatingTutorialText object in the Hierarchy. If unassigned, automatically finds it under Bartender Counter!")]
+    [SerializeField] private GameObject floatingRoot;
+    [SerializeField] private TextMesh mainTextMesh;
+    [SerializeField] private TextMesh mainShadowMesh;
+    [SerializeField] private TextMesh subTextMesh;
+    [SerializeField] private TextMesh subShadowMesh;
+
+    [Header("Position & Bobbing Settings")]
+    [Tooltip("If true and floatingRoot is in the scene (e.g. child of Bartender Counter), keeps its exact scene position and only adds bobbing!")]
+    [SerializeField] private bool useSceneTransformPosition = true;
+    [Tooltip("World offset from the Bartender character position (used when useSceneTransformPosition is false or when creating procedurally)")]
+    [SerializeField] private Vector3 floatingTextOffset = new Vector3(1.65f, 0.85f, 0f);
+    [Tooltip("Local offset for sub-text ([TAB] Skip) below the main text")]
+    [SerializeField] private Vector3 subTextOffset = new Vector3(0f, -0.52f, 0f);
     [SerializeField] private float bobbingSpeed = 2.8f;
     [SerializeField] private float bobbingHeight = 0.035f;
 
     [Header("Typewriter Settings")]
     [SerializeField] private float charTypeInterval = 0.028f;
 
-    // Runtime text objects
-    private GameObject floatingRoot;
-    private TextMesh mainTextMesh;
-    private TextMesh mainShadowMesh;
-    private TextMesh subTextMesh;
-    private TextMesh subShadowMesh;
+    [Header("Typewriter Audio Juice")]
+    [SerializeField] private AudioClip typewriterBlipClip;
+    [Range(0f, 1f)]
+    [SerializeField] private float typewriterVolume = 0.14f;
+
+    // Runtime state
+    private GameObject subTextGo;
+    private GameObject subShadowGo;
     private Font resolvedFont;
+    private AudioSource audioSource;
     private bool isSkipped = false;
+    private bool isProcedural = false;
+    private bool hasCapturedBasePosition = false;
+    private Vector3 baseSceneLocalPos = Vector3.zero;
 
     // Typewriter routine tracking
     private Coroutine activeTypewriterRoutine = null;
@@ -64,6 +82,28 @@ public class BartenderTutorialManager : MonoBehaviour
     public bool IsTutorialRunning => isTutorialRunning;
     public bool ShouldRunTutorial => tutorialEnabled && !hasCompletedTutorialThisSession;
 
+    public GameObject FloatingRoot
+    {
+        get => floatingRoot;
+        set
+        {
+            floatingRoot = value;
+            BindComponentsFromFloatingRoot();
+        }
+    }
+
+    public Vector3 FloatingTextOffset
+    {
+        get => floatingTextOffset;
+        set => floatingTextOffset = value;
+    }
+
+    public Vector3 SubTextOffset
+    {
+        get => subTextOffset;
+        set => subTextOffset = value;
+    }
+
     private void Awake()
     {
         if (_instance == null)
@@ -77,6 +117,18 @@ public class BartenderTutorialManager : MonoBehaviour
         }
 
         ResolvePixelFont();
+        EnsureAudioSource();
+        EnsureFloatingTextObjects();
+    }
+
+    private void Start()
+    {
+        EnsureFloatingTextObjects();
+        // Hide floating text initially until Day 1 tutorial begins
+        if (floatingRoot != null && !isTutorialRunning)
+        {
+            floatingRoot.SetActive(false);
+        }
     }
 
     private void OnDestroy()
@@ -92,9 +144,31 @@ public class BartenderTutorialManager : MonoBehaviour
             activeTypewriterRoutine = null;
         }
 
-        if (floatingRoot != null)
+        // Only destroy if it was procedurally created at runtime, never destroy user's scene object!
+        if (floatingRoot != null && isProcedural)
         {
             Destroy(floatingRoot);
+        }
+    }
+
+    private void EnsureAudioSource()
+    {
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+            }
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f; // 2D crisp UI audio
+        }
+
+        if (typewriterBlipClip == null)
+        {
+#if UNITY_EDITOR
+            typewriterBlipClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/tup.wav");
+#endif
         }
     }
 
@@ -134,14 +208,65 @@ public class BartenderTutorialManager : MonoBehaviour
 
     private void EnsureFloatingTextObjects()
     {
-        if (floatingRoot != null) return;
+        if (floatingRoot != null)
+        {
+            BindComponentsFromFloatingRoot();
+            return;
+        }
 
         ResolvePixelFont();
+        EnsureAudioSource();
 
+        // 1. Try finding existing instance under Bartender Counter
+        GameObject found = null;
+        if (BartenderCounter.Instance != null)
+        {
+            Transform t = BartenderCounter.Instance.transform.Find("BartenderFloatingTutorialText");
+            if (t == null)
+            {
+                for (int i = 0; i < BartenderCounter.Instance.transform.childCount; i++)
+                {
+                    Transform child = BartenderCounter.Instance.transform.GetChild(i);
+                    if (child.name.StartsWith("BartenderFloatingTut", StringComparison.OrdinalIgnoreCase))
+                    {
+                        t = child;
+                        break;
+                    }
+                }
+            }
+            if (t != null) found = t.gameObject;
+        }
+
+        // 2. Try finding globally in scene
+        if (found == null)
+        {
+            GameObject[] allGos = FindObjectsByType<GameObject>(FindObjectsInactive.Include);
+            for (int i = 0; i < allGos.Length; i++)
+            {
+                if (allGos[i] != null && allGos[i].name.StartsWith("BartenderFloatingTut", StringComparison.OrdinalIgnoreCase))
+                {
+                    found = allGos[i];
+                    break;
+                }
+            }
+        }
+
+        // If found in scene, bind to it!
+        if (found != null)
+        {
+            floatingRoot = found;
+            isProcedural = false;
+            BindComponentsFromFloatingRoot();
+            Debug.Log($"[BartenderTutorialManager] Successfully linked to existing scene object '{found.name}'!");
+            return;
+        }
+
+        // 3. Fallback: Create procedurally only if none exists in scene
+        isProcedural = true;
         floatingRoot = new GameObject("BartenderFloatingTutorialText");
         floatingRoot.transform.position = GetBartenderSideWorldPos();
 
-        // 1. Main Text Shadow (Left Aligned)
+        // Main Text Shadow (Left Aligned)
         GameObject mainShadowGo = new GameObject("MainShadow");
         mainShadowGo.transform.SetParent(floatingRoot.transform, false);
         mainShadowGo.transform.localPosition = new Vector3(0.035f, -0.035f, 0f);
@@ -155,7 +280,7 @@ public class BartenderTutorialManager : MonoBehaviour
         MeshRenderer mainShadowMr = mainShadowGo.GetComponent<MeshRenderer>();
         if (mainShadowMr != null) mainShadowMr.sortingOrder = 44;
 
-        // 2. Main Foreground Text (Left Aligned)
+        // Main Foreground Text (Left Aligned)
         GameObject mainTextGo = new GameObject("MainText");
         mainTextGo.transform.SetParent(floatingRoot.transform, false);
         mainTextGo.transform.localPosition = Vector3.zero;
@@ -169,10 +294,10 @@ public class BartenderTutorialManager : MonoBehaviour
         MeshRenderer mainTextMr = mainTextGo.GetComponent<MeshRenderer>();
         if (mainTextMr != null) mainTextMr.sortingOrder = 45;
 
-        // 3. Sub Text Shadow (Left Aligned below Main)
-        GameObject subShadowGo = new GameObject("SubShadow");
+        // Sub Text Shadow (Left Aligned below Main)
+        subShadowGo = new GameObject("SubShadow");
         subShadowGo.transform.SetParent(floatingRoot.transform, false);
-        subShadowGo.transform.localPosition = new Vector3(0.025f, -0.545f, 0f);
+        subShadowGo.transform.localPosition = subTextOffset + new Vector3(0.025f, -0.025f, 0f);
         subShadowMesh = subShadowGo.AddComponent<TextMesh>();
         subShadowMesh.fontSize = 20;
         subShadowMesh.characterSize = 0.05f;
@@ -182,10 +307,10 @@ public class BartenderTutorialManager : MonoBehaviour
         MeshRenderer subShadowMr = subShadowGo.GetComponent<MeshRenderer>();
         if (subShadowMr != null) subShadowMr.sortingOrder = 44;
 
-        // 4. Sub Foreground Text (Left Aligned below Main)
-        GameObject subTextGo = new GameObject("SubText");
+        // Sub Foreground Text (Left Aligned below Main)
+        subTextGo = new GameObject("SubText");
         subTextGo.transform.SetParent(floatingRoot.transform, false);
-        subTextGo.transform.localPosition = new Vector3(0f, -0.52f, 0f);
+        subTextGo.transform.localPosition = subTextOffset;
         subTextMesh = subTextGo.AddComponent<TextMesh>();
         subTextMesh.fontSize = 20;
         subTextMesh.characterSize = 0.05f;
@@ -210,6 +335,51 @@ public class BartenderTutorialManager : MonoBehaviour
         }
 
         floatingRoot.SetActive(false);
+    }
+
+    private void BindComponentsFromFloatingRoot()
+    {
+        if (floatingRoot == null) return;
+
+        EnsureAudioSource();
+
+        if (mainTextMesh == null)
+        {
+            Transform t = floatingRoot.transform.Find("MainText");
+            if (t != null) mainTextMesh = t.GetComponent<TextMesh>();
+        }
+        if (mainShadowMesh == null)
+        {
+            Transform t = floatingRoot.transform.Find("MainShadow");
+            if (t != null) mainShadowMesh = t.GetComponent<TextMesh>();
+        }
+        if (subTextMesh == null)
+        {
+            Transform t = floatingRoot.transform.Find("SubText");
+            if (t != null)
+            {
+                subTextGo = t.gameObject;
+                subTextMesh = t.GetComponent<TextMesh>();
+            }
+        }
+        if (subShadowMesh == null)
+        {
+            Transform t = floatingRoot.transform.Find("SubShadow");
+            if (t != null)
+            {
+                subShadowGo = t.gameObject;
+                subShadowMesh = t.GetComponent<TextMesh>();
+            }
+        }
+
+        if (subTextGo == null && subTextMesh != null) subTextGo = subTextMesh.gameObject;
+        if (subShadowGo == null && subShadowMesh != null) subShadowGo = subShadowMesh.gameObject;
+
+        if (!hasCapturedBasePosition)
+        {
+            baseSceneLocalPos = floatingRoot.transform.localPosition;
+            hasCapturedBasePosition = true;
+        }
     }
 
     private void SetFloatingText(string mainText, string subText = "")
@@ -258,6 +428,13 @@ public class BartenderTutorialManager : MonoBehaviour
             char c = targetText[i - 1];
             float delay = charTypeInterval;
 
+            // Audio Blip Juice
+            if (audioSource != null && typewriterBlipClip != null && (i % 2 == 1) && !char.IsWhiteSpace(c))
+            {
+                audioSource.pitch = UnityEngine.Random.Range(0.96f, 1.14f);
+                audioSource.PlayOneShot(typewriterBlipClip, typewriterVolume);
+            }
+
             if (c == ',' || c == ';')
             {
                 delay = 0.09f;
@@ -265,6 +442,14 @@ public class BartenderTutorialManager : MonoBehaviour
             else if (c == '.' || c == '!' || c == '?')
             {
                 delay = 0.16f;
+            }
+
+            // Quick fast-forward if player presses Space
+            bool spacePressed = Input.GetKeyDown(KeyCode.Space) || (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
+            if (spacePressed)
+            {
+                CompleteTypewriterImmediately();
+                yield break;
             }
 
             yield return new WaitForSeconds(delay);
@@ -314,9 +499,28 @@ public class BartenderTutorialManager : MonoBehaviour
     {
         if (floatingRoot == null || !floatingRoot.activeSelf) return;
 
-        Vector3 basePos = GetBartenderSideWorldPos();
         float bob = Mathf.Sin(Time.time * bobbingSpeed) * bobbingHeight;
-        floatingRoot.transform.position = basePos + new Vector3(0f, bob, 0f);
+
+        // If it's a child in the scene hierarchy and useSceneTransformPosition is on, preserve scene positioning!
+        if (useSceneTransformPosition && floatingRoot.transform.parent != null && hasCapturedBasePosition)
+        {
+            floatingRoot.transform.localPosition = baseSceneLocalPos + new Vector3(0f, bob, 0f);
+        }
+        else
+        {
+            Vector3 basePos = GetBartenderSideWorldPos();
+            floatingRoot.transform.position = basePos + new Vector3(0f, bob, 0f);
+
+            // Real-time subText local offset adjustment from Inspector
+            if (subTextGo != null)
+            {
+                subTextGo.transform.localPosition = subTextOffset;
+            }
+            if (subShadowGo != null)
+            {
+                subShadowGo.transform.localPosition = subTextOffset + new Vector3(0.025f, -0.025f, 0f);
+            }
+        }
 
         if (floatingRoot.transform.localScale != Vector3.one)
         {
@@ -351,10 +555,54 @@ public class BartenderTutorialManager : MonoBehaviour
             CustomerSpawner.Instance.AutoSpawn = false;
         }
 
-        // STEP 1: Approach the Bar
+        // STEP 1: Camera Focus on Bartender & Welcome Speech
+        Transform bartenderFocusTrans = (BartenderCounter.Instance != null && BartenderCounter.Instance.Visuals != null)
+            ? BartenderCounter.Instance.Visuals.transform
+            : (BartenderCounter.Instance != null ? BartenderCounter.Instance.transform : null);
+
+        if (CameraFollow2D.Instance != null && bartenderFocusTrans != null)
+        {
+            CameraFollow2D.Instance.FocusOn(bartenderFocusTrans, 5.8f);
+        }
+
+        // Attention Juice: small pop over bartender's head before speaking
+        Vector3 bartenderHeadPos = (BartenderCounter.Instance != null) ? BartenderCounter.Instance.BartenderWorldPosition : transform.position;
+        ServeJuiceManager.Instance?.SpawnFloatingText(bartenderHeadPos + new Vector3(0f, 1.4f, 0f), "!", new Color(1f, 0.88f, 0.35f), 1.3f);
+        yield return new WaitForSeconds(0.35f);
+
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
         SetFloatingText("U-um, over here! Please walk gently... [A / D]", "[TAB] Skip Tutorial");
 
+        // Wait while typewriter is typing
+        while (activeTypewriterRoutine != null && !isSkipped)
+        {
+            if (CheckSkipInput()) break;
+            yield return null;
+        }
+
+        // Allow reading pause (~1.0s) while camera is focused on Bartender, or advance if player starts moving
+        float readWaitTimer = 0f;
+        while (readWaitTimer < 1.0f && !isSkipped)
+        {
+            if (CheckSkipInput()) break;
+
+            bool playerMoved = Input.GetAxisRaw("Horizontal") != 0f || Input.GetKeyDown(KeyCode.Space);
+            if (Keyboard.current != null)
+            {
+                playerMoved |= Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed ||
+                               Keyboard.current.leftArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed ||
+                               Keyboard.current.spaceKey.wasPressedThisFrame;
+            }
+            if (playerMoved) break;
+
+            readWaitTimer += Time.deltaTime;
+            yield return null;
+        }
+
+        // Release camera focus back to Player so they can see where they are walking!
+        CameraFollow2D.Instance?.ReleaseFocus();
+
+        // Wait until player actually reaches the bar
         while (!isSkipped)
         {
             if (CheckSkipInput()) break;
@@ -486,6 +734,8 @@ public class BartenderTutorialManager : MonoBehaviour
         isTutorialRunning = false;
         hasCompletedTutorialThisSession = true;
         HideFloatingText();
+
+        CameraFollow2D.Instance?.ReleaseFocus();
 
         if (CustomerSpawner.Instance != null)
         {
