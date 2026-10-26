@@ -136,6 +136,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     private StairTeleportZone currentStairTarget;
     private bool isTransitioningStairs = false;
     private float walkingToTableTimer = 0f;
+    private TableSeatSlot assignedSeatSlot;
 
     // Events
     public event Action<CupData, int> OnOrderServed;
@@ -151,6 +152,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public bool IsLeaving => state == CustomerState.StandingUp || state == CustomerState.WalkingToExit || state == CustomerState.DashingToExit || state == CustomerState.Defeated || state == CustomerState.Despawned;
     public bool IsSeated => state == CustomerState.Deciding || state == CustomerState.WaitingForDrink || state == CustomerState.Drinking || state == CustomerState.Satisfied;
     public CustomerTable AssignedTable => assignedTable;
+    public TableSeatSlot AssignedSeatSlot => assignedSeatSlot;
     public Vector3 ExitPosition => exitPosition;
     public int TotalDeliveredCount => totalDeliveredCount;
     public int TotalCoinsEarned => totalCoinsEarned;
@@ -158,6 +160,62 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public float PatienceTimer => patienceTimer;
     public float PatienceDuration => patienceDuration;
     public bool IsSmoking => isSmoking;
+    public bool IsPartOfGroup => isPartOfGroup;
+    public bool IsGroupLeader => isGroupLeader;
+
+    private bool isPartOfGroup = false;
+    private bool isGroupLeader = false;
+    private List<CustomerNPC> groupMembers = new List<CustomerNPC>();
+
+    public void SetupAsGroupMember(List<CustomerNPC> group, bool isLeader)
+    {
+        isPartOfGroup = true;
+        isGroupLeader = isLeader;
+        groupMembers = group;
+
+        if (!isGroupLeader && orderBubble != null)
+        {
+            orderBubble.HideOrder();
+        }
+    }
+
+    public void OnGroupPyramidServed(List<Cup> cups)
+    {
+        state = CustomerState.Drinking;
+        if (orderBubble != null) orderBubble.HideOrder();
+
+        if (visuals != null)
+        {
+            visuals.PlayCheerBounce();
+            bool isStanding = personality == CustomerPersonality.CounterCowboy || 
+                              (assignedTable != null && assignedTable.IsStandingSpot) || 
+                              (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
+            if (isStanding)
+            {
+                bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
+                visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
+            }
+            else
+            {
+                visuals.SetState(CustomerVisualState.SittingDrink);
+            }
+        }
+
+        StartCoroutine(DrinkingRoutine());
+    }
+
+    public void SetSortingOrder(int order)
+    {
+        if (visuals != null)
+        {
+            visuals.SortingOrder = order;
+        }
+        else
+        {
+            var sr = GetComponentInChildren<SpriteRenderer>();
+            if (sr != null) sr.sortingOrder = order;
+        }
+    }
 
     public void SetSmoking(bool smoking)
     {
@@ -378,7 +436,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (assignedTable != null)
         {
-            assignedTable.Reserve(this);
+            assignedSeatSlot = assignedTable.ReserveSeat(this);
         }
 
         walkingToTableTimer = 0f;
@@ -472,6 +530,20 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void UpdateWaitingForDrink()
     {
+        // Companions in a group wait together with their leader; only the leader's patience timer runs
+        if (isPartOfGroup && !isGroupLeader)
+        {
+            CustomerNPC leader = GetActiveGroupLeader();
+            if (leader != null)
+            {
+                return;
+            }
+            // If leader is gone or leaving without serving, companion leaves too
+            if (orderBubble != null) orderBubble.HideOrder();
+            StartCoroutine(StandUpAndExitRoutine());
+            return;
+        }
+
         if (patienceTimer > 0f)
         {
             float patienceMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.CustomerPatienceMultiplier : 1f;
@@ -488,6 +560,39 @@ public class CustomerNPC : MonoBehaviour, IShootable
         else
         {
             HandlePatienceExpired();
+        }
+    }
+
+    private CustomerNPC GetActiveGroupLeader()
+    {
+        if (groupMembers == null) return null;
+        for (int i = 0; i < groupMembers.Count; i++)
+        {
+            CustomerNPC member = groupMembers[i];
+            if (member != null && member.gameObject.scene.IsValid() && member.gameObject.activeInHierarchy && !member.IsLeaving && member.isGroupLeader)
+            {
+                return member;
+            }
+        }
+        return null;
+    }
+
+    private void PromoteNextGroupLeaderIfNeeded()
+    {
+        if (!isPartOfGroup || !isGroupLeader || groupMembers == null) return;
+
+        for (int i = 0; i < groupMembers.Count; i++)
+        {
+            CustomerNPC member = groupMembers[i];
+            if (member != null && member != this && member.gameObject.scene.IsValid() && member.gameObject.activeInHierarchy && !member.IsLeaving)
+            {
+                member.isGroupLeader = true;
+                if (member.state == CustomerState.WaitingForDrink || member.state == CustomerState.Deciding)
+                {
+                    member.ChooseNewOrder();
+                }
+                break;
+            }
         }
     }
 
@@ -540,6 +645,21 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             BartenderCounter.Instance?.TriggerBartenderApologize(2.2f);
         }
+
+        // If the group leader's patience expired, all companions in the group leave together!
+        if (isPartOfGroup && isGroupLeader && groupMembers != null)
+        {
+            for (int i = 0; i < groupMembers.Count; i++)
+            {
+                CustomerNPC companion = groupMembers[i];
+                if (companion != null && companion != this && companion.gameObject.scene.IsValid() && companion.gameObject.activeInHierarchy && !companion.IsLeaving)
+                {
+                    if (companion.orderBubble != null) companion.orderBubble.HideOrder();
+                    companion.StartCoroutine(companion.StandUpAndExitRoutine());
+                }
+            }
+        }
+
         StartCoroutine(StandUpAndExitRoutine());
     }
 
@@ -688,22 +808,23 @@ public class CustomerNPC : MonoBehaviour, IShootable
         walkingToTableTimer += Time.deltaTime;
 
         // Verify assigned table is still valid
-        if (assignedTable != null && assignedTable.Customer != this && assignedTable.SeatState != TableSeatState.Vacant && assignedTable.SeatState != TableSeatState.Reserved)
+        if (assignedTable != null && assignedTable.GetSlotForCustomer(this) == null && assignedTable.Customer != this && assignedTable.SeatState != TableSeatState.Vacant && assignedTable.SeatState != TableSeatState.Reserved)
         {
             assignedTable = null;
+            assignedSeatSlot = null;
         }
 
-        // Anti-stuck watchdog: If walking to table takes more than 10s, re-evaluate closest vacant table
-        if (walkingToTableTimer > 10.0f)
+        // Anti-stuck watchdog: If walking to table takes more than 10s, re-evaluate closest vacant table (only for solo customers)
+        if (!isPartOfGroup && walkingToTableTimer > 10.0f)
         {
             walkingToTableTimer = 0f;
             bool? wantStanding = (personality == CustomerPersonality.CounterCowboy) ? true : (bool?)false;
             CustomerTable closerTable = CustomerTable.FindAvailableTable(transform.position, 2.2f, wantStanding);
             if (closerTable != null && closerTable != assignedTable)
             {
-                if (assignedTable != null) assignedTable.Vacate();
+                if (assignedTable != null) assignedTable.VacateSeat(this);
                 assignedTable = closerTable;
-                assignedTable.Reserve(this);
+                assignedSeatSlot = assignedTable.ReserveSeat(this);
                 currentStairTarget = null;
                 Debug.Log($"[CustomerNPC] {name} anti-stuck re-route to closer table {closerTable.name}!");
             }
@@ -711,22 +832,40 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (assignedTable == null)
         {
-            bool? wantStanding = (personality == CustomerPersonality.CounterCowboy) ? true : (bool?)false;
-            assignedTable = CustomerTable.FindAvailableTable(transform.position, 12f, wantStanding) ??
-                            CustomerTable.FindAvailableTable(transform.position, 12f);
-            if (assignedTable != null)
+            if (isPartOfGroup && groupMembers != null)
             {
-                assignedTable.Reserve(this);
-                walkingToTableTimer = 0f;
+                for (int i = 0; i < groupMembers.Count; i++)
+                {
+                    var m = groupMembers[i];
+                    if (m != null && m != this && m.assignedTable != null)
+                    {
+                        assignedTable = m.assignedTable;
+                        assignedSeatSlot = assignedTable.ReserveSeat(this);
+                        walkingToTableTimer = 0f;
+                        break;
+                    }
+                }
             }
-            else
+
+            if (assignedTable == null)
             {
-                state = CustomerState.WalkingToExit;
-                return;
+                bool? wantStanding = (personality == CustomerPersonality.CounterCowboy) ? true : (bool?)false;
+                assignedTable = CustomerTable.FindAvailableTable(transform.position, 12f, wantStanding) ??
+                                CustomerTable.FindAvailableTable(transform.position, 12f);
+                if (assignedTable != null)
+                {
+                    assignedSeatSlot = assignedTable.ReserveSeat(this);
+                    walkingToTableTimer = 0f;
+                }
+                else
+                {
+                    state = CustomerState.WalkingToExit;
+                    return;
+                }
             }
         }
 
-        Vector3 targetPos = assignedTable.SeatPosition;
+        Vector3 targetPos = assignedTable != null ? assignedTable.GetSeatPositionForCustomer(this) : transform.position;
         bool isDifferentFloor = Mathf.Abs(transform.position.y - targetPos.y) > 2.5f;
 
         if (isDifferentFloor)
@@ -768,10 +907,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // On the same floor as table
         float diffX = targetPos.x - transform.position.x;
         float dist = Mathf.Abs(diffX);
+        bool isStandingSpot = assignedTable != null && (assignedTable.IsStandingSpot || (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing));
 
         if (dist <= 0.08f)
         {
-            float finalY = assignedTable.IsStandingSpot
+            float finalY = isStandingSpot
                 ? GetGroundedY(targetPos.x, targetPos.y)
                 : targetPos.y + feetGroundOffset;
             transform.position = new Vector3(targetPos.x, finalY, transform.position.z);
@@ -797,36 +937,39 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         state = CustomerState.SittingDown;
 
+        bool isStanding = assignedTable != null && (assignedTable.IsStandingSpot || (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing));
+
         if (assignedTable != null)
         {
-            float seatY = assignedTable.IsStandingSpot
-                ? GetGroundedY(assignedTable.SeatPosition.x, assignedTable.SeatPosition.y)
-                : assignedTable.SeatPosition.y + feetGroundOffset;
-            transform.position = new Vector3(assignedTable.SeatPosition.x, seatY, transform.position.z);
-            if (visuals != null)
-            {
-                visuals.SetFacing(assignedTable.SeatedFacingDirection);
-            }
+            Vector3 targetPos = assignedTable.GetSeatPositionForCustomer(this);
+            float seatY = isStanding
+                ? GetGroundedY(targetPos.x, targetPos.y)
+                : targetPos.y + feetGroundOffset;
+            transform.position = new Vector3(targetPos.x, seatY, transform.position.z);
         }
-
-        bool isStanding = assignedTable != null && assignedTable.IsStandingSpot;
 
         if (isStanding)
         {
+            SetSortingOrder(assignedTable != null ? assignedTable.StandingCustomerSortingOrder : 4);
             if (visuals != null)
             {
+                int faceDir = (assignedTable != null && transform.position.x < assignedTable.transform.position.x) ? 1 : -1;
+                visuals.SetFacing(faceDir);
                 visuals.SetState(CustomerVisualState.Idle);
             }
             if (assignedTable != null)
             {
-                assignedTable.Occupy(this);
+                assignedTable.OccupySeat(this, assignedSeatSlot);
             }
             StartCoroutine(DecideNextOrderRoutine(UnityEngine.Random.Range(0.4f, 0.8f)));
             yield break;
         }
 
+        // Seated on FrontFacing chair
+        SetSortingOrder(assignedTable != null ? assignedTable.SeatedCustomerSortingOrder : -6);
         if (visuals != null)
         {
+            visuals.SetFacing(0); // Front facing when sitting
             visuals.SetState(CustomerVisualState.Sit);
         }
 
@@ -839,7 +982,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (assignedTable != null)
         {
-            assignedTable.Occupy(this);
+            assignedTable.OccupySeat(this, assignedSeatSlot);
         }
 
         StartCoroutine(DecideNextOrderRoutine(UnityEngine.Random.Range(0.6f, 1.2f)));
@@ -857,6 +1000,43 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void ChooseNewOrder()
     {
+        // 0. If part of a dining group: ONLY the group leader orders a Pyramid Tower; companions wait for it!
+        if (isPartOfGroup)
+        {
+            if (isGroupLeader)
+            {
+                int index = (availableDrinks != null && availableDrinks.Length > 0) ? UnityEngine.Random.Range(0, availableDrinks.Length) : 0;
+                currentOrder = (availableDrinks != null && availableDrinks.Length > 0) ? availableDrinks[index] : null;
+                currentTrayOrder = TrayOrder.CreatePyramid(currentOrder);
+
+                if (currentOrder != null && currentTrayOrder != null)
+                {
+                    currentOrderVariantIndex = currentTrayOrder.PrimaryVariantIndex;
+                    currentOrderLiquidColor = currentTrayOrder.PrimaryLiquidColor;
+                    state = CustomerState.WaitingForDrink;
+                    patienceTimer = patienceDuration;
+
+                    if (orderBubble != null)
+                    {
+                        orderBubble.ShowOrder(currentTrayOrder);
+                    }
+
+                    Debug.Log($"[CustomerNPC] Group Leader Pyramid Order: {currentTrayOrder.OrderName} for table {assignedTable?.name}");
+                    return;
+                }
+            }
+            else
+            {
+                // Companion: do not show separate order; wait for the group's Pyramid Tower
+                currentOrder = null;
+                currentTrayOrder = null;
+                patienceTimer = patienceDuration;
+                state = CustomerState.WaitingForDrink;
+                if (orderBubble != null) orderBubble.HideOrder();
+                return;
+            }
+        }
+
         // 1. Check Odd Cup chance
         if (allowOddCup && oddCupData != null && UnityEngine.Random.value < oddCupChance)
         {
@@ -868,18 +1048,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
             int index = UnityEngine.Random.Range(0, availableDrinks.Length);
             currentOrder = availableDrinks[index];
 
-            bool isAtGroupTable = (assignedTable != null && assignedTable.IsGroupTable && !assignedTable.IsStandingSpot);
-
-            // ONLY group tables order Pyramid Tower Tray (ถาดพีระมิดจะมาเฉพาะโต๊ะที่กลุ่มคนเยอะๆ และจะมาเป็นทั้งถาด)
-            if (isAtGroupTable)
-            {
-                currentTrayOrder = TrayOrder.CreatePyramid(currentOrder);
-            }
-            else
-            {
-                // All other patrons order standard individual cups (อันอื่นๆก็แยกแก้วแบบปกติ)
-                currentTrayOrder = TrayOrder.CreateSingle(currentOrder);
-            }
+            // Solo customers always order standard individual cups; only Group Leaders order Pyramid Towers!
+            currentTrayOrder = TrayOrder.CreateSingle(currentOrder);
         }
 
         if (currentOrder != null && currentTrayOrder != null)
@@ -978,10 +1148,28 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (isPyramidOrder)
         {
             // Must have whole pyramid tray or majority surviving cups
-            bool canDeliverPyramid = (tray.CurrentTrayOrder != null && tray.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid) ||
-                                     tray.Cups.Count >= 4;
+            bool hasPyramidQuantity = (tray.CurrentTrayOrder != null && tray.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid) ||
+                                      tray.Cups.Count >= 4;
 
-            if (canDeliverPyramid)
+            if (!hasPyramidQuantity)
+            {
+                if (orderBubble != null)
+                {
+                    orderBubble.PlayMismatchFeedback();
+                }
+                if (Time.time - lastMismatchNotifyTime >= 1.25f)
+                {
+                    lastMismatchNotifyTime = Time.time;
+                    SaloonHUD.ShowNotification("❌ THIS GROUP TABLE REQUIRES A WHOLE PYRAMID TRAY (x6)!", new Color(1f, 0.45f, 0.35f));
+                }
+                return false;
+            }
+
+            // Must also match the exact drink type and cup variant shown in this group's order bubble!
+            Cup sampleCup = tray.Cups.Count > 0 ? tray.Cups[0] : null;
+            bool pyramidMatchesOrder = acceptAnyDrink || (sampleCup != null && CanAcceptDrink(sampleCup));
+
+            if (pyramidMatchesOrder)
             {
                 tray.DeliverWholeTray(out List<Cup> deliveredCups, out int brokenCount);
                 ExecuteWholeTrayDeliverySuccess(deliveredCups, brokenCount, playerObj);
@@ -996,7 +1184,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 if (Time.time - lastMismatchNotifyTime >= 1.25f)
                 {
                     lastMismatchNotifyTime = Time.time;
-                    SaloonHUD.ShowNotification("❌ THIS GROUP TABLE REQUIRES A WHOLE PYRAMID TRAY (x6)!", new Color(1f, 0.45f, 0.35f));
+                    string orderDesc = (currentOrder != null) ? currentOrder.CupName : "matching pyramid";
+                    SaloonHUD.ShowNotification($"❌ WRONG PYRAMID! GROUP WANTS: {orderDesc.ToUpper()}!", new Color(1f, 0.38f, 0.32f));
                 }
                 return false;
             }
@@ -1104,10 +1293,25 @@ public class CustomerNPC : MonoBehaviour, IShootable
             assignedTable.PlaceServedCups(cupsDelivered);
         }
 
+        // If this customer is part of a dining group, celebrate and drink together with companions
+        if (isPartOfGroup && groupMembers != null)
+        {
+            for (int i = 0; i < groupMembers.Count; i++)
+            {
+                CustomerNPC companion = groupMembers[i];
+                if (companion != null && companion != this && companion.State == CustomerState.WaitingForDrink)
+                {
+                    companion.OnGroupPyramidServed(cupsDelivered);
+                }
+            }
+        }
+
         if (visuals != null)
         {
             visuals.PlayCheerBounce();
-            bool isStanding = personality == CustomerPersonality.CounterCowboy || (assignedTable != null && assignedTable.IsStandingSpot);
+            bool isStanding = personality == CustomerPersonality.CounterCowboy || 
+                              (assignedTable != null && assignedTable.IsStandingSpot) || 
+                              (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
             if (isStanding)
             {
                 bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
@@ -1185,14 +1389,16 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (assignedTable != null)
         {
-            assignedTable.PlaceServedCup(cup);
+            assignedTable.PlaceServedDrinkForCustomer(this, cup);
         }
 
         if (visuals != null)
         {
             visuals.PlayCheerBounce();
 
-            bool isStanding = personality == CustomerPersonality.CounterCowboy || (assignedTable != null && assignedTable.IsStandingSpot);
+            bool isStanding = personality == CustomerPersonality.CounterCowboy || 
+                              (assignedTable != null && assignedTable.IsStandingSpot) || 
+                              (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
             if (isStanding)
             {
                 // Counter cowboy drinking: face away if facing counter direction (0) or front if facing room
@@ -1240,21 +1446,23 @@ public class CustomerNPC : MonoBehaviour, IShootable
             elapsed += Time.deltaTime;
             if (assignedTable != null)
             {
-                assignedTable.SetServedDrinkLiquidRatio(1f - Mathf.Clamp01(elapsed / duration));
+                assignedTable.SetServedDrinkLiquidRatioForCustomer(this, 1f - Mathf.Clamp01(elapsed / duration));
             }
             yield return null;
         }
 
         if (assignedTable != null)
         {
-            assignedTable.SetServedDrinkLiquidRatio(0f);
+            assignedTable.SetServedDrinkLiquidRatioForCustomer(this, 0f);
         }
 
         state = CustomerState.Satisfied;
 
         if (visuals != null)
         {
-            bool wasStanding = personality == CustomerPersonality.CounterCowboy || (assignedTable != null && assignedTable.IsStandingSpot);
+            bool wasStanding = personality == CustomerPersonality.CounterCowboy || 
+                               (assignedTable != null && assignedTable.IsStandingSpot) || 
+                               (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
             visuals.SetState(wasStanding ? CustomerVisualState.Idle : CustomerVisualState.IdleSit);
         }
 
@@ -1262,12 +1470,15 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             yield return new WaitForSeconds(0.3f);
 
-            bool wasStanding = assignedTable != null && assignedTable.IsStandingSpot;
+            bool wasStanding = (assignedTable != null && assignedTable.IsStandingSpot) || 
+                               (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
             if (assignedTable != null)
             {
-                assignedTable.Vacate();
+                assignedTable.VacateSeat(this);
                 assignedTable = null;
+                assignedSeatSlot = null;
             }
+            SetSortingOrder(4);
 
             if (!wasStanding && visuals != null)
             {
@@ -1293,7 +1504,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             yield return new WaitForSeconds(nextOrderDelay);
             if (assignedTable != null)
             {
-                assignedTable.ClearServedDrinks();
+                assignedTable.ClearServedDrinkForCustomer(this);
             }
             ChooseNewOrder();
         }
@@ -1303,13 +1514,16 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         state = CustomerState.StandingUp;
 
-        bool wasStanding = assignedTable != null && assignedTable.IsStandingSpot;
+        bool wasStanding = (assignedTable != null && assignedTable.IsStandingSpot) || 
+                           (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
 
         if (assignedTable != null)
         {
-            assignedTable.Vacate();
+            assignedTable.VacateSeat(this);
             assignedTable = null;
+            assignedSeatSlot = null;
         }
+        SetSortingOrder(4);
 
         if (!wasStanding)
         {
@@ -1674,9 +1888,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // Release table or standing spot immediately
         if (assignedTable != null)
         {
-            assignedTable.Vacate();
+            assignedTable.VacateSeat(this);
             assignedTable = null;
+            assignedSeatSlot = null;
         }
+        SetSortingOrder(4);
         if (orderBubble != null) orderBubble.HideOrder();
 
         // Smooth knockback slide
@@ -1684,6 +1900,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         // Flees the saloon in terror
         state = CustomerState.DashingToExit;
+        PromoteNextGroupLeaderIfNeeded();
         int exitDir = (exitPosition.x > transform.position.x) ? 1 : -1;
         if (visuals != null)
         {
@@ -1715,10 +1932,13 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (assignedTable != null)
         {
-            assignedTable.Vacate();
+            assignedTable.VacateSeat(this);
             assignedTable = null;
+            assignedSeatSlot = null;
         }
+        SetSortingOrder(4);
         if (orderBubble != null) orderBubble.HideOrder();
+        PromoteNextGroupLeaderIfNeeded();
 
         float dirX = Mathf.Sign(hitDirection.x != 0 ? hitDirection.x : 1f);
         float startX = transform.position.x;
@@ -1813,9 +2033,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void OnDestroy()
     {
-        if (assignedTable != null && assignedTable.Customer == this)
+        if (assignedTable != null)
         {
-            assignedTable.Vacate();
+            assignedTable.VacateSeat(this);
+            assignedTable = null;
+            assignedSeatSlot = null;
         }
     }
 

@@ -1808,7 +1808,14 @@ public class BartenderCounter : MonoBehaviour
             if (playerCarryingPyramid && !playerPyramidClaimed)
             {
                 CupData mainDrink = playerTray.CurrentTrayOrder?.PrimaryCupData ?? (playerTray.Cups.Count > 0 ? playerTray.Cups[0].Data : null);
-                if (mainDrink == npc.CurrentOrder || (mainDrink != null && mainDrink.CupType == npc.CurrentOrder.CupType))
+                int mainVar = playerTray.CurrentTrayOrder != null
+                    ? playerTray.CurrentTrayOrder.PrimaryVariantIndex
+                    : (playerTray.Cups.Count > 0 ? playerTray.Cups[0].VariantIndex : 0);
+
+                bool typeMatch = (mainDrink == npc.CurrentOrder || (mainDrink != null && mainDrink.CupType == npc.CurrentOrder.CupType));
+                bool varMatch = (npc.CurrentOrderVariantIndex < 0 || mainVar == npc.CurrentOrderVariantIndex);
+
+                if (typeMatch && varMatch)
                 {
                     playerPyramidClaimed = true;
                     covered = true;
@@ -1824,7 +1831,11 @@ public class BartenderCounter : MonoBehaviour
                     if (counterSlots[i].CurrentTray != null && counterSlots[i].CurrentTray.OrderType == TrayOrderType.Pyramid)
                     {
                         CupData slotDrink = counterSlots[i].CurrentDrink;
-                        if (slotDrink == npc.CurrentOrder || (slotDrink != null && slotDrink.CupType == npc.CurrentOrder.CupType))
+                        int slotVar = counterSlots[i].CurrentVariantIndex;
+                        bool typeMatch = (slotDrink == npc.CurrentOrder || (slotDrink != null && slotDrink.CupType == npc.CurrentOrder.CupType));
+                        bool varMatch = (npc.CurrentOrderVariantIndex < 0 || slotVar == npc.CurrentOrderVariantIndex);
+
+                        if (typeMatch && varMatch)
                         {
                             slotOccupied[i] = true;
                             covered = true;
@@ -1837,7 +1848,11 @@ public class BartenderCounter : MonoBehaviour
             if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType == TrayOrderType.Pyramid)
             {
                 CupData prepDrink = currentPreppingOrder.PrimaryCupData;
-                if (prepDrink == npc.CurrentOrder || (prepDrink != null && prepDrink.CupType == npc.CurrentOrder.CupType))
+                int prepVar = currentPreppingOrder.PrimaryVariantIndex;
+                bool typeMatch = (prepDrink == npc.CurrentOrder || (prepDrink != null && prepDrink.CupType == npc.CurrentOrder.CupType));
+                bool varMatch = (npc.CurrentOrderVariantIndex < 0 || prepVar == npc.CurrentOrderVariantIndex);
+
+                if (typeMatch && varMatch)
                 {
                     currentPrepClaimed = true;
                     covered = true;

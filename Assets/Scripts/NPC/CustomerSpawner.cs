@@ -43,6 +43,15 @@ public class CustomerSpawner : MonoBehaviour
     [Tooltip("Maximum vertical delta to consider a table or spot (allows choosing Floor 2 tables)")]
     [SerializeField] private float maxVerticalDelta = 12.0f;
 
+    [Header("Group Seating")]
+    [Tooltip("Chance (0..1) that a group of customers arrives together instead of a solo customer")]
+    [Range(0f, 1f)]
+    [SerializeField] private float groupSpawnChance = 0.14f;
+    [Tooltip("Minimum customer group size")]
+    [SerializeField] private int minGroupSize = 2;
+    [Tooltip("Maximum customer group size")]
+    [SerializeField] private int maxGroupSize = 3;
+
     [Header("Drink Menu Override (Optional)")]
     [SerializeField] private CupData[] drinksMenu;
     [SerializeField] private CupData oddCupData;
@@ -289,7 +298,80 @@ public class CustomerSpawner : MonoBehaviour
             return thugNpc;
         }
 
-        // 3. For table guests and counter cowboys, find available spot
+        // 3. Check for Group Arrival (groups sit together at available table slots)
+        int remainingCap = maxConcurrentCustomers - ActiveCustomerCount;
+        bool wantGroup = Random.value < groupSpawnChance && remainingCap >= minGroupSize;
+        if (wantGroup)
+        {
+            int targetGroupSize = Random.Range(minGroupSize, maxGroupSize + 1);
+            targetGroupSize = Mathf.Min(targetGroupSize, remainingCap);
+
+            CustomerTable groupTable = CustomerTable.FindAvailableTableForGroup(spawnPos, targetGroupSize, maxVerticalDelta);
+            // Fallback door search for group table
+            if (groupTable == null && entranceDoors.Length > 1)
+            {
+                for (int i = 0; i < entranceDoors.Length; i++)
+                {
+                    Transform altDoor = entranceDoors[i];
+                    if (altDoor != null && altDoor != chosenDoor)
+                    {
+                        CustomerTable altTable = CustomerTable.FindAvailableTableForGroup(altDoor.position, targetGroupSize, maxVerticalDelta);
+                        if (altTable != null)
+                        {
+                            chosenDoor = altDoor;
+                            spawnPos = chosenDoor.position;
+                            exitPos = spawnPos;
+                            groupTable = altTable;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (groupTable != null)
+            {
+                CustomerNPC firstNpc = null;
+                List<CustomerNPC> groupList = new List<CustomerNPC>();
+
+                for (int i = 0; i < targetGroupSize; i++)
+                {
+                    CustomerArchetype memberArch = (i == 0) ? rolledArchetype : RollArchetype();
+                    if (memberArch == CustomerArchetype.Thug) memberArch = CustomerArchetype.Regular;
+
+                    GameObject memberPrefab = GetPrefabForArchetype(memberArch);
+                    if (memberPrefab == null) memberPrefab = customerPrefab;
+
+                    Vector3 memberSpawnPos = spawnPos + new Vector3((i - (targetGroupSize - 1) * 0.5f) * 0.4f, 0f, 0f);
+                    GameObject memberGo = SafeInstantiatePrefab(memberPrefab, memberSpawnPos, Quaternion.identity);
+                    CustomerNPC memberNpc = memberGo.GetComponent<CustomerNPC>();
+                    if (memberNpc != null)
+                    {
+                        if (drinksMenu != null && drinksMenu.Length > 0)
+                        {
+                            memberNpc.SetupMenu(drinksMenu, oddCupData);
+                        }
+
+                        memberNpc.SetArchetype(memberArch);
+                        memberNpc.SetPersonality(CustomerPersonality.TableGuest);
+                        groupList.Add(memberNpc);
+                        memberNpc.SetupAsGroupMember(groupList, isLeader: (i == 0));
+                        memberNpc.InitializeCustomer(groupTable, exitPos);
+                        activeCustomers.Add(memberNpc);
+
+                        if (firstNpc == null) firstNpc = memberNpc;
+                    }
+                }
+
+                PlayDoorChime();
+                SaloonHUD.ShowNotification($"👥 GROUP OF {targetGroupSize} GUESTS ARRIVED! (PYRAMID ORDER)", new Color(0.4f, 0.82f, 1f));
+                Debug.Log($"[CustomerSpawner] 👥 Group of {targetGroupSize} entered via {chosenDoor.name} going to table {groupTable.name} (Pyramid Order)!");
+
+                spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
+                return firstNpc;
+            }
+        }
+
+        // 4. For solo table guests and counter cowboys, find available spot
         bool rollForCowboy = Random.value < counterCowboyChance;
         bool isCowboy = rollForCowboy;
 

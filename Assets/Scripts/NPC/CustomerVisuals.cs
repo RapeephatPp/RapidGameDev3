@@ -206,6 +206,14 @@ public class CustomerVisuals : MonoBehaviour
     private int facingDirection = 1;
     public int FacingDirection => facingDirection;
     public SpriteRenderer MainRenderer => spriteRenderer;
+    public int SortingOrder
+    {
+        get => spriteRenderer != null ? spriteRenderer.sortingOrder : 4;
+        set
+        {
+            if (spriteRenderer != null) spriteRenderer.sortingOrder = value;
+        }
+    }
 
     public void SetFacing(int direction)
     {

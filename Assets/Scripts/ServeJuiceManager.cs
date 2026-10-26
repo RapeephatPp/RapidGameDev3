@@ -501,19 +501,56 @@ public class ServeJuiceManager : MonoBehaviour
         }
     }
 
-    public void DoHitstop(float duration)
+    // เก็บ Reference ของ Coroutine และเวลาที่เกิด Hitstop ล่าสุด ป้องกันการซ้อนทับ
+    private Coroutine activeHitstopRoutine;
+    private float lastHitstopTime = -1f;
+
+    /// <summary>
+    /// สั่งทำงาน Micro-Hitstop frame pause เมื่อยิงโดนศัตรูหรือส่งแก้ว
+    /// ป้องกันการรันซ้อนกัน (Overlap) โดยจะยกเลิกตัวเก่าแล้ว Refresh เวลาใหม่ทันที
+    /// </summary>
+    public void DoHitstop(float duration, float slowScale = 0.08f)
     {
         if (duration <= 0f) return;
-        StartCoroutine(HitstopRoutine(duration));
+
+        // ถ้าเกมถูก Pause อยู่ในหน้าเมนู (Time.timeScale == 0) ห้ามสั่งให้ทำงาน
+        if (PauseMenu.GameIsPaused || Time.timeScale == 0f) return;
+
+        // Throttle เล็กน้อย (25ms) ป้องกันสแปม Hitstop ถี่เกินไปหากกระสุน 1 นัดโดนศัตรู 2 ตัวพร้อมกัน
+        if (Time.unscaledTime - lastHitstopTime < 0.025f && activeHitstopRoutine != null)
+        {
+            return;
+        }
+        lastHitstopTime = Time.unscaledTime;
+
+        // ถ้ามี Hitstop เดิมกำลังรันอยู่ ให้ตัดทิ้งทันที ป้องกัน Race Condition
+        if (activeHitstopRoutine != null)
+        {
+            StopCoroutine(activeHitstopRoutine);
+            activeHitstopRoutine = null;
+        }
+
+        activeHitstopRoutine = StartCoroutine(HitstopRoutine(duration, slowScale));
     }
 
-    private IEnumerator HitstopRoutine(float duration)
+    private IEnumerator HitstopRoutine(float duration, float slowScale)
     {
-        float prevScale = Time.timeScale;
-        // Subtle micro-slowdown so inputs and movement feel physical
-        Time.timeScale = 0.08f;
+        Time.timeScale = Mathf.Clamp(slowScale, 0.02f, 1f);
+
+        // รอตามเวลาจริง (Realtime) เพราะ timeScale ลดลง
         yield return new WaitForSecondsRealtime(duration);
-        Time.timeScale = prevScale;
+
+        // ตรวจสอบว่าระหว่าง Hitstop ผู้เล่นเปิดเมนู Pause / Shop / Summary หรือไม่
+        bool isPaused = PauseMenu.GameIsPaused ||
+                        (DayManager.Instance != null && DayManager.Instance.CurrentPhase == DayPhase.ShiftSummary) ||
+                        (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen);
+
+        if (!isPaused)
+        {
+            Time.timeScale = 1.0f; // คืนค่าความเร็วปกติ 1.0f เสมอ
+        }
+
+        activeHitstopRoutine = null;
     }
 
     private void PlayChime(bool isPyramid)

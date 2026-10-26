@@ -49,10 +49,6 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [AnimatorState] Name='Left Walk'
   - [AnimatorState] Name='Slip or surprise 3 side '
   - [AsepriteImportData] Name=''
-<<<<<<< Updated upstream
-WARNING: Player GameObject not found in currently active scene.
-=======
-<<<<<<< HEAD
 Found Player: Player
   - Animator: TavernGirl_AnimPack
   - SpriteRenderer: Player
@@ -65,7 +61,3 @@ Found Player: Player
   -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.
   -> Configured unified CustomerSpawner across 2 entrance doors.
 === SETUP COMPLETE ===
-=======
-WARNING: Player GameObject not found in currently active scene.
->>>>>>> 29a74fa7356145eb9afc806f4b883466b40809e5
->>>>>>> Stashed changes
