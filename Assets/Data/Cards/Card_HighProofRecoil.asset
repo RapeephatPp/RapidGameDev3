@@ -16,10 +16,9 @@ MonoBehaviour:
   title: HIGH-PROOF POWDER
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F4A5"
-  hazardText: Heavy gunpowder! Revolver shots kick your tray 2x harder.
-  rewardText: All drinks grant +30% tips & faster gun reload!
-  description: "HAZARD: Heavy gunpowder! Revolver shots kick your tray 2x harder.\n\nBONUS:
-    All drinks grant +30% tips & faster gun reload!"
+  hazardText: 2x Gun Recoil
+  rewardText: +30% Tips & Fast Reload
+  description: "2x Gun Recoil\n+30% Tips & Fast Reload"
   price: 40
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

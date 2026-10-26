@@ -108,7 +108,35 @@ public class UpgradeCardData : ScriptableObject
     {
         if (string.IsNullOrEmpty(description) || description.StartsWith("HAZARD:"))
         {
-            description = $"HAZARD: {hazardText}\n\nBONUS: {rewardText}";
+            description = $"{hazardText}\n{rewardText}";
+        }
+    }
+
+    public string GetConciseHazardText()
+    {
+        switch (cardType)
+        {
+            case UpgradeCardType.SlipperyVarnish: return "+45% Cup Slide";
+            case UpgradeCardType.CrystalGlassware: return "1-Hit Cup Shatter";
+            case UpgradeCardType.HeavyPour: return "+60% Cup Weight";
+            case UpgradeCardType.OutlawRaid: return "2x Outlaws";
+            case UpgradeCardType.HighProofRecoil: return "2x Gun Recoil";
+            case UpgradeCardType.ThirstyRush: return "-25% Patience";
+            default: return hazardText;
+        }
+    }
+
+    public string GetConciseRewardText()
+    {
+        switch (cardType)
+        {
+            case UpgradeCardType.SlipperyVarnish: return "+40% Tips";
+            case UpgradeCardType.CrystalGlassware: return "+$15 / Drink";
+            case UpgradeCardType.HeavyPour: return "+$15 / Drink";
+            case UpgradeCardType.OutlawRaid: return "2x Bounty";
+            case UpgradeCardType.HighProofRecoil: return "+30% Tips & Fast Reload";
+            case UpgradeCardType.ThirstyRush: return "+40% Pour Speed & +$10/Drink";
+            default: return rewardText;
         }
     }
 
@@ -124,7 +152,7 @@ public class UpgradeCardData : ScriptableObject
         card.title = title;
         card.hazardText = hazardText;
         card.rewardText = rewardText;
-        card.description = $"HAZARD: {hazardText}\n\nBONUS: {rewardText}";
+        card.description = $"{hazardText}\n{rewardText}";
         card.price = 0;
         card.iconGlyph = icon;
 
@@ -175,38 +203,38 @@ public class UpgradeCardData : ScriptableObject
             CreateRuntimeCard(
                 UpgradeCardType.SlipperyVarnish,
                 "SLIPPERY VARNISH",
-                "Freshly waxed tray! Cups slide 45% faster when tilting.",
-                "Generous patrons pay +40% higher speed tips!"             
+                "+45% Cup Slide",
+                "+40% Tips"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.CrystalGlassware,
                 "CRYSTAL GLASSWARE",
-                "Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).",
-                "All drinks sell for +$15 extra base price!"
+                "1-Hit Cup Shatter",
+                "+$15 / Drink"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.HeavyPour,
                 "HEAVY POUR",
-                "Overfilled mugs! Cups weigh +60% more and tip the tray faster.",
-                "Earn +$15 bonus payout on every delivered drink!"
+                "+60% Cup Weight",
+                "+$15 / Drink"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.OutlawRaid,
                 "OUTLAW RAID",
-                "Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!",
-                "Sheriff pays 2x Bounty ($50) for every outlaw stopped!"
+                "2x Outlaws",
+                "2x Bounty"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.HighProofRecoil,
                 "HIGH-PROOF POWDER",
-                "Heavy gunpowder! Revolver shots kick your tray 2x harder.",
-                "All drinks grant +30% tips & faster gun reload!"
+                "2x Gun Recoil",
+                "+30% Tips & Fast Reload"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.ThirstyRush,
                 "THIRSTY RUSH HOUR",
-                "Rowdy crowd! Customers lose patience 25% faster.",
-                "Bartender pours 40% faster & +$10 bonus per drink!"
+                "-25% Patience",
+                "+40% Pour Speed & +$10/Drink"
             )
         };
     }

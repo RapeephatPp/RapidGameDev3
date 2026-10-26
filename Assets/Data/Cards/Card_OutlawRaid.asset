@@ -16,10 +16,9 @@ MonoBehaviour:
   title: OUTLAW RAID
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F920"
-  hazardText: Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!
-  rewardText: Sheriff pays 2x Bounty ($50) for every outlaw stopped!
-  description: "HAZARD: Outlaw Thugs & Dine-and-Dashers raid the saloon 2x as often!\n\nBONUS:
-    Sheriff pays 2x Bounty ($50) for every outlaw stopped!"
+  hazardText: 2x Outlaws
+  rewardText: 2x Bounty
+  description: "2x Outlaws\n2x Bounty"
   price: 50
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

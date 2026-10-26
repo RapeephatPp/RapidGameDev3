@@ -16,10 +16,9 @@ MonoBehaviour:
   title: CRYSTAL GLASSWARE
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F377"
-  hazardText: Ultra-thin crystal! Cups shatter in 1 hard impact (no crack warning).
-  rewardText: All drinks sell for +$15 extra base price!
-  description: "HAZARD: Ultra-thin crystal! Cups shatter in 1 hard impact (no crack
-    warning).\n\nBONUS: All drinks sell for +$15 extra base price!"
+  hazardText: 1-Hit Cup Shatter
+  rewardText: +$15 / Drink
+  description: "1-Hit Cup Shatter\n+$15 / Drink"
   price: 40
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

@@ -214,33 +214,28 @@ public class ServeJuiceManager : MonoBehaviour
     {
         InitProceduralAssets();
 
-        // 1. Floating Score & Tip Text
-        string text;
+        // 1. Floating Score & Tip Text (concise number only)
+        string text = $"+${moneyEarned}";
         Color textColor;
 
         if (isPyramidTower)
         {
-            text = $"+${moneyEarned} TOWER BONUS!";
             textColor = new Color(1f, 0.88f, 0.25f);
         }
         else if (isQuickdraw && isExactVariant)
         {
-            text = $"+${moneyEarned} QUICK & PERFECT!";
             textColor = new Color(1f, 0.95f, 0.35f);
         }
         else if (isQuickdraw)
         {
-            text = $"+${moneyEarned} QUICKDRAW!";
             textColor = new Color(1f, 0.85f, 0.2f);
         }
         else if (isExactVariant)
         {
-            text = $"+${moneyEarned} PERFECT!";
             textColor = new Color(0.4f, 1f, 0.45f);
         }
         else
         {
-            text = $"+${moneyEarned}";
             textColor = new Color(1f, 0.90f, 0.30f);
         }
 
@@ -270,7 +265,7 @@ public class ServeJuiceManager : MonoBehaviour
         PlayChime(isPyramidTower);
     }
 
-    private void SpawnFloatingText(Vector3 worldPos, string text, Color color, float scaleMultiplier)
+    public void SpawnFloatingText(Vector3 worldPos, string text, Color color, float scaleMultiplier = 1f)
     {
         GameObject textObj = new GameObject("ServeScorePopup");
         textObj.transform.position = worldPos;

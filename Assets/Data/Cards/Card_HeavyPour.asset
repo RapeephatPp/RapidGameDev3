@@ -16,10 +16,9 @@ MonoBehaviour:
   title: HEAVY POUR
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F37A"
-  hazardText: Overfilled mugs! Cups weigh +60% more and tip the tray faster.
-  rewardText: Earn +$15 bonus payout on every delivered drink!
-  description: "HAZARD: Overfilled mugs! Cups weigh +60% more and tip the tray faster.\n\nBONUS:
-    Earn +$15 bonus payout on every delivered drink!"
+  hazardText: +60% Cup Weight
+  rewardText: +$15 / Drink
+  description: "+60% Cup Weight\n+$15 / Drink"
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

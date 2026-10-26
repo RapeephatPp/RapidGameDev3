@@ -1182,67 +1182,42 @@ public class BartenderCounter : MonoBehaviour
 
     private void EnsureStandingSpots()
     {
-        if (leftStandingSpot == null)
+        EnsureSingleStandingSpot(ref leftStandingSpot, "StandingSpotL", "CounterSpot_Left", -2.8f, 1);
+        EnsureSingleStandingSpot(ref rightStandingSpot, "StandingSpotR", "CounterSpot_Right", 2.8f, -1);
+    }
+
+    private void EnsureSingleStandingSpot(ref CustomerTable spot, string primaryName, string altName, float localX, int facingDirection)
+    {
+        if (spot == null)
         {
-            Transform foundLeft = transform.Find("StandingSpotL") ?? transform.Find("CounterSpot_Left");
-            if (foundLeft == null && transform.parent != null)
+            Transform found = transform.Find(primaryName) ?? transform.Find(altName);
+            if (found == null && transform.parent != null)
             {
-                foundLeft = transform.parent.Find("StandingSpotL");
+                found = transform.parent.Find(primaryName);
             }
 
-            if (foundLeft != null)
+            if (found != null)
             {
-                leftStandingSpot = foundLeft.GetComponent<CustomerTable>();
+                spot = found.GetComponent<CustomerTable>();
             }
             else
             {
-                GameObject spotGo = new GameObject("StandingSpotL");
+                GameObject spotGo = new GameObject(primaryName);
                 spotGo.transform.SetParent(transform, false);
-                spotGo.transform.localPosition = new Vector3(-2.8f, 1.0f, 0f);
+                spotGo.transform.localPosition = new Vector3(localX, 1.0f, 0f);
 
                 BoxCollider2D bc = spotGo.AddComponent<BoxCollider2D>();
                 bc.isTrigger = true;
                 bc.offset = new Vector2(0f, 1.0f);
                 bc.size = new Vector2(1.5f, 2.0f);
 
-                leftStandingSpot = spotGo.AddComponent<CustomerTable>();
+                spot = spotGo.AddComponent<CustomerTable>();
             }
         }
 
-        if (rightStandingSpot == null)
+        if (spot != null)
         {
-            Transform foundRight = transform.Find("StandingSpotR") ?? transform.Find("CounterSpot_Right");
-            if (foundRight == null && transform.parent != null)
-            {
-                foundRight = transform.parent.Find("StandingSpotR");
-            }
-
-            if (foundRight != null)
-            {
-                rightStandingSpot = foundRight.GetComponent<CustomerTable>();
-            }
-            else
-            {
-                GameObject spotGo = new GameObject("StandingSpotR");
-                spotGo.transform.SetParent(transform, false);
-                spotGo.transform.localPosition = new Vector3(2.8f, 1.0f, 0f);
-
-                BoxCollider2D bc = spotGo.AddComponent<BoxCollider2D>();
-                bc.isTrigger = true;
-                bc.offset = new Vector2(0f, 1.0f);
-                bc.size = new Vector2(1.5f, 2.0f);
-
-                rightStandingSpot = spotGo.AddComponent<CustomerTable>();
-            }
-        }
-
-        if (leftStandingSpot != null)
-        {
-            ConfigureSpotTable(leftStandingSpot, 1);
-        }
-        if (rightStandingSpot != null)
-        {
-            ConfigureSpotTable(rightStandingSpot, -1);
+            ConfigureSpotTable(spot, facingDirection);
         }
     }
 
@@ -1812,10 +1787,7 @@ public class BartenderCounter : MonoBehaviour
                     ? playerTray.CurrentTrayOrder.PrimaryVariantIndex
                     : (playerTray.Cups.Count > 0 ? playerTray.Cups[0].VariantIndex : 0);
 
-                bool typeMatch = (mainDrink == npc.CurrentOrder || (mainDrink != null && mainDrink.CupType == npc.CurrentOrder.CupType));
-                bool varMatch = (npc.CurrentOrderVariantIndex < 0 || mainVar == npc.CurrentOrderVariantIndex);
-
-                if (typeMatch && varMatch)
+                if (MatchesCustomerOrder(npc, mainDrink, mainVar))
                 {
                     playerPyramidClaimed = true;
                     covered = true;
@@ -1830,12 +1802,7 @@ public class BartenderCounter : MonoBehaviour
 
                     if (counterSlots[i].CurrentTray != null && counterSlots[i].CurrentTray.OrderType == TrayOrderType.Pyramid)
                     {
-                        CupData slotDrink = counterSlots[i].CurrentDrink;
-                        int slotVar = counterSlots[i].CurrentVariantIndex;
-                        bool typeMatch = (slotDrink == npc.CurrentOrder || (slotDrink != null && slotDrink.CupType == npc.CurrentOrder.CupType));
-                        bool varMatch = (npc.CurrentOrderVariantIndex < 0 || slotVar == npc.CurrentOrderVariantIndex);
-
-                        if (typeMatch && varMatch)
+                        if (MatchesCustomerOrder(npc, counterSlots[i].CurrentDrink, counterSlots[i].CurrentVariantIndex))
                         {
                             slotOccupied[i] = true;
                             covered = true;
@@ -1847,12 +1814,7 @@ public class BartenderCounter : MonoBehaviour
 
             if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType == TrayOrderType.Pyramid)
             {
-                CupData prepDrink = currentPreppingOrder.PrimaryCupData;
-                int prepVar = currentPreppingOrder.PrimaryVariantIndex;
-                bool typeMatch = (prepDrink == npc.CurrentOrder || (prepDrink != null && prepDrink.CupType == npc.CurrentOrder.CupType));
-                bool varMatch = (npc.CurrentOrderVariantIndex < 0 || prepVar == npc.CurrentOrderVariantIndex);
-
-                if (typeMatch && varMatch)
+                if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex))
                 {
                     currentPrepClaimed = true;
                     covered = true;
@@ -1878,10 +1840,7 @@ public class BartenderCounter : MonoBehaviour
                 Cup pCup = inFlightPlayerCups[p];
                 if (pCup == null || pCup.Data == null) continue;
 
-                bool typeMatch = (pCup.Data == npc.CurrentOrder || pCup.Data.CupType == npc.CurrentOrder.CupType);
-                bool varMatch = (npc.CurrentOrderVariantIndex < 0 || pCup.VariantIndex == npc.CurrentOrderVariantIndex);
-
-                if (typeMatch && varMatch)
+                if (MatchesCustomerOrder(npc, pCup.Data, pCup.VariantIndex))
                 {
                     inFlightPlayerCups.RemoveAt(p);
                     covered = true;
@@ -1897,12 +1856,7 @@ public class BartenderCounter : MonoBehaviour
 
                     if (counterSlots[i].CurrentTray == null || counterSlots[i].CurrentTray.OrderType != TrayOrderType.Pyramid)
                     {
-                        CupData slotDrink = counterSlots[i].CurrentDrink;
-                        int slotVar = counterSlots[i].CurrentVariantIndex;
-                        bool typeMatch = (slotDrink == npc.CurrentOrder || (slotDrink != null && slotDrink.CupType == npc.CurrentOrder.CupType));
-                        bool varMatch = (npc.CurrentOrderVariantIndex < 0 || slotVar == npc.CurrentOrderVariantIndex);
-
-                        if (typeMatch && varMatch)
+                        if (MatchesCustomerOrder(npc, counterSlots[i].CurrentDrink, counterSlots[i].CurrentVariantIndex))
                         {
                             slotOccupied[i] = true;
                             covered = true;
@@ -1914,12 +1868,7 @@ public class BartenderCounter : MonoBehaviour
 
             if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType != TrayOrderType.Pyramid)
             {
-                CupData prepDrink = currentPreppingOrder.PrimaryCupData;
-                int prepVar = currentPreppingOrder.PrimaryVariantIndex;
-                bool typeMatch = (prepDrink == npc.CurrentOrder || (prepDrink != null && prepDrink.CupType == npc.CurrentOrder.CupType));
-                bool varMatch = (npc.CurrentOrderVariantIndex < 0 || prepVar == npc.CurrentOrderVariantIndex);
-
-                if (typeMatch && varMatch)
+                if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex))
                 {
                     currentPrepClaimed = true;
                     covered = true;
@@ -1937,17 +1886,20 @@ public class BartenderCounter : MonoBehaviour
             CustomerNPC targetNPC = unfulfilledOrders[0];
             bool isPyramid = (targetNPC.CurrentTrayOrder != null && targetNPC.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid);
 
-            if (isPyramid)
-            {
-                return TrayOrder.CreatePyramid(targetNPC.CurrentOrder, targetNPC.CurrentOrderVariantIndex, targetNPC.CurrentOrderLiquidColor);
-            }
-            else
-            {
-                return TrayOrder.CreateSingle(targetNPC.CurrentOrder, targetNPC.CurrentOrderVariantIndex, targetNPC.CurrentOrderLiquidColor);
-            }
+            return isPyramid
+                ? TrayOrder.CreatePyramid(targetNPC.CurrentOrder, targetNPC.CurrentOrderVariantIndex, targetNPC.CurrentOrderLiquidColor)
+                : TrayOrder.CreateSingle(targetNPC.CurrentOrder, targetNPC.CurrentOrderVariantIndex, targetNPC.CurrentOrderLiquidColor);
         }
 
         return null;
+    }
+
+    private static bool MatchesCustomerOrder(CustomerNPC npc, CupData drink, int variantIndex)
+    {
+        if (npc == null || npc.CurrentOrder == null || drink == null) return false;
+        bool typeMatch = (drink == npc.CurrentOrder || drink.CupType == npc.CurrentOrder.CupType);
+        bool varMatch = (npc.CurrentOrderVariantIndex < 0 || variantIndex == npc.CurrentOrderVariantIndex);
+        return typeMatch && varMatch;
     }
 
     #region Debug Test Order Hotkeys
@@ -2212,20 +2164,6 @@ public class BartenderCounter : MonoBehaviour
         return null;
     }
 
-    private int GetOccupiedSlotCount()
-    {
-        if (counterSlots == null) return 0;
-        int count = 0;
-        for (int i = 0; i < counterSlots.Length; i++)
-        {
-            if (counterSlots[i] != null && !counterSlots[i].IsEmpty)
-            {
-                count++;
-            }
-        }
-        return count;
-    }
-
     private List<CustomerDrinkOrder> GetAllActiveCustomerOrders()
     {
         List<CustomerDrinkOrder> orders = new List<CustomerDrinkOrder>();
@@ -2256,19 +2194,6 @@ public class BartenderCounter : MonoBehaviour
         }
 
         return orders;
-    }
-
-    private CupData GetViableStandardDrink(PlayerTray tray)
-    {
-        List<CupData> viable = new List<CupData>();
-        foreach (var drink in standardMenu)
-        {
-            if (drink == null) continue;
-            if (drink.CupType == CupType.OddCup && tray != null && tray.HasDrinks) continue;
-            if (tray == null || tray.CanPickUp(drink)) viable.Add(drink);
-        }
-        if (viable.Count == 0) return null;
-        return viable[Random.Range(0, viable.Count)];
     }
 
     private void UpdateOrderPreview()

@@ -179,28 +179,43 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
     }
 
+    private bool IsStandingPatron()
+    {
+        return personality == CustomerPersonality.CounterCowboy ||
+               (assignedTable != null && assignedTable.IsStandingSpot) ||
+               (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
+    }
+
+    private void PlayDrinkingVisuals()
+    {
+        if (visuals == null) return;
+        visuals.PlayCheerBounce();
+        if (IsStandingPatron())
+        {
+            bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
+            visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
+        }
+        else
+        {
+            visuals.SetState(CustomerVisualState.SittingDrink);
+        }
+    }
+
+    private void ReleaseAssignedSeat()
+    {
+        if (assignedTable != null)
+        {
+            assignedTable.VacateSeat(this);
+            assignedTable = null;
+            assignedSeatSlot = null;
+        }
+    }
+
     public void OnGroupPyramidServed(List<Cup> cups)
     {
         state = CustomerState.Drinking;
         if (orderBubble != null) orderBubble.HideOrder();
-
-        if (visuals != null)
-        {
-            visuals.PlayCheerBounce();
-            bool isStanding = personality == CustomerPersonality.CounterCowboy || 
-                              (assignedTable != null && assignedTable.IsStandingSpot) || 
-                              (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
-            if (isStanding)
-            {
-                bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
-                visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
-            }
-            else
-            {
-                visuals.SetState(CustomerVisualState.SittingDrink);
-            }
-        }
-
+        PlayDrinkingVisuals();
         StartCoroutine(DrinkingRoutine());
     }
 
@@ -672,6 +687,44 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
     }
 
+    private void WalkTowardsX(float targetX, float speed)
+    {
+        float diffX = targetX - transform.position.x;
+        int dir = (diffX > 0f) ? 1 : -1;
+        if (visuals != null)
+        {
+            visuals.SetFacing(dir);
+            visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
+        }
+
+        float nextX = Mathf.MoveTowards(transform.position.x, targetX, speed * Time.deltaTime);
+        float nextY = GetGroundedY(nextX, transform.position.y);
+        transform.position = new Vector3(nextX, nextY, transform.position.z);
+    }
+
+    private bool TryNavigateStairs(Vector3 targetPos, float speed, float floorThreshold = 2.5f)
+    {
+        if (Mathf.Abs(transform.position.y - targetPos.y) <= floorThreshold) return false;
+
+        if (currentStairTarget == null || Mathf.Abs(currentStairTarget.transform.position.y - transform.position.y) > floorThreshold)
+        {
+            currentStairTarget = StairTeleportZone.FindBestStair(transform.position, targetPos);
+        }
+
+        if (currentStairTarget == null) return false;
+
+        float stairX = currentStairTarget.transform.position.x;
+        if (Mathf.Abs(stairX - transform.position.x) <= 0.25f)
+        {
+            StartCoroutine(TakeStairsRoutine(currentStairTarget));
+        }
+        else
+        {
+            WalkTowardsX(stairX, speed);
+        }
+        return true;
+    }
+
     private void UpdateChasingPlayer()
     {
         if (isTransitioningStairs) return;
@@ -683,41 +736,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
             if (playerTarget == null) return;
         }
 
-        bool isDifferentFloor = Mathf.Abs(transform.position.y - playerTarget.position.y) > 2.2f;
-
-        if (isDifferentFloor)
+        if (TryNavigateStairs(playerTarget.position, walkSpeed, 2.2f))
         {
-            if (currentStairTarget == null || Mathf.Abs(currentStairTarget.transform.position.y - transform.position.y) > 2.2f)
-            {
-                currentStairTarget = StairTeleportZone.FindBestStair(transform.position, playerTarget.position);
-            }
-
-            if (currentStairTarget != null)
-            {
-                float stairX = currentStairTarget.transform.position.x;
-                float diffStairX = stairX - transform.position.x;
-                float stairDist = Mathf.Abs(diffStairX);
-
-                if (stairDist <= 0.25f)
-                {
-                    StartCoroutine(TakeStairsRoutine(currentStairTarget));
-                    return;
-                }
-                else
-                {
-                    int dir = (diffStairX > 0f) ? 1 : -1;
-                    if (visuals != null)
-                    {
-                        visuals.SetFacing(dir);
-                        visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
-                    }
-
-                    float nextX = Mathf.MoveTowards(transform.position.x, stairX, walkSpeed * Time.deltaTime);
-                    float nextY = GetGroundedY(nextX, transform.position.y);
-                    transform.position = new Vector3(nextX, nextY, transform.position.z);
-                    return;
-                }
-            }
+            return;
         }
 
         // On same floor as player
@@ -733,16 +754,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else
         {
-            int dir = (diffX > 0f) ? 1 : -1;
-            if (visuals != null)
-            {
-                visuals.SetFacing(dir);
-                visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
-            }
-
-            float nextX = Mathf.MoveTowards(transform.position.x, playerTarget.position.x, walkSpeed * 1.15f * Time.deltaTime);
-            float nextY = GetGroundedY(nextX, transform.position.y);
-            transform.position = new Vector3(nextX, nextY, transform.position.z);
+            WalkTowardsX(playerTarget.position.x, walkSpeed * 1.15f);
         }
     }
 
@@ -866,42 +878,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         Vector3 targetPos = assignedTable != null ? assignedTable.GetSeatPositionForCustomer(this) : transform.position;
-        bool isDifferentFloor = Mathf.Abs(transform.position.y - targetPos.y) > 2.5f;
-
-        if (isDifferentFloor)
+        if (TryNavigateStairs(targetPos, walkSpeed, 2.5f))
         {
-            // Need to take a staircase to reach the table's floor level
-            if (currentStairTarget == null || Mathf.Abs(currentStairTarget.transform.position.y - transform.position.y) > 2.5f)
-            {
-                currentStairTarget = StairTeleportZone.FindBestStair(transform.position, targetPos);
-            }
-
-            if (currentStairTarget != null)
-            {
-                float stairX = currentStairTarget.transform.position.x;
-                float diffStairX = stairX - transform.position.x;
-                float stairDist = Mathf.Abs(diffStairX);
-
-                if (stairDist <= 0.25f)
-                {
-                    StartCoroutine(TakeStairsRoutine(currentStairTarget));
-                    return;
-                }
-                else
-                {
-                    int dir = (diffStairX > 0f) ? 1 : -1;
-                    if (visuals != null)
-                    {
-                        visuals.SetFacing(dir);
-                        visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
-                    }
-
-                    float nextX = Mathf.MoveTowards(transform.position.x, stairX, walkSpeed * Time.deltaTime);
-                    float nextY = GetGroundedY(nextX, transform.position.y);
-                    transform.position = new Vector3(nextX, nextY, transform.position.z);
-                    return;
-                }
-            }
+            return;
         }
 
         // On the same floor as table
@@ -919,17 +898,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else
         {
-            int dir = (diffX > 0f) ? 1 : -1;
-            if (visuals != null)
-            {
-                visuals.SetFacing(dir);
-                visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
-            }
-
-            float nextX = Mathf.MoveTowards(transform.position.x, targetPos.x, walkSpeed * Time.deltaTime);
-            float nextY = GetGroundedY(nextX, transform.position.y);
-
-            transform.position = new Vector3(nextX, nextY, transform.position.z);
+            WalkTowardsX(targetPos.x, walkSpeed);
         }
     }
 
@@ -1306,22 +1275,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
         }
 
-        if (visuals != null)
-        {
-            visuals.PlayCheerBounce();
-            bool isStanding = personality == CustomerPersonality.CounterCowboy || 
-                              (assignedTable != null && assignedTable.IsStandingSpot) || 
-                              (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
-            if (isStanding)
-            {
-                bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
-                visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
-            }
-            else
-            {
-                visuals.SetState(CustomerVisualState.SittingDrink);
-            }
-        }
+        PlayDrinkingVisuals();
 
         if (playerObj != null)
         {
@@ -1392,25 +1346,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             assignedTable.PlaceServedDrinkForCustomer(this, cup);
         }
 
-        if (visuals != null)
-        {
-            visuals.PlayCheerBounce();
-
-            bool isStanding = personality == CustomerPersonality.CounterCowboy || 
-                              (assignedTable != null && assignedTable.IsStandingSpot) || 
-                              (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
-            if (isStanding)
-            {
-                // Counter cowboy drinking: face away if facing counter direction (0) or front if facing room
-                bool faceAway = (assignedTable != null && assignedTable.SeatedFacingDirection == 0);
-                visuals.SetState(faceAway ? CustomerVisualState.BackStandingDrink : CustomerVisualState.FrontStandingDrink);
-            }
-            else
-            {
-                // Seated guest drinking at table
-                visuals.SetState(CustomerVisualState.SittingDrink);
-            }
-        }
+        PlayDrinkingVisuals();
 
         if (playerObj != null)
         {
@@ -1460,10 +1396,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         if (visuals != null)
         {
-            bool wasStanding = personality == CustomerPersonality.CounterCowboy || 
-                               (assignedTable != null && assignedTable.IsStandingSpot) || 
-                               (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
-            visuals.SetState(wasStanding ? CustomerVisualState.Idle : CustomerVisualState.IdleSit);
+            visuals.SetState(IsStandingPatron() ? CustomerVisualState.Idle : CustomerVisualState.IdleSit);
         }
 
         if (archetype == CustomerArchetype.DineAndDash)
@@ -1472,12 +1405,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
             bool wasStanding = (assignedTable != null && assignedTable.IsStandingSpot) || 
                                (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
-            if (assignedTable != null)
-            {
-                assignedTable.VacateSeat(this);
-                assignedTable = null;
-                assignedSeatSlot = null;
-            }
+            ReleaseAssignedSeat();
             SetSortingOrder(4);
 
             if (!wasStanding && visuals != null)
@@ -1517,12 +1445,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         bool wasStanding = (assignedTable != null && assignedTable.IsStandingSpot) || 
                            (assignedSeatSlot != null && assignedSeatSlot.chairType == ChairType.SideFacing);
 
-        if (assignedTable != null)
-        {
-            assignedTable.VacateSeat(this);
-            assignedTable = null;
-            assignedSeatSlot = null;
-        }
+        ReleaseAssignedSeat();
         SetSortingOrder(4);
 
         if (!wasStanding)
@@ -1583,42 +1506,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (isTransitioningStairs) return;
 
         float actualSpeed = (customSpeed > 0f) ? customSpeed : walkSpeed;
-        bool isDifferentFloor = Mathf.Abs(transform.position.y - exitPosition.y) > 2.5f;
-
-        if (isDifferentFloor)
+        if (TryNavigateStairs(exitPosition, actualSpeed, 2.5f))
         {
-            // Need to take a staircase down to exit's floor level (Floor 1)
-            if (currentStairTarget == null || Mathf.Abs(currentStairTarget.transform.position.y - transform.position.y) > 2.5f)
-            {
-                currentStairTarget = StairTeleportZone.FindBestStair(transform.position, exitPosition);
-            }
-
-            if (currentStairTarget != null)
-            {
-                float stairX = currentStairTarget.transform.position.x;
-                float diffStairX = stairX - transform.position.x;
-                float stairDist = Mathf.Abs(diffStairX);
-
-                if (stairDist <= 0.25f)
-                {
-                    StartCoroutine(TakeStairsRoutine(currentStairTarget));
-                    return;
-                }
-                else
-                {
-                    int dir = (diffStairX > 0f) ? 1 : -1;
-                    if (visuals != null)
-                    {
-                        visuals.SetFacing(dir);
-                        visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
-                    }
-
-                    float nextX = Mathf.MoveTowards(transform.position.x, stairX, actualSpeed * Time.deltaTime);
-                    float nextY = GetGroundedY(nextX, transform.position.y);
-                    transform.position = new Vector3(nextX, nextY, transform.position.z);
-                    return;
-                }
-            }
+            return;
         }
 
         // On the same floor as exit door
@@ -1636,17 +1526,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else
         {
-            int dir = (diffX > 0f) ? 1 : -1;
-            if (visuals != null)
-            {
-                visuals.SetFacing(dir);
-                visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
-            }
-
-            float nextX = Mathf.MoveTowards(transform.position.x, exitPosition.x, actualSpeed * Time.deltaTime);
-            float nextY = GetGroundedY(nextX, transform.position.y);
-
-            transform.position = new Vector3(nextX, nextY, transform.position.z);
+            WalkTowardsX(exitPosition.x, actualSpeed);
         }
     }
 
@@ -1693,6 +1573,21 @@ public class CustomerNPC : MonoBehaviour, IShootable
         knockbackCoroutine = null;
     }
 
+    private void DefeatWithBounty(int totalBounty, string reason, string notificationText, Vector2 hitDir)
+    {
+        state = CustomerState.Defeated;
+        if (CoinMagnetManager.Instance != null && totalBounty > 0)
+        {
+            CoinMagnetManager.Instance.SpawnCoins(transform.position, totalBounty);
+        }
+        DayManager.Instance?.AddBounty(totalBounty, reason);
+        if (totalBounty > 0)
+        {
+            ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, $"+${totalBounty}", new Color(0.35f, 0.88f, 0.42f), 1.15f);
+        }
+        StartCoroutine(DefeatedRoutine(hitDir));
+    }
+
     /// <summary>
     /// Invoked when a thrown or falling mug physically impacts this NPC.
     /// Deals damage/stagger to hostiles, catches running thieves, or splashes/annoys innocent patrons.
@@ -1709,21 +1604,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
             visuals.PlayHitReaction(knockDir, 0.85f);
         }
 
+        int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+
         // 1. Dine & Dash Thief (running or stealing)
         if (archetype == CustomerArchetype.DineAndDash &&
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
-            state = CustomerState.Defeated;
-            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
             int bounty = pendingDrinkPrice + (20 * bountyMult);
-            if (CoinMagnetManager.Instance != null)
-            {
-                CoinMagnetManager.Instance.SpawnCoins(transform.position, bounty);
-            }
-            DayManager.Instance?.AddBounty(bounty, "THIEF APPREHENDED");
-            SaloonHUD.ShowNotification($"🤠 THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
-
-            StartCoroutine(DefeatedRoutine(knockDir));
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"🤠 THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", knockDir);
             return;
         }
 
@@ -1747,17 +1635,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
             else if (thugHealth <= 0)
             {
-                state = CustomerState.Defeated;
-                int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
                 int outlawBounty = 35 * bountyMult;
-                if (CoinMagnetManager.Instance != null)
-                {
-                    CoinMagnetManager.Instance.SpawnCoins(transform.position, outlawBounty);
-                }
-                DayManager.Instance?.AddBounty(outlawBounty, "OUTLAW BOUNTY");
-                SaloonHUD.ShowNotification($"🤠 OUTLAW KNOCKED OUT BY FLYING MUG! +${outlawBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
-
-                StartCoroutine(DefeatedRoutine(knockDir));
+                DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"🤠 OUTLAW KNOCKED OUT BY FLYING MUG! +${outlawBounty} BOUNTY!", knockDir);
             }
             return;
         }
@@ -1765,18 +1644,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // 2b. Smoking Hothead (Breaking Saloon's No Smoking Rule!)
         if (isSmoking)
         {
-            state = CustomerState.Defeated;
             EnsureCigaretteProp(false);
-            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
             int smokerBounty = noSmokingBounty * bountyMult;
-            if (CoinMagnetManager.Instance != null && smokerBounty > 0)
-            {
-                CoinMagnetManager.Instance.SpawnCoins(transform.position, smokerBounty);
-            }
-            DayManager.Instance?.AddBounty(smokerBounty, "NO SMOKING ENFORCED");
-            SaloonHUD.ShowNotification($"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
-
-            StartCoroutine(DefeatedRoutine(knockDir));
+            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", knockDir);
             return;
         }
 
@@ -1807,22 +1677,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         Vector3 hitPoint = transform.position + Vector3.up * 0.5f;
+        int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
 
         if (archetype == CustomerArchetype.DineAndDash && 
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
-            state = CustomerState.Defeated;
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
-            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
             int bounty = pendingDrinkPrice + (20 * bountyMult);
-            if (CoinMagnetManager.Instance != null)
-            {
-                CoinMagnetManager.Instance.SpawnCoins(transform.position, bounty);
-            }
-            DayManager.Instance?.AddBounty(bounty, "THIEF APPREHENDED");
-            SaloonHUD.ShowNotification($"🤠 THIEF CAUGHT! +${bounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
-
-            StartCoroutine(DefeatedRoutine(hitDirection));
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"🤠 THIEF CAUGHT! +${bounty} BOUNTY!", hitDirection);
             return;
         }
 
@@ -1845,18 +1707,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
             else if (thugHealth <= 0)
             {
-                state = CustomerState.Defeated;
                 ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
-                int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
                 int outlawBounty = 35 * bountyMult;
-                if (CoinMagnetManager.Instance != null)
-                {
-                    CoinMagnetManager.Instance.SpawnCoins(transform.position, outlawBounty);
-                }
-                DayManager.Instance?.AddBounty(outlawBounty, "OUTLAW BOUNTY");
-                SaloonHUD.ShowNotification($"🤠 OUTLAW DEFEATED! +${outlawBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
-
-                StartCoroutine(DefeatedRoutine(hitDirection));
+                DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"🤠 OUTLAW DEFEATED! +${outlawBounty} BOUNTY!", hitDirection);
             }
             return;
         }
@@ -1864,34 +1717,20 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // Smoking Hothead (Breaking Saloon's No Smoking Rule -> Legal to Shoot!)
         if (isSmoking)
         {
-            state = CustomerState.Defeated;
             EnsureCigaretteProp(false);
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
-            int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
             int smokerBounty = noSmokingBounty * bountyMult;
-            if (CoinMagnetManager.Instance != null && smokerBounty > 0)
-            {
-                CoinMagnetManager.Instance.SpawnCoins(transform.position, smokerBounty);
-            }
-            DayManager.Instance?.AddBounty(smokerBounty, "NO SMOKING ENFORCED");
-            SaloonHUD.ShowNotification($"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", new Color(0.35f, 0.88f, 0.42f));
-
-            StartCoroutine(DefeatedRoutine(hitDirection));
+            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", hitDirection);
             return;
         }
 
         // Hit an innocent seated or walking customer!
         ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, false);
         DayManager.Instance?.DeductSheriffFine(15);
-        SaloonHUD.ShowNotification("💥 INNOCENT SHOT! FLEEING SALOON! -$15 FINE", Color.red);
+        ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, "-$15", new Color(0.95f, 0.28f, 0.22f), 1.15f);
 
         // Release table or standing spot immediately
-        if (assignedTable != null)
-        {
-            assignedTable.VacateSeat(this);
-            assignedTable = null;
-            assignedSeatSlot = null;
-        }
+        ReleaseAssignedSeat();
         SetSortingOrder(4);
         if (orderBubble != null) orderBubble.HideOrder();
 
@@ -1930,12 +1769,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             visuals.StopHitReaction();
         }
 
-        if (assignedTable != null)
-        {
-            assignedTable.VacateSeat(this);
-            assignedTable = null;
-            assignedSeatSlot = null;
-        }
+        ReleaseAssignedSeat();
         SetSortingOrder(4);
         if (orderBubble != null) orderBubble.HideOrder();
         PromoteNextGroupLeaderIfNeeded();
@@ -2033,12 +1867,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void OnDestroy()
     {
-        if (assignedTable != null)
-        {
-            assignedTable.VacateSeat(this);
-            assignedTable = null;
-            assignedSeatSlot = null;
-        }
+        ReleaseAssignedSeat();
     }
 
     private void PlaySound(AudioClip clip)

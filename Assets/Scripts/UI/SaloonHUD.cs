@@ -27,7 +27,6 @@ public class SaloonHUD : MonoBehaviour
     [SerializeField] private Text quickdrawLabel;
     [SerializeField] private Text toastLabel;
 
-    private Coroutine toastCoroutine;
     private Color goldAccentColor = new Color(0.96f, 0.82f, 0.35f, 1f);
     private Color parchmentColor = new Color(0.96f, 0.92f, 0.84f, 1f);
     private Color alertRed = new Color(0.95f, 0.28f, 0.22f, 1f);
@@ -206,9 +205,10 @@ public class SaloonHUD : MonoBehaviour
                     clockLabel = GetOrCreateChildText(topCenterGo.transform, "ClockText", new Vector2(0, -26), new Vector2(280, 32), "01:15", 32, FontStyle.Bold, parchmentColor, TextAnchor.MiddleCenter, statsF);
 
                 if (phaseLabel == null)
-                    phaseLabel = GetOrCreateChildText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "PREPARING...", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF);
+                    phaseLabel = GetOrCreateChildText(topCenterGo.transform, "PhaseText", new Vector2(0, -56), new Vector2(280, 20), "", 18, FontStyle.Bold, goldAccentColor, TextAnchor.MiddleCenter, statsF);
             }
         }
+        if (phaseLabel != null) phaseLabel.text = "";
 
         if (quotaLabel == null || bankLabel == null)
         {
@@ -235,60 +235,12 @@ public class SaloonHUD : MonoBehaviour
             }
         }
 
-        if (drinksServedLabel == null || quickdrawLabel == null)
-        {
-            GameObject topLeftGo = tlExisting != null ? tlExisting.gameObject : null;
-            if (topLeftGo == null && Application.isPlaying)
-            {
-                topLeftGo = new GameObject("HUD_TopLeft");
-                topLeftGo.transform.SetParent(canvas.transform, false);
-                RectTransform tlRt = topLeftGo.AddComponent<RectTransform>();
-                tlRt.anchorMin = new Vector2(0f, 1f);
-                tlRt.anchorMax = new Vector2(0f, 1f);
-                tlRt.pivot = new Vector2(0f, 1f);
-                tlRt.anchoredPosition = new Vector2(25, -12);
-                tlRt.sizeDelta = new Vector2(280, 80);
-            }
+        if (drinksServedLabel != null) drinksServedLabel.gameObject.SetActive(false);
+        if (quickdrawLabel != null) quickdrawLabel.gameObject.SetActive(false);
+        if (tlExisting != null) tlExisting.gameObject.SetActive(false);
 
-            if (topLeftGo != null)
-            {
-                if (drinksServedLabel == null)
-                    drinksServedLabel = GetOrCreateChildText(topLeftGo.transform, "ServedText", new Vector2(0, -6), new Vector2(280, 24), "SERVED: 0", 20, FontStyle.Normal, parchmentColor, TextAnchor.UpperLeft, statsF);
-
-                if (quickdrawLabel == null)
-                    quickdrawLabel = GetOrCreateChildText(topLeftGo.transform, "QuickdrawText", new Vector2(0, -32), new Vector2(280, 22), "QUICKDRAW: 0", 18, FontStyle.Normal, goldAccentColor, TextAnchor.UpperLeft, statsF);
-            }
-        }
-
-        if (toastLabel == null)
-        {
-            if (toastExisting != null)
-            {
-                toastLabel = toastExisting.GetComponent<Text>();
-            }
-            else if (Application.isPlaying)
-            {
-                GameObject toastGo = new GameObject("ToastText");
-                toastGo.transform.SetParent(canvas.transform, false);
-                RectTransform toastRt = toastGo.AddComponent<RectTransform>();
-                toastRt.anchorMin = new Vector2(0f, 1f);
-                toastRt.anchorMax = new Vector2(0f, 1f);
-                toastRt.pivot = new Vector2(0f, 1f);
-                toastRt.anchoredPosition = new Vector2(25, -95);
-                toastRt.sizeDelta = new Vector2(480, 36);
-
-                toastLabel = toastGo.AddComponent<Text>();
-                toastLabel.font = statsF;
-                toastLabel.fontSize = 20;
-                toastLabel.fontStyle = FontStyle.Bold;
-                toastLabel.color = new Color(successGreen.r, successGreen.g, successGreen.b, 0f);
-                toastLabel.alignment = TextAnchor.MiddleLeft;
-
-                Outline ol = toastGo.AddComponent<Outline>();
-                ol.effectColor = new Color(0, 0, 0, 0.95f);
-                ol.effectDistance = new Vector2(1.2f, -1.2f);
-            }
-        }
+        if (toastLabel != null) toastLabel.gameObject.SetActive(false);
+        if (toastExisting != null) toastExisting.gameObject.SetActive(false);
     }
 
     private Text FindTextInHierarchy(string objName)
@@ -335,8 +287,8 @@ public class SaloonHUD : MonoBehaviour
     private void HandleDayStarted(int day)
     {
         if (dayLabel != null) dayLabel.text = $"DAY {day}";
-        if (drinksServedLabel != null) drinksServedLabel.text = "SERVED: 0";
-        if (quickdrawLabel != null) quickdrawLabel.text = "QUICKDRAW: 0";
+        if (drinksServedLabel != null) drinksServedLabel.gameObject.SetActive(false);
+        if (quickdrawLabel != null) quickdrawLabel.gameObject.SetActive(false);
     }
 
     private void HandlePhaseChanged(DayPhase phase)
@@ -346,12 +298,12 @@ public class SaloonHUD : MonoBehaviour
         switch (phase)
         {
             case DayPhase.Preparation:
-                phaseLabel.text = "PREPARING...";
+                phaseLabel.text = "";
                 phaseLabel.color = goldAccentColor;
                 break;
             case DayPhase.ActiveShift:
                 var contract = UpgradeManager.Instance != null ? UpgradeManager.Instance.ActiveContract : null;
-                phaseLabel.text = contract != null ? $"âš ï¸ {contract.title}" : "SALOON OPEN";
+                phaseLabel.text = contract != null ? contract.title : "";
                 phaseLabel.color = contract != null ? goldAccentColor : successGreen;
                 break;
             case DayPhase.LastCall:
@@ -359,7 +311,7 @@ public class SaloonHUD : MonoBehaviour
                 phaseLabel.color = alertRed;
                 break;
             case DayPhase.ShiftSummary:
-                phaseLabel.text = "CLOSED";
+                phaseLabel.text = "";
                 phaseLabel.color = parchmentColor;
                 break;
         }
@@ -387,16 +339,8 @@ public class SaloonHUD : MonoBehaviour
     {
         if (quotaLabel != null)
         {
-            if (totalEarned >= quota)
-            {
-                quotaLabel.text = $"QUOTA: ${totalEarned} / ${quota} (MET!)";
-                quotaLabel.color = successGreen;
-            }
-            else
-            {
-                quotaLabel.text = $"QUOTA: ${totalEarned} / ${quota}";
-                quotaLabel.color = goldAccentColor;
-            }
+            quotaLabel.text = $"QUOTA: ${totalEarned} / ${quota}";
+            quotaLabel.color = (totalEarned >= quota) ? successGreen : goldAccentColor;
         }
 
         if (bankLabel != null && DayManager.Instance != null)
@@ -407,68 +351,14 @@ public class SaloonHUD : MonoBehaviour
 
     private void HandleCustomerServed(CupData cup, int basePrice, int tip, int quickdrawBonus, int totalEarned)
     {
-        if (DayManager.Instance != null)
-        {
-            if (drinksServedLabel != null)
-            {
-                drinksServedLabel.text = $"SERVED: {DayManager.Instance.DrinksServedCount}";
-            }
-            if (quickdrawLabel != null)
-            {
-                quickdrawLabel.text = $"QUICKDRAW: {DayManager.Instance.QuickdrawCount}";
-            }
-        }
-
-        if (toastLabel != null)
-        {
-            string msg = $"+${totalEarned}";
-            if (quickdrawBonus > 0)
-            {
-                msg += $" (Quickdraw +${quickdrawBonus}!)";
-            }
-            ShowToast(msg, successGreen);
-        }
     }
 
     public static void ShowNotification(string message, Color? color = null)
     {
-        if (Instance != null)
-        {
-            Color c = color ?? Instance.goldAccentColor;
-            Instance.ShowToast(message, c);
-        }
     }
 
     public void ShowToast(string message, Color color)
     {
-        if (toastCoroutine != null)
-        {
-            StopCoroutine(toastCoroutine);
-        }
-        toastCoroutine = StartCoroutine(ToastRoutine(message, color));
     }
 
-    private IEnumerator ToastRoutine(string message, Color color)
-    {
-        if (toastLabel == null) yield break;
-        toastLabel.text = message;
-        float duration = 2.2f;
-        float elapsed = 0f;
-
-        while (elapsed < duration)
-        {
-            // [à¹à¸à¹‰à¹„à¸‚] à¸”à¸±à¸à¹€à¸Šà¹‡à¸„à¹€à¸œà¸·à¹ˆà¸­à¸–à¸¹à¸ Destroy à¸à¸¥à¸²à¸‡à¸—à¸²à¸‡ à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ Coroutine Crash
-            if (toastLabel == null) yield break;
-
-            elapsed += Time.unscaledDeltaTime;
-            float alpha = Mathf.Clamp01(1f - (elapsed / duration) * 0.8f);
-            toastLabel.color = new Color(color.r, color.g, color.b, alpha);
-            yield return null;
-        }
-
-        if (toastLabel != null)
-        {
-            toastLabel.color = new Color(color.r, color.g, color.b, 0f);
-        }
-    }
 }

@@ -17,6 +17,16 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private Text detailsLabel;
     [SerializeField] private Text promptLabel;
 
+    [Header("Corner Stamp (Passed / Failed Sprite)")]
+    [Tooltip("UI Image on the notebook for the Passed/Failed stamp (keeps its Scene position & size)")]
+    [SerializeField] private Image statusStampImage;
+    [Tooltip("Stamp sprite shown when quota is met (Passed)")]
+    [SerializeField] private Sprite passedStampSprite;
+    [Tooltip("Stamp sprite shown when quota is missed (Failed)")]
+    [SerializeField] private Sprite failedStampSprite;
+    [Tooltip("Maximum random tilt angle (degrees, +/-) when the stamp slams down")]
+    [SerializeField] private float stampRandomTiltRange = 12f;
+
     [Header("Animation Settings")]
     [SerializeField] private RectTransform notebookContainer;
     [SerializeField] private float slideDuration = 0.5f;
@@ -154,6 +164,19 @@ public class DaySummaryUI : MonoBehaviour
             if (statusBadgeLabel == null) statusBadgeLabel = FindChildText(summaryPanel, "SummaryStatusText");
             if (detailsLabel == null) detailsLabel = FindChildText(summaryPanel, "SummaryDetailsText");
             if (promptLabel == null) promptLabel = FindChildText(summaryPanel, "SummaryPromptText");
+
+            if (statusStampImage == null)
+            {
+                Image[] images = summaryPanel.GetComponentsInChildren<Image>(true);
+                foreach (Image img in images)
+                {
+                    if (img != null && (img.gameObject.name == "Stamp" || img.gameObject.name == "SummaryStampImage"))
+                    {
+                        statusStampImage = img;
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -227,38 +250,45 @@ public class DaySummaryUI : MonoBehaviour
             isShowingSummary = true;
             isTransitioning = false;
 
-            if (titleLabel != null) titleLabel.text = $"DAY {summary.dayNumber} REPORT";
+            if (titleLabel != null) titleLabel.text = $"DAY {summary.dayNumber} LOG";
 
-            if (statusBadgeLabel != null)
+            Sprite targetStamp = summary.isQuotaMet ? passedStampSprite : failedStampSprite;
+            bool hasStampSprite = (statusStampImage != null && targetStamp != null);
+            if (hasStampSprite)
             {
-                if (summary.isQuotaMet)
+                statusStampImage.sprite = targetStamp;
+                statusStampImage.color = new Color(1f, 1f, 1f, 0f);
+                statusStampImage.gameObject.SetActive(false);
+                if (statusBadgeLabel != null) statusBadgeLabel.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (statusStampImage != null) statusStampImage.gameObject.SetActive(false);
+                if (statusBadgeLabel != null)
                 {
-                    statusBadgeLabel.text = "★ QUOTA COMPLETED ★";
-                    statusBadgeLabel.color = successColor;
-                }
-                else
-                {
-                    statusBadgeLabel.text = "✘ QUOTA MISSED ✘";
-                    statusBadgeLabel.color = failColor;
+                    statusBadgeLabel.gameObject.SetActive(true);
+                    statusBadgeLabel.text = summary.isQuotaMet ? "PAID IN FULL" : "IN THE RED";
+                    statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
                 }
             }
 
             if (detailsLabel != null)
             {
+                string note = GetBartenderJournalNote(summary);
                 detailsLabel.text =
-                    $"Drinks Served ({summary.drinksServed}):  ${summary.baseEarned}\n" +
-                    $"Customer Tips:  ${summary.tipsEarned}\n" +
-                    $"Quickdraw Bounty ({summary.quickdrawCount}):  ${summary.quickdrawEarned}\n\n" +
-                    $"Shift Revenue:  ${summary.totalEarned} / Target Quota: ${summary.targetQuota}\n" +
-                    $"Saloon Vault:  ${summary.cumulativeBank}";
+                    $"Poured ({summary.drinksServed}) ... ${summary.baseEarned}\n" +
+                    $"Tips ......... ${summary.tipsEarned}\n" +
+                    $"Bounty ({summary.quickdrawCount}) .. ${summary.quickdrawEarned}\n\n" +
+                    $"Take .... ${summary.totalEarned}/${summary.targetQuota}\n" +
+                    $"Vault ........ ${summary.cumulativeBank}\n\n" +
+                    $"\"{note}\"";
             }
 
             if (promptLabel != null)
             {
-                int nextDay = summary.dayNumber + 1;
                 promptLabel.text = summary.isQuotaMet
-                    ? $"Press [SPACE / ENTER] for Next Day\nPress [R] to Retry"
-                    : "Quota missed! You must retry the shift.\nPress [SPACE / ENTER / R] to Retry";
+                    ? "[SPACE] Next Day\n[R] Retry"
+                    : "[SPACE / R] Retry";
             }
 
             if (summaryPanel != null) summaryPanel.SetActive(true);
@@ -266,9 +296,140 @@ public class DaySummaryUI : MonoBehaviour
             if (notebookContainer != null)
             {
                 if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
-                activeSlideRoutine = StartCoroutine(SlideNotebook(onScreenPos));
+                activeSlideRoutine = StartCoroutine(SlideNotebookAndStamp(onScreenPos, hasStampSprite));
+            }
+            else if (hasStampSprite)
+            {
+                StartCoroutine(PlayStampSlapRoutine());
             }
         });
+    }
+
+    private string GetBartenderJournalNote(DaySummaryData s)
+    {
+        // 1. กรณีไม่ผ่านเกณฑ์ (Failed Quota)
+        if (!s.isQuotaMet)
+        {
+            if (s.totalEarned <= 0)
+            {
+                string[] zeroNotes =
+                {
+                    "I-I hid under the bar all shift... $0?!",
+                    "U-um... did a SINGLE glass reach a table?!",
+                    "Did you throw EVERY drink I poured?!"
+                };
+                return zeroNotes[UnityEngine.Random.Range(0, zeroNotes.Length)];
+            }
+
+            if (s.targetQuota - s.totalEarned <= 25)
+            {
+                string[] closeNotes =
+                {
+                    "S-so close! If only one less mug broke...",
+                    "W-we almost had it! Stop throwing glasses!"
+                };
+                return closeNotes[UnityEngine.Random.Range(0, closeNotes.Length)];
+            }
+
+            string[] failNotes =
+            {
+                "S-so much broken glass... we're doomed!",
+                "My hands are shaking... and we're broke!",
+                "The boss is gonna kill us... mostly you!"
+            };
+            return failNotes[UnityEngine.Random.Range(0, failNotes.Length)];
+        }
+
+        // 2. กรณีผ่านเกณฑ์ แต่เน้นยิงโจรเป็นหลัก (เสิร์ฟน้ำน้อย หรือได้ค่าหัวเยอะมาก)
+        if (s.quickdrawEarned >= 40 || (s.quickdrawCount >= 1 && s.drinksServed <= 2))
+        {
+            string[] gunNotes =
+            {
+                "M-more bullets than drinks?! My ears ring...",
+                "P-please stop shooting while holding a tray!",
+                "Are you a waitress or agunfighter?! Eep!"
+            };
+            return gunNotes[UnityEngine.Random.Range(0, gunNotes.Length)];
+        }
+
+        // 3. กรณีผ่านเกณฑ์แบบยอดทะลุเป้า (1.6 เท่าขึ้นไป)
+        if (s.totalEarned >= s.targetQuota * 1.6f)
+        {
+            string[] richNotes =
+            {
+                "H-how did your chaotic serving work?!",
+                "I shut my eyes all shift... we're rich?!",
+                "Vault's full! Even with your crazy parkour!"
+            };
+            return richNotes[UnityEngine.Random.Range(0, richNotes.Length)];
+        }
+
+        // 4. กรณีได้ทิปเยอะเป็นพิเศษ
+        if (s.tipsEarned >= Mathf.Max(20, s.baseEarned * 0.35f))
+        {
+            string[] tipNotes =
+            {
+                "Big tips! ...I think they're scared of you.",
+                "T-they tipped extra so you wouldn't shoot!"
+            };
+            return tipNotes[UnityEngine.Random.Range(0, tipNotes.Length)];
+        }
+
+        // 5. กรณีผ่านเกณฑ์ทั่วไป
+        string[] normalNotes =
+        {
+            "W-we survived! Please walk normally tomorrow...",
+            "Rent's paid, nobody died...I guessed?",
+            "Nobody died and rent's paid... I need a nap."
+        };
+        return normalNotes[UnityEngine.Random.Range(0, normalNotes.Length)];
+    }
+
+    private IEnumerator SlideNotebookAndStamp(Vector2 targetPos, bool animateStamp)
+    {
+        yield return StartCoroutine(SlideNotebook(targetPos));
+        if (animateStamp)
+        {
+            yield return StartCoroutine(PlayStampSlapRoutine());
+        }
+    }
+
+    private IEnumerator PlayStampSlapRoutine()
+    {
+        if (statusStampImage == null) yield break;
+        RectTransform rt = statusStampImage.rectTransform;
+
+        // Randomly tilt slightly each time the stamp slams down while keeping its Scene position & size
+        float randomTilt = UnityEngine.Random.Range(-stampRandomTiltRange, stampRandomTiltRange);
+        rt.localEulerAngles = new Vector3(0f, 0f, randomTilt);
+        statusStampImage.gameObject.SetActive(true);
+
+        float duration = 0.16f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float scale = Mathf.Lerp(2.2f, 0.92f, t * t);
+            rt.localScale = Vector3.one * scale;
+            statusStampImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01(t * 2.5f));
+            yield return null;
+        }
+
+        // Tiny rebound settle + slight notebook thump
+        if (notebookContainer != null)
+        {
+            notebookContainer.anchoredPosition = onScreenPos + new Vector2(0f, -6f);
+        }
+        yield return new WaitForSecondsRealtime(0.04f);
+        if (notebookContainer != null)
+        {
+            notebookContainer.anchoredPosition = onScreenPos;
+        }
+
+        rt.localScale = Vector3.one;
+        statusStampImage.color = Color.white;
     }
 
     private IEnumerator SlideNotebook(Vector2 targetPos)

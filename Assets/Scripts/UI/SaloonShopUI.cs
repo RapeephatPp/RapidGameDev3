@@ -93,7 +93,6 @@ public class SaloonShopUI : MonoBehaviour
 
     private bool isOpen = false;
     private const int REROLL_COST = 20;
-    private Coroutine noticeRoutine;
     private UpgradeCardData currentDrawnContract;
     private int currentDisplayDay = 2;
 
@@ -204,8 +203,10 @@ public class SaloonShopUI : MonoBehaviour
             currentDisplayDay = DayManager.Instance.CurrentDay;
         }
 
-        if (titleLabel != null) titleLabel.text = $"DAY {currentDisplayDay} — DAILY HAZARD CONTRACT";
-        if (nextDayButtonText != null) nextDayButtonText.text = "START WITHOUT CONTRACT [SPACE]";
+        if (titleLabel != null) titleLabel.text = $"DAY {currentDisplayDay} CONTRACT";
+        if (nextDayButtonText != null) nextDayButtonText.text = "SKIP";
+        if (rerollButtonText != null) rerollButtonText.text = $"REROLL (${REROLL_COST})";
+        if (noticeLabel != null) noticeLabel.gameObject.SetActive(false);
 
         if (nextDayButton != null)
         {
@@ -223,9 +224,6 @@ public class SaloonShopUI : MonoBehaviour
 
         RollCards();
         UpdateVaultDisplay();
-
-        int contractPrice = currentDrawnContract != null ? currentDrawnContract.price : 0;
-        ShowNotice($"[ENTER] Sign Contract (${contractPrice}) | [SPACE] Play Safe (No Contract) | [R] Reroll ($20)", goldColor);
 
         // เริ่มแอนิเมชันสไลด์เข้า
         if (slideRoutine != null) StopCoroutine(slideRoutine);
@@ -358,7 +356,7 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        if (elem.descText != null) elem.descText.text = $" HAZARD:\n{card.hazardText}\n\n BONUS:\n{card.rewardText}";
+        if (elem.descText != null) elem.descText.text = $"{card.GetConciseHazardText()}\n{card.GetConciseRewardText()}";
 
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         bool canAfford = currentBank >= card.price;
@@ -367,12 +365,12 @@ public class SaloonShopUI : MonoBehaviour
         {
             if (canAfford)
             {
-                elem.buyButtonText.text = $"SIGN CONTRACT (${card.price}) [ENTER]";
+                elem.buyButtonText.text = $"SIGN (${card.price})";
                 elem.buyButtonText.color = goldColor;
             }
             else
             {
-                elem.buyButtonText.text = $"NEED ${card.price} (HAVE ${currentBank})";
+                elem.buyButtonText.text = $"NEED ${card.price}";
                 elem.buyButtonText.color = new Color(0.85f, 0.45f, 0.45f);
             }
         }
@@ -463,23 +461,7 @@ public class SaloonShopUI : MonoBehaviour
 
     public void ShowNotice(string msg, Color col)
     {
-        if (noticeLabel == null) return;
-        noticeLabel.text = msg;
-        noticeLabel.color = col;
-
-        if (noticeRoutine != null) StopCoroutine(noticeRoutine);
-        noticeRoutine = StartCoroutine(ResetNoticeRoutine(4f));
-    }
-
-    private IEnumerator ResetNoticeRoutine(float delay)
-    {
-        yield return new WaitForSecondsRealtime(delay);
-        if (noticeLabel != null)
-        {
-            int price = currentDrawnContract != null ? currentDrawnContract.price : 0;
-            noticeLabel.text = $"[ENTER] Sign Contract (${price}) | [SPACE] Play Safe (No Contract) | [R] Reroll ($20)";
-            noticeLabel.color = parchmentColor;
-        }
+        if (noticeLabel != null) noticeLabel.gameObject.SetActive(false);
     }
 
     private void UpdateVaultDisplay()
@@ -487,7 +469,7 @@ public class SaloonShopUI : MonoBehaviour
         int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (vaultLabel != null)
         {
-            vaultLabel.text = $"Your Money: ${bank}";
+            vaultLabel.text = $"VAULT: ${bank}";
         }
     }
 
