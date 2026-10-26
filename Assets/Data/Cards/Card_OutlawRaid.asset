@@ -16,9 +16,9 @@ MonoBehaviour:
   title: OUTLAW RAID
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F920"
-  hazardText: 2x Outlaws
-  rewardText: 2x Bounty
-  description: "2x Outlaws\n2x Bounty"
+  hazardText: Outlaws & Thieves raid the saloon <color=#FF6B5B>2x as often</color>!
+  rewardText: Sheriff pays <color=#5CE669>2x Bounty</color> for every outlaw stopped!
+  description: "Outlaws & Thieves raid the saloon <color=#FF6B5B>2x as often</color>!\n\nSheriff pays <color=#5CE669>2x Bounty</color> for every outlaw stopped!"
   price: 50
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

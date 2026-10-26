@@ -116,13 +116,20 @@ public class UpgradeCardData : ScriptableObject
     {
         switch (cardType)
         {
-            case UpgradeCardType.SlipperyVarnish: return "+45% Cup Slide";
-            case UpgradeCardType.CrystalGlassware: return "1-Hit Cup Shatter";
-            case UpgradeCardType.HeavyPour: return "+60% Cup Weight";
-            case UpgradeCardType.OutlawRaid: return "2x Outlaws";
-            case UpgradeCardType.HighProofRecoil: return "2x Gun Recoil";
-            case UpgradeCardType.ThirstyRush: return "-25% Patience";
-            default: return hazardText;
+            case UpgradeCardType.SlipperyVarnish:
+                return "Freshly waxed tray! Cups <color=#FF6B5B>slide 45% faster</color> when tilting.";
+            case UpgradeCardType.CrystalGlassware:
+                return "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).";
+            case UpgradeCardType.HeavyPour:
+                return "Overfilled mugs! Cups <color=#FF6B5B>weigh +60% more</color> and tip faster.";
+            case UpgradeCardType.OutlawRaid:
+                return "Outlaws & Thieves raid the saloon <color=#FF6B5B>2x as often</color>!";
+            case UpgradeCardType.HighProofRecoil:
+                return "Heavy gunpowder! Revolver shots <color=#FF6B5B>kick tray 2x harder</color>.";
+            case UpgradeCardType.ThirstyRush:
+                return "Rowdy crowd! Customers <color=#FF6B5B>lose patience 25% faster</color>.";
+            default:
+                return hazardText;
         }
     }
 
@@ -130,13 +137,20 @@ public class UpgradeCardData : ScriptableObject
     {
         switch (cardType)
         {
-            case UpgradeCardType.SlipperyVarnish: return "+40% Tips";
-            case UpgradeCardType.CrystalGlassware: return "+$15 / Drink";
-            case UpgradeCardType.HeavyPour: return "+$15 / Drink";
-            case UpgradeCardType.OutlawRaid: return "2x Bounty";
-            case UpgradeCardType.HighProofRecoil: return "+30% Tips & Fast Reload";
-            case UpgradeCardType.ThirstyRush: return "+40% Pour Speed & +$10/Drink";
-            default: return rewardText;
+            case UpgradeCardType.SlipperyVarnish:
+                return "Generous patrons pay <color=#5CE669>+40% higher speed tips</color>!";
+            case UpgradeCardType.CrystalGlassware:
+                return "All drinks sell for <color=#5CE669>+$15 extra base price</color>!";
+            case UpgradeCardType.HeavyPour:
+                return "Earn <color=#5CE669>+$15 bonus payout</color> on every served drink!";
+            case UpgradeCardType.OutlawRaid:
+                return "Sheriff pays <color=#5CE669>2x Bounty</color> for every outlaw stopped!";
+            case UpgradeCardType.HighProofRecoil:
+                return "Grants <color=#5CE669>+30% tips</color> & <color=#5CE669>faster gun reload</color>!";
+            case UpgradeCardType.ThirstyRush:
+                return "Bartender <color=#5CE669>pours 40% faster</color> & <color=#5CE669>+$10 per drink</color>!";
+            default:
+                return rewardText;
         }
     }
 
@@ -203,38 +217,38 @@ public class UpgradeCardData : ScriptableObject
             CreateRuntimeCard(
                 UpgradeCardType.SlipperyVarnish,
                 "SLIPPERY VARNISH",
-                "+45% Cup Slide",
-                "+40% Tips"
+                "Freshly waxed tray! Cups <color=#FF6B5B>slide 45% faster</color> when tilting.",
+                "Generous patrons pay <color=#5CE669>+40% higher speed tips</color>!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.CrystalGlassware,
                 "CRYSTAL GLASSWARE",
-                "1-Hit Cup Shatter",
-                "+$15 / Drink"
+                "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).",
+                "All drinks sell for <color=#5CE669>+$15 extra base price</color>!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.HeavyPour,
                 "HEAVY POUR",
-                "+60% Cup Weight",
-                "+$15 / Drink"
+                "Overfilled mugs! Cups <color=#FF6B5B>weigh +60% more</color> and tip faster.",
+                "Earn <color=#5CE669>+$15 bonus payout</color> on every served drink!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.OutlawRaid,
                 "OUTLAW RAID",
-                "2x Outlaws",
-                "2x Bounty"
+                "Outlaws & Thieves raid the saloon <color=#FF6B5B>2x as often</color>!",
+                "Sheriff pays <color=#5CE669>2x Bounty</color> for every outlaw stopped!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.HighProofRecoil,
                 "HIGH-PROOF POWDER",
-                "2x Gun Recoil",
-                "+30% Tips & Fast Reload"
+                "Heavy gunpowder! Revolver shots <color=#FF6B5B>kick tray 2x harder</color>.",
+                "Grants <color=#5CE669>+30% tips</color> & <color=#5CE669>faster gun reload</color>!"
             ),
             CreateRuntimeCard(
                 UpgradeCardType.ThirstyRush,
                 "THIRSTY RUSH HOUR",
-                "-25% Patience",
-                "+40% Pour Speed & +$10/Drink"
+                "Rowdy crowd! Customers <color=#FF6B5B>lose patience 25% faster</color>.",
+                "Bartender <color=#5CE669>pours 40% faster</color> & <color=#5CE669>+$10 per drink</color>!"
             )
         };
     }

@@ -16,9 +16,9 @@ MonoBehaviour:
   title: SLIPPERY VARNISH
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F9CA"
-  hazardText: +45% Cup Slide
-  rewardText: +40% Tips
-  description: "+45% Cup Slide\n+40% Tips"
+  hazardText: Freshly waxed tray! Cups <color=#FF6B5B>slide 45% faster</color> when tilting.
+  rewardText: Generous patrons pay <color=#5CE669>+40% higher speed tips</color>!
+  description: "Freshly waxed tray! Cups <color=#FF6B5B>slide 45% faster</color> when tilting.\n\nGenerous patrons pay <color=#5CE669>+40% higher speed tips</color>!"
   price: 30
   trayFrictionMultiplier: 0.45
   cupSlideSpeedMultiplier: 1.45

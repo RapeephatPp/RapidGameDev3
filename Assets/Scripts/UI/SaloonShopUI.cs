@@ -78,9 +78,15 @@ public class SaloonShopUI : MonoBehaviour
     [Header("Animation Containers & Settings")]
     [SerializeField] private RectTransform topContainer;    // สำหรับใส่ TopContainer
     [SerializeField] private RectTransform bottomContainer; // สำหรับใส่ BottomContainer
-    [SerializeField] private float slideDuration = 0.5f;
+    [SerializeField] private float slideDuration = 0.55f;
+    [SerializeField] private float springOvershoot = 1.15f;
+    [SerializeField] private float cardDropTiltAngle = 6.5f;
     private bool isTransitioning = false;
     private Coroutine slideRoutine;
+    private Vector2 topRestPos = Vector2.zero;
+    private Vector2 bottomRestPos = Vector2.zero;
+    private Vector3 cardRestScale = Vector3.one;
+    private bool restPositionsCached = false;
 
     [Header("Card Layout Alignment (Optional Offsets)")]
     [SerializeField] private bool overrideCardLayoutFromCode = false;
@@ -230,64 +236,143 @@ public class SaloonShopUI : MonoBehaviour
         slideRoutine = StartCoroutine(SlideUIIn());
     }
 
-    // แอนิเมชันตอนเปิดหน้าต่าง (สไลด์เข้า)
+    private void CacheRestPositionsIfNeeded()
+    {
+        if (restPositionsCached) return;
+        if (topContainer != null) topRestPos = topContainer.anchoredPosition;
+        if (bottomContainer != null) bottomRestPos = bottomContainer.anchoredPosition;
+        if (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
+        {
+            cardRestScale = cardElements[0].cardRoot.transform.localScale;
+            if (cardRestScale.sqrMagnitude < 0.01f) cardRestScale = Vector3.one;
+        }
+        restPositionsCached = true;
+    }
+
+    private static void EnsureDropShadow(Component target, Vector2 distance, float alpha = 0.6f)
+    {
+        if (target == null) return;
+        Shadow shadow = target.GetComponent<Shadow>();
+        if (shadow == null)
+        {
+            shadow = target.gameObject.AddComponent<Shadow>();
+        }
+        shadow.effectColor = new Color(0f, 0f, 0f, alpha);
+        shadow.effectDistance = distance;
+    }
+
+    private static float EaseOutBack(float t, float overshoot = 1.15f)
+    {
+        float t1 = t - 1f;
+        return 1f + t1 * t1 * ((overshoot + 1f) * t1 + overshoot);
+    }
+
+    private static float EaseInBack(float t, float overshoot = 0.9f)
+    {
+        return t * t * ((overshoot + 1f) * t - overshoot);
+    }
+
     private IEnumerator SlideUIIn()
     {
-        Vector2 topOffScreen = new Vector2(0, 1000f);
-        Vector2 bottomOffScreen = new Vector2(0, -1000f);
-        Vector2 targetPos = Vector2.zero;
+        CacheRestPositionsIfNeeded();
 
-        // ดันไปซ่อนนอกจอก่อน
+        Vector2 topOffScreen = topRestPos + new Vector2(0f, 850f);
+        Vector2 bottomOffScreen = bottomRestPos + new Vector2(0f, -650f);
+
+        RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
+            ? cardElements[0].cardRoot.GetComponent<RectTransform>()
+            : null;
+        float startTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * cardDropTiltAngle;
+
         if (topContainer != null) topContainer.anchoredPosition = topOffScreen;
         if (bottomContainer != null) bottomContainer.anchoredPosition = bottomOffScreen;
+        if (cardRt != null)
+        {
+            cardRt.localEulerAngles = new Vector3(0f, 0f, startTilt);
+            cardRt.localScale = new Vector3(cardRestScale.x * 0.94f, cardRestScale.y * 1.05f, cardRestScale.z);
+        }
 
-        // หน่วงเวลา 0.4 วิ เพื่อรอให้ SceneFader เฟดภาพสว่างและเห็นโต๊ะด้านหลังก่อน
-        yield return new WaitForSecondsRealtime(0.4f);
+        yield return new WaitForSecondsRealtime(0.35f);
 
+        float duration = Mathf.Max(0.25f, slideDuration);
+        float staggerDelay = duration * 0.18f;
+        float totalTime = duration + staggerDelay;
         float elapsed = 0f;
 
-        while (elapsed < slideDuration)
+        while (elapsed < totalTime)
         {
             elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / slideDuration);
-            float smoothT = 1f - Mathf.Pow(1f - t, 3f); // Ease-out
 
-            if (topContainer != null) topContainer.anchoredPosition = Vector2.Lerp(topOffScreen, targetPos, smoothT);
-            if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.Lerp(bottomOffScreen, targetPos, smoothT);
+            float topT = Mathf.Clamp01(elapsed / duration);
+            float topSpring = EaseOutBack(topT, springOvershoot);
+            if (topContainer != null)
+            {
+                topContainer.anchoredPosition = Vector2.LerpUnclamped(topOffScreen, topRestPos, topSpring);
+            }
+
+            if (cardRt != null)
+            {
+                float damper = (1f - topT) * (1f - topT);
+                float tilt = startTilt * Mathf.Cos(topT * Mathf.PI * 1.65f) * damper;
+                cardRt.localEulerAngles = new Vector3(0f, 0f, tilt);
+
+                float squash = Mathf.Sin(topT * Mathf.PI) * (1f - topT) * 0.05f;
+                cardRt.localScale = new Vector3(cardRestScale.x * (1f + squash), cardRestScale.y * (1f - squash), cardRestScale.z);
+            }
+
+            float botT = Mathf.Clamp01((elapsed - staggerDelay) / duration);
+            float botSpring = EaseOutBack(botT, 0.95f);
+            if (bottomContainer != null)
+            {
+                bottomContainer.anchoredPosition = Vector2.LerpUnclamped(bottomOffScreen, bottomRestPos, botSpring);
+            }
 
             yield return null;
         }
 
-        if (topContainer != null) topContainer.anchoredPosition = targetPos;
-        if (bottomContainer != null) bottomContainer.anchoredPosition = targetPos;
+        if (topContainer != null) topContainer.anchoredPosition = topRestPos;
+        if (bottomContainer != null) bottomContainer.anchoredPosition = bottomRestPos;
+        if (cardRt != null)
+        {
+            cardRt.localEulerAngles = Vector3.zero;
+            cardRt.localScale = cardRestScale;
+        }
 
-        isTransitioning = false; // ปลดล็อกให้กดปุ่มได้
+        isTransitioning = false;
     }
 
-    // แอนิเมชันตอนปิดหน้าต่าง (สไลด์ออกก่อนปิด)
     private IEnumerator SlideUIOutThenExecute(System.Action onComplete)
     {
         isTransitioning = true;
+        CacheRestPositionsIfNeeded();
+
+        float outDuration = Mathf.Max(0.22f, slideDuration * 0.72f);
         float elapsed = 0f;
-        Vector2 topTarget = new Vector2(0, 1000f);
-        Vector2 bottomTarget = new Vector2(0, -1000f);
+        Vector2 topTarget = topRestPos + new Vector2(0f, 850f);
+        Vector2 bottomTarget = bottomRestPos + new Vector2(0f, -650f);
 
-        // เก็บตำแหน่งปัจจุบันไว้เผื่อมันยังสไลด์เข้าไม่เสร็จตอนผู้เล่นกด
-        Vector2 topStart = topContainer != null ? topContainer.anchoredPosition : Vector2.zero;
-        Vector2 bottomStart = bottomContainer != null ? bottomContainer.anchoredPosition : Vector2.zero;
+        Vector2 topStart = topContainer != null ? topContainer.anchoredPosition : topRestPos;
+        Vector2 bottomStart = bottomContainer != null ? bottomContainer.anchoredPosition : bottomRestPos;
 
-        while (elapsed < slideDuration)
+        RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
+            ? cardElements[0].cardRoot.GetComponent<RectTransform>()
+            : null;
+        float exitTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * (cardDropTiltAngle * 0.7f);
+
+        while (elapsed < outDuration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / slideDuration);
-            float smoothT = t * t * (3f - 2f * t); // Ease-in-out
+            float t = Mathf.Clamp01(elapsed / outDuration);
+            float easeT = EaseInBack(t, 0.85f);
 
-            if (topContainer != null) topContainer.anchoredPosition = Vector2.Lerp(topStart, topTarget, smoothT);
-            if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.Lerp(bottomStart, bottomTarget, smoothT);
+            if (topContainer != null) topContainer.anchoredPosition = Vector2.LerpUnclamped(topStart, topTarget, easeT);
+            if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.LerpUnclamped(bottomStart, bottomTarget, easeT);
+            if (cardRt != null) cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, exitTilt, t));
 
             yield return null;
         }
 
+        if (cardRt != null) cardRt.localEulerAngles = Vector3.zero;
         onComplete?.Invoke();
     }
 
@@ -356,7 +441,11 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
-        if (elem.descText != null) elem.descText.text = $"{card.GetConciseHazardText()}\n{card.GetConciseRewardText()}";
+        if (elem.descText != null)
+        {
+            elem.descText.supportRichText = true;
+            elem.descText.text = $"{card.GetConciseHazardText()}\n\n{card.GetConciseRewardText()}";
+        }
 
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         bool canAfford = currentBank >= card.price;
@@ -388,7 +477,13 @@ public class SaloonShopUI : MonoBehaviour
         {
             if (cardBackgroundSprite != null) elem.cardBg.sprite = cardBackgroundSprite;
             if (elem.cardBg.sprite == null) elem.cardBg.color = new Color(0.18f, 0.12f, 0.08f, 0.98f);
+            EnsureDropShadow(elem.cardBg, new Vector2(6f, -8f), 0.55f);
         }
+
+        EnsureDropShadow(elem.titleText, new Vector2(1.2f, -1.2f), 0.85f);
+        EnsureDropShadow(elem.descText, new Vector2(1.2f, -1.2f), 0.85f);
+        if (elem.buyButton != null) EnsureDropShadow(elem.buyButton, new Vector2(4f, -5f), 0.5f);
+        if (nextDayButton != null) EnsureDropShadow(nextDayButton, new Vector2(4f, -5f), 0.5f);
     }
 
     public void BuyCurrentContract()
@@ -448,15 +543,63 @@ public class SaloonShopUI : MonoBehaviour
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < REROLL_COST)
         {
-            ShowNotice($"NOT ENOUGH MONEY TO REROLL CONTRACT! Need ${REROLL_COST} (Have ${currentBank})", failRed);
             return;
         }
 
         if (DayManager.Instance != null) DayManager.Instance.SpendFromBank(REROLL_COST);
 
+        if (slideRoutine != null) StopCoroutine(slideRoutine);
+        slideRoutine = StartCoroutine(RerollCardSwapRoutine());
+    }
+
+    private IEnumerator RerollCardSwapRoutine()
+    {
+        isTransitioning = true;
+        CacheRestPositionsIfNeeded();
+
+        RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
+            ? cardElements[0].cardRoot.GetComponent<RectTransform>()
+            : topContainer;
+
+        Vector2 startPos = topContainer != null ? topRestPos : Vector2.zero;
+        Vector2 swipeUpPos = startPos + new Vector2(0f, 520f);
+        float outTime = 0.14f;
+        float elapsed = 0f;
+        float outTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * cardDropTiltAngle;
+
+        while (elapsed < outTime)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / outTime);
+            if (topContainer != null) topContainer.anchoredPosition = Vector2.Lerp(startPos, swipeUpPos, t * t);
+            if (cardRt != null) cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, outTilt, t));
+            yield return null;
+        }
+
         RollCards();
         UpdateVaultDisplay();
-        ShowNotice($"DREW: {currentDrawnContract?.title} (${currentDrawnContract?.price})! (-${REROLL_COST})", successGreen);
+
+        float inTime = 0.28f;
+        elapsed = 0f;
+        float inTilt = -outTilt;
+
+        while (elapsed < inTime)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / inTime);
+            float spring = EaseOutBack(t, springOvershoot);
+            if (topContainer != null) topContainer.anchoredPosition = Vector2.LerpUnclamped(swipeUpPos, startPos, spring);
+            if (cardRt != null)
+            {
+                float damper = (1f - t) * (1f - t);
+                cardRt.localEulerAngles = new Vector3(0f, 0f, inTilt * Mathf.Cos(t * Mathf.PI * 1.5f) * damper);
+            }
+            yield return null;
+        }
+
+        if (topContainer != null) topContainer.anchoredPosition = startPos;
+        if (cardRt != null) cardRt.localEulerAngles = Vector3.zero;
+        isTransitioning = false;
     }
 
     public void ShowNotice(string msg, Color col)

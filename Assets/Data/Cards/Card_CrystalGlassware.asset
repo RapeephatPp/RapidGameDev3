@@ -16,9 +16,9 @@ MonoBehaviour:
   title: CRYSTAL GLASSWARE
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F377"
-  hazardText: 1-Hit Cup Shatter
-  rewardText: +$15 / Drink
-  description: "1-Hit Cup Shatter\n+$15 / Drink"
+  hazardText: Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).
+  rewardText: All drinks sell for <color=#5CE669>+$15 extra base price</color>!
+  description: "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).\n\nAll drinks sell for <color=#5CE669>+$15 extra base price</color>!"
   price: 40
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
