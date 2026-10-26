@@ -589,7 +589,7 @@ public class SaloonShopUI : MonoBehaviour
             Transform cdTr = FindDeepChild(cGo.transform, "Desc");
             Text cdText = cdTr != null ? cdTr.GetComponent<Text>() : null;
 
-            Transform btnTr = FindDeepChild(cGo.transform, "BuyBtn");
+            Transform btnTr = FindDeepChild(shopTr, "BuyBtn");
             Button btn = btnTr != null ? btnTr.GetComponent<Button>() : null;
             Text btnText = btnTr != null ? btnTr.GetComponentInChildren<Text>() : null;
 
