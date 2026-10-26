@@ -4083,7 +4083,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -7088321383243563269, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
+  m_Sprite: {fileID: -4137287154799842389, guid: b9a509506b37717478132bcbe1a8b5ca, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4316,7 +4316,7 @@ MonoBehaviour:
     cowboyRatio: 0.45
   preparationDuration: 2
   maxLastCallDuration: 15
-  showContractOnDayOne: 1
+  showContractOnDayOne: 0
   currentDay: 1
   currentPhase: 0
   shiftTimeRemaining: 75
@@ -4328,6 +4328,9 @@ MonoBehaviour:
   drinksServedCount: 0
   quickdrawCount: 0
   cumulativeBank: 0
+  dailyBrokenCost: 0
+  brokenGlassesCount: 0
+  dailyFines: 0
 --- !u!4 &662469632
 Transform:
   m_ObjectHideFlags: 0
@@ -6325,7 +6328,7 @@ PrefabInstance:
       objectReference: {fileID: 510446785546679638, guid: 39facc7ff5175b041ad514591d0bbf0e, type: 3}
     - target: {fileID: 7878350319992209165, guid: 39facc7ff5175b041ad514591d0bbf0e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -12.01
       objectReference: {fileID: 0}
     - target: {fileID: 7878350319992209165, guid: 39facc7ff5175b041ad514591d0bbf0e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -8566,7 +8569,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -7088321383243563269, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
+  m_Sprite: {fileID: -4137287154799842389, guid: b9a509506b37717478132bcbe1a8b5ca, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -22326,7 +22329,7 @@ MonoBehaviour:
   autoSpawn: 1
   counterCowboyChance: 0.5
   maxVerticalDelta: 12
-  groupSpawnChance: 0.28
+  groupSpawnChance: 0.08
   minGroupSize: 2
   maxGroupSize: 3
   drinksMenu:
@@ -23057,7 +23060,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2147317713
 RectTransform:
   m_ObjectHideFlags: 0

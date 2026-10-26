@@ -852,6 +852,9 @@ public class BartenderCounter : MonoBehaviour
 
     public static BartenderCounter Instance { get; private set; }
     public BartenderVisuals Visuals => bartenderVisuals;
+    public bool IsPlayerInRange => isPlayerInRange;
+    public Vector3 BartenderWorldPosition => (bartenderVisuals != null) ? bartenderVisuals.transform.position : (transform.position + bartenderLocalOffset);
+    public CupData[] StandardMenu => standardMenu;
 
     [Header("Audio (Optional)")]
     [SerializeField] private AudioClip pourSound;
@@ -973,6 +976,31 @@ public class BartenderCounter : MonoBehaviour
         EnsureCounterTray();
         EnsureCounterSlots();
         EnsureMenuFallback();
+    }
+
+    public void PlaceTutorialStarterDrink(CupData drink = null)
+    {
+        EnsureCounterTray();
+        EnsureCounterSlots();
+        EnsureMenuFallback();
+
+        if (drink == null)
+        {
+            if (standardMenu != null && standardMenu.Length > 0 && standardMenu[0] != null)
+            {
+                drink = standardMenu[0];
+            }
+        }
+
+        if (drink == null || counterSlots == null || counterSlots.Length == 0) return;
+
+        CounterSlot slot0 = counterSlots[0];
+        if (slot0 != null)
+        {
+            slot0.PlaceDrink(drink, 0, Color.white, 0);
+            PlaySound(pourSound);
+            slot0.PlayLandingJuice();
+        }
     }
 
     private void Update()

@@ -88,6 +88,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5029577097913034855, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7195662023883091280, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7404485161783782576, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
       propertyPath: m_Color.b
       value: 0.95
@@ -99,6 +107,10 @@ PrefabInstance:
     - target: {fileID: 7404485161783782576, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
       propertyPath: m_Color.r
       value: 0.82
+      objectReference: {fileID: 0}
+    - target: {fileID: 8610696322165912294, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

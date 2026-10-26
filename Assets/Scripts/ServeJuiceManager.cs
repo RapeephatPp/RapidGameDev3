@@ -781,6 +781,10 @@ public class ServeJuiceManager : MonoBehaviour
     public void SpawnFloorStain(Vector3 worldPos, Color liquidColor, bool isSlipperyHazard = false)
     {
         InitProceduralAssets();
+        if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.LeakyKegs))
+        {
+            isSlipperyHazard = true;
+        }
         StartCoroutine(SpawnFloorStainRoutine(worldPos, liquidColor, isSlipperyHazard));
     }
 

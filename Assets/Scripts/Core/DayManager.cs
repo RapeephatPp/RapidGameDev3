@@ -45,6 +45,12 @@ public struct DaySummaryData
     public int quickdrawCount;
     public bool isQuotaMet;
     public int cumulativeBank;
+
+    // Operating expenses & Net Profit
+    public int brokenGlassesCost;
+    public int brokenGlassesCount;
+    public int sheriffFines;
+    public int netProfit;
 }
 
 [DefaultExecutionOrder(-50)]
@@ -56,9 +62,9 @@ public class DayManager : MonoBehaviour
     [SerializeField]
     private DayProfile[] predefinedDays = new DayProfile[]
     {
-        new DayProfile(100, 75f, 4.5f, 8.5f, 4, 0.25f), // Day 1
-        new DayProfile(220, 80f, 3.5f, 7.0f, 5, 0.35f), // Day 2
-        new DayProfile(380, 85f, 3.0f, 6.0f, 6, 0.45f)  // Day 3
+        new DayProfile(60, 70f, 4.5f, 8.5f, 4, 0.25f),  // Day 1: Rent $60 (~4-5 drinks)
+        new DayProfile(110, 75f, 3.5f, 7.0f, 5, 0.35f), // Day 2: Rent $110 (~7-8 drinks)
+        new DayProfile(175, 80f, 3.0f, 6.0f, 6, 0.45f)  // Day 3: Rent $175 (~11-13 drinks)
     };
 
     [Header("Shift Timings")]
@@ -68,7 +74,7 @@ public class DayManager : MonoBehaviour
     [SerializeField] private float maxLastCallDuration = 15.0f;
     [Header("Morning Card Briefing")]
     [Tooltip("Whether to show a card contract on Day 1, or start contracts on Day 2+")]
-    [SerializeField] private bool showContractOnDayOne = true;
+    [SerializeField] private bool showContractOnDayOne = false;
 
     [Header("Current State")]
     [SerializeField] private int currentDay = 1;
@@ -84,6 +90,11 @@ public class DayManager : MonoBehaviour
     [SerializeField] private int drinksServedCount = 0;
     [SerializeField] private int quickdrawCount = 0;
     [SerializeField] private int cumulativeBank = 0;
+
+    [Header("Operating Expenses & Losses")]
+    [SerializeField] private int dailyBrokenCost = 0;
+    [SerializeField] private int brokenGlassesCount = 0;
+    [SerializeField] private int dailyFines = 0;
 
     // Events
     public static event Action<DayPhase> OnPhaseChanged;
@@ -102,6 +113,9 @@ public class DayManager : MonoBehaviour
     public int CumulativeBank => cumulativeBank;
     public int DrinksServedCount => drinksServedCount;
     public int QuickdrawCount => quickdrawCount;
+    public int DailyBrokenCost => dailyBrokenCost;
+    public int BrokenGlassesCount => brokenGlassesCount;
+    public int DailyFines => dailyFines;
 
     private Coroutine activeShiftCoroutine = null;
 
@@ -145,8 +159,8 @@ public class DayManager : MonoBehaviour
 
         // Procedural scaling for Day 4+
         int extraDays = Mathf.Max(0, day - 3);
-        int quota = 380 + (extraDays * 160);
-        float duration = Mathf.Min(110f, 85f + (extraDays * 5f));
+        int quota = 175 + (extraDays * 65);
+        float duration = Mathf.Min(110f, 80f + (extraDays * 5f));
         float minInterval = Mathf.Max(2.0f, 3.0f - (extraDays * 0.2f));
         float maxInterval = Mathf.Max(4.5f, 6.0f - (extraDays * 0.3f));
         int maxConcurrent = Mathf.Min(8, 6 + (extraDays / 2));
@@ -170,16 +184,21 @@ public class DayManager : MonoBehaviour
         dailyQuickdraw = 0;
         drinksServedCount = 0;
         quickdrawCount = 0;
+        dailyBrokenCost = 0;
+        brokenGlassesCount = 0;
+        dailyFines = 0;
 
         // Configure CustomerSpawner
         if (CustomerSpawner.Instance != null)
         {
             CustomerSpawner.Instance.ClearAllCustomers();
+            float dayGroupChance = (currentDay == 1) ? 0f : 0.08f;
             CustomerSpawner.Instance.ConfigureForDay(
                 profile.minSpawnInterval,
                 profile.maxSpawnInterval,
                 profile.maxConcurrentCustomers,
-                profile.cowboyRatio
+                profile.cowboyRatio,
+                dayGroupChance
             );
 
             // Configure archetype progression
@@ -233,7 +252,7 @@ public class DayManager : MonoBehaviour
         // Allow 1 frame for all scene Awake & Start to settle
         yield return null;
 
-        bool shouldShowCard = (currentDay >= 2) || showContractOnDayOne;
+        bool shouldShowCard = (currentDay >= 2) || (currentDay == 1 && showContractOnDayOne);
         if (shouldShowCard)
         {
             SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
@@ -249,6 +268,16 @@ public class DayManager : MonoBehaviour
         else if (preparationDuration > 0f)
         {
             yield return new WaitForSeconds(preparationDuration);
+        }
+
+        // On Day 1: Run the interactive Bartender floating tutorial
+        if (currentDay == 1)
+        {
+            BartenderTutorialManager tutorial = BartenderTutorialManager.Instance ?? BartenderTutorialManager.GetOrCreateInstance();
+            if (tutorial != null && tutorial.ShouldRunTutorial)
+            {
+                yield return StartCoroutine(tutorial.RunTutorialRoutine());
+            }
         }
 
         // 2. Active Shift Phase
@@ -303,17 +332,20 @@ public class DayManager : MonoBehaviour
         SetPhase(DayPhase.ShiftSummary);
 
         DayProfile profile = GetProfileForDay(currentDay);
-        bool quotaMet = dailyTotalEarned >= profile.targetQuota;
+        int rent = profile.targetQuota;
+        bool quotaMet = dailyTotalEarned >= rent;
+        int netProfit = dailyTotalEarned - rent;
 
         if (quotaMet)
         {
-            cumulativeBank += dailyTotalEarned;
+            // Only actual Net Profit (surplus after paying rent & expenses) enters the permanent Vault!
+            cumulativeBank += Mathf.Max(0, netProfit);
         }
 
         DaySummaryData summary = new DaySummaryData
         {
             dayNumber = currentDay,
-            targetQuota = profile.targetQuota,
+            targetQuota = rent,
             totalEarned = dailyTotalEarned,
             baseEarned = dailyBaseEarned,
             tipsEarned = dailyTips,
@@ -321,7 +353,11 @@ public class DayManager : MonoBehaviour
             drinksServed = drinksServedCount,
             quickdrawCount = quickdrawCount,
             isQuotaMet = quotaMet,
-            cumulativeBank = cumulativeBank
+            cumulativeBank = cumulativeBank,
+            brokenGlassesCost = dailyBrokenCost,
+            brokenGlassesCount = brokenGlassesCount,
+            sheriffFines = dailyFines,
+            netProfit = netProfit
         };
 
         Time.timeScale = 0f; // Freeze saloon gameplay during summary
@@ -361,9 +397,38 @@ public class DayManager : MonoBehaviour
 
     public void DeductSheriffFine(int amount)
     {
+        dailyFines += amount;
         dailyTotalEarned = Mathf.Max(0, dailyTotalEarned - amount);
         DayProfile profile = GetProfileForDay(currentDay);
         OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -amount);
+    }
+
+    public void RecordBrokenCup(CupData cupData, Vector3 worldPos)
+    {
+        if (currentPhase != DayPhase.ActiveShift && currentPhase != DayPhase.LastCall) return;
+
+        int cost = 3;
+        if (cupData != null)
+        {
+            switch (cupData.CupType)
+            {
+                case CupType.Wood: cost = 2; break;
+                case CupType.Ceramic: cost = 3; break;
+                case CupType.Glass: cost = 5; break;
+                case CupType.OddCup: cost = 10; break;
+                default: cost = 3; break;
+            }
+        }
+
+        dailyBrokenCost += cost;
+        brokenGlassesCount++;
+
+        dailyTotalEarned = Mathf.Max(0, dailyTotalEarned - cost);
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -cost);
+
+        ServeJuiceManager.Instance?.SpawnFloatingText(worldPos + Vector3.up * 0.45f, $"-${cost}", new Color(0.95f, 0.28f, 0.22f), 1.0f);
+        SaloonHUD.ShowNotification($"💥 BROKEN GLASS! (-${cost})", new Color(1f, 0.35f, 0.35f));
     }
 
     public bool SpendFromBank(int amount)

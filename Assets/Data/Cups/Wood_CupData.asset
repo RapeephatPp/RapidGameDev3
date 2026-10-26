@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Heavy and sturdy wooden mug. Takes 3 hits before breaking, but wobbles
     the tray faster.
   maxDurability: 3
-  basePrice: 10
+  basePrice: 8
   wobbleWeightMultiplier: 1.3
   slotsRequired: 1
   cupVariants:

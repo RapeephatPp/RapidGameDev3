@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1fdbf89d5f5b51419af25ca15dad2af, type: 3}
+  m_Name: Card_StickyBoots
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
+  cardType: 19
+  title: STICKY BOOTS
+  iconSprite: {fileID: 0}
+  iconGlyph: "\U0001F97E"
+  hazardText: Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!
+  rewardText: Earn <color=#5CE669>+$3 bonus payout</color> on every served drink!
+  description: "Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!\n\nEarn <color=#5CE669>+$10 bonus payout</color> on every served drink!"
+  price: 30
+  trayFrictionMultiplier: 1
+  cupSlideSpeedMultiplier: 1
+  isCrystalGlassware: 0
+  cupWeightTorqueMultiplier: 1
+  wobbleRateMultiplier: 1
+  extraDrinkFlatBonus: 3
+  tipMultiplier: 1
+  outlawBountyMultiplier: 1
+  customerPatienceMultiplier: 1
+  outlawSpawnMultiplier: 1
+  bartenderPrepMultiplier: 1
+  recoilPenaltyMultiplier: 1

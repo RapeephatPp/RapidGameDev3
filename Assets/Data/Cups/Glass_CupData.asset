@@ -16,7 +16,7 @@ MonoBehaviour:
   cupType: 0
   description: High-value, extremely fragile cocktail glass. Shatters on first impact!
   maxDurability: 1
-  basePrice: 30
+  basePrice: 14
   wobbleWeightMultiplier: 0.8
   slotsRequired: 1
   cupVariants:

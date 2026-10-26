@@ -16,7 +16,7 @@ MonoBehaviour:
   cupType: 1
   description: Medium durability and steady weight. Can take 1 hit before cracking.
   maxDurability: 2
-  basePrice: 20
+  basePrice: 10
   wobbleWeightMultiplier: 1
   slotsRequired: 1
   cupVariants:

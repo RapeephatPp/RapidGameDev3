@@ -275,11 +275,18 @@ public class DaySummaryUI : MonoBehaviour
             if (detailsLabel != null)
             {
                 string note = GetBartenderJournalNote(summary);
+                string profitPrefix = summary.netProfit >= 0 ? "+$" : "-$";
+                string profitStr = $"{profitPrefix}{Mathf.Abs(summary.netProfit)}";
+                string fineLine = summary.sheriffFines > 0 ? $"Fines ........ -${summary.sheriffFines}\n" : "";
+
                 detailsLabel.text =
                     $"Poured ({summary.drinksServed}) ... ${summary.baseEarned}\n" +
                     $"Tips ......... ${summary.tipsEarned}\n" +
-                    $"Bounty ({summary.quickdrawCount}) .. ${summary.quickdrawEarned}\n\n" +
-                    $"Take .... ${summary.totalEarned}/${summary.targetQuota}\n" +
+                    $"Bounty ({summary.quickdrawCount}) .. ${summary.quickdrawEarned}\n" +
+                    $"Rent ......... -${summary.targetQuota}\n" +
+                    $"Broken ({summary.brokenGlassesCount}) .. -${summary.brokenGlassesCost}\n" +
+                    fineLine +
+                    $"Profit ....... {profitStr}\n" +
                     $"Vault ........ ${summary.cumulativeBank}\n\n" +
                     $"\"{note}\"";
             }
@@ -350,6 +357,18 @@ public class DaySummaryUI : MonoBehaviour
                 "Are you a waitress or agunfighter?! Eep!"
             };
             return gunNotes[UnityEngine.Random.Range(0, gunNotes.Length)];
+        }
+
+        // 2b. กรณีทำแก้วแตกเยอะ (3 ใบขึ้นไป)
+        if (s.brokenGlassesCount >= 3)
+        {
+            string[] glassNotes =
+            {
+                "T-three broken glasses?! My ears still ring!",
+                "My broom is crying... so many glass shards!",
+                "Rent's paid, but our dish budget is in ruins!"
+            };
+            return glassNotes[UnityEngine.Random.Range(0, glassNotes.Length)];
         }
 
         // 3. กรณีผ่านเกณฑ์แบบยอดทะลุเป้า (1.6 เท่าขึ้นไป)

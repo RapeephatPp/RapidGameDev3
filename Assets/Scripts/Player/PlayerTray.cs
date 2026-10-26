@@ -1552,6 +1552,9 @@ public class PlayerTray : MonoBehaviour
             bool isHazard = (UnityEngine.Random.value < 0.01f);
             ServeJuiceManager.Instance?.SpawnFloorStain(breakPos, cup.LiquidColor, isHazard);
 
+            // Deduct broken glassware fee
+            DayManager.Instance?.RecordBrokenCup(cup.Data, breakPos);
+
             if (cup.Data.ShardSprites != null && cup.Data.ShardSprites.Length > 0)
             {
                 CupShardSpawner.SpawnFromCupData(breakPos, cup.Data, playerVel);

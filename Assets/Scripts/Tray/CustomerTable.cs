@@ -934,7 +934,10 @@ public class CustomerTable : MonoBehaviour
             }
         }
 
-        int targetChairCount = Mathf.Clamp(Random.Range(minChairs, maxChairs + 1), 1, seatSlots.Length);
+        int effMinChairs = (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.PartyNight))
+            ? Mathf.Max(2, minChairs)
+            : minChairs;
+        int targetChairCount = Mathf.Clamp(Random.Range(effMinChairs, Mathf.Max(effMinChairs, maxChairs) + 1), 1, seatSlots.Length);
         List<int> availableIndices = new List<int>();
         for (int i = 0; i < seatSlots.Length; i++) availableIndices.Add(i);
 

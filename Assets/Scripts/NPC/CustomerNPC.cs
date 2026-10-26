@@ -43,7 +43,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     [Tooltip("Customer personality: TableGuest sits at a table, CounterCowboy stands at the bar counter")]
     [SerializeField] private CustomerPersonality personality = CustomerPersonality.TableGuest;
     [Tooltip("Extra tip percentage awarded for quickdraw delivery (fast serving)")]
-    [SerializeField] private float quickdrawBonusPercentage = 0.4f;
+    [SerializeField] private float quickdrawBonusPercentage = 0.20f;
 
     [Header("Drink Menu & Ordering")]
     [Tooltip("Pool of drinks customer can order")]
@@ -82,8 +82,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
     [SerializeField] private Vector3 exitPosition;
 
     [Header("Tips & Economy")]
-    [Tooltip("Maximum bonus tip percentage (e.g. 0.5 = up to 50% extra tip for fast delivery)")]
-    [SerializeField] private float maxTipPercentage = 0.5f;
+    [Tooltip("Maximum bonus tip percentage (e.g. 0.3 = up to 30% extra tip for fast delivery)")]
+    [SerializeField] private float maxTipPercentage = 0.30f;
 
     [Header("References")]
     [SerializeField] private CustomerVisuals visuals;
@@ -254,11 +254,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         archetype = arch;
         Color archCol = Color.white;
 
+        bool isSmokySaloon = UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.SmokySaloon);
+
         if (archetype == CustomerArchetype.Hothead)
         {
             patienceDuration = 12f;
             archCol = new Color(1f, 0.94f, 0.90f, 1f);
-            isSmoking = UnityEngine.Random.value < hotheadSmokingChance;
+            float smokeChance = isSmokySaloon ? Mathf.Max(hotheadSmokingChance, 0.75f) : hotheadSmokingChance;
+            isSmoking = UnityEngine.Random.value < smokeChance;
             smokingRolled = true;
         }
         else if (archetype == CustomerArchetype.Thug)
@@ -271,13 +274,13 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else if (archetype == CustomerArchetype.DineAndDash)
         {
-            archCol = new Color(0.96f, 0.92f, 0.75f, 1f); // Shifty goldish tint
+            archCol = Color.white; // Perfectly camouflaged with regular patrons until they dash!
             isSmoking = false;
             smokingRolled = true;
         }
         else
         {
-            isSmoking = false;
+            isSmoking = isSmokySaloon && (UnityEngine.Random.value < 0.65f);
             smokingRolled = true;
         }
 
@@ -530,7 +533,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 break;
 
             case CustomerState.DashingToExit:
-                UpdateWalkingToExit(walkSpeed * dashSpeedMultiplier);
+                float spreeMult = (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.DineAndDashSpree)) ? 1.35f : 1f;
+                UpdateWalkingToExit(walkSpeed * dashSpeedMultiplier * spreeMult);
                 break;
 
             case CustomerState.ChasingPlayer:
@@ -1006,8 +1010,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
         }
 
-        // 1. Check Odd Cup chance
-        if (allowOddCup && oddCupData != null && UnityEngine.Random.value < oddCupChance)
+        // 1. Check Odd Cup chance (Cursed Goblets boosts chance to 50%)
+        float effOddCupChance = (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.CursedGoblets))
+            ? Mathf.Max(oddCupChance, 0.50f)
+            : oddCupChance;
+        if (allowOddCup && oddCupData != null && UnityEngine.Random.value < effOddCupChance)
         {
             currentOrder = oddCupData;
             currentTrayOrder = TrayOrder.CreateSingle(oddCupData);
@@ -1084,6 +1091,24 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         Debug.Log($"[CustomerNPC] 🧪 Force Test Order: {currentTrayOrder.OrderName} (Type: {orderType})");
+    }
+
+    public void ForceTutorialOrder(CupData forcedDrink, int variantIndex = 0, Color? customLiquidColor = null)
+    {
+        if (forcedDrink == null) return;
+        currentOrder = forcedDrink;
+        currentOrderVariantIndex = variantIndex;
+        currentOrderLiquidColor = customLiquidColor ?? Color.white;
+        currentTrayOrder = TrayOrder.CreateSingle(forcedDrink, variantIndex, currentOrderLiquidColor);
+        state = CustomerState.WaitingForDrink;
+        patienceTimer = Mathf.Max(patienceDuration, 120f); // 2 minutes generous patience during tutorial
+
+        if (orderBubble != null)
+        {
+            orderBubble.ShowOrder(currentTrayOrder);
+        }
+
+        Debug.Log($"[CustomerNPC] 🎓 Tutorial Order set: {currentOrder.CupName}");
     }
 
     public bool MatchesOrder(CupData drink, int variantIndex)
@@ -1221,12 +1246,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
         bool isQuickdraw = speedRatio >= 0.55f;
         int quickdrawBonus = isQuickdraw ? Mathf.RoundToInt(totalBase * quickdrawBonusPercentage) : 0;
 
-        // Perfect Pyramid Tower Bonus!
-        int pyramidBonus = 0;
+        // Perfect Pyramid Tower Bonus + Party Night Contract Bonus!
+        int pyramidBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraPyramidBonus : 0;
         if (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid && cupsDelivered.Count >= 6 && brokenCount == 0)
         {
-            pyramidBonus = 50;
-            SaloonHUD.ShowNotification("🏆 PERFECT PYRAMID TOWER! +$50 BONUS!", new Color(1f, 0.88f, 0.25f));
+            pyramidBonus += 25;
+            SaloonHUD.ShowNotification("🏆 PERFECT PYRAMID TOWER! +$25 BONUS!", new Color(1f, 0.88f, 0.25f));
         }
 
         int totalEarned = totalBase + tip + quickdrawBonus + pyramidBonus;
@@ -1314,8 +1339,11 @@ public class CustomerNPC : MonoBehaviour, IShootable
         bool isQuickdraw = speedRatio >= 0.55f;
         int quickdrawBonus = isQuickdraw ? Mathf.RoundToInt(basePrice * quickdrawBonusPercentage) : 0;
         bool isExactVariant = IsExactVariantMatch(cup);
-        int exactBonus = isExactVariant ? 10 : 0;
-        int totalEarned = basePrice + tip + quickdrawBonus + exactBonus;
+        int exactBonus = isExactVariant ? 3 : 0;
+        int oddCupContractBonus = (cup.Data != null && cup.Data.CupType == CupType.OddCup && UpgradeManager.Instance != null)
+            ? UpgradeManager.Instance.ExtraOddCupBonus
+            : 0;
+        int totalEarned = basePrice + tip + quickdrawBonus + exactBonus + oddCupContractBonus;
         
         pendingDrinkPrice = totalEarned;
 
@@ -1605,12 +1633,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+        int extraThiefBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraThiefBounty : 0;
+        int extraSmokerBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraSmokerBounty : 0;
 
         // 1. Dine & Dash Thief (running or stealing)
         if (archetype == CustomerArchetype.DineAndDash &&
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
-            int bounty = pendingDrinkPrice + (20 * bountyMult);
+            int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
             DefeatWithBounty(bounty, "THIEF APPREHENDED", $"🤠 THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", knockDir);
             return;
         }
@@ -1645,7 +1675,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (isSmoking)
         {
             EnsureCigaretteProp(false);
-            int smokerBounty = noSmokingBounty * bountyMult;
+            int smokerBounty = (noSmokingBounty * bountyMult) + extraSmokerBounty;
             DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", knockDir);
             return;
         }
@@ -1678,12 +1708,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         Vector3 hitPoint = transform.position + Vector3.up * 0.5f;
         int bountyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawBountyMultiplier : 1;
+        int extraThiefBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraThiefBounty : 0;
+        int extraSmokerBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraSmokerBounty : 0;
 
         if (archetype == CustomerArchetype.DineAndDash && 
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
-            int bounty = pendingDrinkPrice + (20 * bountyMult);
+            int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
             DefeatWithBounty(bounty, "THIEF APPREHENDED", $"🤠 THIEF CAUGHT! +${bounty} BOUNTY!", hitDirection);
             return;
         }
@@ -1719,7 +1751,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             EnsureCigaretteProp(false);
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
-            int smokerBounty = noSmokingBounty * bountyMult;
+            int smokerBounty = (noSmokingBounty * bountyMult) + extraSmokerBounty;
             DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", hitDirection);
             return;
         }

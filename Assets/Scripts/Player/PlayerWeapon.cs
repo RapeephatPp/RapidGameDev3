@@ -369,10 +369,18 @@ public class PlayerWeapon : MonoBehaviour
             audioSource.PlayOneShot(shootSound);
         }
 
-        // 3. Apply Recoil Impulse to Player
-        if (rb != null)
+        // 3. Apply Recoil Impulse & Buckshot Knockback to Player
+        bool isBuckshot = UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.HighProofRecoil);
+        float knockbackMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GunKnockbackMultiplier : 1f;
+        PlayerMovement movement = GetComponent<PlayerMovement>() ?? GetComponentInParent<PlayerMovement>();
+        if (movement != null)
         {
-            rb.AddForce(-aimDirection * recoilForce, ForceMode2D.Impulse);
+            Vector2 recoilVel = -aimDirection.normalized * (recoilForce * (isBuckshot ? knockbackMult : 0.65f));
+            movement.ApplyRecoilKnockback(recoilVel, isBuckshot ? 0.28f : 0.08f);
+        }
+        else if (rb != null)
+        {
+            rb.AddForce(-aimDirection * recoilForce * knockbackMult, ForceMode2D.Impulse);
         }
 
         // 4. Trigger Recoil Fragility Penalty
@@ -382,14 +390,20 @@ public class PlayerWeapon : MonoBehaviour
         // 5. Trigger Screen Shake
         if (CameraFollow2D.Instance != null)
         {
-            CameraFollow2D.Instance.Shake(shootScreenShakeDuration, shootScreenShakeMagnitude);
+            float shakeDur = isBuckshot ? 0.20f : shootScreenShakeDuration;
+            float shakeMag = isBuckshot ? 0.28f : shootScreenShakeMagnitude;
+            CameraFollow2D.Instance.Shake(shakeDur, shakeMag);
         }
 
         // 6. Visual Gun Slide Kickback
-        recoilKickOffset = -aimDirection.normalized * 0.14f;
+        recoilKickOffset = -aimDirection.normalized * (isBuckshot ? 0.32f : 0.14f);
 
-        // 7. Muzzle Flash Pop (GunnBullet_3)
+        // 7. Muzzle Flash Pop (GunnBullet_3) & Buckshot Sparks
         SpawnMuzzleFlash(spawnPoint.position, aimDirection);
+        if (isBuckshot && ServeJuiceManager.Instance != null)
+        {
+            ServeJuiceManager.Instance.SpawnBulletImpactSparks(spawnPoint.position, aimDirection);
+        }
 
         // 8. Eject Brass Shell Casing (GunnBullet_2) from breach/cylinder
         Vector3 breachPos = (gunPivot != null ? gunPivot.position : transform.position) - (Vector3)aimDirection.normalized * 0.12f + Vector3.up * 0.05f;

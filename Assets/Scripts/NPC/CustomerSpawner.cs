@@ -46,7 +46,7 @@ public class CustomerSpawner : MonoBehaviour
     [Header("Group Seating")]
     [Tooltip("Chance (0..1) that a group of customers arrives together instead of a solo customer")]
     [Range(0f, 1f)]
-    [SerializeField] private float groupSpawnChance = 0.14f;
+    [SerializeField] private float groupSpawnChance = 0.08f;
     [Tooltip("Minimum customer group size")]
     [SerializeField] private int minGroupSize = 2;
     [Tooltip("Maximum customer group size")]
@@ -65,10 +65,12 @@ public class CustomerSpawner : MonoBehaviour
     private static CustomerSpawner masterSpawner = null;
     private readonly List<CustomerNPC> activeCustomers = new List<CustomerNPC>();
     private float spawnTimer = 0f;
+    private float groupCooldownTimer = 0f;
 
     public static CustomerSpawner Instance => masterSpawner;
     public bool AutoSpawn { get => autoSpawn; set => autoSpawn = value; }
     public int MaxConcurrentCustomers { get => maxConcurrentCustomers; set => maxConcurrentCustomers = value; }
+    public float GroupSpawnChance { get => groupSpawnChance; set => groupSpawnChance = value; }
 
     [Header("Archetype Weights")]
     [SerializeField] private float regularChance = 0.85f;
@@ -76,12 +78,16 @@ public class CustomerSpawner : MonoBehaviour
     [SerializeField] private float dineAndDashChance = 0.0f;
     [SerializeField] private float thugChance = 0.0f;
 
-    public void ConfigureForDay(float minInterval, float maxInterval, int maxConcurrent, float cowboyRatio)
+    public void ConfigureForDay(float minInterval, float maxInterval, int maxConcurrent, float cowboyRatio, float groupChance = -1f)
     {
         minSpawnInterval = minInterval;
         maxSpawnInterval = maxInterval;
         maxConcurrentCustomers = maxConcurrent;
         counterCowboyChance = Mathf.Clamp01(cowboyRatio);
+        if (groupChance >= 0f)
+        {
+            groupSpawnChance = Mathf.Clamp01(groupChance);
+        }
     }
 
     public void ConfigureArchetypes(float reg, float hothead, float dash, float thug)
@@ -94,6 +100,18 @@ public class CustomerSpawner : MonoBehaviour
 
     private CustomerArchetype RollArchetype()
     {
+        if (UpgradeManager.Instance != null)
+        {
+            if (UpgradeManager.Instance.HasUpgrade(UpgradeCardType.HotheadRiot) && Random.value < 0.70f)
+            {
+                return CustomerArchetype.Hothead;
+            }
+            if (UpgradeManager.Instance.HasUpgrade(UpgradeCardType.DineAndDashSpree) && Random.value < 0.45f)
+            {
+                return CustomerArchetype.DineAndDash;
+            }
+        }
+
         float outlawMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawSpawnMultiplier : 1f;
         float effDash = Mathf.Max(dineAndDashChance, outlawMult > 1f ? 0.15f : 0f) * outlawMult;
         float effThug = Mathf.Max(thugChance, outlawMult > 1f ? 0.15f : 0f) * outlawMult;
@@ -227,6 +245,11 @@ public class CustomerSpawner : MonoBehaviour
 
     private void Update()
     {
+        if (groupCooldownTimer > 0f)
+        {
+            groupCooldownTimer -= Time.deltaTime;
+        }
+
         if (!autoSpawn || customerPrefab == null) return;
 
         spawnTimer -= Time.deltaTime;
@@ -300,7 +323,22 @@ public class CustomerSpawner : MonoBehaviour
 
         // 3. Check for Group Arrival (groups sit together at available table slots)
         int remainingCap = maxConcurrentCustomers - ActiveCustomerCount;
-        bool wantGroup = Random.value < groupSpawnChance && remainingCap >= minGroupSize;
+        bool isPartyNight = UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.PartyNight);
+        float effGroupChance = isPartyNight ? 0.26f : groupSpawnChance;
+
+        int activeGroupCount = 0;
+        for (int i = 0; i < activeCustomers.Count; i++)
+        {
+            var c = activeCustomers[i];
+            if (c != null && c.IsPartOfGroup && c.IsGroupLeader && !c.IsLeaving)
+            {
+                activeGroupCount++;
+            }
+        }
+
+        int maxAllowedGroups = isPartyNight ? 2 : 1;
+        bool canSpawnGroup = (activeGroupCount < maxAllowedGroups) && (groupCooldownTimer <= 0f) && (remainingCap >= minGroupSize) && (effGroupChance > 0f);
+        bool wantGroup = canSpawnGroup && (Random.value < effGroupChance);
         if (wantGroup)
         {
             int targetGroupSize = Random.Range(minGroupSize, maxGroupSize + 1);
@@ -362,6 +400,7 @@ public class CustomerSpawner : MonoBehaviour
                     }
                 }
 
+                groupCooldownTimer = 18f;
                 PlayDoorChime();
                 SaloonHUD.ShowNotification($"👥 GROUP OF {targetGroupSize} GUESTS ARRIVED! (PYRAMID ORDER)", new Color(0.4f, 0.82f, 1f));
                 Debug.Log($"[CustomerSpawner] 👥 Group of {targetGroupSize} entered via {chosenDoor.name} going to table {groupTable.name} (Pyramid Order)!");
@@ -493,6 +532,29 @@ public class CustomerSpawner : MonoBehaviour
             npc.ForceTestOrder(table.IsGroupTable ? TrayOrderType.Pyramid : TrayOrderType.Single);
 
             activeCustomers.Add(npc);
+        }
+        return npc;
+    }
+
+    public CustomerNPC SpawnTutorialCustomer(CupData desiredDrink)
+    {
+        Vector3 barPos = (BartenderCounter.Instance != null) ? BartenderCounter.Instance.transform.position : transform.position;
+        CustomerTable targetTable = CustomerTable.FindAvailableTable(barPos, 8.0f, requireStandingSpot: false, randomize: false);
+        if (targetTable == null)
+        {
+            targetTable = CustomerTable.FindAvailableTable(barPos, maxVerticalDelta, requireStandingSpot: false, randomize: false);
+        }
+        if (targetTable == null && CustomerTable.AllTables != null && CustomerTable.AllTables.Count > 0)
+        {
+            targetTable = CustomerTable.AllTables[0];
+        }
+
+        if (targetTable == null) return null;
+
+        CustomerNPC npc = SpawnCustomerAtTableImmediately(targetTable);
+        if (npc != null && desiredDrink != null)
+        {
+            npc.ForceTutorialOrder(desiredDrink, 0);
         }
         return npc;
     }

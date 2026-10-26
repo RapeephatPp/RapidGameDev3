@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1fdbf89d5f5b51419af25ca15dad2af, type: 3}
+  m_Name: Card_CursedGoblets
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
+  cardType: 18
+  title: CURSED GOBLETS
+  iconSprite: {fileID: 0}
+  iconGlyph: "\U0001F3C6"
+  hazardText: <color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray wobble!
+  rewardText: Every Odd Cup served pays <color=#5CE669>+$10 extra bonus</color>!
+  description: "<color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray wobble!\n\nEvery Odd Cup served pays <color=#5CE669>+$18 extra bonus</color>!"
+  price: 35
+  trayFrictionMultiplier: 1
+  cupSlideSpeedMultiplier: 1
+  isCrystalGlassware: 0
+  cupWeightTorqueMultiplier: 1
+  wobbleRateMultiplier: 1.3
+  extraDrinkFlatBonus: 0
+  tipMultiplier: 1
+  outlawBountyMultiplier: 1
+  customerPatienceMultiplier: 1
+  outlawSpawnMultiplier: 1
+  bartenderPrepMultiplier: 1
+  recoilPenaltyMultiplier: 1

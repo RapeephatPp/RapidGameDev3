@@ -39,6 +39,10 @@ public class UpgradeManager : MonoBehaviour
     private UpgradeCardType? lastContractType = null;
     private bool bubbleWrapShieldAvailable = false;
 
+    // Periodic hazard timers
+    private float leakyKegTimer = 3.0f;
+    private float trainTremorTimer = 5.0f;
+
     public event Action<UpgradeCardType> OnUpgradePurchased;
     public event Action<UpgradeCardData> OnDailyContractChanged;
 
@@ -47,28 +51,47 @@ public class UpgradeManager : MonoBehaviour
     public List<UpgradeCardData> CardPool => cardPool;
 
     // --- Daily Hazard & Physics Multipliers (Reads directly from Active ScriptableObject Contract) ---
-    public float TrayFrictionMultiplier => activeContract != null ? activeContract.trayFrictionMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.45f : 1.0f);
-    public float CupSlideSpeedMultiplier => activeContract != null ? activeContract.cupSlideSpeedMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.45f : 1.0f);
+    public float TrayFrictionMultiplier => activeContract != null ? activeContract.trayFrictionMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.38f : 1.0f);
+    public float CupSlideSpeedMultiplier => activeContract != null ? activeContract.cupSlideSpeedMultiplier : (
+        HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.65f :
+        (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 1.20f : 1.0f));
     public bool IsCrystalGlassware => activeContract != null ? activeContract.isCrystalGlassware : HasUpgrade(UpgradeCardType.CrystalGlassware);
-    public float CupWeightTorqueMultiplier => activeContract != null ? activeContract.cupWeightTorqueMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 1.60f : 1.0f);
+    public float CupWeightTorqueMultiplier => activeContract != null ? activeContract.cupWeightTorqueMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 1.85f : 1.0f);
     public int ExtraDrinkFlatBonus => activeContract != null ? activeContract.extraDrinkFlatBonus : (
-        (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 15 : 0) +
-        (HasUpgrade(UpgradeCardType.HeavyPour) ? 15 : 0) +
-        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 10 : 0));
+        (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 3 : 0) +
+        (HasUpgrade(UpgradeCardType.HeavyPour) ? 3 : 0) +
+        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 3 : 0) +
+        (HasUpgrade(UpgradeCardType.LeakyKegs) ? 4 : 0) +
+        (HasUpgrade(UpgradeCardType.StickyBoots) ? 3 : 0));
 
-    public float OutlawSpawnMultiplier => activeContract != null ? activeContract.outlawSpawnMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 2.0f : 1.0f);
+    public float OutlawSpawnMultiplier => activeContract != null ? activeContract.outlawSpawnMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 3.0f : 1.0f);
     public int OutlawBountyMultiplier => activeContract != null ? activeContract.outlawBountyMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 2 : 1);
-    public float CustomerPatienceMultiplier => activeContract != null ? activeContract.customerPatienceMultiplier : (HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.75f : 1.0f);
+    public float CustomerPatienceMultiplier => activeContract != null ? activeContract.customerPatienceMultiplier : (
+        HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.65f :
+        (HasUpgrade(UpgradeCardType.HotheadRiot) ? 0.80f :
+        (HasUpgrade(UpgradeCardType.SmokySaloon) ? 0.85f : 1.0f)));
 
-    // --- Shared Multipliers ---
-    public float WobbleRateMultiplier => activeContract != null ? activeContract.wobbleRateMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 1.35f : 1.0f);
+    // --- Shared & Card-Specific Multipliers ---
+    public float WobbleRateMultiplier => activeContract != null ? activeContract.wobbleRateMultiplier : (
+        HasUpgrade(UpgradeCardType.HeavyPour) ? 1.50f :
+        (HasUpgrade(UpgradeCardType.CursedGoblets) ? 1.30f :
+        (HasUpgrade(UpgradeCardType.PartyNight) ? 1.25f : 1.0f)));
     public int BonusTraySlots => 0;
-    public float MoveSpeedMultiplier => 1.0f;
+    public float MoveSpeedMultiplier => HasUpgrade(UpgradeCardType.StickyBoots) ? 0.75f : 1.0f;
+    public float JumpForceMultiplier => HasUpgrade(UpgradeCardType.StickyBoots) ? 0.82f : 1.0f;
+    public float GunKnockbackMultiplier => HasUpgrade(UpgradeCardType.HighProofRecoil) ? 3.2f : 1.0f;
+
+    public int ExtraPyramidBonus => HasUpgrade(UpgradeCardType.PartyNight) ? 20 : 0;
+    public int ExtraOddCupBonus => HasUpgrade(UpgradeCardType.CursedGoblets) ? 10 : 0;
+    public int ExtraSmokerBounty => HasUpgrade(UpgradeCardType.SmokySaloon) ? 20 : 0;
+    public int ExtraThiefBounty => HasUpgrade(UpgradeCardType.DineAndDashSpree) ? 25 : 0;
+
     public float TipMultiplier => activeContract != null ? activeContract.tipMultiplier : (
-        HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.40f :
-        (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.30f : 1.0f));
-    public float BartenderPrepMultiplier => activeContract != null ? activeContract.bartenderPrepMultiplier : (HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.60f : 1.0f);
-    public float RecoilPenaltyMultiplier => activeContract != null ? activeContract.recoilPenaltyMultiplier : (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.0f : 1.0f);
+        HasUpgrade(UpgradeCardType.HotheadRiot) || HasUpgrade(UpgradeCardType.TrainTremors) ? 1.45f :
+        (HasUpgrade(UpgradeCardType.SlipperyVarnish) || HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.35f :
+        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 1.20f : 1.0f)));
+    public float BartenderPrepMultiplier => 1.0f;
+    public float RecoilPenaltyMultiplier => activeContract != null ? activeContract.recoilPenaltyMultiplier : (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.8f : 1.0f);
     public float EnemySlowDurationMultiplier => 1.0f;
 
     private void Awake()
@@ -93,20 +116,61 @@ public class UpgradeManager : MonoBehaviour
             ownedUpgrades.Add(card);
         }
 
-        if (cardPool == null || cardPool.Count == 0)
+        EnsureFullCardPoolLoaded();
+
+        DayManager.OnDayStarted += HandleDayStarted;
+    }
+
+    private void EnsureFullCardPoolLoaded()
+    {
+        if (cardPool == null) cardPool = new List<UpgradeCardData>();
+        cardPool.RemoveAll(c => c == null);
+
+#if UNITY_EDITOR
+        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:UpgradeCardData");
+        foreach (var guid in guids)
         {
-            var loaded = Resources.LoadAll<UpgradeCardData>("Cards");
-            if (loaded != null && loaded.Length > 0)
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            var assetCard = UnityEditor.AssetDatabase.LoadAssetAtPath<UpgradeCardData>(path);
+            if (assetCard != null && !cardPool.Exists(c => c != null && c.cardType == assetCard.cardType))
             {
-                cardPool = new List<UpgradeCardData>(loaded);
+                cardPool.Add(assetCard);
             }
-            else
+        }
+#endif
+
+        var loadedRes = Resources.LoadAll<UpgradeCardData>("Cards");
+        if (loadedRes != null)
+        {
+            foreach (var resCard in loadedRes)
             {
-                cardPool = UpgradeCardData.GetMasterCardPool();
+                if (resCard != null && !cardPool.Exists(c => c != null && c.cardType == resCard.cardType))
+                {
+                    cardPool.Add(resCard);
+                }
             }
         }
 
-        DayManager.OnDayStarted += HandleDayStarted;
+        // Sync preset numbers/texts on existing cards while keeping their custom iconSprite
+        foreach (var existing in cardPool)
+        {
+            if (existing != null)
+            {
+                Sprite savedIcon = existing.iconSprite;
+                existing.ApplyPresetValues();
+                existing.iconSprite = savedIcon;
+            }
+        }
+
+        // Merge any missing cards from the 14-card master pool
+        List<UpgradeCardData> masterPool = UpgradeCardData.GetMasterCardPool();
+        foreach (var masterCard in masterPool)
+        {
+            if (masterCard != null && !cardPool.Exists(c => c != null && c.cardType == masterCard.cardType))
+            {
+                cardPool.Add(masterCard);
+            }
+        }
     }
 
     private void OnDestroy()
@@ -114,12 +178,81 @@ public class UpgradeManager : MonoBehaviour
         DayManager.OnDayStarted -= HandleDayStarted;
     }
 
+    private void Update()
+    {
+        if (DayManager.Instance == null || DayManager.Instance.CurrentPhase != DayPhase.ActiveShift)
+        {
+            return;
+        }
+
+        // 1. Leaky Kegs: periodically spawn slippery puddles across saloon walkways
+        if (HasUpgrade(UpgradeCardType.LeakyKegs))
+        {
+            leakyKegTimer -= Time.deltaTime;
+            if (leakyKegTimer <= 0f)
+            {
+                leakyKegTimer = UnityEngine.Random.Range(3.6f, 4.8f);
+                SpawnLeakyKegPuddle();
+            }
+        }
+
+        // 2. Train Tremors: periodic locomotive rumble shakes camera & jolts tray
+        if (HasUpgrade(UpgradeCardType.TrainTremors))
+        {
+            trainTremorTimer -= Time.deltaTime;
+            if (trainTremorTimer <= 0f)
+            {
+                trainTremorTimer = UnityEngine.Random.Range(5.2f, 6.4f);
+                TriggerTrainTremor();
+            }
+        }
+    }
+
+    private void SpawnLeakyKegPuddle()
+    {
+        if (ServeJuiceManager.Instance == null) return;
+
+        Vector3 spawnOrigin = Vector3.zero;
+        var tables = CustomerTable.AllTables;
+        if (tables != null && tables.Count > 0)
+        {
+            CustomerTable rndTable = tables[UnityEngine.Random.Range(0, tables.Count)];
+            if (rndTable != null)
+            {
+                spawnOrigin = rndTable.transform.position + new Vector3(UnityEngine.Random.Range(-2.2f, 2.2f), 0.8f, 0f);
+            }
+        }
+
+        if (spawnOrigin == Vector3.zero && PlayerTray.Instance != null)
+        {
+            spawnOrigin = PlayerTray.Instance.transform.position + new Vector3(UnityEngine.Random.Range(-3.5f, 3.5f), 0.8f, 0f);
+        }
+
+        Color aleColor = new Color(0.92f, 0.65f, 0.18f, 0.9f);
+        ServeJuiceManager.Instance.SpawnFloorStain(spawnOrigin, aleColor, isSlipperyHazard: true);
+    }
+
+    private void TriggerTrainTremor()
+    {
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.45f, 0.16f);
+        }
+
+        if (PlayerTray.Instance != null)
+        {
+            PlayerTray.Instance.AddWobble(26f);
+            if (PlayerTray.Instance.HasDrinks)
+            {
+                ServeJuiceManager.Instance?.SpawnSweatDrop(PlayerTray.Instance.transform.position + Vector3.up * 1.35f, UnityEngine.Random.value > 0.5f ? 1 : -1);
+            }
+        }
+    }
+
     private void HandleDayStarted(int day)
     {
-        if (activeContract != null)
-        {
-            SaloonHUD.ShowNotification($"⚠️ DAILY CONTRACT: {activeContract.title}", new Color(1f, 0.75f, 0.25f));
-        }
+        leakyKegTimer = 2.5f;
+        trainTremorTimer = 4.5f;
     }
 
     public bool HasUpgrade(UpgradeCardType type)
@@ -142,6 +275,18 @@ public class UpgradeManager : MonoBehaviour
             ownedUpgrades.Add(card.cardType);
             ownedCardsList.Add(card.cardType);
             OnUpgradePurchased?.Invoke(card.cardType);
+
+            if (card.cardType == UpgradeCardType.PartyNight && CustomerTable.AllTables != null)
+            {
+                for (int i = 0; i < CustomerTable.AllTables.Count; i++)
+                {
+                    var t = CustomerTable.AllTables[i];
+                    if (t != null && !t.IsStandingSpot)
+                    {
+                        t.RandomizeChairs();
+                    }
+                }
+            }
         }
 
         OnDailyContractChanged?.Invoke(activeContract);
@@ -163,6 +308,11 @@ public class UpgradeManager : MonoBehaviour
     /// </summary>
     public UpgradeCardData DrawCandidateContract()
     {
+        if (cardPool == null || cardPool.Count < 14)
+        {
+            EnsureFullCardPoolLoaded();
+        }
+
         List<UpgradeCardData> pool = (cardPool != null && cardPool.Count > 0)
             ? cardPool
             : UpgradeCardData.GetMasterCardPool();

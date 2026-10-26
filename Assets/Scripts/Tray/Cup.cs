@@ -327,6 +327,9 @@ public class FallingCupImpactShatter : MonoBehaviour
         // Spawn a temporary puddle stain on the floor planks
         ServeJuiceManager.Instance?.SpawnFloorStain(transform.position, liquidColor, isHazard);
 
+        // Deduct broken glassware replacement fee and record in DayManager
+        DayManager.Instance?.RecordBrokenCup(cupData, transform.position);
+
         // 1. เสกเศษแก้วกระจายตามรูปใน CupData
         if (cupData != null && cupData.ShardSprites != null && cupData.ShardSprites.Length > 0)
         {

@@ -17,15 +17,15 @@ MonoBehaviour:
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F377"
   hazardText: Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).
-  rewardText: All drinks sell for <color=#5CE669>+$15 extra base price</color>!
-  description: "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).\n\nAll drinks sell for <color=#5CE669>+$15 extra base price</color>!"
-  price: 40
+  rewardText: All drinks sell for <color=#5CE669>+$3 extra base price</color>!
+  description: "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).\n\nAll drinks sell for <color=#5CE669>+$10 extra base price</color>!"
+  price: 35
   trayFrictionMultiplier: 1
-  cupSlideSpeedMultiplier: 1
+  cupSlideSpeedMultiplier: 1.2
   isCrystalGlassware: 1
   cupWeightTorqueMultiplier: 1
   wobbleRateMultiplier: 1
-  extraDrinkFlatBonus: 15
+  extraDrinkFlatBonus: 3
   tipMultiplier: 1
   outlawBountyMultiplier: 1
   customerPatienceMultiplier: 1

@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Massive jackpot drink! Consumes the entire tray (3 slots) and shatters
     easily.
   maxDurability: 1
-  basePrice: 100
+  basePrice: 35
   wobbleWeightMultiplier: 1.5
   slotsRequired: 3
   cupVariants:

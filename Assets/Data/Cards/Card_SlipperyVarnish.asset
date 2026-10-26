@@ -16,17 +16,17 @@ MonoBehaviour:
   title: SLIPPERY VARNISH
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F9CA"
-  hazardText: Freshly waxed tray! Cups <color=#FF6B5B>slide 45% faster</color> when tilting.
-  rewardText: Generous patrons pay <color=#5CE669>+40% higher speed tips</color>!
-  description: "Freshly waxed tray! Cups <color=#FF6B5B>slide 45% faster</color> when tilting.\n\nGenerous patrons pay <color=#5CE669>+40% higher speed tips</color>!"
+  hazardText: Freshly waxed tray! Cups <color=#FF6B5B>slide 65% faster</color> when tilting.
+  rewardText: Generous patrons pay <color=#5CE669>+35% higher speed tips</color>!
+  description: "Freshly waxed tray! Cups <color=#FF6B5B>slide 65% faster</color> when tilting.\n\nGenerous patrons pay <color=#5CE669>+35% higher speed tips</color>!"
   price: 30
-  trayFrictionMultiplier: 0.45
-  cupSlideSpeedMultiplier: 1.45
+  trayFrictionMultiplier: 0.38
+  cupSlideSpeedMultiplier: 1.65
   isCrystalGlassware: 0
   cupWeightTorqueMultiplier: 1
   wobbleRateMultiplier: 1
   extraDrinkFlatBonus: 0
-  tipMultiplier: 1.4
+  tipMultiplier: 1.35
   outlawBountyMultiplier: 1
   customerPatienceMultiplier: 1
   outlawSpawnMultiplier: 1

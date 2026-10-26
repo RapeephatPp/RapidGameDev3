@@ -16,19 +16,19 @@ MonoBehaviour:
   title: THIRSTY RUSH HOUR
   iconSprite: {fileID: 0}
   iconGlyph: "\U0001F525"
-  hazardText: Rowdy crowd! Customers <color=#FF6B5B>lose patience 25% faster</color>.
-  rewardText: Bartender <color=#5CE669>pours 40% faster</color> & <color=#5CE669>+$10 per drink</color>!
-  description: "Rowdy crowd! Customers <color=#FF6B5B>lose patience 25% faster</color>.\n\nBartender <color=#5CE669>pours 40% faster</color> & <color=#5CE669>+$10 per drink</color>!"
-  price: 45
+  hazardText: Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.
+  rewardText: Earn <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed tips</color>!
+  description: "Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.\n\nEarn <color=#5CE669>+$8 per drink</color> & <color=#5CE669>+20% speed tips</color>!"
+  price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0
   cupWeightTorqueMultiplier: 1
   wobbleRateMultiplier: 1
-  extraDrinkFlatBonus: 10
-  tipMultiplier: 1
+  extraDrinkFlatBonus: 3
+  tipMultiplier: 1.2
   outlawBountyMultiplier: 1
-  customerPatienceMultiplier: 0.75
+  customerPatienceMultiplier: 0.65
   outlawSpawnMultiplier: 1
-  bartenderPrepMultiplier: 0.6
+  bartenderPrepMultiplier: 1
   recoilPenaltyMultiplier: 1

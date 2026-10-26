@@ -74,6 +74,8 @@ public class PlayerMovement : MonoBehaviour
     private float slipWaterTrailTimer = 0f;
     private float speedMultiplier = 1f;
     private float slowTimer = 0f;
+    private float recoilTimer = 0f;
+    private float recoilDuration = 0.25f;
     private float lastVerticalVelocity;
     private float recentMinVerticalVelocity;
     private int facingDirection = 1; // 1 = Right, -1 = Left
@@ -382,7 +384,8 @@ public class PlayerMovement : MonoBehaviour
             isSlipDashing = false;
         }
 
-        rb.linearVelocity = new Vector2(jumpVelX, jumpForce);
+        float jumpMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.JumpForceMultiplier : 1f;
+        rb.linearVelocity = new Vector2(jumpVelX, jumpForce * jumpMult);
         jumpBufferCounter = 0f;
         coyoteCounter = 0f;
         isJumping = true;
@@ -394,7 +397,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void ExecuteAirJump()
     {
-        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce * doubleJumpForceMultiplier);
+        float jumpMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.JumpForceMultiplier : 1f;
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce * doubleJumpForceMultiplier * jumpMult);
         jumpBufferCounter = 0f;
         coyoteCounter = 0f;
         isJumping = true;
@@ -406,6 +410,26 @@ public class PlayerMovement : MonoBehaviour
         OnDoubleJumpWobble?.Invoke(doubleJumpWobble);
     }
 
+    public void ApplyRecoilKnockback(Vector2 recoilVelocity, float duration = 0.24f)
+    {
+        if (rb == null) return;
+        recoilDuration = Mathf.Max(0.05f, duration);
+        recoilTimer = recoilDuration;
+
+        float velY = rb.linearVelocity.y + recoilVelocity.y;
+        if (isGrounded && Mathf.Abs(recoilVelocity.x) > 8f && velY < 2.2f)
+        {
+            velY = 2.2f; // Slight hop off the floorboards on heavy buckshot kick
+        }
+        rb.linearVelocity = new Vector2(recoilVelocity.x, Mathf.Clamp(velY, -14f, 14f));
+
+        if (isGrounded && Mathf.Abs(recoilVelocity.x) > 6f)
+        {
+            Vector3 feetPos = transform.position + (Vector3)groundCheckOffset;
+            ServeJuiceManager.Instance?.SpawnDustPuff(feetPos, 4, new Vector2(-Mathf.Sign(recoilVelocity.x) * 1.8f, 0.5f));
+        }
+    }
+
     private void ApplyHorizontalPhysics()
     {
         float aimSpeedMult = (weapon != null && weapon.IsAiming) ? weapon.AimMoveSpeedMultiplier : 1f;
@@ -413,7 +437,13 @@ public class PlayerMovement : MonoBehaviour
         float targetSpeed = moveInputX * moveSpeed * upgradeSpeedMult * speedMultiplier * aimSpeedMult;
 
         float accelRate;
-        if (isGrounded)
+        if (recoilTimer > 0f)
+        {
+            recoilTimer -= Time.fixedDeltaTime;
+            float progress = 1f - Mathf.Clamp01(recoilTimer / recoilDuration);
+            accelRate = Mathf.Lerp(10f, groundDeceleration, progress * progress);
+        }
+        else if (isGrounded)
         {
             if (isSlipping)
             {
