@@ -92,8 +92,6 @@ public class SaloonShopUI : MonoBehaviour
     [SerializeField] private bool overrideCardLayoutFromCode = false;
     [SerializeField] private Vector2 titleOffset = new Vector2(0f, 0f);
     [SerializeField] private Vector2 titleSize = new Vector2(210f, 26f);
-    [SerializeField] private Vector2 iconOffset = new Vector2(0f, 81.4f);
-    [SerializeField] private Vector2 iconSize = new Vector2(132f, 96f);
     [SerializeField] private Vector2 descOffset = new Vector2(0f, -75f);
     [SerializeField] private Vector2 descSize = new Vector2(210f, 115f);
 
@@ -417,33 +415,19 @@ public class SaloonShopUI : MonoBehaviour
         if (overrideCardLayoutFromCode) ApplyCardLayoutOffsets();
         if (elem.titleText != null) elem.titleText.text = card.title;
 
-        // Card Icon Sprite (Source Image)
+        // Replace IconBG image directly with card's iconSprite
         if (elem.iconImage != null)
         {
             if (card.iconSprite != null)
             {
-                elem.iconImage.enabled = true;
                 elem.iconImage.sprite = card.iconSprite;
-                elem.iconImage.preserveAspect = true;
             }
-            else
-            {
-                elem.iconImage.sprite = null;
-                elem.iconImage.enabled = false;
-            }
+            elem.iconImage.enabled = true;
         }
 
         if (elem.iconText != null)
         {
-            if (card.iconSprite != null)
-            {
-                elem.iconText.enabled = false;
-            }
-            else
-            {
-                elem.iconText.enabled = true;
-                elem.iconText.text = card.iconGlyph;
-            }
+            elem.iconText.enabled = false;
         }
 
         if (elem.descText != null)
@@ -731,17 +715,14 @@ public class SaloonShopUI : MonoBehaviour
             Transform ctTr = FindDeepChild(cGo.transform, "Title");
             Text cText = ctTr != null ? ctTr.GetComponent<Text>() : null;
 
+            Transform iconBgTr = FindDeepChild(cGo.transform, "IconBG");
+            Image iconBgImg = iconBgTr != null ? iconBgTr.GetComponent<Image>() : null;
+
             Transform ciTr = FindDeepChild(cGo.transform, "Icon");
-            Image ciImg = ciTr != null ? ciTr.GetComponent<Image>() : null;
-            if (ciImg == null && ciTr != null)
+            if (ciTr != null)
             {
-                ciImg = ciTr.gameObject.AddComponent<Image>();
+                ciTr.gameObject.SetActive(false);
             }
-            if (ciImg != null)
-            {
-                ciImg.preserveAspect = true;
-            }
-            Text ciText = ciTr != null ? ciTr.GetComponent<Text>() : null;
 
             Transform cdTr = FindDeepChild(cGo.transform, "Desc");
             Text cdText = cdTr != null ? cdTr.GetComponent<Text>() : null;
@@ -764,8 +745,8 @@ public class SaloonShopUI : MonoBehaviour
                 cardRoot = cGo,
                 cardBg = cImg,
                 titleText = cText,
-                iconText = ciText,
-                iconImage = ciImg,
+                iconText = null,
+                iconImage = iconBgImg,
                 descText = cdText,
                 priceText = null,
                 buyButton = btn,
@@ -837,16 +818,6 @@ public class SaloonShopUI : MonoBehaviour
                 trt.sizeDelta = titleSize;
             }
 
-            RectTransform iconRt = elem.iconImage != null ? elem.iconImage.rectTransform : (elem.iconText != null ? elem.iconText.rectTransform : null);
-            if (iconRt != null)
-            {
-                iconRt.anchorMin = new Vector2(0.5f, 0.5f);
-                iconRt.anchorMax = new Vector2(0.5f, 0.5f);
-                iconRt.pivot = new Vector2(0.5f, 0.5f);
-                iconRt.anchoredPosition = iconOffset;
-                iconRt.sizeDelta = iconSize;
-            }
-
             if (elem.descText != null)
             {
                 RectTransform drt = elem.descText.rectTransform;
@@ -857,8 +828,6 @@ public class SaloonShopUI : MonoBehaviour
                 drt.sizeDelta = descSize;
             }
 
-            if (elem.iconImage != null) elem.iconImage.transform.SetAsLastSibling();
-            if (elem.iconText != null) elem.iconText.transform.SetAsLastSibling();
             if (elem.titleText != null) elem.titleText.transform.SetAsLastSibling();
             if (elem.descText != null) elem.descText.transform.SetAsLastSibling();
             if (elem.buyButton != null) elem.buyButton.transform.SetAsLastSibling();
