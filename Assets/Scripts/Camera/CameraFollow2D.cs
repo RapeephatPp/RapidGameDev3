@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.U2D;
 
@@ -110,6 +110,11 @@ public class CameraFollow2D : MonoBehaviour
         {
             cam.orthographicSize = defaultOrthoSize;
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     private void Start()

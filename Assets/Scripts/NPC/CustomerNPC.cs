@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -62,6 +62,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     private void OnDisable()
     {
         ActiveNPCs.Remove(this);
+        CancelStairsTransition();
     }
 
     [Header("Personality & Saloon Style")]
@@ -164,6 +165,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     // Runtime stair navigation state
     private StairTeleportZone currentStairTarget;
     private bool isTransitioningStairs = false;
+    private Coroutine takeStairsRoutine;
     private float walkingToTableTimer = 0f;
     private TableSeatSlot assignedSeatSlot;
 
@@ -753,7 +755,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
         float stairX = currentStairTarget.transform.position.x;
         if (Mathf.Abs(stairX - transform.position.x) <= 0.25f)
         {
-            StartCoroutine(TakeStairsRoutine(currentStairTarget));
+            if (takeStairsRoutine != null) StopCoroutine(takeStairsRoutine);
+            takeStairsRoutine = StartCoroutine(TakeStairsRoutine(currentStairTarget));
         }
         else
         {
@@ -1020,7 +1023,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
                     currentOrderVariantIndex = currentTrayOrder.PrimaryVariantIndex;
                     currentOrderLiquidColor = currentTrayOrder.PrimaryLiquidColor;
                     state = CustomerState.WaitingForDrink;
-                    patienceTimer = patienceDuration;
+                    patienceTimer = EffectivePatienceDuration;
 
                     if (orderBubble != null)
                     {
@@ -1594,6 +1597,18 @@ public class CustomerNPC : MonoBehaviour, IShootable
         yield return new WaitForSeconds(0.15f);
 
         isTransitioningStairs = false;
+        takeStairsRoutine = null;
+    }
+
+    public void CancelStairsTransition()
+    {
+        if (takeStairsRoutine != null)
+        {
+            StopCoroutine(takeStairsRoutine);
+            takeStairsRoutine = null;
+        }
+        isTransitioningStairs = false;
+        currentStairTarget = null;
     }
 
     private void UpdateWalkingToExit(float customSpeed = -1f)
@@ -1677,6 +1692,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void DefeatWithBounty(int totalBounty, string reason, string notificationText, Vector2 hitDir)
     {
+        CancelStairsTransition();
         state = CustomerState.Defeated;
         HideThiefOverheadIndicator();
         if (CoinMagnetManager.Instance != null && totalBounty > 0)

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -58,8 +58,7 @@ public class SaloonHUD : MonoBehaviour
         DayManager.OnDayStarted -= HandleDayStarted;
         CustomerNPC.OnAnyCustomerServed -= HandleCustomerServed;
 
-        // [à¹à¸à¹‰à¹„à¸‚] à¸¢à¸à¹€à¸¥à¸´à¸ Event à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ Memory Leak
-        Font.textureRebuilt -= HandleFontTextureRebuilt;
+                Font.textureRebuilt -= HandleFontTextureRebuilt;
     }
 
     private void ResolvePixelFonts()
@@ -69,8 +68,7 @@ public class SaloonHUD : MonoBehaviour
             Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
             for (int i = 0; i < allFonts.Length; i++)
             {
-                if (allFonts[i] == null) continue; // [à¹à¸à¹‰à¹„à¸‚] à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ Error
-
+                if (allFonts[i] == null) continue; 
                 if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
                 {
                     titlePixelFont = allFonts[i];
@@ -248,8 +246,7 @@ public class SaloonHUD : MonoBehaviour
         Text[] allTexts = Resources.FindObjectsOfTypeAll<Text>();
         for (int i = 0; i < allTexts.Length; i++)
         {
-            if (allTexts[i] == null) continue; // [à¹à¸à¹‰à¹„à¸‚] à¸›à¹‰à¸­à¸‡à¸à¸±à¸™ MissingReferenceException
-            if (allTexts[i].gameObject.name.Equals(objName, System.StringComparison.OrdinalIgnoreCase))
+            if (allTexts[i] == null) continue;             if (allTexts[i].gameObject.name.Equals(objName, System.StringComparison.OrdinalIgnoreCase))
             {
                 return allTexts[i];
             }

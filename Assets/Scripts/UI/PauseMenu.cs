@@ -38,12 +38,13 @@ public class PauseMenu : MonoBehaviour
             menuContainer.anchoredPosition = offScreenPosition;
         }
 
+        float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
         if (volumeSlider != null)
         {
-            float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
             volumeSlider.value = savedVol;
             volumeSlider.onValueChanged.AddListener(SetVolume);
         }
+        SetVolume(savedVol);
     }
 
     void OnDestroy()

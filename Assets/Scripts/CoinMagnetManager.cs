@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class CoinMagnetManager : MonoBehaviour
 {
@@ -35,6 +35,11 @@ public class CoinMagnetManager : MonoBehaviour
         {
             defaultProceduralSprite = GeneratePixelCoinSprite();
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -98,6 +98,13 @@ public class AudioManager : MonoBehaviour
         musicSource = CreateSource("Music");
         musicSource.loop = true;
         musicSource.outputAudioMixerGroup = musicGroup;
+
+        if (mixer != null)
+        {
+            float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
+            float db = Mathf.Log10(Mathf.Max(savedVol, 0.0001f)) * 20f;
+            mixer.SetFloat("MasterVolume", db);
+        }
     }
 
     private void OnValidate()

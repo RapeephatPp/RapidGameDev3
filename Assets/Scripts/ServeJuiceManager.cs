@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -90,6 +90,11 @@ public class ServeJuiceManager : MonoBehaviour
         }
         instance = this;
         InitProceduralAssets();
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
     }
 
     public void EnsureExternalSpritesLoaded()

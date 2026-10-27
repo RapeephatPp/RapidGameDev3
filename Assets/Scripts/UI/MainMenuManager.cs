@@ -30,12 +30,13 @@ public class MainMenuManager : MonoBehaviour
             settingPanel.gameObject.SetActive(false);
         }
 
+        float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
         if (volumeSlider != null)
         {
-            float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
             volumeSlider.value = savedVol;
             volumeSlider.onValueChanged.AddListener(SetVolume);
         }
+        SetVolume(savedVol);
     }
 
     public void SetVolume(float sliderValue)

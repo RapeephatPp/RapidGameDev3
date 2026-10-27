@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -966,6 +966,11 @@ public class BartenderCounter : MonoBehaviour
             StopCoroutine(prepCoroutine);
             prepCoroutine = null;
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     private void Start()

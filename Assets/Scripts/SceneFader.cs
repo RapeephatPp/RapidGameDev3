@@ -38,6 +38,9 @@ public class SceneFader : MonoBehaviour
     [SerializeField] private float defaultDuration = 0.4f;
 
     private bool isFading = false;
+    private Coroutine activeFadeRoutine;
+
+    public bool IsFading => isFading;
 
     /// <summary>
     /// ทำงานอัตโนมัติทันทีที่เริ่มรันเกม ค้นหาและปลุก SceneFader ให้พร้อมใช้งานเสมอ
@@ -72,6 +75,14 @@ public class SceneFader : MonoBehaviour
         }
 
         DontDestroyOnLoad(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance == this)
+        {
+            _instance = null;
+        }
         ActivateAndEnable();
     }
 
@@ -140,41 +151,68 @@ public class SceneFader : MonoBehaviour
     private IEnumerator FadeInOnStartRoutine()
     {
         isFading = true;
-        yield return Fade(canvasGroup.alpha, 0f, defaultDuration);
+        float startAlpha = canvasGroup != null ? canvasGroup.alpha : 1f;
+        yield return Fade(startAlpha, 0f, defaultDuration);
         isFading = false;
+        activeFadeRoutine = null;
     }
 
     public void FadeToScene(string sceneName, float duration = -1f)
     {
         ActivateAndEnable();
-        if (isFading) return;
         if (duration <= 0f) duration = defaultDuration;
-        StartCoroutine(FadeToSceneRoutine(sceneName, duration));
+
+        if (activeFadeRoutine != null)
+        {
+            StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = null;
+        }
+
+        activeFadeRoutine = StartCoroutine(FadeToSceneRoutine(sceneName, duration));
     }
 
     public void FadeAndExecute(System.Action midAction, float duration = 0.35f)
     {
         ActivateAndEnable();
-        if (isFading) return;
-        StartCoroutine(FadeAndExecuteRoutine(midAction, duration));
+        if (duration <= 0f) duration = defaultDuration;
+
+        if (activeFadeRoutine != null)
+        {
+            StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = null;
+        }
+
+        activeFadeRoutine = StartCoroutine(FadeAndExecuteRoutine(midAction, duration));
     }
 
     private IEnumerator FadeAndExecuteRoutine(System.Action midAction, float duration)
     {
         isFading = true;
-        yield return Fade(0f, 1f, duration);
-        midAction?.Invoke();
+        float startAlpha = canvasGroup != null ? canvasGroup.alpha : 0f;
+        yield return Fade(startAlpha, 1f, duration);
+
+        try
+        {
+            midAction?.Invoke();
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogError($"[SceneFader] Exception in midAction: {ex}");
+        }
+
         yield return new WaitForSecondsRealtime(0.08f);
         yield return Fade(1f, 0f, duration);
         isFading = false;
+        activeFadeRoutine = null;
     }
 
     private IEnumerator FadeToSceneRoutine(string sceneName, float duration)
     {
         isFading = true;
-        yield return Fade(0f, 1f, duration);
+        float startAlpha = canvasGroup != null ? canvasGroup.alpha : 0f;
+        yield return Fade(startAlpha, 1f, duration);
 
-        Time.timeScale = 1f; // คืนค่าเวลาเกมเผื่อติด Pause อยู่
+        Time.timeScale = 1f;
         AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
         op.allowSceneActivation = false;
 
@@ -186,6 +224,7 @@ public class SceneFader : MonoBehaviour
 
         yield return Fade(1f, 0f, duration);
         isFading = false;
+        activeFadeRoutine = null;
     }
 
     private IEnumerator Fade(float from, float to, float duration)

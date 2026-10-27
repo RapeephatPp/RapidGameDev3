@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Collider2D))]
@@ -79,10 +79,6 @@ public class StairTeleportZone : MonoBehaviour
             interactPrompt.SetActive(false);
         }
 
-        if (destinationPoint == null)
-        {
-            Debug.LogWarning($"[StairTeleportZone] 'destinationPoint' is not assigned on '{name}'! Characters cannot teleport using this staircase.", this);
-        }
     }
 
     private void Update()
@@ -150,10 +146,6 @@ public class StairTeleportZone : MonoBehaviour
                 interactPrompt.SetActive(false);
             }
 
-        if (destinationPoint == null)
-        {
-            Debug.LogWarning($"[StairTeleportZone] 'destinationPoint' is not assigned on '{name}'! Characters cannot teleport using this staircase.", this);
-        }
             playerTransform = null;
             playerRb = null;
             playerMovement = null;
@@ -194,10 +186,6 @@ public class StairTeleportZone : MonoBehaviour
             interactPrompt.SetActive(false);
         }
 
-        if (destinationPoint == null)
-        {
-            Debug.LogWarning($"[StairTeleportZone] 'destinationPoint' is not assigned on '{name}'! Characters cannot teleport using this staircase.", this);
-        }
     }
 
     // วาดเส้นเชื่อมโยงระหว่าง 2 ชั้นในหน้า Scene View
