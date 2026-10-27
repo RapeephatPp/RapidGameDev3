@@ -615,6 +615,14 @@ MonoBehaviour:
   deadSound: 27
   drinkSound: 7
   angrySound: 13
+  stunSound: 44
+  sitSound: 12
+  shotSound: 16
+  stunStateNames: stagger|stun|dizzy|dazed
+  stunDelay: 0.12
+  ignoreFlinchWhileWaiting: 1
+  debugStates: 0
+  stunAfterDefeatedDelay: 0.25
   punchWindup: 0.35
   punchTotalCycle: 1.7
 --- !u!4 &4162140684369691481 stripped

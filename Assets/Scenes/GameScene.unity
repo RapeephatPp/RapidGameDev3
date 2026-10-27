@@ -2903,7 +2903,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0708090a0b0c0d0e0f10111213141516, type: 2}
   - {fileID: 11400000, guid: 1718191a1b1c1d1e1f20212223242526, type: 2}
   - {fileID: 11400000, guid: 2728292a2b2c2d2e2f30313233343536, type: 2}
-  allowDispenseWhenNoOrders: 1
   slotNumberSprites:
   - {fileID: 0}
   - {fileID: 0}
@@ -2952,8 +2951,6 @@ MonoBehaviour:
   - {x: 0, y: 2.35, z: 0}
   - {x: 1, y: 2.35, z: 0}
   prepTimePerDrink: 1.3
-  idleBufferCount: 3
-  requireInteractKey: 1
   dispenseCooldown: 0.15
   leftStandingSpot: {fileID: 1171294232}
   rightStandingSpot: {fileID: 657605003}
@@ -2961,6 +2958,7 @@ MonoBehaviour:
   interactPrompt: {fileID: 0}
   bartenderVisuals: {fileID: 916856901}
   bartenderLocalOffset: {x: 0, y: 2.15, z: 0}
+  audioSource: {fileID: 0}
   pourSound: {fileID: 8300000, guid: a3c8c806c8dc5d946a6da65f0469e490, type: 3}
   pickupSound: {fileID: 8300000, guid: 107722b622f91254ca08a7ffe3434635, type: 3}
   noOrderSound: {fileID: 8300000, guid: a9476ca496d562242a69ecfb39746030, type: 3}
@@ -4313,8 +4311,6 @@ MonoBehaviour:
   tableVisualSortingOrder: -5
   standingCustomerSortingOrder: 4
   customer: {fileID: 0}
-  acceptAnyDrink: 0
-  requestedCupType: 0
   customerRenderer: {fileID: 0}
   orderBubble: {fileID: 0}
   happyCustomerSprite: {fileID: 0}
@@ -4322,7 +4318,6 @@ MonoBehaviour:
   tableDrinkOffset: {x: 0, y: 0.88, z: 0}
   tableDrinkSortingOrder: -3
   showDrinkOnStandingSpots: 0
-  nextOrderDelay: 4
   serveSound: {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
   customerHappySound: {fileID: 0}
 --- !u!61 &657605004
@@ -7832,8 +7827,6 @@ MonoBehaviour:
   tableVisualSortingOrder: -5
   standingCustomerSortingOrder: 4
   customer: {fileID: 0}
-  acceptAnyDrink: 0
-  requestedCupType: 0
   customerRenderer: {fileID: 0}
   orderBubble: {fileID: 0}
   happyCustomerSprite: {fileID: 0}
@@ -7841,7 +7834,6 @@ MonoBehaviour:
   tableDrinkOffset: {x: 0, y: 0.88, z: 0}
   tableDrinkSortingOrder: -3
   showDrinkOnStandingSpots: 0
-  nextOrderDelay: 4
   serveSound: {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
   customerHappySound: {fileID: 0}
 --- !u!61 &1171294233
@@ -20869,11 +20861,6 @@ MonoBehaviour:
     action: 0
     sound: 10
     cooldown: 0.4
-  - nameContains: Bullet
-    trigger: 0
-    action: 0
-    sound: 18
-    cooldown: 0.1
   - nameContains: SaloonShopPanel
     trigger: 3
     action: 1
@@ -20922,39 +20909,69 @@ MonoBehaviour:
   - nameContains: fallingcup_odd
     trigger: 1
     action: 0
-    sound: 40
+    sound: 48
     cooldown: 0.1
+  - nameContains: PauseMenuPanel
+    trigger: 3
+    action: 0
+    sound: 50
+    cooldown: 0.1
+  - nameContains: SaloonShopPanel
+    trigger: 2
+    action: 0
+    sound: 45
+    cooldown: 0.5
+  - nameContains: PauseMenuPanel
+    trigger: 2
+    action: 0
+    sound: 49
+    cooldown: 0.5
   scanInterval: 0.25
   logChanges: 0
   keyRules:
   - key: Return
     sound: 30
-    onlyWhileActive: SaloonShopPanel
-    errorIfTextContains: 
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
+    errorIfTextContains: NEED
     unlessActive: 
   - key: Space
     sound: 30
-    onlyWhileActive: SaloonShopPanel
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
     errorIfTextContains: 
     unlessActive: 
   - key: R
-    sound: 28
+    sound: 45
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
+    errorIfTextContains: 
+    unlessActive: 
+  - key: Alpha1
+    sound: 46
     onlyWhileActive: SaloonShopPanel
     errorIfTextContains: 
     unlessActive: 
-  - key: Enter
-    sound: 28
+  - key: Alpha2
+    sound: 46
     onlyWhileActive: SaloonShopPanel
     errorIfTextContains: 
     unlessActive: 
-  - key: Space
-    sound: 36
-    onlyWhileActive: 
+  - key: Alpha3
+    sound: 46
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
     errorIfTextContains: 
-    unlessActive: SaloonShopPanel|DaySummaryPanel|PauseMenuPanel
+    unlessActive: 
   logRules: []
   uiClickSound: 1
   errorButtonText: NEED
+  buttonRules:
+  - nameContains: RerollBtn
+    sound: 45
+  - nameContains: ShopCard
+    sound: 46
+  - nameContains: NextDayBtn
+    sound: 30
+  sliderSound: 1
+  sliderTickSound: 28
+  sliderTickInterval: 0.08
   footsteps: 1
   playerObjectName: Player
   strideLength: 1
@@ -20962,6 +20979,9 @@ MonoBehaviour:
   maxVerticalSpeed: 1
   jumpSound: 1
   jumpKick: 3
+  jumpMinSpeed: 2
+  jumpCooldown: 0.2
+  debugJump: 0
   playStartMusic: 1
   startMusic: 32
   startLoops: 2200000023000000
@@ -21036,9 +21056,9 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 1027eac5b0cb81440aa284b8a53f13fa, type: 3}
-    volume: 0.08
+    volume: 0.25
     pitchVariance: 0.06
-    minInterval: 0.2
+    minInterval: 0.12
   - name: Drink
     id: 7
     bus: 0
@@ -21115,7 +21135,7 @@ MonoBehaviour:
     id: 16
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 139d5083b1d42b5409dd3339b616e3d6, type: 3}
+    - {fileID: 8300000, guid: 75681d85eb8e16b4f9138a17bdce0d03, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0
@@ -21134,7 +21154,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: fda34b01170b1e24bbccc9c6429baf8a, type: 3}
     volume: 1
     pitchVariance: 0.03
-    minInterval: 0.05
+    minInterval: 0.2
   - name: GunSpin
     id: 19
     bus: 0
@@ -21311,6 +21331,29 @@ MonoBehaviour:
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
+  - name: BreakOdd
+    id: 48
+    bus: 0
+    clips: []
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: PauseOpen
+    id: 49
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: f66b745619c5d4b4fa19a9ccaca2d8a1, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: PauseClose
+    id: 50
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 24bb3469cdda7934ba7bd72befa42a7e, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
   - name: ClinkWood
     id: 41
     bus: 0
@@ -21340,6 +21383,7 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: bb07219c417bcad48a3edc78246e5386, type: 3}
+    - {fileID: 8300000, guid: 81de0f290987e3546a27dba7067b9990, type: 3}
     volume: 0.9
     pitchVariance: 0.03
     minInterval: 0

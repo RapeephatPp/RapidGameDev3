@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -61,7 +62,17 @@ public class AudioAutoTriggers : MonoBehaviour
         public Action action = Action.Play;
         public SoundId sound;
         public float cooldown = 0.2f;
+        [Tooltip("Wait this many seconds before playing (e.g. a drink sound shortly after serving)")]
+        public float delay = 0f;
         [NonSerialized] public float lastFired = -999f;
+    }
+
+    [Serializable]
+    public class ButtonRule
+    {
+        [Tooltip("Name part of the clicked button OR of any parent of it (e.g. ShopCard, RerollBtn). First matching rule wins")]
+        public string nameContains = "";
+        public SoundId sound = SoundId.UiButton;
     }
 
     private class Tracked
@@ -88,6 +99,13 @@ public class AudioAutoTriggers : MonoBehaviour
     public bool uiClickSound = true;
     [Tooltip("A clicked button whose label contains one of these parts (separate with |) plays the ERROR sound, e.g. NEED $50")]
     public string errorButtonText = "NEED";
+    [Tooltip("Different click sounds for specific buttons (checked in order, falls back to UiButton)")]
+    public List<ButtonRule> buttonRules = new List<ButtonRule>();
+    [Tooltip("Tick sound while dragging a UI Slider (e.g. the volume slider in the pause menu)")]
+    public bool sliderSound = true;
+    public SoundId sliderTickSound = SoundId.UiButton;
+    [Tooltip("Minimum seconds between two ticks while dragging")]
+    public float sliderTickInterval = 0.08f;
 
     [Header("Footsteps from player movement")]
     public bool footsteps = true;
@@ -104,6 +122,12 @@ public class AudioAutoTriggers : MonoBehaviour
     public bool jumpSound = true;
     [Tooltip("A sudden gain in upward speed (units/second) bigger than this counts as a jump / double jump")]
     public float jumpKick = 3f;
+    [Tooltip("The upward speed must also be above this (units/second)")]
+    public float jumpMinSpeed = 2f;
+    [Tooltip("Minimum seconds between two jump sounds")]
+    public float jumpCooldown = 0.2f;
+    [Tooltip("Print big changes of the player's vertical speed to the Console so Jump Kick can be tuned. Turn off afterwards")]
+    public bool debugJump = false;
 
     [Header("On start")]
     public bool playStartMusic = true;
@@ -121,9 +145,15 @@ public class AudioAutoTriggers : MonoBehaviour
     private Rigidbody2D playerRb;
     private float prevVy;
     private float lastJump = -999f;
+    private Vector3 fixedLastPos;
+    private float fixedPrevVy;
+    private bool fixedInit;
     private Vector3 lastPos;
     private float stride;
     private float nextPlayerSearch;
+    private UnityEngine.UI.Slider heldSlider;
+    private float heldSliderValue;
+    private float lastSliderTick;
 
     // ---------- defaults (guesses - rename to match the real Hierarchy) ----------
     private void Reset()
@@ -131,10 +161,12 @@ public class AudioAutoTriggers : MonoBehaviour
         rules = new List<Rule>
         {
             new Rule { nameContains = "Customer", trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.DoorSwing, cooldown = 0.4f },
-            new Rule { nameContains = "Bullet",   trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.GunShot,  cooldown = 0.1f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.PlayMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
             new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.DayEnd, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.CardFlip, cooldown = 0.5f },
+            new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.PauseOpen, cooldown = 0.3f },
+            new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.PauseClose, cooldown = 0.3f },
             new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = Action.StopMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
             new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.GameOver, cooldown = 0.5f },
         };
@@ -143,11 +175,11 @@ public class AudioAutoTriggers : MonoBehaviour
             // contract screen
             new KeyRule { key = "Return", sound = SoundId.UiConfirm, onlyWhileActive = "SaloonShopPanel", errorIfTextContains = "NEED" },
             new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "SaloonShopPanel" },
-            new KeyRule { key = "R",      sound = SoundId.UiButton,  onlyWhileActive = "SaloonShopPanel" },
+            new KeyRule { key = "R",      sound = SoundId.CardFlip,  onlyWhileActive = "SaloonShopPanel" },
             // upgrade shop (keys 1/2/3 pick a card, Space starts next day)
-            new KeyRule { key = "Alpha1", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
-            new KeyRule { key = "Alpha2", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
-            new KeyRule { key = "Alpha3", sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
+            new KeyRule { key = "Alpha1", sound = SoundId.CardSelect, onlyWhileActive = "SaloonShopPanel" },
+            new KeyRule { key = "Alpha2", sound = SoundId.CardSelect, onlyWhileActive = "SaloonShopPanel" },
+            new KeyRule { key = "Alpha3", sound = SoundId.CardSelect, onlyWhileActive = "SaloonShopPanel" },
             new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "Shop|Upgrade" },
             // day summary screen
             new KeyRule { key = "Space",  sound = SoundId.UiConfirm, onlyWhileActive = "DaySummaryPanel" },
@@ -160,6 +192,13 @@ public class AudioAutoTriggers : MonoBehaviour
             new LogRule { contains = "picked up&ceramic",        sound = SoundId.PickUpCeramic },
             new LogRule { contains = "picked up&wooden",         sound = SoundId.PickUpWood },
             new LogRule { contains = "picked up&glass",          sound = SoundId.GlassPickUp },
+        };
+        buttonRules = new List<ButtonRule>
+        {
+            new ButtonRule { nameContains = "RerollBtn",  sound = SoundId.CardFlip },
+            new ButtonRule { nameContains = "ShopCard",   sound = SoundId.CardSelect },
+            new ButtonRule { nameContains = "NextDayBtn", sound = SoundId.UiConfirm },
+            new ButtonRule { nameContains = "MainMenu",   sound = SoundId.UiConfirm },
         };
     }
 
@@ -183,6 +222,24 @@ public class AudioAutoTriggers : MonoBehaviour
         Application.logMessageReceived -= OnLog;
     }
 
+    private IEnumerator RunLater(Action action, SoundId sound, float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        RunAction(action, sound);
+    }
+
+    private static void RunAction(Action action, SoundId sound)
+    {
+        switch (action)
+        {
+            case Action.Play: AudioManager.Play(sound); break;
+            case Action.PlayMusic: AudioManager.PlayMusic(sound); break;
+            case Action.StopMusic: AudioManager.StopMusic(); break;
+            case Action.PlayLoop: AudioManager.PlayLoop(sound); break;
+            case Action.StopLoop: AudioManager.StopLoop(sound); break;
+        }
+    }
+
     private void OnLog(string condition, string stackTrace, LogType type)
     {
         if (logRules == null || logRules.Count == 0 || string.IsNullOrEmpty(condition)) return;
@@ -203,14 +260,8 @@ public class AudioAutoTriggers : MonoBehaviour
             if (!all) continue;
 
             r.lastFired = Time.unscaledTime;
-            switch (r.action)
-            {
-                case Action.Play: AudioManager.Play(r.sound); break;
-                case Action.PlayMusic: AudioManager.PlayMusic(r.sound); break;
-                case Action.StopMusic: AudioManager.StopMusic(); break;
-                case Action.PlayLoop: AudioManager.PlayLoop(r.sound); break;
-                case Action.StopLoop: AudioManager.StopLoop(r.sound); break;
-            }
+            if (r.delay > 0f) StartCoroutine(RunLater(r.action, r.sound, r.delay));
+            else RunAction(r.action, r.sound);
         }
     }
 
@@ -237,6 +288,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
         UpdateKeys();
         UpdateUiClicks();
+        UpdateSliders();
         UpdateFootsteps();
     }
 
@@ -244,7 +296,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private void Scan(bool fire)
     {
-        var all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
+        var all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         var mgr = AudioManager.Instance != null ? AudioManager.Instance.transform : null;
 
         seen.Clear();
@@ -380,6 +432,68 @@ public class AudioAutoTriggers : MonoBehaviour
 #endif
     }
 
+    private bool PointerHeld()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var m = UnityEngine.InputSystem.Mouse.current;
+        return m != null && m.leftButton.isPressed;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetMouseButton(0);
+#else
+        return false;
+#endif
+    }
+
+    // Tick sound while the mouse drags a UI Slider (works while the game is paused too)
+    private void UpdateSliders()
+    {
+        if (!sliderSound) return;
+
+        if (PointerDown(out Vector2 pos))
+        {
+            heldSlider = null;
+            var es = EventSystem.current;
+            if (es != null)
+            {
+                var data = new PointerEventData(es) { position = pos };
+                hits.Clear();
+                es.RaycastAll(data, hits);
+                foreach (var h in hits)
+                {
+                    var sl = h.gameObject.GetComponentInParent<UnityEngine.UI.Slider>();
+                    if (sl == null) continue;
+                    heldSlider = sl;
+                    heldSliderValue = sl.value;
+                    break;
+                }
+            }
+        }
+
+        if (heldSlider == null) return;
+        if (!PointerHeld()) { heldSlider = null; return; }
+
+        float step = Mathf.Max(0.01f, (heldSlider.maxValue - heldSlider.minValue) * 0.02f);
+        if (Mathf.Abs(heldSlider.value - heldSliderValue) >= step &&
+            Time.unscaledTime - lastSliderTick >= sliderTickInterval)
+        {
+            heldSliderValue = heldSlider.value;
+            lastSliderTick = Time.unscaledTime;
+            AudioManager.Play(sliderTickSound);
+        }
+    }
+
+    private SoundId ButtonSound(UnityEngine.UI.Button b)
+    {
+        foreach (var r in buttonRules)
+        {
+            if (r == null || string.IsNullOrEmpty(r.nameContains)) continue;
+            string part = r.nameContains.ToLowerInvariant();
+            for (Transform t = b.transform; t != null; t = t.parent)
+                if (t.name.ToLowerInvariant().Contains(part)) return r.sound;
+        }
+        return SoundId.UiButton;
+    }
+
     private void UpdateUiClicks()
     {
         if (!uiClickSound) return;
@@ -396,7 +510,7 @@ public class AudioAutoTriggers : MonoBehaviour
             var b = h.gameObject.GetComponentInParent<UnityEngine.UI.Button>();
             if (b == null) continue;
             bool bad = !b.interactable || LabelContains(b, errorButtonText);
-            AudioManager.Play(bad ? SoundId.UiError : SoundId.UiButton);
+            AudioManager.Play(bad ? SoundId.UiError : ButtonSound(b));
             return;
         }
     }
@@ -433,7 +547,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private static bool AnyActiveTextContains(string parts)
     {
-        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>())
+        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsSortMode.None))
             if (ContainsAny(ReadText(g), parts)) return true;
         return false;
     }
@@ -446,6 +560,40 @@ public class AudioAutoTriggers : MonoBehaviour
     }
 
     // ---------- footsteps ----------
+
+    // Jump / double jump: measured every physics step. A jump = sudden GAIN of upward speed
+    // (gravity only ever lowers it). Nothing here depends on which key the player pressed.
+    private void FixedUpdate()
+    {
+        if (!jumpSound || player == null) { fixedInit = false; return; }
+
+        float dt = Time.fixedDeltaTime;
+        if (Time.timeScale == 0f || dt <= 0f) return;
+
+        Vector3 p = player.position;
+        if (!fixedInit)
+        {
+            fixedLastPos = p;
+            fixedPrevVy = 0f;
+            fixedInit = true;
+            return;
+        }
+
+        float vy;
+        if (playerRb != null && playerRb.bodyType == RigidbodyType2D.Dynamic) vy = playerRb.linearVelocity.y;
+        else vy = (p.y - fixedLastPos.y) / dt;
+        fixedLastPos = p;
+
+        if (debugJump && Mathf.Abs(vy - fixedPrevVy) > 1f)
+            Debug.Log("[AudioAuto] vy=" + vy.ToString("F1") + "  change=" + (vy - fixedPrevVy).ToString("F1"));
+
+        if (vy > jumpMinSpeed && vy - fixedPrevVy > jumpKick && Time.unscaledTime - lastJump > jumpCooldown)
+        {
+            lastJump = Time.unscaledTime;
+            AudioManager.Play(SoundId.Jump);
+        }
+        fixedPrevVy = vy;
+    }
 
     private void UpdateFootsteps()
     {
@@ -483,12 +631,6 @@ public class AudioAutoTriggers : MonoBehaviour
             return;
         }
 
-        // jump + double jump = sudden gain of upward speed (gravity only ever lowers it)
-        if (jumpSound && vy > 2f && vy - prevVy > jumpKick && Time.unscaledTime - lastJump > 0.1f)
-        {
-            lastJump = Time.unscaledTime;
-            AudioManager.Play(SoundId.Jump);
-        }
         prevVy = vy;
 
         if (!footsteps) return;

@@ -293,8 +293,6 @@ MonoBehaviour:
   tableVisualSortingOrder: -5
   standingCustomerSortingOrder: 4
   customer: {fileID: 0}
-  acceptAnyDrink: 0
-  requestedCupType: 0
   customerRenderer: {fileID: 0}
   orderBubble: {fileID: 0}
   happyCustomerSprite: {fileID: 0}
@@ -302,7 +300,6 @@ MonoBehaviour:
   tableDrinkOffset: {x: 0, y: 0.7, z: 0}
   tableDrinkSortingOrder: -3
   showDrinkOnStandingSpots: 0
-  nextOrderDelay: 4
   serveSound: {fileID: 0}
   customerHappySound: {fileID: 0}
 --- !u!1 &1411751315133505411

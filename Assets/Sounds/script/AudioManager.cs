@@ -24,7 +24,9 @@ public enum SoundId
     // Added later - always keep new ids at the END
     Jump,
     PickUpWood, PickUpCeramic, BreakWood, BreakCeramic, ClinkWood, ClinkCeramic,
-    PlayerHurt, NpcStun, CardFlip, CardSelect, Pour
+    PlayerHurt, NpcStun, CardFlip, CardSelect, Pour,
+    BreakOdd,
+    PauseOpen, PauseClose
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }
@@ -196,6 +198,9 @@ public class AudioManager : MonoBehaviour
         { SoundId.BreakCeramic,  SoundId.GlassBreak },
         { SoundId.ClinkWood,     SoundId.GlassWobble },
         { SoundId.ClinkCeramic,  SoundId.GlassWobble },
+        { SoundId.BreakOdd,      SoundId.BreakCeramic },
+        { SoundId.PauseOpen,     SoundId.UiConfirm },
+        { SoundId.PauseClose,    SoundId.UiBack },
     };
 
     private void PlayInternal(SoundId id)

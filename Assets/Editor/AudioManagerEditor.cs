@@ -58,7 +58,7 @@ public class AudioManagerEditor : Editor
         R(SoundId.CustomerKicked, AudioBus.Sfx, 0.9f, 0.05f, 0f,    "hit"),
         R(SoundId.OrderReady,     AudioBus.Sfx, 0.8f, 0f,    0f,    "orderready"),
         // Gun
-        R(SoundId.GunShot,        AudioBus.Sfx, 1.0f, 0.03f, 0.05f, "revolvergun"),
+        R(SoundId.GunShot,        AudioBus.Sfx, 1.0f, 0.03f, 0.2f,  "revolvergun"),
         R(SoundId.GunSpin,        AudioBus.Sfx, 0.8f, 0f,    0f,    "gunspin"),
         R(SoundId.GunReload,      AudioBus.Sfx, 0.8f, 0f,    0f,    "revolverreload"),
         R(SoundId.GunEmpty,       AudioBus.Sfx, 0.8f, 0f,    0.1f,  "gunempty", "dryfire"),
@@ -84,6 +84,9 @@ public class AudioManagerEditor : Editor
         R(SoundId.PickUpCeramic,  AudioBus.Sfx, 0.8f, 0.05f, 0f,    "pickupceramic"),
         R(SoundId.BreakWood,      AudioBus.Sfx, 1.0f, 0.03f, 0f,    "breakwood"),
         R(SoundId.BreakCeramic,   AudioBus.Sfx, 1.0f, 0.03f, 0f,    "breakceramic"),
+        R(SoundId.BreakOdd,       AudioBus.Sfx, 1.0f, 0.03f, 0f,    "breakodd"),
+        R(SoundId.PauseOpen,      AudioBus.Ui,  0.9f, 0f,    0f,    "=pause"),
+        R(SoundId.PauseClose,     AudioBus.Ui,  0.9f, 0f,    0f,    "=paused"),
         R(SoundId.ClinkWood,      AudioBus.Sfx, 0.3f, 0.05f, 0.2f,  "clinkwood"),
         R(SoundId.ClinkCeramic,   AudioBus.Sfx, 0.3f, 0.05f, 0.2f,  "clinkceramic"),
         R(SoundId.PlayerHurt,     AudioBus.Sfx, 1.0f, 0.03f, 0.1f,  "playerhurt", "playerhit"),
@@ -114,7 +117,8 @@ public class AudioManagerEditor : Editor
     {
         foreach (var k in keys)
         {
-            if (k.StartsWith("=")) { if (name == k.Substring(1)) return true; continue; }   // "=pickup" = exact file name
+            // "=pickup" = exact file name, a trailing number is allowed (pickup, pickup2, pickup3 ...)
+            if (k.StartsWith("=")) { if (Regex.Replace(name, "[0-9]+$", "") == k.Substring(1)) return true; continue; }
             if (k.Length >= 5 ? name.Contains(k) : name == k) return true;
         }
         return false;
