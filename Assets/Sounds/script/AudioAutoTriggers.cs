@@ -18,7 +18,7 @@ using UnityEngine.SceneManagement;
 public class AudioAutoTriggers : MonoBehaviour
 {
     public enum Trigger { Appeared, Disappeared, Activated, Deactivated }
-    public enum Action { Play, PlayMusic, StopMusic, PlayLoop, StopLoop }
+    public enum Action { Play, PlayMusic, StopMusic, PlayLoop, StopLoop, RestartMusic }
 
     [Serializable]
     public class Rule
@@ -134,12 +134,21 @@ public class AudioAutoTriggers : MonoBehaviour
     public SoundId startMusic = SoundId.MusicMenu;
     public List<SoundId> startLoops = new List<SoundId> { SoundId.AmbSaloon, SoundId.AmbWind };
 
+    [Header("Music per scene (menu music restarts every time you come back to the menu)")]
+    public bool sceneMusic = true;
+    [Tooltip("Scenes whose name contains one of these parts (separate with |) count as the main menu / title screen")]
+    public string menuSceneNames = "menu|title|main";
+    public SoundId menuMusic = SoundId.MusicMenu;
+
     private readonly Dictionary<Transform, Tracked> tracked = new Dictionary<Transform, Tracked>();
     private readonly HashSet<Transform> seen = new HashSet<Transform>();
     private readonly List<Transform> removed = new List<Transform>();
     private readonly List<RaycastResult> hits = new List<RaycastResult>();
     private float nextScan;
     private bool needBaseline = true;
+
+    private AudioManager owner;
+    private bool sceneApplied;
 
     private Transform player;
     private Rigidbody2D playerRb;
@@ -161,7 +170,7 @@ public class AudioAutoTriggers : MonoBehaviour
         rules = new List<Rule>
         {
             new Rule { nameContains = "Customer", trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.DoorSwing, cooldown = 0.4f },
-            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.PlayMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.RestartMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
             new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.DayEnd, cooldown = 0.5f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.CardFlip, cooldown = 0.5f },
@@ -202,10 +211,40 @@ public class AudioAutoTriggers : MonoBehaviour
         };
     }
 
+    private void Awake()
+    {
+        owner = GetComponent<AudioManager>();
+    }
+
+    // A second AudioManager (e.g. the one saved in the game scene) destroys itself;
+    // only the surviving one may play anything.
+    private bool IsOwner
+    {
+        get { return owner != null && AudioManager.Instance == owner; }
+    }
+
     private void Start()
     {
         foreach (var k in keyRules) ParseKey(k);
+        if (!IsOwner) return;
 
+        if (!sceneApplied) ApplyScene(SceneManager.GetActiveScene().name);
+    }
+
+    private void ApplyScene(string sceneName)
+    {
+        sceneApplied = true;
+        if (logChanges) Debug.Log("[AudioAuto] Scene: " + sceneName);
+
+        // Main menu / title: no ambience, menu music from the very beginning
+        if (sceneMusic && ContainsAny(sceneName.ToLowerInvariant(), menuSceneNames))
+        {
+            AudioManager.StopAllLoops();
+            AudioManager.RestartMusic(menuMusic);
+            return;
+        }
+
+        // Any other scene = the game
         if (playStartMusic) AudioManager.PlayMusic(startMusic);
         foreach (var id in startLoops) AudioManager.PlayLoop(id);
     }
@@ -237,11 +276,13 @@ public class AudioAutoTriggers : MonoBehaviour
             case Action.StopMusic: AudioManager.StopMusic(); break;
             case Action.PlayLoop: AudioManager.PlayLoop(sound); break;
             case Action.StopLoop: AudioManager.StopLoop(sound); break;
+            case Action.RestartMusic: AudioManager.RestartMusic(sound); break;
         }
     }
 
     private void OnLog(string condition, string stackTrace, LogType type)
     {
+        if (!IsOwner) return;
         if (logRules == null || logRules.Count == 0 || string.IsNullOrEmpty(condition)) return;
         if (condition.StartsWith("[AudioAuto]") || condition.StartsWith("[Audio]")) return;   // our own lines
 
@@ -270,10 +311,13 @@ public class AudioAutoTriggers : MonoBehaviour
         tracked.Clear();
         player = null;
         needBaseline = true;   // objects already in the new scene must not fire sounds
+        if (IsOwner) ApplyScene(scene.name);
     }
 
     private void Update()
     {
+        if (!IsOwner) return;
+
         if (needBaseline)
         {
             Scan(false);
@@ -296,7 +340,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private void Scan(bool fire)
     {
-        var all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
+        var all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         var mgr = AudioManager.Instance != null ? AudioManager.Instance.transform : null;
 
         seen.Clear();
@@ -351,6 +395,7 @@ public class AudioAutoTriggers : MonoBehaviour
                 case Action.StopMusic: AudioManager.StopMusic(); break;
                 case Action.PlayLoop: AudioManager.PlayLoop(r.sound); break;
                 case Action.StopLoop: AudioManager.StopLoop(r.sound); break;
+                case Action.RestartMusic: AudioManager.RestartMusic(r.sound); break;
             }
         }
     }
@@ -547,7 +592,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     private static bool AnyActiveTextContains(string parts)
     {
-        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>())
+        foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsSortMode.None))
             if (ContainsAny(ReadText(g), parts)) return true;
         return false;
     }

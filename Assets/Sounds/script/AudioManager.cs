@@ -142,7 +142,13 @@ public class AudioManager : MonoBehaviour
 
     public static void PlayMusic(SoundId id)
     {
-        if (Instance != null) Instance.PlayMusicInternal(id);
+        if (Instance != null) Instance.PlayMusicInternal(id, false);
+    }
+
+    /// <summary>Like PlayMusic, but starts the track from the beginning even if it is already playing.</summary>
+    public static void RestartMusic(SoundId id)
+    {
+        if (Instance != null) Instance.PlayMusicInternal(id, true);
     }
 
     public static void StopMusic()
@@ -225,9 +231,9 @@ public class AudioManager : MonoBehaviour
         src.Play();
     }
 
-    private void PlayMusicInternal(SoundId id)
+    private void PlayMusicInternal(SoundId id, bool restart)
     {
-        if (hasMusic && currentMusic == id && musicSource.isPlaying) return;
+        if (!restart && hasMusic && currentMusic == id && musicSource.isPlaying) return;
         if (!TryGet(id, out Entry e, out AudioClip clip)) return;
         if (musicRoutine != null) StopCoroutine(musicRoutine);
         musicRoutine = StartCoroutine(SwitchMusic(id, e, clip));

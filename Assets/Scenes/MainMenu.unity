@@ -1202,6 +1202,9 @@ MonoBehaviour:
   playStartMusic: 1
   startMusic: 32
   startLoops: 2200000023000000
+  sceneMusic: 1
+  menuSceneNames: menu|title|main
+  menuMusic: 32
 --- !u!114 &1244939036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1491,6 +1494,7 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0

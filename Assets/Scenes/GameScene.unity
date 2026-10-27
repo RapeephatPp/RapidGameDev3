@@ -28168,6 +28168,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1776446078}
   - component: {fileID: 1776446079}
+  - component: {fileID: 1776446080}
   m_Layer: 0
   m_Name: UpgradeManager
   m_TagString: Untagged
@@ -28210,6 +28211,106 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a1100005e1fdbf89d5f5b51419af2505, type: 2}
   - {fileID: 11400000, guid: a1100006e1fdbf89d5f5b51419af2506, type: 2}
   ownedCardsList: 
+  trainWarningWhistleSfx: {fileID: 8300000, guid: 2fce665d4fcb6e84ca8863e5d9b89c43, type: 3}
+  trainPassingRumbleSfx: {fileID: 8300000, guid: ef2afb410a2c64f4eb4a195e5309361b, type: 3}
+  audioSource: {fileID: 1776446080}
+--- !u!82 &1776446080
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1776446077}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 0.59
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1780305152
 GameObject:
   m_ObjectHideFlags: 0
@@ -28480,6 +28581,9 @@ MonoBehaviour:
   playStartMusic: 1
   startMusic: 32
   startLoops: 2200000023000000
+  sceneMusic: 1
+  menuSceneNames: menu|title|main
+  menuMusic: 32
 --- !u!114 &1780759699
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28519,6 +28623,8 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 0d42b7d481a961343a1579a3eb9ff963, type: 3}
+    - {fileID: 8300000, guid: 8d867654be012e340a38bd03cf668783, type: 3}
+    - {fileID: 8300000, guid: 0692cee40f332e146b1e50003bfa73ec, type: 3}
     volume: 0.35
     pitchVariance: 0.05
     minInterval: 0.2
@@ -28527,6 +28633,8 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 2ba3328bd655c7d4aa8e15e791083e50, type: 3}
+    - {fileID: 8300000, guid: c9fd1840018634340ae1e9172a8f0497, type: 3}
+    - {fileID: 8300000, guid: f4d811e337a88754a9f065040c7b0698, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
@@ -28582,7 +28690,7 @@ MonoBehaviour:
     id: 10
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 1ebec6840b5909a4885b151f499f52fe, type: 3}
+    - {fileID: 8300000, guid: bb37cd798abf98941ab5d5c44f012222, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0.1
@@ -28769,6 +28877,7 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0
@@ -28815,6 +28924,8 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 2c9a485098d50604d84b12f3a21d60de, type: 3}
+    - {fileID: 8300000, guid: 3e7693b42646c134d987ac2d76d80695, type: 3}
+    - {fileID: 8300000, guid: ec1685b0fd7b42f4ea5bcaa65dac9daf, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
@@ -28823,13 +28934,18 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 8b51dcb01945be04a8b7e30994192dc7, type: 3}
+    - {fileID: 8300000, guid: 1167987f17ef2a240a7111bfe7e45368, type: 3}
+    - {fileID: 8300000, guid: 2440cd13ba24ad14b96210cd37966357, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
   - name: BreakOdd
     id: 48
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 1167987f17ef2a240a7111bfe7e45368, type: 3}
+    - {fileID: 8300000, guid: c9fd1840018634340ae1e9172a8f0497, type: 3}
+    - {fileID: 8300000, guid: 3e7693b42646c134d987ac2d76d80695, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
@@ -28862,6 +28978,8 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: e8bb4512794a78f49a2b40887108ec74, type: 3}
+    - {fileID: 8300000, guid: 2d438c8a897fd3b43bc0e2f0455675b7, type: 3}
+    - {fileID: 8300000, guid: 9806c0eff18f77c4ea15150af3337e9d, type: 3}
     volume: 0.3
     pitchVariance: 0.05
     minInterval: 0.2
