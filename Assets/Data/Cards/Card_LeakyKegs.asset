@@ -14,11 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 14
   title: LEAKY KEGS
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: -5167989064974622116, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F4A7"
-  hazardText: Leaky barrels! <color=#FF6B5B>Slippery puddles spawn</color> across the floor!
+  hazardText: Leaky barrels! <color=#FF6B5B>Multiple beer puddles leak</color> across
+    the floor every 2.5s!
   rewardText: Earn <color=#5CE669>+$4 bonus payout</color> on every served drink!
-  description: "Leaky barrels! <color=#FF6B5B>Slippery puddles spawn</color> across the floor!\n\nEarn <color=#5CE669>+$12 bonus payout</color> on every served drink!"
+  description: 'Leaky barrels! <color=#FF6B5B>Multiple beer puddles leak</color>
+    across the floor every 2.5s!
+
+
+    Earn <color=#5CE669>+$4 bonus payout</color>
+    on every served drink!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

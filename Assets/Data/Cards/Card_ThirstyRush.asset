@@ -14,11 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 5
   title: THIRSTY RUSH HOUR
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: -3199744321159254281, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F525"
   hazardText: Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.
-  rewardText: Earn <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed tips</color>!
-  description: "Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.\n\nEarn <color=#5CE669>+$8 per drink</color> & <color=#5CE669>+20% speed tips</color>!"
+  rewardText: Earn <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed
+    tips</color>!
+  description: 'Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.
+
+
+    Earn
+    <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed tips</color>!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

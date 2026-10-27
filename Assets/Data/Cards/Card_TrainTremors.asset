@@ -14,11 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 20
   title: TRAIN TREMORS
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: 3999286326943410000, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F682"
-  hazardText: Passing trains <color=#FF6B5B>shake the saloon & tray</color> every 5.5s!
+  hazardText: Passing trains <color=#FF6B5B>rumble & violently shake tray</color>
+    for 3.5s every 15s!
   rewardText: Thrill-seeking patrons pay <color=#5CE669>+45% higher speed tips</color>!
-  description: "Passing trains <color=#FF6B5B>shake the saloon & tray</color> every 5.5s!\n\nThrill-seeking patrons pay <color=#5CE669>+45% higher speed tips</color>!"
+  description: 'Passing trains <color=#FF6B5B>rumble & violently shake tray</color>
+    for 3.5s every 15s!
+
+
+    Thrill-seeking patrons pay <color=#5CE669>+45% higher
+    speed tips</color>!'
   price: 40
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

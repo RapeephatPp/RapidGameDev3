@@ -14,11 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 1
   title: CRYSTAL GLASSWARE
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: -1741036651028272050, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F377"
-  hazardText: Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).
+  hazardText: Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color>
+    (no crack).
   rewardText: All drinks sell for <color=#5CE669>+$3 extra base price</color>!
-  description: "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).\n\nAll drinks sell for <color=#5CE669>+$10 extra base price</color>!"
+  description: 'Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color>
+    (no crack).
+
+
+    All drinks sell for <color=#5CE669>+$3 extra base price</color>!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1.2

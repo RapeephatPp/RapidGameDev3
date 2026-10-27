@@ -14,11 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 16
   title: HOTHEAD RIOT
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: -4957010282932158912, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F621"
-  hazardText: <color=#FF6B5B>70% of patrons are Hotheads</color> with -20% patience!
+  hazardText: <color=#FF6B5B>70% of patrons are Hotheads</color> with -30% patience
+    & slam tables!
   rewardText: Rowdy tippers pay <color=#5CE669>+45% higher speed tips</color>!
-  description: "<color=#FF6B5B>70% of patrons are Hotheads</color> with -20% patience!\n\nRowdy tippers pay <color=#5CE669>+45% higher speed tips</color>!"
+  description: '<color=#FF6B5B>70% of patrons are Hotheads</color> with -30% patience
+    & slam tables!
+
+
+    Rowdy tippers pay <color=#5CE669>+45% higher speed tips</color>!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
@@ -28,7 +33,7 @@ MonoBehaviour:
   extraDrinkFlatBonus: 0
   tipMultiplier: 1.45
   outlawBountyMultiplier: 1
-  customerPatienceMultiplier: 0.8
+  customerPatienceMultiplier: 0.7
   outlawSpawnMultiplier: 1
   bartenderPrepMultiplier: 1
   recoilPenaltyMultiplier: 1

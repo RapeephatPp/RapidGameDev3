@@ -14,17 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 2
   title: HEAVY POUR
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: 1247378890678276411, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F37A"
-  hazardText: Overfilled mugs! Cups <color=#FF6B5B>weigh +85% more</color> and tip faster.
+  hazardText: Overfilled mugs! Cups <color=#FF6B5B>weigh +120% more</color> and tray
+    wobbles 1.7x faster.
   rewardText: Earn <color=#5CE669>+$3 bonus payout</color> on every served drink!
-  description: "Overfilled mugs! Cups <color=#FF6B5B>weigh +85% more</color> and tip faster.\n\nEarn <color=#5CE669>+$10 bonus payout</color> on every served drink!"
+  description: 'Overfilled mugs! Cups <color=#FF6B5B>weigh +120% more</color> and
+    tray wobbles 1.7x faster.
+
+
+    Earn <color=#5CE669>+$3 bonus payout</color>
+    on every served drink!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0
-  cupWeightTorqueMultiplier: 1.85
-  wobbleRateMultiplier: 1.5
+  cupWeightTorqueMultiplier: 2.2
+  wobbleRateMultiplier: 1.7
   extraDrinkFlatBonus: 3
   tipMultiplier: 1
   outlawBountyMultiplier: 1

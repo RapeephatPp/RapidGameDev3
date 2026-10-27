@@ -14,11 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 15
   title: PARTY NIGHT
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: 5133943037732572425, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F389"
-  hazardText: Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding Pyramid Towers!
+  hazardText: Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding Pyramid
+    Towers!
   rewardText: Every Pyramid Tower served pays <color=#5CE669>+$20 extra bonus</color>!
-  description: "Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding Pyramid Towers!\n\nEvery Pyramid Tower served pays <color=#5CE669>+$40 extra bonus</color>!"
+  description: 'Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding
+    Pyramid Towers!
+
+
+    Every Pyramid Tower served pays <color=#5CE669>+$20 extra
+    bonus</color>!'
   price: 45
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

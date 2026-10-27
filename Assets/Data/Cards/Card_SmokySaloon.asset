@@ -14,11 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 17
   title: SMOKY SALOON
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: 7820668160379765396, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F6AD"
-  hazardText: <color=#FF6B5B>65% of patrons smoke cigars</color> & agitate the room!
+  hazardText: <color=#FF6B5B>65% of patrons smoke cigars</color> & reduce saloon
+    patience by 25%!
   rewardText: Sheriff pays <color=#5CE669>+$20 extra Bounty</color> per smoker shot!
-  description: "<color=#FF6B5B>65% of patrons smoke cigars</color> & agitate the room!\n\nSheriff pays <color=#5CE669>+$20 extra Bounty</color> per smoker shot!"
+  description: '<color=#FF6B5B>65% of patrons smoke cigars</color> & reduce saloon
+    patience by 25%!
+
+
+    Sheriff pays <color=#5CE669>+$20 extra Bounty</color>
+    per smoker shot!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
@@ -28,7 +34,7 @@ MonoBehaviour:
   extraDrinkFlatBonus: 0
   tipMultiplier: 1
   outlawBountyMultiplier: 1
-  customerPatienceMultiplier: 0.85
+  customerPatienceMultiplier: 0.75
   outlawSpawnMultiplier: 1
   bartenderPrepMultiplier: 1
   recoilPenaltyMultiplier: 1

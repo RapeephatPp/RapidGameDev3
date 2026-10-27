@@ -14,11 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 19
   title: STICKY BOOTS
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: 1454252071109808105, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F97E"
   hazardText: Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!
   rewardText: Earn <color=#5CE669>+$3 bonus payout</color> on every served drink!
-  description: "Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!\n\nEarn <color=#5CE669>+$10 bonus payout</color> on every served drink!"
+  description: 'Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!
+
+
+    Earn
+    <color=#5CE669>+$3 bonus payout</color> on every served drink!'
   price: 30
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1

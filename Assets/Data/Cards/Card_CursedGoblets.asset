@@ -14,11 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 18
   title: CURSED GOBLETS
-  iconSprite: {fileID: 0}
+  iconSprite: {fileID: 1382336771686104078, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F3C6"
   hazardText: <color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray wobble!
   rewardText: Every Odd Cup served pays <color=#5CE669>+$10 extra bonus</color>!
-  description: "<color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray wobble!\n\nEvery Odd Cup served pays <color=#5CE669>+$18 extra bonus</color>!"
+  description: '<color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray
+    wobble!
+
+
+    Every Odd Cup served pays <color=#5CE669>+$10 extra bonus</color>!'
   price: 35
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
