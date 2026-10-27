@@ -802,6 +802,11 @@ public class ServeJuiceManager : MonoBehaviour
 
         if (hit.collider != null)
         {
+            // Never spawn puddles in the void below the saloon ground floor
+            if (hit.point.y < -3.8f)
+            {
+                yield break;
+            }
             groundPos = new Vector3(worldPos.x, hit.point.y + 0.02f, 0f);
             fallHeight = worldPos.y - hit.point.y;
         }
@@ -815,7 +820,8 @@ public class ServeJuiceManager : MonoBehaviour
             foreach (var h in allHits)
             {
                 if (h.collider != null && !h.collider.isTrigger &&
-                    !h.collider.CompareTag("Player") && !h.collider.CompareTag("NPC"))
+                    !h.collider.CompareTag("Player") && !h.collider.CompareTag("NPC") &&
+                    h.point.y >= -3.8f)
                 {
                     groundPos = new Vector3(worldPos.x, h.point.y + 0.02f, 0f);
                     fallHeight = worldPos.y - h.point.y;

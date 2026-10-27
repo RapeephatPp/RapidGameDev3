@@ -1530,7 +1530,7 @@ public class PlayerTray : MonoBehaviour
 
         AudioClip breakClip = cup.Data.BreakSound != null ? cup.Data.BreakSound : defaultBreakSfx;
         FallingCupImpactShatter shatter = fallingGo.GetComponent<FallingCupImpactShatter>() ?? fallingGo.AddComponent<FallingCupImpactShatter>();
-        bool isHazard = (UnityEngine.Random.value < 0.01f); // 1% chance for player-dropped/thrown cups to be slippery
+        bool isHazard = (UnityEngine.Random.value < 0.25f); // 25% chance for player-dropped/thrown cups to be slippery
         shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, liquidCol, isHazard);
 
         return fallingGo;
@@ -1551,7 +1551,7 @@ public class PlayerTray : MonoBehaviour
             Vector2 playerVel = movement != null ? movement.Velocity : Vector2.zero;
 
             SpawnSpillDroplets(breakPos, cup.LiquidColor, 5, playerVel);
-            bool isHazard = (UnityEngine.Random.value < 0.01f);
+            bool isHazard = (UnityEngine.Random.value < 0.25f);
             ServeJuiceManager.Instance?.SpawnFloorStain(breakPos, cup.LiquidColor, isHazard);
 
             // Deduct broken glassware fee

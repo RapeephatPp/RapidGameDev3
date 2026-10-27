@@ -95,6 +95,7 @@ public class DayManager : MonoBehaviour
     [SerializeField] private int dailyBrokenCost = 0;
     [SerializeField] private int brokenGlassesCount = 0;
     [SerializeField] private int dailyFines = 0;
+    [SerializeField] private int dailyInnocentShotCount = 0;
 
     // Events
     public static event Action<DayPhase> OnPhaseChanged;
@@ -187,6 +188,7 @@ public class DayManager : MonoBehaviour
         dailyBrokenCost = 0;
         brokenGlassesCount = 0;
         dailyFines = 0;
+        dailyInnocentShotCount = 0;
         isTimeFrozen = false;
 
         // Configure CustomerSpawner
@@ -421,6 +423,25 @@ public class DayManager : MonoBehaviour
         dailyTotalEarned = Mathf.Max(0, dailyTotalEarned - amount);
         DayProfile profile = GetProfileForDay(currentDay);
         OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -amount);
+    }
+
+    /// <summary>
+    /// Records when an innocent customer is accidentally hit by gunfire.
+    /// First offense each day is a free warning from the Sheriff ($0 fine).
+    /// Subsequent offenses incur a reduced fine of $5 (down from $15).
+    /// </summary>
+    public bool RecordInnocentCustomerShot(out int fineAmount)
+    {
+        dailyInnocentShotCount++;
+        if (dailyInnocentShotCount == 1)
+        {
+            fineAmount = 0;
+            return false;
+        }
+
+        fineAmount = 5;
+        DeductSheriffFine(fineAmount);
+        return true;
     }
 
     public void RecordBrokenCup(CupData cupData, Vector3 worldPos)

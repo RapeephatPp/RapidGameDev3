@@ -237,7 +237,9 @@ public class UpgradeManager : MonoBehaviour
 
         if (pickCounter && BartenderCounter.Instance != null)
         {
-            spawnOrigin = BartenderCounter.Instance.transform.position + new Vector3(UnityEngine.Random.Range(-2.5f, 2.5f), 0.5f, 0f);
+            float rndX = BartenderCounter.Instance.transform.position.x + UnityEngine.Random.Range(-2.2f, 2.2f);
+            float spawnY = (PlayerTray.Instance != null) ? PlayerTray.Instance.transform.position.y + 0.6f : -2.2f;
+            spawnOrigin = new Vector3(rndX, spawnY, 0f);
         }
         else
         {

@@ -297,7 +297,7 @@ public class CustomerTable : MonoBehaviour
         }
     }
 
-    public static CustomerTable FindAvailableTable(Vector3 fromPosition, float maxVerticalDelta = 12.0f, bool? requireStandingSpot = null, bool randomize = false)
+    public static CustomerTable FindAvailableTable(Vector3 fromPosition, float maxVerticalDelta = 12.0f, bool? requireStandingSpot = null, bool randomize = false, bool? preferFloor2 = null)
     {
         List<CustomerTable> matchingTables = new List<CustomerTable>();
         List<CustomerTable> fallbackSpotTables = new List<CustomerTable>();
@@ -377,11 +377,18 @@ public class CustomerTable : MonoBehaviour
             }
         }
 
+        if (preferFloor2.HasValue && preferFloor2.Value)
+        {
+            if (bestOtherFloor != null && bestOtherFloor.SeatPosition.y > 0f) return bestOtherFloor;
+            if (bestSameFloor != null) return bestSameFloor;
+            return bestOtherFloor;
+        }
+
         if (bestSameFloor != null) return bestSameFloor;
         return bestOtherFloor;
     }
 
-    public static CustomerTable FindAvailableTableForGroup(Vector3 fromPosition, int groupSize, float maxVerticalDelta = 12.0f, bool randomize = false)
+    public static CustomerTable FindAvailableTableForGroup(Vector3 fromPosition, int groupSize, float maxVerticalDelta = 12.0f, bool randomize = false, bool? preferFloor2 = null)
     {
         List<CustomerTable> matchingTables = new List<CustomerTable>();
         for (int i = 0; i < allTables.Count; i++)
@@ -416,6 +423,14 @@ public class CustomerTable : MonoBehaviour
                 if (score < minOtherScore) { minOtherScore = score; bestOther = table; }
             }
         }
+
+        if (preferFloor2.HasValue && preferFloor2.Value)
+        {
+            if (bestOther != null && bestOther.SeatPosition.y > 0f) return bestOther;
+            if (bestSameFloor != null) return bestSameFloor;
+            return bestOther;
+        }
+
         return bestSameFloor != null ? bestSameFloor : bestOther;
     }
 

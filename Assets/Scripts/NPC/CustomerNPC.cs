@@ -187,7 +187,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
     public int TotalCoinsEarned => totalCoinsEarned;
     public CustomerPersonality Personality => personality;
     public float PatienceTimer => patienceTimer;
-    public float PatienceDuration => patienceDuration;
+    public bool IsFloor2Customer => assignedTable != null && assignedTable.SeatPosition.y > 0f;
+    public float EffectivePatienceDuration => IsFloor2Customer ? Mathf.Max(patienceDuration + 10f, patienceDuration * 1.40f) : patienceDuration;
+    public float PatienceDuration => EffectivePatienceDuration;
     public bool IsSmoking => isSmoking;
     public bool IsPartOfGroup => isPartOfGroup;
     public bool IsGroupLeader => isGroupLeader;
@@ -717,7 +719,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (state == CustomerState.WaitingForDrink)
         {
-            patienceTimer = Mathf.Max(1f, patienceTimer - (patienceDuration * pct));
+            patienceTimer = Mathf.Max(1f, patienceTimer - (EffectivePatienceDuration * pct));
             if (orderBubble != null) orderBubble.PlayMismatchFeedback();
         }
     }
@@ -1034,7 +1036,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 // Companion: do not show separate order; wait for the group's Pyramid Tower
                 currentOrder = null;
                 currentTrayOrder = null;
-                patienceTimer = patienceDuration;
+                patienceTimer = EffectivePatienceDuration;
                 state = CustomerState.WaitingForDrink;
                 if (orderBubble != null) orderBubble.HideOrder();
                 return;
@@ -1064,7 +1066,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             currentOrderVariantIndex = currentTrayOrder.PrimaryVariantIndex;
             currentOrderLiquidColor = currentTrayOrder.PrimaryLiquidColor;
             state = CustomerState.WaitingForDrink;
-            patienceTimer = patienceDuration;
+            patienceTimer = EffectivePatienceDuration;
 
             if (orderBubble != null)
             {
@@ -1270,7 +1272,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             totalBase += (c.Data != null ? c.Data.BasePrice : 20) + flatBonus;
         }
 
-        float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
+        float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, EffectivePatienceDuration));
         float tipMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.TipMultiplier : 1.0f;
         int tip = Mathf.RoundToInt(totalBase * maxTipPercentage * speedRatio * tipMultiplier);
 
@@ -1378,7 +1380,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus + Exact Match Bonus)
         int flatBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraDrinkFlatBonus : 0;
         int basePrice = (cup.Data != null ? cup.Data.BasePrice : 20) + flatBonus;
-        float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, patienceDuration));
+        float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, EffectivePatienceDuration));
         float tipMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.TipMultiplier : 1.0f;
         int tip = Mathf.RoundToInt(basePrice * maxTipPercentage * speedRatio * tipMultiplier);
         
@@ -1717,12 +1719,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         int extraThiefBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraThiefBounty : 0;
         int extraSmokerBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraSmokerBounty : 0;
 
-        // 1. Dine & Dash Thief (running or stealing)
-        if (archetype == CustomerArchetype.DineAndDash &&
-            (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
+        // 1. Dine & Dash Thief (running, seated drinking, or waiting)
+        if (archetype == CustomerArchetype.DineAndDash)
         {
             int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF STOPPED BY FLYING MUG! +${bounty} (TAB RECOVERED + BOUNTY)!", knockDir);
+            string label = pendingDrinkPrice > 0
+                ? $"THIEF STOPPED BY FLYING MUG! +${bounty} (TAB RECOVERED + BOUNTY)!"
+                : $"THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!";
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", label, knockDir);
             return;
         }
 
@@ -1792,12 +1796,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
         int extraThiefBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraThiefBounty : 0;
         int extraSmokerBounty = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraSmokerBounty : 0;
 
-        if (archetype == CustomerArchetype.DineAndDash && 
-            (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
+        if (archetype == CustomerArchetype.DineAndDash)
         {
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
             int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF CAUGHT! +${bounty} (TAB RECOVERED + BOUNTY)!", hitDirection);
+            string label = pendingDrinkPrice > 0
+                ? $"THIEF CAUGHT! +${bounty} (TAB RECOVERED + BOUNTY)!"
+                : $"THIEF CAUGHT! +${bounty} BOUNTY!";
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", label, hitDirection);
             return;
         }
 
@@ -1840,8 +1846,20 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // Hit an innocent seated or walking customer!
         BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.CustomerShot);
         ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, false);
-        DayManager.Instance?.DeductSheriffFine(15);
-        ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, "-$15", new Color(0.95f, 0.28f, 0.22f), 1.15f);
+
+        int fineAmount = 0;
+        bool wasFined = DayManager.Instance != null && DayManager.Instance.RecordInnocentCustomerShot(out fineAmount);
+
+        if (wasFined)
+        {
+            ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, $"-${fineAmount}", new Color(0.95f, 0.28f, 0.22f), 1.15f);
+            SaloonHUD.ShowNotification($"SHERIFF FINE! PATRON SHOT! (-${fineAmount})", Color.red);
+        }
+        else
+        {
+            ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, "WARNING!", new Color(1f, 0.85f, 0.25f), 1.25f);
+            SaloonHUD.ShowNotification("SHERIFF: 'WATCH YOUR AIM, ROOKIE!' (FIRST WARNING - NO FINE)", Color.yellow);
+        }
 
         // Release table or standing spot immediately
         ReleaseAssignedSeat();

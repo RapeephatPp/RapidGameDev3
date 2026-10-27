@@ -78,6 +78,10 @@ public class CustomerSpawner : MonoBehaviour
     [SerializeField] private float dineAndDashChance = 0.0f;
     [SerializeField] private float thugChance = 0.0f;
 
+    [Header("Floor 2 Routing")]
+    [Tooltip("Daily rolled probability (0 to 1) for customers preferring Floor 2 tables (active starting Day 4+)")]
+    [SerializeField] private float dailyFloor2Chance = 0f;
+
     public void ConfigureForDay(float minInterval, float maxInterval, int maxConcurrent, float cowboyRatio, float groupChance = -1f)
     {
         minSpawnInterval = minInterval;
@@ -87,6 +91,17 @@ public class CustomerSpawner : MonoBehaviour
         if (groupChance >= 0f)
         {
             groupSpawnChance = Mathf.Clamp01(groupChance);
+        }
+
+        int day = (DayManager.Instance != null) ? DayManager.Instance.CurrentDay : 1;
+        if (day < 4)
+        {
+            dailyFloor2Chance = 0f;
+        }
+        else
+        {
+            // From Day 4 onwards, roll a random daily preference chance for upstairs tables (25% - 65%)
+            dailyFloor2Chance = Random.Range(0.25f, 0.65f);
         }
     }
 
@@ -144,6 +159,17 @@ public class CustomerSpawner : MonoBehaviour
             }
             return count;
         }
+    }
+
+    public float GetFloor2PreferenceChance()
+    {
+        int day = (DayManager.Instance != null) ? DayManager.Instance.CurrentDay : 1;
+        if (day < 4) return 0.0f;
+        if (dailyFloor2Chance <= 0f)
+        {
+            dailyFloor2Chance = Random.Range(0.25f, 0.65f);
+        }
+        return dailyFloor2Chance;
     }
 
     private void Awake()
@@ -339,12 +365,14 @@ public class CustomerSpawner : MonoBehaviour
         int maxAllowedGroups = isPartyNight ? 2 : 1;
         bool canSpawnGroup = (activeGroupCount < maxAllowedGroups) && (groupCooldownTimer <= 0f) && (remainingCap >= minGroupSize) && (effGroupChance > 0f);
         bool wantGroup = canSpawnGroup && (Random.value < effGroupChance);
+        bool preferFloor2 = Random.value < GetFloor2PreferenceChance();
+
         if (wantGroup)
         {
             int targetGroupSize = Random.Range(minGroupSize, maxGroupSize + 1);
             targetGroupSize = Mathf.Min(targetGroupSize, remainingCap);
 
-            CustomerTable groupTable = CustomerTable.FindAvailableTableForGroup(spawnPos, targetGroupSize, maxVerticalDelta);
+            CustomerTable groupTable = CustomerTable.FindAvailableTableForGroup(spawnPos, targetGroupSize, maxVerticalDelta, randomize: false, preferFloor2: preferFloor2);
             // Fallback door search for group table
             if (groupTable == null && entranceDoors.Length > 1)
             {
@@ -353,7 +381,7 @@ public class CustomerSpawner : MonoBehaviour
                     Transform altDoor = entranceDoors[i];
                     if (altDoor != null && altDoor != chosenDoor)
                     {
-                        CustomerTable altTable = CustomerTable.FindAvailableTableForGroup(altDoor.position, targetGroupSize, maxVerticalDelta);
+                        CustomerTable altTable = CustomerTable.FindAvailableTableForGroup(altDoor.position, targetGroupSize, maxVerticalDelta, randomize: false, preferFloor2: preferFloor2);
                         if (altTable != null)
                         {
                             chosenDoor = altDoor;
@@ -415,12 +443,12 @@ public class CustomerSpawner : MonoBehaviour
         bool isCowboy = rollForCowboy;
 
         // Find available spot across floors matching preferred personality using smart floor-aware pathing
-        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, rollForCowboy, randomize: false);
+        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, rollForCowboy, randomize: false, preferFloor2: preferFloor2);
 
         // Fallback 1: If preferred spot type is full, try the other spot type
         if (availableTable == null)
         {
-            availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, !rollForCowboy, randomize: false);
+            availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, !rollForCowboy, randomize: false, preferFloor2: preferFloor2);
             if (availableTable != null)
             {
                 isCowboy = !rollForCowboy;
@@ -435,8 +463,8 @@ public class CustomerSpawner : MonoBehaviour
                 Transform altDoor = entranceDoors[i];
                 if (altDoor != null && altDoor != chosenDoor)
                 {
-                    CustomerTable altTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, rollForCowboy, randomize: false) ??
-                                             CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, !rollForCowboy, randomize: false);
+                    CustomerTable altTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, rollForCowboy, randomize: false, preferFloor2: preferFloor2) ??
+                                             CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, !rollForCowboy, randomize: false, preferFloor2: preferFloor2);
                     if (altTable != null)
                     {
                         chosenDoor = altDoor;
@@ -540,8 +568,9 @@ public class CustomerSpawner : MonoBehaviour
         }
 
         // For DineAndDash or others that sit at tables:
-        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, true, randomize: false) ??
-                                       CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, false, randomize: false);
+        bool preferFloor2 = Random.value < GetFloor2PreferenceChance();
+        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, true, randomize: false, preferFloor2: preferFloor2) ??
+                                       CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, false, randomize: false, preferFloor2: preferFloor2);
 
         if (availableTable == null && entranceDoors.Length > 1)
         {
@@ -550,8 +579,8 @@ public class CustomerSpawner : MonoBehaviour
                 Transform altDoor = entranceDoors[i];
                 if (altDoor != null && altDoor != chosenDoor)
                 {
-                    availableTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, true, randomize: false) ??
-                                     CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, false, randomize: false);
+                    availableTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, true, randomize: false, preferFloor2: preferFloor2) ??
+                                     CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, false, randomize: false, preferFloor2: preferFloor2);
                     if (availableTable != null)
                     {
                         chosenDoor = altDoor;
