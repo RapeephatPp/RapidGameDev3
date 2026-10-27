@@ -494,6 +494,87 @@ ScriptedImporter:
         width: 66
         height: 48
       spriteId: e0f1bec69c1edb34a857e792652ad3a8
+    - name: Frame_9
+      frameIndex: 9
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: aaecf38d15455cd42ba1723f6b8e3724
+    - name: Frame_10
+      frameIndex: 10
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: 861e6b38883f820468a5642ca3e52cea
+    - name: Frame_11
+      frameIndex: 11
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: fe57a9174150f294a9c9058f24607a04
+    - name: Frame_12
+      frameIndex: 12
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: fcf47afc610875c42bc9259bd0512ca0
+    - name: Frame_13
+      frameIndex: 13
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: 0617f03973c0f1a4895d7149c8842668
+    - name: Frame_14
+      frameIndex: 14
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: c046ed50991c2b44bbfcb9444cca8479
+    - name: Frame_15
+      frameIndex: 15
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: 99179528edcf3e94a8d6a36fea841f18
+    - name: Frame_16
+      frameIndex: 16
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: ef4cf5512343b5d43a9ca2de22d58fd0
+    - name: Frame_17
+      frameIndex: 17
+      additiveSortOrder: 0
+      cellRect:
+        x: 39
+        y: 73
+        width: 66
+        height: 48
+      spriteId: 7358bcaf2b1cf6543995761bb8f2d3e8
     linkedCells: []
     tileCells: []
     tileSetIndex: 0
@@ -538,5 +619,5 @@ ScriptedImporter:
     androidETC2FallbackOverride: 0
   generatePhysicsShape: 0
   secondarySpriteTextures: []
-  previousTextureSize: {x: 256, y: 256}
+  previousTextureSize: {x: 256, y: 512}
   canvasSize: {x: 144, y: 144}

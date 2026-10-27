@@ -37,6 +37,7 @@ Sub-assets found in Assets/Sprites/TavernGirl_AnimPack.aseprite: 49
   - [Sprite] Name='Frame_24'
   - [Sprite] Name='Frame_25'
   - [Sprite] Name='Frame_26'
+  - [Animator] Name='TavernGirl_AnimPack'
   - [SpriteRenderer] Name='TavernGirl_AnimPack'
   - [Animator] Name='TavernGirl_AnimPack'
   - [Transform] Name='TavernGirl_AnimPack'
