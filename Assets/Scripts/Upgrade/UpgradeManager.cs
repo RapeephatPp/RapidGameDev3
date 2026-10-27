@@ -303,21 +303,20 @@ public class UpgradeManager : MonoBehaviour
 
     private IEnumerator TrainPassingRoutine()
     {
-        // Phase 1: Warning & Approach (1.0s)
+        // Phase 1: Warning Whistle (เล่นเสียงแตรเตือนล่วงหน้าโดยยังไม่สั่น)
         SaloonHUD.ShowNotification("🚂 INCOMING TRAIN! BRACE YOUR TRAY!", new Color(1f, 0.78f, 0.25f));
         PlaySound(trainWarningWhistleSfx, 0.85f);
-        if (CameraFollow2D.Instance != null)
-        {
-            CameraFollow2D.Instance.Shake(1.0f, 0.08f);
-        }
+
         if (PlayerTray.Instance != null && PlayerTray.Instance.HasDrinks)
         {
             ServeJuiceManager.Instance?.SpawnSweatDrop(PlayerTray.Instance.transform.position + Vector3.up * 1.35f, 1f);
         }
 
-        yield return new WaitForSeconds(1.0f);
+        // รอให้เสียงแตรเตือนจบ (หรือใช้เวลาคงที่ 1.0 วินาทีหากไม่มีไฟล์เสียง)
+        float warningDuration = trainWarningWhistleSfx != null ? trainWarningWhistleSfx.length : 1.0f;
+        yield return new WaitForSeconds(warningDuration);
 
-        // Phase 2: Train Passing & Violent Rhythmic Rumble (2.0s)
+        // Phase 2: Train Passing & Rumble (เริ่มสั่นหน้าจอเมื่อเสียงรถไฟดังขึ้น)
         PlaySound(trainPassingRumbleSfx, 1.0f);
         if (CameraFollow2D.Instance != null)
         {
