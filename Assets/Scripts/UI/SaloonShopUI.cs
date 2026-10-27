@@ -92,8 +92,8 @@ public class SaloonShopUI : MonoBehaviour
     [SerializeField] private bool overrideCardLayoutFromCode = false;
     [SerializeField] private Vector2 titleOffset = new Vector2(0f, 0f);
     [SerializeField] private Vector2 titleSize = new Vector2(210f, 26f);
-    [SerializeField] private Vector2 iconOffset = new Vector2(0f, 75f);
-    [SerializeField] private Vector2 iconSize = new Vector2(90f, 90f);
+    [SerializeField] private Vector2 iconOffset = new Vector2(0f, 81.4f);
+    [SerializeField] private Vector2 iconSize = new Vector2(132f, 96f);
     [SerializeField] private Vector2 descOffset = new Vector2(0f, -75f);
     [SerializeField] private Vector2 descSize = new Vector2(210f, 115f);
 
@@ -417,24 +417,29 @@ public class SaloonShopUI : MonoBehaviour
         if (overrideCardLayoutFromCode) ApplyCardLayoutOffsets();
         if (elem.titleText != null) elem.titleText.text = card.title;
 
-        if (card.iconSprite != null)
+        // Card Icon Sprite (Source Image)
+        if (elem.iconImage != null)
         {
-            if (elem.iconImage == null && elem.iconText != null)
-            {
-                elem.iconImage = elem.iconText.GetComponent<Image>();
-                if (elem.iconImage == null) elem.iconImage = elem.iconText.gameObject.AddComponent<Image>();
-            }
-            if (elem.iconImage != null)
+            if (card.iconSprite != null)
             {
                 elem.iconImage.enabled = true;
                 elem.iconImage.sprite = card.iconSprite;
+                elem.iconImage.preserveAspect = true;
             }
-            if (elem.iconText != null) elem.iconText.enabled = false;
+            else
+            {
+                elem.iconImage.sprite = null;
+                elem.iconImage.enabled = false;
+            }
         }
-        else
+
+        if (elem.iconText != null)
         {
-            if (elem.iconImage != null) elem.iconImage.enabled = false;
-            if (elem.iconText != null)
+            if (card.iconSprite != null)
+            {
+                elem.iconText.enabled = false;
+            }
+            else
             {
                 elem.iconText.enabled = true;
                 elem.iconText.text = card.iconGlyph;
@@ -727,6 +732,15 @@ public class SaloonShopUI : MonoBehaviour
             Text cText = ctTr != null ? ctTr.GetComponent<Text>() : null;
 
             Transform ciTr = FindDeepChild(cGo.transform, "Icon");
+            Image ciImg = ciTr != null ? ciTr.GetComponent<Image>() : null;
+            if (ciImg == null && ciTr != null)
+            {
+                ciImg = ciTr.gameObject.AddComponent<Image>();
+            }
+            if (ciImg != null)
+            {
+                ciImg.preserveAspect = true;
+            }
             Text ciText = ciTr != null ? ciTr.GetComponent<Text>() : null;
 
             Transform cdTr = FindDeepChild(cGo.transform, "Desc");
@@ -751,7 +765,7 @@ public class SaloonShopUI : MonoBehaviour
                 cardBg = cImg,
                 titleText = cText,
                 iconText = ciText,
-                iconImage = ciTr != null ? ciTr.GetComponent<Image>() : null,
+                iconImage = ciImg,
                 descText = cdText,
                 priceText = null,
                 buyButton = btn,
@@ -823,14 +837,14 @@ public class SaloonShopUI : MonoBehaviour
                 trt.sizeDelta = titleSize;
             }
 
-            if (elem.iconText != null)
+            RectTransform iconRt = elem.iconImage != null ? elem.iconImage.rectTransform : (elem.iconText != null ? elem.iconText.rectTransform : null);
+            if (iconRt != null)
             {
-                RectTransform irt = elem.iconText.rectTransform;
-                irt.anchorMin = new Vector2(0.5f, 0.5f);
-                irt.anchorMax = new Vector2(0.5f, 0.5f);
-                irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.anchoredPosition = iconOffset;
-                irt.sizeDelta = iconSize;
+                iconRt.anchorMin = new Vector2(0.5f, 0.5f);
+                iconRt.anchorMax = new Vector2(0.5f, 0.5f);
+                iconRt.pivot = new Vector2(0.5f, 0.5f);
+                iconRt.anchoredPosition = iconOffset;
+                iconRt.sizeDelta = iconSize;
             }
 
             if (elem.descText != null)
@@ -843,6 +857,7 @@ public class SaloonShopUI : MonoBehaviour
                 drt.sizeDelta = descSize;
             }
 
+            if (elem.iconImage != null) elem.iconImage.transform.SetAsLastSibling();
             if (elem.iconText != null) elem.iconText.transform.SetAsLastSibling();
             if (elem.titleText != null) elem.titleText.transform.SetAsLastSibling();
             if (elem.descText != null) elem.descText.transform.SetAsLastSibling();
