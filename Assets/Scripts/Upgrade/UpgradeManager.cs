@@ -140,6 +140,13 @@ public class UpgradeManager : MonoBehaviour
             }
         }
 
+#if UNITY_EDITOR
+        if (trainWarningWhistleSfx == null)
+            trainWarningWhistleSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/sfx new/train whistle.mp3");
+        if (trainPassingRumbleSfx == null)
+            trainPassingRumbleSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/sfx new/train.mp3");
+#endif
+
         DayManager.OnDayStarted += HandleDayStarted;
     }
 
