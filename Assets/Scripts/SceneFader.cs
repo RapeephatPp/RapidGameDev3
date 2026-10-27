@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -75,6 +75,7 @@ public class SceneFader : MonoBehaviour
         }
 
         DontDestroyOnLoad(gameObject);
+        ActivateAndEnable();
     }
 
     private void OnDestroy()
@@ -83,7 +84,6 @@ public class SceneFader : MonoBehaviour
         {
             _instance = null;
         }
-        ActivateAndEnable();
     }
 
     private void Start()
