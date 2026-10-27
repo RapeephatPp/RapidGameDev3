@@ -156,6 +156,10 @@ public class CustomerNPC : MonoBehaviour, IShootable
     private float staggerTimer = 0f;
     private Coroutine attackCoroutine;
     private Coroutine knockbackCoroutine;
+    private GameObject thiefOverheadBadge;
+    private TextMesh thiefBadgeTextMesh;
+    private TextMesh thiefBadgeShadowMesh;
+    private Coroutine thiefSprintRoutine;
 
     // Runtime stair navigation state
     private StairTeleportZone currentStairTarget;
@@ -1338,17 +1342,32 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
         }
 
-        // Spawn Juicy Delivery Feedback
-        ServeJuiceManager.Instance?.SpawnDeliveryJuice(
-            origin: transform.position + Vector3.up * 0.8f,
-            moneyEarned: totalEarned,
-            isQuickdraw: isQuickdraw,
-            isExactVariant: true,
-            isPyramidTower: true
-        );
+        // 2b. Delivery Feedback
+        if (archetype == CustomerArchetype.DineAndDash)
+        {
+            // Dine & Dash leaves no money on the counter! Stiffed bill!
+            ServeJuiceManager.Instance?.SpawnFloatingText(
+                transform.position + Vector3.up * 1.0f,
+                "$0!!!",
+                new Color(0.96f, 0.42f, 0.18f),
+                1.15f
+            );
+            PlaySound(serveSound);
+        }
+        else
+        {
+            // Spawn Juicy Delivery Feedback
+            ServeJuiceManager.Instance?.SpawnDeliveryJuice(
+                origin: transform.position + Vector3.up * 0.8f,
+                moneyEarned: totalEarned,
+                isQuickdraw: isQuickdraw,
+                isExactVariant: true,
+                isPyramidTower: true
+            );
 
-        PlaySound(serveSound);
-        PlaySound(cheerSound);
+            PlaySound(serveSound);
+            PlaySound(cheerSound);
+        }
 
         // 3. Drinking Routine
         StartCoroutine(DrinkingRoutine());
@@ -1412,17 +1431,32 @@ public class CustomerNPC : MonoBehaviour, IShootable
             }
         }
 
-        // Spawn Juicy Delivery Feedback
-        ServeJuiceManager.Instance?.SpawnDeliveryJuice(
-            origin: transform.position + Vector3.up * 0.8f,
-            moneyEarned: totalEarned,
-            isQuickdraw: isQuickdraw,
-            isExactVariant: isExactVariant,
-            isPyramidTower: false
-        );
+        // 2b. Delivery Feedback
+        if (archetype == CustomerArchetype.DineAndDash)
+        {
+            // Dine & Dash leaves no money on the counter! Stiffed bill!
+            ServeJuiceManager.Instance?.SpawnFloatingText(
+                transform.position + Vector3.up * 1.0f,
+                "$0!!!!",
+                new Color(0.96f, 0.42f, 0.18f),
+                1.15f
+            );
+            PlaySound(serveSound);
+        }
+        else
+        {
+            // Spawn Juicy Delivery Feedback
+            ServeJuiceManager.Instance?.SpawnDeliveryJuice(
+                origin: transform.position + Vector3.up * 0.8f,
+                moneyEarned: totalEarned,
+                isQuickdraw: isQuickdraw,
+                isExactVariant: isExactVariant,
+                isPyramidTower: false
+            );
 
-        PlaySound(serveSound);
-        PlaySound(cheerSound);
+            PlaySound(serveSound);
+            PlaySound(cheerSound);
+        }
 
         // 3. Drinking Routine
         StartCoroutine(DrinkingRoutine());
@@ -1475,6 +1509,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
             state = CustomerState.DashingToExit;
             SaloonHUD.ShowNotification("DINE & DASH! SHOOT HIM TO STOP HIM!", Color.yellow);
             PlayerGuideDialogue.Trigger("DineAndDashThief", "Thief! [Q] to throw mug or [R-Click] to aim!");
+            ShowThiefOverheadIndicator();
+            if (thiefSprintRoutine != null) StopCoroutine(thiefSprintRoutine);
+            thiefSprintRoutine = StartCoroutine(ThiefSprintEffectsRoutine());
             yield break;
         }
 
@@ -1575,8 +1612,15 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             if (state == CustomerState.DashingToExit && archetype == CustomerArchetype.DineAndDash)
             {
-                SaloonHUD.ShowNotification("DINE & DASH ESCAPED!", Color.red);
+                SaloonHUD.ShowNotification($"DINE & DASH ESCAPED! -${pendingDrinkPrice} LOST!", Color.red);
+                ServeJuiceManager.Instance?.SpawnFloatingText(
+                    transform.position + Vector3.up * 1.2f,
+                    $"-${pendingDrinkPrice} LOST!",
+                    new Color(0.95f, 0.25f, 0.2f),
+                    1.35f
+                );
             }
+            HideThiefOverheadIndicator();
             state = CustomerState.Despawned;
             Destroy(gameObject);
         }
@@ -1632,14 +1676,23 @@ public class CustomerNPC : MonoBehaviour, IShootable
     private void DefeatWithBounty(int totalBounty, string reason, string notificationText, Vector2 hitDir)
     {
         state = CustomerState.Defeated;
+        HideThiefOverheadIndicator();
         if (CoinMagnetManager.Instance != null && totalBounty > 0)
         {
             CoinMagnetManager.Instance.SpawnCoins(transform.position, totalBounty);
         }
         DayManager.Instance?.AddBounty(totalBounty, reason);
+        if (archetype == CustomerArchetype.DineAndDash)
+        {
+            DayManager.Instance?.IncrementDrinksServed();
+        }
         if (totalBounty > 0)
         {
             ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, $"+${totalBounty}", new Color(0.35f, 0.88f, 0.42f), 1.15f);
+        }
+        if (!string.IsNullOrEmpty(notificationText))
+        {
+            SaloonHUD.ShowNotification(notificationText, new Color(0.35f, 0.95f, 0.45f));
         }
         StartCoroutine(DefeatedRoutine(hitDir));
     }
@@ -1669,7 +1722,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
             int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", knockDir);
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF STOPPED BY FLYING MUG! +${bounty} (TAB RECOVERED + BOUNTY)!", knockDir);
             return;
         }
 
@@ -1744,7 +1797,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
             int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF CAUGHT! +${bounty} BOUNTY!", hitDirection);
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF CAUGHT! +${bounty} (TAB RECOVERED + BOUNTY)!", hitDirection);
             return;
         }
 
@@ -1928,7 +1981,97 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void OnDestroy()
     {
+        HideThiefOverheadIndicator();
         ReleaseAssignedSeat();
+    }
+
+    private void ShowThiefOverheadIndicator()
+    {
+        if (thiefOverheadBadge != null) return;
+
+        thiefOverheadBadge = new GameObject("ThiefOverheadBadge");
+        thiefOverheadBadge.transform.SetParent(transform, false);
+        thiefOverheadBadge.transform.localPosition = new Vector3(0f, 1.85f, 0f);
+
+        // Shadow Text
+        GameObject shadowObj = new GameObject("Shadow");
+        shadowObj.transform.SetParent(thiefOverheadBadge.transform, false);
+        shadowObj.transform.localPosition = new Vector3(0.035f, -0.035f, 0f);
+        thiefBadgeShadowMesh = shadowObj.AddComponent<TextMesh>();
+        thiefBadgeShadowMesh.text = $"💰 ${pendingDrinkPrice}";
+        thiefBadgeShadowMesh.fontSize = 24;
+        thiefBadgeShadowMesh.characterSize = 0.065f;
+        thiefBadgeShadowMesh.alignment = TextAlignment.Center;
+        thiefBadgeShadowMesh.anchor = TextAnchor.MiddleCenter;
+        thiefBadgeShadowMesh.color = new Color(0.05f, 0.05f, 0.08f, 0.95f);
+        MeshRenderer shadowMr = shadowObj.GetComponent<MeshRenderer>();
+        if (shadowMr != null) shadowMr.sortingOrder = 41;
+
+        // Main Foreground Text
+        thiefBadgeTextMesh = thiefOverheadBadge.AddComponent<TextMesh>();
+        thiefBadgeTextMesh.text = $"💰 ${pendingDrinkPrice}";
+        thiefBadgeTextMesh.fontSize = 24;
+        thiefBadgeTextMesh.characterSize = 0.065f;
+        thiefBadgeTextMesh.alignment = TextAlignment.Center;
+        thiefBadgeTextMesh.anchor = TextAnchor.MiddleCenter;
+        thiefBadgeTextMesh.color = new Color(1f, 0.88f, 0.25f);
+        MeshRenderer mainMr = thiefOverheadBadge.GetComponent<MeshRenderer>();
+        if (mainMr != null) mainMr.sortingOrder = 42;
+    }
+
+    private void HideThiefOverheadIndicator()
+    {
+        if (thiefSprintRoutine != null)
+        {
+            StopCoroutine(thiefSprintRoutine);
+            thiefSprintRoutine = null;
+        }
+
+        if (thiefOverheadBadge != null)
+        {
+            Destroy(thiefOverheadBadge);
+            thiefOverheadBadge = null;
+            thiefBadgeTextMesh = null;
+            thiefBadgeShadowMesh = null;
+        }
+    }
+
+    private IEnumerator ThiefSprintEffectsRoutine()
+    {
+        float dustTimer = 0f;
+        Vector3 baseBadgeScale = Vector3.one;
+
+        while (state == CustomerState.DashingToExit)
+        {
+            // 1. Dust puff sprint trail at feet every ~0.14s
+            dustTimer += Time.deltaTime;
+            if (dustTimer >= 0.14f)
+            {
+                dustTimer = 0f;
+                ServeJuiceManager.Instance?.SpawnDustPuff(
+                    transform.position + Vector3.up * 0.15f,
+                    1,
+                    Vector2.up * 0.3f,
+                    0.65f
+                );
+            }
+
+            // 2. Pulse overhead badge
+            if (thiefOverheadBadge != null && thiefBadgeTextMesh != null)
+            {
+                float pulse = (Mathf.Sin(Time.time * 9f) + 1f) * 0.5f;
+                thiefOverheadBadge.transform.localScale = baseBadgeScale * Mathf.Lerp(1.0f, 1.22f, pulse);
+                thiefBadgeTextMesh.color = Color.Lerp(
+                    new Color(1f, 0.88f, 0.25f), // Golden yellow
+                    new Color(1f, 0.35f, 0.2f),  // Alert red-orange
+                    pulse
+                );
+            }
+
+            yield return null;
+        }
+
+        HideThiefOverheadIndicator();
     }
 
     private void PlaySound(AudioClip clip)

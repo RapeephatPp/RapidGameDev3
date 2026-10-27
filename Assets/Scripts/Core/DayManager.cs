@@ -410,6 +410,11 @@ public class DayManager : MonoBehaviour
         OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, amount);
     }
 
+    public void IncrementDrinksServed()
+    {
+        drinksServedCount++;
+    }
+
     public void DeductSheriffFine(int amount)
     {
         dailyFines += amount;

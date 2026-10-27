@@ -405,7 +405,7 @@ public class SaloonDebugManager : MonoBehaviour
         }
         if (GUILayout.Button("🗣️ Test [Q] Throw"))
         {
-            PlayerGuideDialogue.Instance?.ForceTrigger("Press [Q] to throw carried drinks at trouble!");
+            PlayerGuideDialogue.Instance?.ForceTrigger("Press [Q] to throw carried drinks!");
         }
         GUILayout.EndHorizontal();
 
