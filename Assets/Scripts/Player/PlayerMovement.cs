@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -243,7 +243,26 @@ public class PlayerMovement : MonoBehaviour
 
         if (jumpPressedThisFrame)
         {
-            jumpBufferCounter = jumpBufferTime;
+            // If holding Down on a one-way platform, drop down instead of jumping
+            bool isHoldingDown = rawMove.y < -0.4f ||
+                Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ||
+                (Keyboard.current != null && (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)) ||
+                (Gamepad.current != null && (Gamepad.current.dpad.down.isPressed || Gamepad.current.leftStick.y.ReadValue() < -0.4f));
+
+            if (isHoldingDown)
+            {
+                PlatformDropdown dropdown = GetComponent<PlatformDropdown>();
+                if (dropdown != null && dropdown.TryGetStandingPlatform(out _))
+                {
+                    jumpPressedThisFrame = false;
+                    dropdown.ExecuteDropdown();
+                }
+            }
+
+            if (jumpPressedThisFrame)
+            {
+                jumpBufferCounter = jumpBufferTime;
+            }
         }
 
         // Variable jump cut
