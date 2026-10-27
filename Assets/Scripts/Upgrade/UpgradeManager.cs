@@ -35,6 +35,13 @@ public class UpgradeManager : MonoBehaviour
     [Header("Active Daily Hazard Contract (Replaces Every Day)")]
     [SerializeField] private List<UpgradeCardType> ownedCardsList = new List<UpgradeCardType>();
 
+    [Header("Train Tremors Audio")]
+    [Tooltip("Whistle / horn sound played when train warning notification appears")]
+    [SerializeField] private AudioClip trainWarningWhistleSfx;
+    [Tooltip("Heavy rumbling / tracks sound played when the train rushes past")]
+    [SerializeField] private AudioClip trainPassingRumbleSfx;
+    [SerializeField] private AudioSource audioSource;
+
     private readonly HashSet<UpgradeCardType> ownedUpgrades = new HashSet<UpgradeCardType>();
     private UpgradeCardData activeContract = null;
     private UpgradeCardType? lastContractType = null;
@@ -122,6 +129,16 @@ public class UpgradeManager : MonoBehaviour
         }
 
         EnsureFullCardPoolLoaded();
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+            }
+        }
 
         DayManager.OnDayStarted += HandleDayStarted;
     }
@@ -263,10 +280,25 @@ public class UpgradeManager : MonoBehaviour
         ServeJuiceManager.Instance.SpawnFloorStain(spawnOrigin, aleColor, isSlipperyHazard: true);
     }
 
+    private void PlaySound(AudioClip clip, float volume = 1f)
+    {
+        if (clip == null) return;
+        if (audioSource != null)
+        {
+            audioSource.PlayOneShot(clip, volume);
+        }
+        else
+        {
+            Vector3 pos = Camera.main != null ? Camera.main.transform.position : transform.position;
+            AudioSource.PlayClipAtPoint(clip, pos, volume);
+        }
+    }
+
     private IEnumerator TrainPassingRoutine()
     {
         // Phase 1: Warning & Approach (1.0s)
         SaloonHUD.ShowNotification("🚂 INCOMING TRAIN! BRACE YOUR TRAY!", new Color(1f, 0.78f, 0.25f));
+        PlaySound(trainWarningWhistleSfx, 0.85f);
         if (CameraFollow2D.Instance != null)
         {
             CameraFollow2D.Instance.Shake(1.0f, 0.08f);
@@ -279,6 +311,7 @@ public class UpgradeManager : MonoBehaviour
         yield return new WaitForSeconds(1.0f);
 
         // Phase 2: Train Passing & Violent Rhythmic Rumble (2.0s)
+        PlaySound(trainPassingRumbleSfx, 1.0f);
         if (CameraFollow2D.Instance != null)
         {
             CameraFollow2D.Instance.Shake(2.0f, 0.32f);
