@@ -811,7 +811,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             PlayerController pc = playerTarget.GetComponent<PlayerController>();
             if (pc != null)
             {
-                pc.TakeEnemyHit(slowMultiplier: 0.5f, slowDuration: 1.5f, trayDestabilization: thugPunchDamage);
+                pc.TakeEnemyHit(slowMultiplier: 0.5f, slowDuration: 1.5f, trayDestabilization: thugPunchDamage, hitSourcePos: transform.position);
                 SaloonHUD.ShowNotification("👊 PUNCHED BY THUG! TRAY DAMAGED!", Color.red);
             }
 

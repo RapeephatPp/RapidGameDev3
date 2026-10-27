@@ -11,8 +11,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private PlayerMovement movement;
     [SerializeField] private PlayerWeapon weapon;
     [SerializeField] private PlayerTray tray;
+    [SerializeField] private PlayerVisuals visuals;
 
-    [Header("Collision & Hazard Destabilization")]
     [Header("Collision & Hazard Destabilization")]
     [SerializeField] private float minImpactSpeed = 3f;
     [SerializeField] private float collisionWobblePenalty = 30f;
@@ -28,6 +28,7 @@ public class PlayerController : MonoBehaviour
     public PlayerMovement Movement => movement;
     public PlayerWeapon Weapon => weapon;
     public PlayerTray Tray => tray;
+    public PlayerVisuals Visuals => visuals;
 
     private float stairTeleportGraceTimer = 0f;
 
@@ -43,6 +44,7 @@ public class PlayerController : MonoBehaviour
         if (movement == null) movement = GetComponent<PlayerMovement>();
         if (weapon == null) weapon = GetComponent<PlayerWeapon>();
         if (tray == null) tray = GetComponent<PlayerTray>();
+        if (visuals == null) visuals = GetComponentInChildren<PlayerVisuals>();
 
         SubscribeEvents();
     }
@@ -231,13 +233,29 @@ public class PlayerController : MonoBehaviour
 
     /// <summary>
     /// Invoked when an enemy/thug strikes the player.
-    /// Player has no HP, but gets slowed down and the tray gets destabilized.
+    /// Player has no HP, but gets slowed down, knocked back, and the tray gets destabilized.
     /// </summary>
-    public void TakeEnemyHit(float slowMultiplier = 0.5f, float slowDuration = 1.5f, float trayDestabilization = 50f)
+    public void TakeEnemyHit(float slowMultiplier = 0.5f, float slowDuration = 1.5f, float trayDestabilization = 50f, Vector2? hitSourcePos = null)
     {
+        int hitDir = 0;
+        if (hitSourcePos.HasValue)
+        {
+            hitDir = transform.position.x >= hitSourcePos.Value.x ? 1 : -1;
+        }
+        else if (movement != null)
+        {
+            hitDir = movement.FacingDirection != 0 ? -movement.FacingDirection : -1;
+        }
+
         if (movement != null)
         {
             movement.ApplySlow(slowMultiplier, slowDuration);
+            movement.ApplyKnockback(new Vector2(hitDir * 2.8f, 1.2f));
+        }
+
+        if (visuals != null)
+        {
+            visuals.PlayHurtReaction(0.35f, hitDir);
         }
 
         if (tray != null)
@@ -245,9 +263,18 @@ public class PlayerController : MonoBehaviour
             tray.AddWobble(trayDestabilization);
         }
 
+        AudioManager.Play(SoundId.PlayerHurt);
+
+        if (ServeJuiceManager.Instance != null)
+        {
+            ServeJuiceManager.Instance.SpawnSweatDrop(transform.position + Vector3.up * 0.9f, hitDir);
+            ServeJuiceManager.Instance.SpawnBulletImpactSparks(transform.position + Vector3.up * 0.5f, Vector2.right * hitDir);
+            ServeJuiceManager.Instance.DoHitstop(0.04f, 0.1f);
+        }
+
         if (CameraFollow2D.Instance != null)
         {
-            CameraFollow2D.Instance.Shake(0.12f, 0.10f);
+            CameraFollow2D.Instance.Shake(0.15f, 0.12f);
         }
     }
 

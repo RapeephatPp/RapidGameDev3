@@ -353,12 +353,51 @@ public class SaloonHUD : MonoBehaviour
     {
     }
 
+    private Coroutine toastCoroutine;
+
     public static void ShowNotification(string message, Color? color = null)
     {
+        if (Instance != null)
+        {
+            Instance.ShowToast(message, color ?? Color.white);
+        }
+        else
+        {
+            Debug.Log($"[HUD] {message}");
+        }
     }
 
     public void ShowToast(string message, Color color)
     {
+        if (toastLabel == null)
+        {
+            Canvas canvas = GetComponentInParent<Canvas>() ?? FindAnyObjectByType<Canvas>();
+            if (canvas != null)
+            {
+                Font font = titlePixelFont != null ? titlePixelFont : statsPixelFont;
+                toastLabel = CreateSimpleText(canvas.transform, "ToastText", new Vector2(0, -90), new Vector2(650, 45), "", 22, FontStyle.Bold, color, TextAnchor.MiddleCenter, font);
+            }
+        }
+
+        if (toastLabel != null)
+        {
+            toastLabel.text = message;
+            toastLabel.color = color;
+            toastLabel.gameObject.SetActive(true);
+
+            if (toastCoroutine != null) StopCoroutine(toastCoroutine);
+            toastCoroutine = StartCoroutine(HideToastRoutine(2.5f));
+        }
+    }
+
+    private IEnumerator HideToastRoutine(float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        if (toastLabel != null)
+        {
+            toastLabel.gameObject.SetActive(false);
+        }
+        toastCoroutine = null;
     }
 
 }

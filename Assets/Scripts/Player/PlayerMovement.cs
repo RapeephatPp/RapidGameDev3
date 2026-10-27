@@ -579,6 +579,14 @@ public class PlayerMovement : MonoBehaviour
         slowTimer = Mathf.Max(slowTimer, duration * slowDurMult);
     }
 
+    public void ApplyKnockback(Vector2 impulse)
+    {
+        if (rb != null)
+        {
+            rb.linearVelocity = new Vector2(impulse.x, rb.linearVelocity.y + impulse.y);
+        }
+    }
+
     public void SetSlipping(bool slipping)
     {
         isSlipping = slipping;

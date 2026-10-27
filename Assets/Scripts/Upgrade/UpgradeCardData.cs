@@ -127,31 +127,31 @@ public class UpgradeCardData : ScriptableObject
         switch (cardType)
         {
             case UpgradeCardType.SlipperyVarnish:
-                return "Freshly waxed tray! Cups <color=#FF6B5B>slide 65% faster</color> when tilting.";
+                return "Freshly waxed tray! Cups <color=#FF6B5B>slide almost 2x faster (1.95x)</color> when tilting.";
             case UpgradeCardType.CrystalGlassware:
                 return "Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact</color> (no crack).";
             case UpgradeCardType.HeavyPour:
-                return "Overfilled mugs! Cups <color=#FF6B5B>weigh +85% more</color> and tip faster.";
+                return "Overfilled mugs! Cups <color=#FF6B5B>weigh +120% more</color> and tray wobbles 1.7x faster.";
             case UpgradeCardType.OutlawRaid:
                 return "Outlaws & Thieves raid the saloon <color=#FF6B5B>3x as often</color>!";
             case UpgradeCardType.HighProofRecoil:
-                return "Buckshot powder! Firing <color=#FF6B5B>blasts you back</color> & kicks tray 2.8x!";
+                return "Buckshot powder! Firing <color=#FF6B5B>blasts you back</color> & 2 thieves raid every 20s!";
             case UpgradeCardType.ThirstyRush:
                 return "Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.";
             case UpgradeCardType.LeakyKegs:
-                return "Leaky barrels! <color=#FF6B5B>Slippery puddles spawn</color> across the floor!";
+                return "Leaky barrels! <color=#FF6B5B>Multiple beer puddles leak</color> across the floor every 2.5s!";
             case UpgradeCardType.PartyNight:
                 return "Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding Pyramid Towers!";
             case UpgradeCardType.HotheadRiot:
-                return "<color=#FF6B5B>70% of patrons are Hotheads</color> with -20% patience!";
+                return "<color=#FF6B5B>70% of patrons are Hotheads</color> with -30% patience & slam tables!";
             case UpgradeCardType.SmokySaloon:
-                return "<color=#FF6B5B>65% of patrons smoke cigars</color> & agitate the room!";
+                return "<color=#FF6B5B>65% of patrons smoke cigars</color> & reduce saloon patience by 25%!";
             case UpgradeCardType.CursedGoblets:
                 return "<color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray wobble!";
             case UpgradeCardType.StickyBoots:
                 return "Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!";
             case UpgradeCardType.TrainTremors:
-                return "Passing trains <color=#FF6B5B>shake the saloon & tray</color> every 5.5s!";
+                return "Passing trains <color=#FF6B5B>rumble & violently shake tray</color> for 3.5s every 15s!";
             case UpgradeCardType.DineAndDashSpree:
                 return "<color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35% faster!";
             default:
@@ -216,8 +216,8 @@ public class UpgradeCardData : ScriptableObject
             case UpgradeCardType.SlipperyVarnish:
                 title = "SLIPPERY VARNISH";
                 price = 30;
-                trayFrictionMultiplier = 0.38f;
-                cupSlideSpeedMultiplier = 1.65f;
+                trayFrictionMultiplier = 0.30f;
+                cupSlideSpeedMultiplier = 1.95f;
                 tipMultiplier = 1.35f;
                 break;
             case UpgradeCardType.CrystalGlassware:
@@ -230,8 +230,8 @@ public class UpgradeCardData : ScriptableObject
             case UpgradeCardType.HeavyPour:
                 title = "HEAVY POUR";
                 price = 35;
-                cupWeightTorqueMultiplier = 1.85f;
-                wobbleRateMultiplier = 1.50f;
+                cupWeightTorqueMultiplier = 2.20f;
+                wobbleRateMultiplier = 1.70f;
                 extraDrinkFlatBonus = 3;
                 break;
             case UpgradeCardType.OutlawRaid:
@@ -244,6 +244,7 @@ public class UpgradeCardData : ScriptableObject
                 title = "BUCKSHOT POWDER";
                 price = 30;
                 recoilPenaltyMultiplier = 2.8f;
+                outlawSpawnMultiplier = 1.6f;
                 tipMultiplier = 1.35f;
                 break;
             case UpgradeCardType.ThirstyRush:
@@ -266,13 +267,13 @@ public class UpgradeCardData : ScriptableObject
             case UpgradeCardType.HotheadRiot:
                 title = "HOTHEAD RIOT";
                 price = 35;
-                customerPatienceMultiplier = 0.80f;
+                customerPatienceMultiplier = 0.70f;
                 tipMultiplier = 1.45f;
                 break;
             case UpgradeCardType.SmokySaloon:
                 title = "SMOKY SALOON";
                 price = 35;
-                customerPatienceMultiplier = 0.85f;
+                customerPatienceMultiplier = 0.75f;
                 break;
             case UpgradeCardType.CursedGoblets:
                 title = "CURSED GOBLETS";

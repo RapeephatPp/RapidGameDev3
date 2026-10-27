@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -40,8 +41,10 @@ public class UpgradeManager : MonoBehaviour
     private bool bubbleWrapShieldAvailable = false;
 
     // Periodic hazard timers
-    private float leakyKegTimer = 3.0f;
-    private float trainTremorTimer = 5.0f;
+    private float leakyKegTimer = 2.0f;
+    private float trainTremorTimer = 7.0f;
+    private float buckshotRaidTimer = 12.0f;
+    private Coroutine trainRoutine = null;
 
     public event Action<UpgradeCardType> OnUpgradePurchased;
     public event Action<UpgradeCardData> OnDailyContractChanged;
@@ -51,12 +54,12 @@ public class UpgradeManager : MonoBehaviour
     public List<UpgradeCardData> CardPool => cardPool;
 
     // --- Daily Hazard & Physics Multipliers (Reads directly from Active ScriptableObject Contract) ---
-    public float TrayFrictionMultiplier => activeContract != null ? activeContract.trayFrictionMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.38f : 1.0f);
+    public float TrayFrictionMultiplier => activeContract != null ? activeContract.trayFrictionMultiplier : (HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 0.30f : 1.0f);
     public float CupSlideSpeedMultiplier => activeContract != null ? activeContract.cupSlideSpeedMultiplier : (
-        HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.65f :
+        HasUpgrade(UpgradeCardType.SlipperyVarnish) ? 1.95f :
         (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 1.20f : 1.0f));
     public bool IsCrystalGlassware => activeContract != null ? activeContract.isCrystalGlassware : HasUpgrade(UpgradeCardType.CrystalGlassware);
-    public float CupWeightTorqueMultiplier => activeContract != null ? activeContract.cupWeightTorqueMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 1.85f : 1.0f);
+    public float CupWeightTorqueMultiplier => activeContract != null ? activeContract.cupWeightTorqueMultiplier : (HasUpgrade(UpgradeCardType.HeavyPour) ? 2.20f : 1.0f);
     public int ExtraDrinkFlatBonus => activeContract != null ? activeContract.extraDrinkFlatBonus : (
         (HasUpgrade(UpgradeCardType.CrystalGlassware) ? 3 : 0) +
         (HasUpgrade(UpgradeCardType.HeavyPour) ? 3 : 0) +
@@ -64,16 +67,18 @@ public class UpgradeManager : MonoBehaviour
         (HasUpgrade(UpgradeCardType.LeakyKegs) ? 4 : 0) +
         (HasUpgrade(UpgradeCardType.StickyBoots) ? 3 : 0));
 
-    public float OutlawSpawnMultiplier => activeContract != null ? activeContract.outlawSpawnMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 3.0f : 1.0f);
+    public float OutlawSpawnMultiplier => activeContract != null ? activeContract.outlawSpawnMultiplier : (
+        HasUpgrade(UpgradeCardType.OutlawRaid) ? 3.0f :
+        (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.6f : 1.0f));
     public int OutlawBountyMultiplier => activeContract != null ? activeContract.outlawBountyMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 2 : 1);
     public float CustomerPatienceMultiplier => activeContract != null ? activeContract.customerPatienceMultiplier : (
         HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.65f :
-        (HasUpgrade(UpgradeCardType.HotheadRiot) ? 0.80f :
-        (HasUpgrade(UpgradeCardType.SmokySaloon) ? 0.85f : 1.0f)));
+        (HasUpgrade(UpgradeCardType.HotheadRiot) ? 0.70f :
+        (HasUpgrade(UpgradeCardType.SmokySaloon) ? 0.75f : 1.0f)));
 
     // --- Shared & Card-Specific Multipliers ---
     public float WobbleRateMultiplier => activeContract != null ? activeContract.wobbleRateMultiplier : (
-        HasUpgrade(UpgradeCardType.HeavyPour) ? 1.50f :
+        HasUpgrade(UpgradeCardType.HeavyPour) ? 1.70f :
         (HasUpgrade(UpgradeCardType.CursedGoblets) ? 1.30f :
         (HasUpgrade(UpgradeCardType.PartyNight) ? 1.25f : 1.0f)));
     public int BonusTraySlots => 0;
@@ -185,25 +190,40 @@ public class UpgradeManager : MonoBehaviour
             return;
         }
 
-        // 1. Leaky Kegs: periodically spawn slippery puddles across saloon walkways
+        // 1. Leaky Kegs: frequently spawn multiple slippery beer puddles across saloon walkways
         if (HasUpgrade(UpgradeCardType.LeakyKegs))
         {
             leakyKegTimer -= Time.deltaTime;
             if (leakyKegTimer <= 0f)
             {
-                leakyKegTimer = UnityEngine.Random.Range(3.6f, 4.8f);
+                leakyKegTimer = UnityEngine.Random.Range(2.0f, 2.8f);
                 SpawnLeakyKegPuddle();
+                if (UnityEngine.Random.value < 0.60f)
+                {
+                    SpawnLeakyKegPuddle();
+                }
             }
         }
 
-        // 2. Train Tremors: periodic locomotive rumble shakes camera & jolts tray
+        // 2. Train Tremors: multi-phase passing train event (Warning 1s -> Passing 2s -> Departure 0.5s)
         if (HasUpgrade(UpgradeCardType.TrainTremors))
         {
             trainTremorTimer -= Time.deltaTime;
-            if (trainTremorTimer <= 0f)
+            if (trainTremorTimer <= 0f && trainRoutine == null)
             {
-                trainTremorTimer = UnityEngine.Random.Range(5.2f, 6.4f);
-                TriggerTrainTremor();
+                trainTremorTimer = UnityEngine.Random.Range(14.0f, 18.0f);
+                trainRoutine = StartCoroutine(TrainPassingRoutine());
+            }
+        }
+
+        // 3. HighProofRecoil: Raiding Waves every ~20s spawning 2 Dine & Dash thieves together
+        if (HasUpgrade(UpgradeCardType.HighProofRecoil))
+        {
+            buckshotRaidTimer -= Time.deltaTime;
+            if (buckshotRaidTimer <= 0f)
+            {
+                buckshotRaidTimer = UnityEngine.Random.Range(20.0f, 24.0f);
+                TriggerBuckshotThiefRaid();
             }
         }
     }
@@ -213,46 +233,102 @@ public class UpgradeManager : MonoBehaviour
         if (ServeJuiceManager.Instance == null) return;
 
         Vector3 spawnOrigin = Vector3.zero;
-        var tables = CustomerTable.AllTables;
-        if (tables != null && tables.Count > 0)
+        bool pickCounter = UnityEngine.Random.value < 0.45f;
+
+        if (pickCounter && BartenderCounter.Instance != null)
         {
-            CustomerTable rndTable = tables[UnityEngine.Random.Range(0, tables.Count)];
-            if (rndTable != null)
+            spawnOrigin = BartenderCounter.Instance.transform.position + new Vector3(UnityEngine.Random.Range(-2.5f, 2.5f), 0.5f, 0f);
+        }
+        else
+        {
+            var tables = CustomerTable.AllTables;
+            if (tables != null && tables.Count > 0)
             {
-                spawnOrigin = rndTable.transform.position + new Vector3(UnityEngine.Random.Range(-2.2f, 2.2f), 0.8f, 0f);
+                CustomerTable rndTable = tables[UnityEngine.Random.Range(0, tables.Count)];
+                if (rndTable != null)
+                {
+                    spawnOrigin = rndTable.transform.position + new Vector3(UnityEngine.Random.Range(-2.0f, 2.0f), 0.6f, 0f);
+                }
             }
         }
 
         if (spawnOrigin == Vector3.zero && PlayerTray.Instance != null)
         {
-            spawnOrigin = PlayerTray.Instance.transform.position + new Vector3(UnityEngine.Random.Range(-3.5f, 3.5f), 0.8f, 0f);
+            spawnOrigin = PlayerTray.Instance.transform.position + new Vector3(UnityEngine.Random.Range(-3.0f, 3.0f), 0.6f, 0f);
         }
 
         Color aleColor = new Color(0.92f, 0.65f, 0.18f, 0.9f);
         ServeJuiceManager.Instance.SpawnFloorStain(spawnOrigin, aleColor, isSlipperyHazard: true);
     }
 
-    private void TriggerTrainTremor()
+    private IEnumerator TrainPassingRoutine()
     {
+        // Phase 1: Warning & Approach (1.0s)
+        SaloonHUD.ShowNotification("🚂 INCOMING TRAIN! BRACE YOUR TRAY!", new Color(1f, 0.78f, 0.25f));
         if (CameraFollow2D.Instance != null)
         {
-            CameraFollow2D.Instance.Shake(0.45f, 0.16f);
+            CameraFollow2D.Instance.Shake(1.0f, 0.08f);
+        }
+        if (PlayerTray.Instance != null && PlayerTray.Instance.HasDrinks)
+        {
+            ServeJuiceManager.Instance?.SpawnSweatDrop(PlayerTray.Instance.transform.position + Vector3.up * 1.35f, 1f);
         }
 
-        if (PlayerTray.Instance != null)
+        yield return new WaitForSeconds(1.0f);
+
+        // Phase 2: Train Passing & Violent Rhythmic Rumble (2.0s)
+        if (CameraFollow2D.Instance != null)
         {
-            PlayerTray.Instance.AddWobble(26f);
-            if (PlayerTray.Instance.HasDrinks)
-            {
-                ServeJuiceManager.Instance?.SpawnSweatDrop(PlayerTray.Instance.transform.position + Vector3.up * 1.35f, UnityEngine.Random.value > 0.5f ? 1 : -1);
-            }
+            CameraFollow2D.Instance.Shake(2.0f, 0.32f);
         }
+
+        float passingTimer = 0f;
+        while (passingTimer < 2.0f)
+        {
+            passingTimer += 0.33f;
+            if (PlayerTray.Instance != null)
+            {
+                PlayerTray.Instance.AddWobble(11.5f);
+                if (PlayerTray.Instance.HasDrinks)
+                {
+                    ServeJuiceManager.Instance?.SpawnSweatDrop(PlayerTray.Instance.transform.position + Vector3.up * 1.35f, UnityEngine.Random.value > 0.5f ? 1 : -1);
+                }
+            }
+            ServeJuiceManager.Instance?.PlayProceduralClink(PlayerTray.Instance != null ? PlayerTray.Instance.transform.position : transform.position, 0.45f);
+            yield return new WaitForSeconds(0.33f);
+        }
+
+        // Phase 3: Departure & Smooth Decay (0.5s)
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(0.5f, 0.06f);
+        }
+
+        yield return new WaitForSeconds(0.5f);
+        trainRoutine = null;
+    }
+
+    private void TriggerBuckshotThiefRaid()
+    {
+        if (CustomerSpawner.Instance == null) return;
+
+        SaloonHUD.ShowNotification("🚨 OUTLAW RAID! 2 THIEVES ENTERING!", new Color(1f, 0.35f, 0.35f));
+
+        // Spawn 2 Dine & Dash thieves entering via saloon doors
+        CustomerSpawner.Instance.SpawnSpecificArchetypeAtDoor(CustomerArchetype.DineAndDash, 0);
+        CustomerSpawner.Instance.SpawnSpecificArchetypeAtDoor(CustomerArchetype.DineAndDash, 1);
     }
 
     private void HandleDayStarted(int day)
     {
-        leakyKegTimer = 2.5f;
-        trainTremorTimer = 4.5f;
+        leakyKegTimer = 2.0f;
+        trainTremorTimer = 7.0f;
+        buckshotRaidTimer = 12.0f;
+        if (trainRoutine != null)
+        {
+            StopCoroutine(trainRoutine);
+            trainRoutine = null;
+        }
     }
 
     public bool HasUpgrade(UpgradeCardType type)
@@ -297,6 +373,11 @@ public class UpgradeManager : MonoBehaviour
     /// </summary>
     public void ClearDailyContract()
     {
+        if (trainRoutine != null)
+        {
+            StopCoroutine(trainRoutine);
+            trainRoutine = null;
+        }
         activeContract = null;
         ownedUpgrades.Clear();
         ownedCardsList.Clear();
@@ -352,6 +433,37 @@ public class UpgradeManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Debug/Cheat: Instantly equips a specific card by type from the card pool.
+    /// </summary>
+    public bool EquipCardByType(UpgradeCardType type)
+    {
+        UpgradeCardData card = GetCardByType(type);
+        if (card != null)
+        {
+            SetDailyContract(card);
+            return true;
+        }
+        return false;
+    }
+
+    public UpgradeCardData GetCardByType(UpgradeCardType type)
+    {
+        if (cardPool == null || cardPool.Count < 14)
+        {
+            EnsureFullCardPoolLoaded();
+        }
+
+        if (cardPool != null)
+        {
+            UpgradeCardData found = cardPool.Find(c => c != null && c.cardType == type);
+            if (found != null) return found;
+        }
+
+        var master = UpgradeCardData.GetMasterCardPool();
+        return master != null ? master.Find(c => c != null && c.cardType == type) : null;
+    }
+
     public bool TryUseBubbleWrapShield()
     {
         if (bubbleWrapShieldAvailable)
@@ -368,6 +480,11 @@ public class UpgradeManager : MonoBehaviour
 
     public void ResetAllUpgrades()
     {
+        if (trainRoutine != null)
+        {
+            StopCoroutine(trainRoutine);
+            trainRoutine = null;
+        }
         ownedUpgrades.Clear();
         ownedCardsList.Clear();
         activeContract = null;

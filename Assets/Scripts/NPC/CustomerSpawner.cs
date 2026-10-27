@@ -501,6 +501,91 @@ public class CustomerSpawner : MonoBehaviour
     }
 
     /// <summary>
+    /// Forces spawning of a specific customer archetype (Thug, DineAndDash, Hothead, etc.) entering via a saloon door.
+    /// Used by daily hazard events like Outlaw Raids or Buckshot Powder Raiding Waves.
+    /// </summary>
+    public CustomerNPC SpawnSpecificArchetypeAtDoor(CustomerArchetype arch, int doorIndex = -1)
+    {
+        CleanupCustomerList();
+
+        if (entranceDoors == null || entranceDoors.Length == 0)
+        {
+            FindAndConfigureEntrances();
+        }
+        if (entranceDoors == null || entranceDoors.Length == 0) return null;
+
+        Transform chosenDoor = (doorIndex >= 0 && doorIndex < entranceDoors.Length)
+            ? entranceDoors[doorIndex]
+            : entranceDoors[Random.Range(0, entranceDoors.Length)];
+
+        Vector3 spawnPos = (chosenDoor != null) ? chosenDoor.position : transform.position;
+        Vector3 exitPos = spawnPos;
+
+        GameObject targetPrefab = GetPrefabForArchetype(arch);
+        if (targetPrefab == null) targetPrefab = customerPrefab;
+        if (targetPrefab == null) return null;
+
+        if (arch == CustomerArchetype.Thug)
+        {
+            GameObject thugGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
+            CustomerNPC thugNpc = thugGo.GetComponent<CustomerNPC>();
+            if (thugNpc != null)
+            {
+                thugNpc.InitializeThug(spawnPos, exitPos);
+                activeCustomers.Add(thugNpc);
+                PlayDoorChime();
+                SaloonHUD.ShowNotification("💀 OUTLAW IN THE SALOON! WATCH OUT!", Color.red);
+            }
+            return thugNpc;
+        }
+
+        // For DineAndDash or others that sit at tables:
+        CustomerTable availableTable = CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, true, randomize: false) ??
+                                       CustomerTable.FindAvailableTable(spawnPos, maxVerticalDelta, false, randomize: false);
+
+        if (availableTable == null && entranceDoors.Length > 1)
+        {
+            for (int i = 0; i < entranceDoors.Length; i++)
+            {
+                Transform altDoor = entranceDoors[i];
+                if (altDoor != null && altDoor != chosenDoor)
+                {
+                    availableTable = CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, true, randomize: false) ??
+                                     CustomerTable.FindAvailableTable(altDoor.position, maxVerticalDelta, false, randomize: false);
+                    if (availableTable != null)
+                    {
+                        chosenDoor = altDoor;
+                        spawnPos = chosenDoor.position;
+                        exitPos = spawnPos;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (availableTable == null) return null;
+
+        GameObject customerGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
+        CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
+        if (npc != null)
+        {
+            if (drinksMenu != null && drinksMenu.Length > 0)
+            {
+                npc.SetupMenu(drinksMenu, oddCupData);
+            }
+
+            CustomerPersonality chosenPersonality = availableTable.IsStandingSpot ? CustomerPersonality.CounterCowboy : CustomerPersonality.TableGuest;
+            npc.SetArchetype(arch);
+            npc.SetPersonality(chosenPersonality);
+            npc.InitializeCustomer(availableTable, exitPos);
+            activeCustomers.Add(npc);
+            PlayDoorChime();
+        }
+
+        return npc;
+    }
+
+    /// <summary>
     /// Spawns a customer directly seated at the specified table immediately (for instant debug testing).
     /// </summary>
     public CustomerNPC SpawnCustomerAtTableImmediately(CustomerTable table)

@@ -13,7 +13,8 @@ public class PlayerVisuals : MonoBehaviour
         IdleBack,  // Facing back when serving drinks to customers
         Walk,
         TurnFront, // Transition (Left <-> Front <-> Right)
-        Slip       // Slip-dash on puddle
+        Slip,      // Slip-dash on puddle
+        Hurt       // Hit/punched reaction
     }
 
     [Header("Dependencies")]
@@ -58,6 +59,23 @@ public class PlayerVisuals : MonoBehaviour
     [Tooltip("Frame 26: Slip/surprise facing left")]
     [SerializeField] private Sprite slipLeftSprite;
     private readonly Sprite[] slipFrameBuffer = new Sprite[1];
+
+    [Header("Hurt & Shock Frames (Frames 24-26)")]
+    [Tooltip("Frame 24: Shocked/hurt facing front")]
+    [SerializeField] private Sprite hurtFrontSprite;
+    [Tooltip("Frame 25: Hurt facing right")]
+    [SerializeField] private Sprite hurtRightSprite;
+    [Tooltip("Frame 26: Hurt facing left")]
+    [SerializeField] private Sprite hurtLeftSprite;
+    private readonly Sprite[] hurtFrameBuffer = new Sprite[1];
+
+    // Hurt runtime state
+    private float hurtTimer = 0f;
+    private float hurtTotalDuration = 0.35f;
+    private int hurtFacingDirection = 1;
+    private float hurtFlashTimer = 0f;
+    private const float HurtFlashDuration = 0.22f;
+    private static readonly Color HurtFlashColor = new Color(1f, 0.45f, 0.45f, 1f);
 
     [Header("Juice & Game Feel (Squash, Stretch & Dust)")]
     [SerializeField] private bool enableSquashStretch = true;
@@ -220,6 +238,20 @@ public class PlayerVisuals : MonoBehaviour
             squashStretchScale = Vector3.Lerp(squashStretchScale, Vector3.one, Time.deltaTime * squashRecoverySpeed);
             spriteRenderer.transform.localScale = Vector3.Scale(originalSpriteLocalScale, squashStretchScale);
         }
+
+        if (hurtFlashTimer > 0f)
+        {
+            hurtFlashTimer -= Time.deltaTime;
+            float t = Mathf.Clamp01(hurtFlashTimer / HurtFlashDuration);
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.color = Color.Lerp(Color.white, HurtFlashColor, t);
+            }
+        }
+        else if (spriteRenderer != null && spriteRenderer.color != Color.white)
+        {
+            spriteRenderer.color = Color.white;
+        }
     }
 
     private void UpdateTurnTimer()
@@ -242,6 +274,24 @@ public class PlayerVisuals : MonoBehaviour
 
     private void UpdateAnimationState()
     {
+        // -1. สถานะโดนต่อย (Hurt Reaction)
+        if (hurtTimer > 0f)
+        {
+            hurtTimer -= Time.deltaTime;
+            idleFrontTimer = 0f;
+            isTurning = false;
+            serveTimer = 0f;
+
+            // Phase 2 transition: stretch upwards on recoil after impact
+            if (enableSquashStretch && hurtTimer <= (hurtTotalDuration - 0.10f) && squashStretchScale.y < 1.0f)
+            {
+                squashStretchScale = new Vector3(0.85f, 1.25f, 1f);
+            }
+
+            SetVisualState(VisualState.Hurt);
+            return;
+        }
+
         // 0. สถานะลื่นสไลด์ (Slip-Dash)
         if (movement != null && movement.IsSlipDashing)
         {
@@ -393,6 +443,12 @@ public class PlayerVisuals : MonoBehaviour
 
     private void ApplyAnimation()
     {
+        if (currentState == VisualState.Hurt)
+        {
+            ApplyHurtSprite();
+            return;
+        }
+
         if (useAnimator && animatorReady && animator != null && animator.enabled)
         {
             ApplyAnimatorState();
@@ -402,6 +458,36 @@ public class PlayerVisuals : MonoBehaviour
             ApplySpriteRendererFrame();
         }
     }
+
+    private void ApplyHurtSprite()
+    {
+        if (spriteRenderer == null) return;
+
+        // Phase 1 (Impact, first 0.10s): Frame 24 (Shocked front eyes O_O)
+        // Phase 2 (Recoil, remaining duration): Directional hurt Frame 25 (Right) or Frame 26 (Left)
+        bool isInitialImpact = hurtTimer > (hurtTotalDuration - 0.10f);
+        Sprite targetSprite;
+
+        if (isInitialImpact)
+        {
+            targetSprite = GetHurtFrontSprite();
+        }
+        else
+        {
+            targetSprite = (hurtFacingDirection == -1) ? GetHurtLeftSprite() : GetHurtRightSprite();
+            if (targetSprite == null) targetSprite = GetHurtFrontSprite();
+        }
+
+        if (targetSprite != null)
+        {
+            spriteRenderer.sprite = targetSprite;
+        }
+        spriteRenderer.flipX = false;
+    }
+
+    private Sprite GetHurtFrontSprite() => hurtFrontSprite != null ? hurtFrontSprite : slipFrontSprite;
+    private Sprite GetHurtRightSprite() => hurtRightSprite != null ? hurtRightSprite : slipRightSprite;
+    private Sprite GetHurtLeftSprite() => hurtLeftSprite != null ? hurtLeftSprite : slipLeftSprite;
 
     private void ApplyAnimatorState()
     {
@@ -423,6 +509,8 @@ public class PlayerVisuals : MonoBehaviour
                 return "Idle Front";
             case VisualState.IdleBack:
                 return "Idle Back";
+            case VisualState.Hurt:
+                return (currentFacingDirection == -1) ? "Hurt Left" : "Hurt Right";
             case VisualState.Slip:
                 return (currentFacingDirection == -1) ? "Slip Left" : "Slip Right";
             case VisualState.Walk:
@@ -528,6 +616,13 @@ public class PlayerVisuals : MonoBehaviour
             case VisualState.IdleBack:
                 frames = idleBackFrames;
                 break;
+            case VisualState.Hurt:
+                bool isImpact = hurtTimer > (hurtTotalDuration - 0.10f);
+                Sprite hSp = isImpact ? GetHurtFrontSprite() : (hurtFacingDirection == -1 ? GetHurtLeftSprite() : GetHurtRightSprite());
+                if (hSp == null) hSp = GetHurtFrontSprite();
+                hurtFrameBuffer[0] = hSp;
+                return hurtFrameBuffer;
+
             case VisualState.Slip:
                 int slipDir = (movement != null && movement.FacingDirection != 0) ? movement.FacingDirection : currentFacingDirection;
                 Sprite slipSp = (slipDir == -1) ? slipLeftSprite : slipRightSprite;
@@ -659,6 +754,36 @@ public class PlayerVisuals : MonoBehaviour
         SetVisualState(VisualState.IdleBack);
     }
 
+    public void PlayHurtReaction(float duration = 0.35f, int hitDirection = 0)
+    {
+        hurtTotalDuration = Mathf.Max(0.1f, duration);
+        hurtTimer = hurtTotalDuration;
+        hurtFacingDirection = hitDirection != 0 ? hitDirection : currentFacingDirection;
+        if (hurtFacingDirection != 0)
+        {
+            currentFacingDirection = hurtFacingDirection;
+            targetFacingDirection = hurtFacingDirection;
+        }
+
+        idleFrontTimer = 0f;
+        serveTimer = 0f;
+        isTurning = false;
+        turnTimer = 0f;
+
+        // Visual juice: Initial squash recoil and red flash tint
+        if (enableSquashStretch)
+        {
+            squashStretchScale = new Vector3(1.25f, 0.80f, 1f);
+        }
+        hurtFlashTimer = HurtFlashDuration;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = HurtFlashColor;
+        }
+
+        SetVisualState(VisualState.Hurt);
+    }
+
     public void EnsureFramesLoaded()
     {
         if (HasAllFramesValid()) return;
@@ -698,6 +823,10 @@ public class PlayerVisuals : MonoBehaviour
                 slipFrontSprite = allSprites[24];
                 slipRightSprite = allSprites[25];
                 slipLeftSprite = allSprites[26];
+
+                hurtFrontSprite = allSprites[24];
+                hurtRightSprite = allSprites[25];
+                hurtLeftSprite = allSprites[26];
             }
         }
         else
@@ -737,7 +866,9 @@ public class PlayerVisuals : MonoBehaviour
                IsArrayValid(walkRightFrames) &&
                IsArrayValid(walkLeftFrames) &&
                slipRightSprite != null &&
-               slipLeftSprite != null;
+               slipLeftSprite != null &&
+               hurtRightSprite != null &&
+               hurtLeftSprite != null;
     }
 
     private static bool IsArrayValid(Sprite[] array)

@@ -187,6 +187,7 @@ public class DayManager : MonoBehaviour
         dailyBrokenCost = 0;
         brokenGlassesCount = 0;
         dailyFines = 0;
+        isTimeFrozen = false;
 
         // Configure CustomerSpawner
         if (CustomerSpawner.Instance != null)
@@ -289,8 +290,11 @@ public class DayManager : MonoBehaviour
 
         while (shiftTimeRemaining > 0f)
         {
-            shiftTimeRemaining -= Time.deltaTime;
-            if (shiftTimeRemaining < 0f) shiftTimeRemaining = 0f;
+            if (!isTimeFrozen)
+            {
+                shiftTimeRemaining -= Time.deltaTime;
+                if (shiftTimeRemaining < 0f) shiftTimeRemaining = 0f;
+            }
 
             OnShiftTimeUpdated?.Invoke(shiftTimeRemaining, totalShiftDuration);
             yield return null;
@@ -441,6 +445,52 @@ public class DayManager : MonoBehaviour
             return true;
         }
         return false;
+    }
+
+    // --- Debug Helper API ---
+    private bool isTimeFrozen = false;
+    public bool IsTimeFrozen => isTimeFrozen;
+
+    public void AddMoneyToVault(int amount)
+    {
+        cumulativeBank = Mathf.Max(0, cumulativeBank + amount);
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+    }
+
+    public void SetVault(int amount)
+    {
+        cumulativeBank = Mathf.Max(0, amount);
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+    }
+
+    public void AddDailyEarnings(int amount)
+    {
+        dailyTotalEarned = Mathf.Max(0, dailyTotalEarned + amount);
+        dailyTips += amount;
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, amount);
+    }
+
+    public void SetDailyEarnings(int amount)
+    {
+        int delta = amount - dailyTotalEarned;
+        dailyTotalEarned = Mathf.Max(0, amount);
+        DayProfile profile = GetProfileForDay(currentDay);
+        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, delta);
+    }
+
+    public void AddShiftTime(float seconds)
+    {
+        shiftTimeRemaining = Mathf.Clamp(shiftTimeRemaining + seconds, 0f, totalShiftDuration + 120f);
+        OnShiftTimeUpdated?.Invoke(shiftTimeRemaining, totalShiftDuration);
+    }
+
+    public bool ToggleFreezeTime()
+    {
+        isTimeFrozen = !isTimeFrozen;
+        return isTimeFrozen;
     }
 
     private void Update()
