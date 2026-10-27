@@ -191,6 +191,11 @@ public class DayManager : MonoBehaviour
         dailyInnocentShotCount = 0;
         isTimeFrozen = false;
 
+        if (currentDay == 1)
+        {
+            PlayerGuideDialogue.ResetSessionMemory();
+        }
+
         // Configure CustomerSpawner
         if (CustomerSpawner.Instance != null)
         {
