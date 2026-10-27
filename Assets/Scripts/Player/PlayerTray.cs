@@ -1579,6 +1579,7 @@ public class PlayerTray : MonoBehaviour
         }
 
         OnCupBroken?.Invoke(cup);
+        BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.CupBroken);
     }
 
     private Vector3 GetCupWorldPosition(Cup cup)

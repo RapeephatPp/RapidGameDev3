@@ -4,6 +4,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+public enum MischiefType
+{
+    CupBroken,
+    CupThrown,
+    CustomerShot,
+    BartenderShot,
+    WildGunfire
+}
+
 public class BartenderTutorialManager : MonoBehaviour
 {
     private static BartenderTutorialManager _instance;
@@ -78,6 +87,62 @@ public class BartenderTutorialManager : MonoBehaviour
     private readonly Color mainTextColor = new Color(1.0f, 0.94f, 0.78f, 1.0f);     // Warm Cream Parchment
     private readonly Color shadowColor = new Color(0.06f, 0.05f, 0.08f, 0.95f);      // Deep Charcoal Contrast
     private readonly Color subTextColor = new Color(0.85f, 0.75f, 0.52f, 0.90f);     // Antique Gold Accent
+
+    // Mischief Reactive Dialogues (3-Tier Timid / Paranoid Anime Bartender Escalation)
+    private static readonly Dictionary<MischiefType, string[]> MischiefDialogues = new Dictionary<MischiefType, string[]>
+    {
+        {
+            MischiefType.CupBroken, new string[]
+            {
+                "E-eek! The glass... p-please be gentle with it!",
+                "A-another one?! A-are you doing this on purpose...?!",
+                "H-hiiiieee! Stop smashing them, I-I'm begging you...!"
+            }
+        },
+        {
+            MischiefType.CupThrown, new string[]
+            {
+                "W-why did you throw it?! It goes to the customer, not the floor!",
+                "P-please stop launching drinks into the wall... my heart can't take it...",
+                "I-is this a game to you?! We're going to go broke...!"
+            }
+        },
+        {
+            MischiefType.CustomerShot, new string[]
+            {
+                "A-a gun?! W-why would you shoot a paying customer...?!",
+                "T-they're running away! The Sheriff's gonna fine us into oblivion...!",
+                "M-murderer! I-I mean... please put the safety on! Please!!"
+            }
+        },
+        {
+            MischiefType.BartenderShot, new string[]
+            {
+                "OWW! W-why are you aiming at ME?! I-I'm on your team...!",
+                "P-please don't shoot! I just work here... I-I'll pour faster, I promise!",
+                "H-help! My own coworker is a bloodthirsty lunatic...!!"
+            }
+        },
+        {
+            MischiefType.WildGunfire, new string[]
+            {
+                "H-hieee! Watch where you point that thing...!",
+                "The ceiling isn't an outlaw! P-please stop wasting ammo...!",
+                "My ears are ringing... y-you're terrifying everyone...!"
+            }
+        }
+    };
+
+    private readonly Dictionary<MischiefType, int> mischiefCounts = new Dictionary<MischiefType, int>();
+    private float ambientMischiefCooldownTimer = 0f;
+    private const float AmbientMischiefCooldown = 4.0f;
+    private float lastShotCharacterTime = -999f;
+    private Coroutine deferredWildGunfireRoutine = null;
+    private Coroutine autoHideRoutine = null;
+
+    private int currentTutorialStep = 0;
+    private CupData currentStarterDrink = null;
+    private CustomerNPC currentTutorialCustomer = null;
 
     public bool IsTutorialRunning => isTutorialRunning;
     public bool ShouldRunTutorial => tutorialEnabled && !hasCompletedTutorialThisSession;
@@ -474,6 +539,12 @@ public class BartenderTutorialManager : MonoBehaviour
 
     private void HideFloatingText()
     {
+        if (autoHideRoutine != null)
+        {
+            StopCoroutine(autoHideRoutine);
+            autoHideRoutine = null;
+        }
+
         if (activeTypewriterRoutine != null)
         {
             StopCoroutine(activeTypewriterRoutine);
@@ -544,10 +615,119 @@ public class BartenderTutorialManager : MonoBehaviour
         return false;
     }
 
+    public void NotifyMischief(MischiefType type)
+    {
+        if (type == MischiefType.WildGunfire)
+        {
+            if (deferredWildGunfireRoutine != null) StopCoroutine(deferredWildGunfireRoutine);
+            deferredWildGunfireRoutine = StartCoroutine(DeferredWildGunfire());
+            return;
+        }
+
+        ExecuteMischiefReaction(type);
+    }
+
+    private IEnumerator DeferredWildGunfire()
+    {
+        yield return new WaitForSeconds(0.12f);
+        if (Time.time - lastShotCharacterTime < 0.25f) yield break;
+        ExecuteMischiefReaction(MischiefType.WildGunfire);
+    }
+
+    private void ExecuteMischiefReaction(MischiefType type)
+    {
+        if (type == MischiefType.CustomerShot || type == MischiefType.BartenderShot)
+        {
+            lastShotCharacterTime = Time.time;
+            if (deferredWildGunfireRoutine != null)
+            {
+                StopCoroutine(deferredWildGunfireRoutine);
+                deferredWildGunfireRoutine = null;
+            }
+        }
+
+        // Ambient cooldown check when tutorial is not running
+        if (!isTutorialRunning)
+        {
+            if (Time.time < ambientMischiefCooldownTimer) return;
+            ambientMischiefCooldownTimer = Time.time + AmbientMischiefCooldown;
+        }
+
+        if (!mischiefCounts.ContainsKey(type)) mischiefCounts[type] = 0;
+        mischiefCounts[type]++;
+        int count = mischiefCounts[type];
+        int levelIndex = Mathf.Clamp(count - 1, 0, 2);
+
+        if (!MischiefDialogues.TryGetValue(type, out string[] lines) || lines.Length == 0) return;
+        string dialogue = lines[levelIndex];
+
+        // Trigger startled visual animation
+        switch (type)
+        {
+            case MischiefType.CupBroken:
+                BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize, 2.5f);
+                break;
+            case MischiefType.CupThrown:
+                BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise, 2.5f);
+                break;
+            case MischiefType.CustomerShot:
+                BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise, 2.5f);
+                break;
+            case MischiefType.BartenderShot:
+                BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Hurt, 0.4f);
+                break;
+            case MischiefType.WildGunfire:
+                BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise, 2.0f);
+                break;
+        }
+
+        // Tutorial soft-lock recovery
+        if (isTutorialRunning)
+        {
+            string subPrompt = "[TAB] Skip Tutorial";
+            if (type == MischiefType.CupBroken || type == MischiefType.CupThrown)
+            {
+                subPrompt = "[E] Grab replacement drink   [TAB] Skip";
+                if (currentStarterDrink != null && BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
+                {
+                    BartenderCounter.Instance.PlaceTutorialStarterDrink(currentStarterDrink);
+                }
+            }
+            else if (type == MischiefType.CustomerShot && currentTutorialStep == 4)
+            {
+                subPrompt = "Wait for next patron...   [TAB] Skip";
+            }
+
+            SetFloatingText(dialogue, subPrompt);
+        }
+        else
+        {
+            SetFloatingTextWithDuration(dialogue, "", 3.8f);
+        }
+    }
+
+    public void SetFloatingTextWithDuration(string mainText, string subText = "", float duration = 3.8f)
+    {
+        SetFloatingText(mainText, subText);
+        if (autoHideRoutine != null) StopCoroutine(autoHideRoutine);
+        autoHideRoutine = StartCoroutine(AutoHideAfterDelay(duration));
+    }
+
+    private IEnumerator AutoHideAfterDelay(float duration)
+    {
+        while (activeTypewriterRoutine != null) yield return null;
+        yield return new WaitForSeconds(duration);
+        if (!isTutorialRunning)
+        {
+            HideFloatingText();
+        }
+    }
+
     public IEnumerator RunTutorialRoutine()
     {
         isTutorialRunning = true;
         isSkipped = false;
+        currentTutorialStep = 1;
 
         // Ensure auto-spawn is paused during tutorial instruction
         if (CustomerSpawner.Instance != null)
@@ -623,11 +803,13 @@ public class BartenderTutorialManager : MonoBehaviour
         }
 
         // STEP 2: Grab the Drink from Counter
+        currentTutorialStep = 2;
         CupData starterDrink = null;
         if (BartenderCounter.Instance != null && BartenderCounter.Instance.StandardMenu != null && BartenderCounter.Instance.StandardMenu.Length > 0)
         {
             starterDrink = BartenderCounter.Instance.StandardMenu[0];
         }
+        currentStarterDrink = starterDrink;
 
         BartenderCounter.Instance?.PlaceTutorialStarterDrink(starterDrink);
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Serve);
@@ -639,6 +821,16 @@ public class BartenderTutorialManager : MonoBehaviour
             if (CheckSkipInput()) break;
 
             if (playerTray == null) playerTray = FindAnyObjectByType<PlayerTray>();
+
+            // Auto-recovery: if player lost or threw the drink before finishing grab, ensure slot is refilled
+            if (playerTray != null && !playerTray.HasDrinks)
+            {
+                if (BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
+                {
+                    BartenderCounter.Instance.PlaceTutorialStarterDrink(starterDrink);
+                }
+            }
+
             if (playerTray != null && playerTray.HasDrinks)
             {
                 break;
@@ -655,6 +847,7 @@ public class BartenderTutorialManager : MonoBehaviour
         }
 
         // STEP 3: Tray Balance & Shatter Fee Caution
+        currentTutorialStep = 3;
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
         SetFloatingText("D-don't run around! Broken glass comes out of our pay!", "[SPACE to Continue]   [TAB] Skip");
 
@@ -662,6 +855,15 @@ public class BartenderTutorialManager : MonoBehaviour
         while (!isSkipped && step3Timer < 3.8f)
         {
             if (CheckSkipInput()) break;
+
+            // Auto-recovery: if drink broke during Step 3, re-place it
+            if (playerTray != null && !playerTray.HasDrinks)
+            {
+                if (BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
+                {
+                    BartenderCounter.Instance.PlaceTutorialStarterDrink(starterDrink);
+                }
+            }
 
             bool space = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return);
             if (Keyboard.current != null)
@@ -684,11 +886,13 @@ public class BartenderTutorialManager : MonoBehaviour
         }
 
         // STEP 4: First Customer Delivery
+        currentTutorialStep = 4;
         CustomerNPC tutorialCustomer = null;
         if (CustomerSpawner.Instance != null)
         {
             tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink);
         }
+        currentTutorialCustomer = tutorialCustomer;
 
         SetFloatingText("Eep, a customer! P-please serve them before they get mad! [E]", "[TAB] Skip Tutorial");
 
@@ -702,6 +906,27 @@ public class BartenderTutorialManager : MonoBehaviour
         while (!isSkipped && !customerServed)
         {
             if (CheckSkipInput()) break;
+
+            // Auto-recovery 1: If player broke or threw drink, replenish drink on counter
+            if (playerTray != null && !playerTray.HasDrinks)
+            {
+                if (BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
+                {
+                    BartenderCounter.Instance.PlaceTutorialStarterDrink(starterDrink);
+                }
+            }
+
+            // Auto-recovery 2: If customer ran away / was shot, spawn a replacement customer
+            if (tutorialCustomer == null || tutorialCustomer.State == CustomerState.DashingToExit ||
+                tutorialCustomer.State == CustomerState.Defeated || tutorialCustomer.State == CustomerState.Despawned)
+            {
+                if (CustomerSpawner.Instance != null)
+                {
+                    tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink);
+                    currentTutorialCustomer = tutorialCustomer;
+                }
+            }
+
             yield return null;
         }
 
@@ -714,9 +939,9 @@ public class BartenderTutorialManager : MonoBehaviour
             yield break;
         }
 
-        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise);
-
         // STEP 5: Daily Rent Quota & Card Contracts Intro
+        currentTutorialStep = 5;
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise);
         SetFloatingText("Y-you didn't smash it?! Let's make rent and survive today!", "");
         float step5Timer = 0f;
         while (!isSkipped && step5Timer < 3.0f)
@@ -733,6 +958,9 @@ public class BartenderTutorialManager : MonoBehaviour
     {
         isTutorialRunning = false;
         hasCompletedTutorialThisSession = true;
+        currentTutorialStep = 0;
+        currentStarterDrink = null;
+        currentTutorialCustomer = null;
         HideFloatingText();
 
         CameraFollow2D.Instance?.ReleaseFocus();

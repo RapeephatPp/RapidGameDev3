@@ -809,6 +809,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     /// </summary>
     public void OnShot(Vector2 hitDirection)
     {
+        BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.BartenderShot);
         TriggerHurt(0.4f, () =>
         {
             if (BartenderCounter.Instance != null)

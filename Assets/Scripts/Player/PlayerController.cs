@@ -81,6 +81,7 @@ public class PlayerController : MonoBehaviour
             if (tray.ThrowCarriedDrink(aimPos))
             {
                 BartenderCounter.Instance?.TriggerBartenderApologize(1.8f);
+                BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.CupThrown);
             }
         }
     }

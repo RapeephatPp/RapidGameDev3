@@ -194,7 +194,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 283778236454261656}
-  m_Text: '[TAB] Skip Tutorial'
+  m_Text: wwwwwwwwwwwww
   m_OffsetZ: 0
   m_CharacterSize: 0.05
   m_LineSpacing: 1
@@ -207,7 +207,7 @@ TextMesh:
   m_Font: {fileID: 12800000, guid: ec20e55f6ee23fd469f566465ab0e34a, type: 3}
   m_Color:
     serializedVersion: 2
-    rgba: 3867525081
+    rgba: 3860949210
 --- !u!1 &1609465032069461139
 GameObject:
   m_ObjectHideFlags: 0
@@ -298,7 +298,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1609465032069461139}
-  m_Text: '[TAB] Skip Tutorial'
+  m_Text: wwwwwwwwwwwww
   m_OffsetZ: 0
   m_CharacterSize: 0.05
   m_LineSpacing: 1

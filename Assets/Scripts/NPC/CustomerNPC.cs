@@ -1782,6 +1782,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         // Hit an innocent seated or walking customer!
+        BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.CustomerShot);
         ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, false);
         DayManager.Instance?.DeductSheriffFine(15);
         ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, "-$15", new Color(0.95f, 0.28f, 0.22f), 1.15f);

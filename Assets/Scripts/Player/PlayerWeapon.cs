@@ -386,6 +386,7 @@ public class PlayerWeapon : MonoBehaviour
         // 4. Trigger Recoil Fragility Penalty
         float penaltyMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.RecoilPenaltyMultiplier : 1f;
         OnWeaponFired?.Invoke(recoilStabilityPenalty * penaltyMult);
+        BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.WildGunfire);
 
         // 5. Trigger Screen Shake
         if (CameraFollow2D.Instance != null)
