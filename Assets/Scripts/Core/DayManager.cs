@@ -288,6 +288,8 @@ public class DayManager : MonoBehaviour
             CustomerSpawner.Instance.AutoSpawn = true;
         }
 
+        StartCoroutine(TriggerPlayerGuideDelayed(6.5f));
+
         while (shiftTimeRemaining > 0f)
         {
             if (!isTimeFrozen)
@@ -323,6 +325,15 @@ public class DayManager : MonoBehaviour
 
         // 4. Shift Summary Phase
         CompleteShift();
+    }
+
+    private IEnumerator TriggerPlayerGuideDelayed(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        if (currentPhase == DayPhase.ActiveShift)
+        {
+            PlayerGuideDialogue.Trigger("CameraZoomPeek", "Scroll mouse wheel to survey the saloon.");
+        }
     }
 
     private void SetPhase(DayPhase newPhase)

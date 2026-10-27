@@ -388,6 +388,28 @@ public class SaloonDebugManager : MonoBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.Space(14);
+        GUILayout.Label("<b>💬 PLAYER GUIDE DIALOGUE DEBUG:</b>");
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("🔄 Reset Dialogue Memory"))
+        {
+            PlayerGuideDialogue.ResetSessionMemory();
+            SaloonHUD.ShowNotification("RESET PLAYER GUIDE SESSION MEMORY", Color.cyan);
+        }
+        if (GUILayout.Button("🗣️ Test Thief Alert"))
+        {
+            PlayerGuideDialogue.Instance?.ForceTrigger("Thief! [Q] to throw mug or [R-Click] to aim!");
+        }
+        if (GUILayout.Button("🗣️ Test Thug Alert"))
+        {
+            PlayerGuideDialogue.Instance?.ForceTrigger("A thug! Toss mugs with [Q] or shoot him!");
+        }
+        if (GUILayout.Button("🗣️ Test [Q] Throw"))
+        {
+            PlayerGuideDialogue.Instance?.ForceTrigger("Press [Q] to throw carried drinks at trouble!");
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(10);
         GUILayout.Box("<b>💡 Counter Drink Spawner Shortcuts:</b>\n• <b>F1:</b> Single Cup on Counter\n• <b>F2:</b> Pair Cups on Counter\n• <b>F3:</b> Pyramid Tower on Counter\n• <b>F4:</b> Odd Cup on Counter\n• <b>T:</b> Cycle Test Order | <b>O:</b> Force Customer Order", GUILayout.ExpandWidth(true));
     }
 }

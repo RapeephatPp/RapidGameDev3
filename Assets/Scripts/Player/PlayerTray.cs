@@ -315,7 +315,7 @@ public class PlayerTray : MonoBehaviour
         if (absAngle > 15f && landRatio > 0.40f && Time.time - lastRoughLandingNotifyTime > 1.8f)
         {
             lastRoughLandingNotifyTime = Time.time;
-            SaloonHUD.ShowNotification("⚠️ ROUGH LANDING! LEVEL YOUR TRAY BEFORE LANDING!", new Color(1f, 0.72f, 0.25f));
+            SaloonHUD.ShowNotification(" ROUGH LANDING! LEVEL YOUR TRAY BEFORE LANDING!", new Color(1f, 0.72f, 0.25f));
         }
     }
 
@@ -1045,6 +1045,7 @@ public class PlayerTray : MonoBehaviour
 
         PlayClink(order.PrimaryCupData != null ? order.PrimaryCupData.ClinkSound : defaultClinkSfx);
         UpdateVisualSlots();
+        PlayerGuideDialogue.Trigger("FirstDrinkCarried", "Press [Q] to throw carried drinks!");
 
         return true;
     }
@@ -1270,6 +1271,7 @@ public class PlayerTray : MonoBehaviour
         PlayClink(cupData.ClinkSound);
         UpdateVisualSlots();
         OnCupAdded?.Invoke(newCup);
+        PlayerGuideDialogue.Trigger("FirstDrinkCarried", "Press [Q] to throw carried drinks!");
 
         return true;
     }

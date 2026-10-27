@@ -45,6 +45,10 @@ public class PlayerController : MonoBehaviour
         if (weapon == null) weapon = GetComponent<PlayerWeapon>();
         if (tray == null) tray = GetComponent<PlayerTray>();
         if (visuals == null) visuals = GetComponentInChildren<PlayerVisuals>();
+        if (GetComponent<PlayerGuideDialogue>() == null)
+        {
+            gameObject.AddComponent<PlayerGuideDialogue>();
+        }
 
         SubscribeEvents();
     }

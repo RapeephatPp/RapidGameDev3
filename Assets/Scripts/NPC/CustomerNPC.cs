@@ -296,6 +296,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             archCol = new Color(0.82f, 0.72f, 0.95f, 1f); // Outlaw purple bandana tint
             isSmoking = false;
             smokingRolled = true;
+            PlayerGuideDialogue.Trigger("ThugBrawler", "A thug! Toss mugs with [Q] or shoot him!");
         }
         else if (archetype == CustomerArchetype.DineAndDash)
         {
@@ -353,6 +354,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 cigaretteProp.gameObject.SetActive(true);
                 cigaretteProp.enabled = true;
                 cigaretteProp.EnsureSpritesLoaded();
+                PlayerGuideDialogue.Trigger("SmokingHothead", "Hey! No smoking!!!");
             }
         }
         else
@@ -644,7 +646,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
     {
         if (archetype == CustomerArchetype.Hothead)
         {
-            SaloonHUD.ShowNotification("💥 TABLE SLAM! PATRONS AGITATED! 😡", Color.red);
+            SaloonHUD.ShowNotification(" TABLE SLAM! PATRONS AGITATED! ", Color.red);
 
             // Hothead angrily splashes a drink hazard onto the floor (100% Slippery Hazard!)
             int faceDir = (assignedTable != null && assignedTable.SeatedFacingDirection != 0) ? assignedTable.SeatedFacingDirection : 1;
@@ -677,7 +679,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 ServeJuiceManager.Instance?.SpawnFloorStain(spillPos, drinkColor, isSlipperyHazard: true);
             }
 
-            SaloonHUD.ShowNotification("PATRON LEFT! 😞", new Color(0.95f, 0.65f, 0.3f));
+            SaloonHUD.ShowNotification("PATRON LEFT! ", new Color(0.95f, 0.65f, 0.3f));
         }
 
         if (orderBubble != null) orderBubble.HideOrder();
@@ -812,7 +814,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             if (pc != null)
             {
                 pc.TakeEnemyHit(slowMultiplier: 0.5f, slowDuration: 1.5f, trayDestabilization: thugPunchDamage, hitSourcePos: transform.position);
-                SaloonHUD.ShowNotification("👊 PUNCHED BY THUG! TRAY DAMAGED!", Color.red);
+                SaloonHUD.ShowNotification(" PUNCHED BY THUG! TRAY DAMAGED!", Color.red);
             }
 
             if (visuals != null)
@@ -1115,7 +1117,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             orderBubble.ShowOrder(currentTrayOrder);
         }
 
-        Debug.Log($"[CustomerNPC] 🧪 Force Test Order: {currentTrayOrder.OrderName} (Type: {orderType})");
+        Debug.Log($"[CustomerNPC]  Force Test Order: {currentTrayOrder.OrderName} (Type: {orderType})");
     }
 
     public void ForceTutorialOrder(CupData forcedDrink, int variantIndex = 0, Color? customLiquidColor = null)
@@ -1133,7 +1135,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             orderBubble.ShowOrder(currentTrayOrder);
         }
 
-        Debug.Log($"[CustomerNPC] 🎓 Tutorial Order set: {currentOrder.CupName}");
+        Debug.Log($"[CustomerNPC]  Tutorial Order set: {currentOrder.CupName}");
     }
 
     public bool MatchesOrder(CupData drink, int variantIndex)
@@ -1276,7 +1278,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid && cupsDelivered.Count >= 6 && brokenCount == 0)
         {
             pyramidBonus += 25;
-            SaloonHUD.ShowNotification("🏆 PERFECT PYRAMID TOWER! +$25 BONUS!", new Color(1f, 0.88f, 0.25f));
+            SaloonHUD.ShowNotification("PERFECT PYRAMID TOWER! +$25 BONUS!", new Color(1f, 0.88f, 0.25f));
         }
 
         int totalEarned = totalBase + tip + quickdrawBonus + pyramidBonus;
@@ -1296,7 +1298,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             OnOrderServed?.Invoke(mainData, totalEarned);
             OnAnyCustomerServed?.Invoke(mainData, totalBase, tip, quickdrawBonus + pyramidBonus, totalEarned);
 
-            Debug.Log($"[CustomerNPC] {(isQuickdraw ? "🤠 QUICKDRAW! " : "")}Served Whole Tray ({cupsDelivered.Count} cups)! Base: ${totalBase}, Tip: ${tip}, Bonus: ${quickdrawBonus + pyramidBonus} (Total: ${totalEarned})");
+            Debug.Log($"[CustomerNPC] {(isQuickdraw ? "QUICKDRAW! " : "")}Served Whole Tray ({cupsDelivered.Count} cups)! Base: ${totalBase}, Tip: ${tip}, Bonus: ${quickdrawBonus + pyramidBonus} (Total: ${totalEarned})");
         }
         else
         {
@@ -1383,7 +1385,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             totalCoinsEarned += totalEarned;
             OnOrderServed?.Invoke(cup.Data, totalEarned);
             OnAnyCustomerServed?.Invoke(cup.Data, basePrice, tip, quickdrawBonus + exactBonus, totalEarned);
-            Debug.Log($"[CustomerNPC] {(isQuickdraw ? "🤠 QUICKDRAW! " : "")}{(isExactVariant ? "⭐ PERFECT! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus}, Exact: ${exactBonus} (Total: ${totalEarned})");
+            Debug.Log($"[CustomerNPC] {(isQuickdraw ? " QUICKDRAW! " : "")}{(isExactVariant ? "⭐ PERFECT! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus}, Exact: ${exactBonus} (Total: ${totalEarned})");
         }
         else
         {
@@ -1471,7 +1473,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
             transform.position = new Vector3(transform.position.x, groundedY, transform.position.z);
 
             state = CustomerState.DashingToExit;
-            SaloonHUD.ShowNotification("💸 DINE & DASH! SHOOT HIM TO STOP HIM!", Color.yellow);
+            SaloonHUD.ShowNotification("DINE & DASH! SHOOT HIM TO STOP HIM!", Color.yellow);
+            PlayerGuideDialogue.Trigger("DineAndDashThief", "Thief! [Q] to throw mug or [R-Click] to aim!");
             yield break;
         }
 
@@ -1572,7 +1575,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             if (state == CustomerState.DashingToExit && archetype == CustomerArchetype.DineAndDash)
             {
-                SaloonHUD.ShowNotification("💸 DINE & DASH ESCAPED!", Color.red);
+                SaloonHUD.ShowNotification("DINE & DASH ESCAPED!", Color.red);
             }
             state = CustomerState.Despawned;
             Destroy(gameObject);
@@ -1666,7 +1669,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             (state == CustomerState.DashingToExit || state == CustomerState.Satisfied || state == CustomerState.StandingUp))
         {
             int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"🤠 THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", knockDir);
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!", knockDir);
             return;
         }
 
@@ -1686,12 +1689,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 ServeJuiceManager.Instance?.SpawnDazedStars(transform, staggerTimer);
                 StartKnockback(knockDir, 0.85f, 0.22f);
 
-                SaloonHUD.ShowNotification("💥 THUG HIT BY FLYING MUG! STAGGERED!", Color.yellow);
+                SaloonHUD.ShowNotification("THUG HIT BY FLYING MUG! STAGGERED!", Color.yellow);
             }
             else if (thugHealth <= 0)
             {
                 int outlawBounty = 35 * bountyMult;
-                DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"🤠 OUTLAW KNOCKED OUT BY FLYING MUG! +${outlawBounty} BOUNTY!", knockDir);
+                DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"OUTLAW KNOCKED OUT BY FLYING MUG! +${outlawBounty} BOUNTY!", knockDir);
             }
             return;
         }
@@ -1701,7 +1704,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             EnsureCigaretteProp(false);
             int smokerBounty = (noSmokingBounty * bountyMult) + extraSmokerBounty;
-            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", knockDir);
+            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", knockDir);
             return;
         }
 
@@ -1713,7 +1716,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         ReducePatienceByPercentage(0.30f);
 
         // Shout notification
-        SaloonHUD.ShowNotification("😠 'HEY! WATCH IT!' (-30% PATIENCE)", new Color(1f, 0.45f, 0.25f));
+        SaloonHUD.ShowNotification("'HEY! WATCH IT!' (-30% PATIENCE)", new Color(1f, 0.45f, 0.25f));
 
         // Startle bartender
         BartenderCounter.Instance?.TriggerBartenderApologize(1.8f);
@@ -1741,7 +1744,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
             int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"🤠 THIEF CAUGHT! +${bounty} BOUNTY!", hitDirection);
+            DefeatWithBounty(bounty, "THIEF APPREHENDED", $"THIEF CAUGHT! +${bounty} BOUNTY!", hitDirection);
             return;
         }
 
@@ -1760,13 +1763,13 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, false);
                 ServeJuiceManager.Instance?.SpawnDazedStars(transform, staggerTimer);
                 StartKnockback(hitDirection, 0.75f, 0.22f);
-                SaloonHUD.ShowNotification("💥 THUG STAGGERED! SHOOT AGAIN!", Color.yellow);
+                SaloonHUD.ShowNotification("THUG STAGGERED! SHOOT AGAIN!", Color.yellow);
             }
             else if (thugHealth <= 0)
             {
                 ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
                 int outlawBounty = 35 * bountyMult;
-                DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"🤠 OUTLAW DEFEATED! +${outlawBounty} BOUNTY!", hitDirection);
+                DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"OUTLAW DEFEATED! +${outlawBounty} BOUNTY!", hitDirection);
             }
             return;
         }
@@ -1777,7 +1780,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
             EnsureCigaretteProp(false);
             ServeJuiceManager.Instance?.SpawnBulletCharacterImpact(hitPoint, hitDirection, true);
             int smokerBounty = (noSmokingBounty * bountyMult) + extraSmokerBounty;
-            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"🚭 NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", hitDirection);
+            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", hitDirection);
             return;
         }
 

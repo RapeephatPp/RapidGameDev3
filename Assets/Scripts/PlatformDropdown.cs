@@ -74,6 +74,11 @@ public class PlatformDropdown : MonoBehaviour
 
         HandleDropdownInput();
         UpdateOneWayCollisions();
+
+        if (IsStandingOnAnyOneWayPlatform())
+        {
+            PlayerGuideDialogue.Trigger("PlatformDropdown", "Drop through floors with [S] + [SPACE].");
+        }
     }
 
     private void FixedUpdate()
