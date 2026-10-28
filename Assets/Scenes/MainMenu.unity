@@ -456,9 +456,9 @@ RectTransform:
   - {fileID: 1969998350}
   - {fileID: 1557068950}
   - {fileID: 320858774}
-  - {fileID: 937784024}
   - {fileID: 1976655653}
   - {fileID: 336161}
+  - {fileID: 937784024}
   m_Father: {fileID: 2054033135}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -568,6 +568,14 @@ MonoBehaviour:
     idlePhaseOffset: 2.4
   - layerName: Tray&Gun (Close-Up Foreground)
     target: {fileID: 336161}
+    parallaxOffset: {x: 58, y: 30}
+    maxRotationTilt: 1.25
+    overscanScale: 1.04
+    idleBobAmplitude: {x: 4.5, y: 6.5}
+    idleBobFrequency: 1.55
+    idlePhaseOffset: 3.7
+  - layerName: Logo (Close-Up Foreground)
+    target: {fileID: 937784024}
     parallaxOffset: {x: 58, y: 30}
     maxRotationTilt: 1.25
     overscanScale: 1.04
@@ -907,7 +915,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -608, y: 294}
+  m_AnchoredPosition: {x: -593, y: 282}
   m_SizeDelta: {x: 146, y: 104}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &937784025
