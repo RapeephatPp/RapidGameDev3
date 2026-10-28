@@ -739,7 +739,7 @@ public class PlayerTray : MonoBehaviour
                             cupB.ClinkCooldown = 0.65f;
 
                             Cup victim = Mathf.Abs(cupA.SlideVelocity) >= Mathf.Abs(cupB.SlideVelocity) ? cupA : cupB;
-                            InflictPhysicalImpactOnCup(victim, "💥 CUPS CLINKED HARD! GLASS CRACKED!");
+                            InflictPhysicalImpactOnCup(victim, "ðŸ’¥ CUPS CLINKED HARD! GLASS CRACKED!");
                         }
                     }
                 }
@@ -852,7 +852,7 @@ public class PlayerTray : MonoBehaviour
                     if (cup.EdgeTeeterTimer <= 0.01f && cup.PeakTeeterRatio >= 0.55f)
                     {
                         cup.PeakTeeterRatio = 0f;
-                        SaloonHUD.ShowNotification("✨ CLOSE SAVE! TRAY STEADIED!", new Color(0.45f, 1f, 0.65f));
+                        SaloonHUD.ShowNotification("âœ¨ CLOSE SAVE! TRAY STEADIED!", new Color(0.45f, 1f, 0.65f));
                     }
                 }
             }
@@ -1208,7 +1208,7 @@ public class PlayerTray : MonoBehaviour
                 CameraFollow2D.Instance.Shake(0.12f, 0.10f);
             }
             PlayClink(defaultBreakSfx);
-            SaloonHUD.ShowNotification("💥 YEETED WHOLE PYRAMID TRAY!", new Color(1f, 0.42f, 0.3f));
+            SaloonHUD.ShowNotification("ðŸ’¥ YEETED WHOLE PYRAMID TRAY!", new Color(1f, 0.42f, 0.3f));
             return true;
         }
         else
@@ -1225,7 +1225,7 @@ public class PlayerTray : MonoBehaviour
             {
                 CameraFollow2D.Instance.Shake(0.08f, 0.06f);
             }
-            SaloonHUD.ShowNotification($"💥 THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
+            SaloonHUD.ShowNotification($"ðŸ’¥ THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
             return true;
         }
     }
@@ -1358,7 +1358,7 @@ public class PlayerTray : MonoBehaviour
         if (baseAmount >= 28f && cups.Count > 0)
         {
             Cup targetCup = cups[cups.Count - 1];
-            InflictPhysicalImpactOnCup(targetCup, "⚡ HARD IMPACT! GLASS CRACKED!");
+            InflictPhysicalImpactOnCup(targetCup, "âš¡ HARD IMPACT! GLASS CRACKED!");
         }
     }
 
@@ -1369,7 +1369,7 @@ public class PlayerTray : MonoBehaviour
         bool isBroken = targetCup.TakeDamage(1);
         if (isBroken)
         {
-            SaloonHUD.ShowNotification("💔 GLASS SHATTERED ON TRAY!", new Color(1f, 0.3f, 0.3f));
+            SaloonHUD.ShowNotification("ðŸ’” GLASS SHATTERED ON TRAY!", new Color(1f, 0.3f, 0.3f));
             HandleCupBreak(targetCup);
         }
         else
@@ -1400,7 +1400,7 @@ public class PlayerTray : MonoBehaviour
 
         SpawnSpillDroplets(dropPos, cup.LiquidColor, 4, dropVel);
         SpawnFallingCupBody(cup, dropPos, dropVel, -side * 380f);
-        SaloonHUD.ShowNotification("💔 CUP SLID OFF THE TRAY! GO GRAB A NEW ONE!", new Color(1f, 0.32f, 0.28f));
+        SaloonHUD.ShowNotification("ðŸ’” CUP SLID OFF THE TRAY! GO GRAB A NEW ONE!", new Color(1f, 0.32f, 0.28f));
 
         HandleCupBreak(cup, spawnBreakVfxAtTray: false);
     }
@@ -1579,6 +1579,7 @@ public class PlayerTray : MonoBehaviour
         {
             CameraFollow2D.Instance.Shake(0.16f, 0.16f);
         }
+        SaloonVolumeJuice.Instance?.PulseDamage(0.65f);
 
         OnCupBroken?.Invoke(cup);
         BartenderTutorialManager.Instance?.NotifyMischief(MischiefType.CupBroken);
@@ -1658,7 +1659,7 @@ public class PlayerTray : MonoBehaviour
         if (Time.timeScale == 0f) yield break;
         Time.timeScale = 0.05f;
         yield return new WaitForSecondsRealtime(duration);
-        // คืนค่าเฉพาะตอนที่เกมไม่ได้หยุดด้วยหน้า Summary หรือ Shop เท่านั้น
+        // à¸„à¸·à¸™à¸„à¹ˆà¸²à¹€à¸‰à¸žà¸²à¸°à¸•à¸­à¸™à¸—à¸µà¹ˆà¹€à¸à¸¡à¹„à¸¡à¹ˆà¹„à¸”à¹‰à¸«à¸¢à¸¸à¸”à¸”à¹‰à¸§à¸¢à¸«à¸™à¹‰à¸² Summary à¸«à¸£à¸·à¸­ Shop à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™
         bool isPausedByUI = (DayManager.Instance != null && DayManager.Instance.CurrentPhase == DayPhase.ShiftSummary) ||
                             (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen);
         if (!isPausedByUI)

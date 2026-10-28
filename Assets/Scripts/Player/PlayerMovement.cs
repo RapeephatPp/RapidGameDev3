@@ -499,6 +499,7 @@ public class PlayerMovement : MonoBehaviour
         facingDirection = (int)slipDashDirection;
         OnFacingDirectionChanged?.Invoke(facingDirection);
         OnSlipDashed?.Invoke(slipDashDirection, liquidColor);
+        SaloonVolumeJuice.Instance?.PulseSlipDash();
 
         PlayerTray tray = GetComponent<PlayerTray>() ?? GetComponentInChildren<PlayerTray>();
         if (tray != null)

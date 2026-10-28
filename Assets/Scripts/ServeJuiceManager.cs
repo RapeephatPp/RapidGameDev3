@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
@@ -268,6 +268,12 @@ public class ServeJuiceManager : MonoBehaviour
 
         // 5. Sound Feedback
         PlayChime(isPyramidTower);
+
+        // 6. Post-Processing Juice: Golden Bloom Glow
+        if (SaloonVolumeJuice.Instance != null)
+        {
+            SaloonVolumeJuice.Instance.PulseGoldenGlow(isPyramidTower ? 1f : (isQuickdraw ? 0.8f : 0.6f));
+        }
     }
 
     public void SpawnFloatingText(Vector3 worldPos, string text, Color color, float scaleMultiplier = 1f)

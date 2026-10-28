@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -1636,6 +1636,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
                     new Color(0.95f, 0.25f, 0.2f),
                     1.35f
                 );
+                SaloonVolumeJuice.Instance?.PulseDamage(0.6f);
             }
             HideThiefOverheadIndicator();
             state = CustomerState.Despawned;
@@ -1707,6 +1708,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (totalBounty > 0)
         {
             ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, $"+${totalBounty}", new Color(0.35f, 0.88f, 0.42f), 1.15f);
+            SaloonVolumeJuice.Instance?.PulseGoldenGlow(0.75f);
         }
         if (!string.IsNullOrEmpty(notificationText))
         {
@@ -1870,11 +1872,13 @@ public class CustomerNPC : MonoBehaviour, IShootable
         {
             ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, $"-${fineAmount}", new Color(0.95f, 0.28f, 0.22f), 1.15f);
             SaloonHUD.ShowNotification($"SHERIFF FINE! PATRON SHOT! (-${fineAmount})", Color.red);
+            SaloonVolumeJuice.Instance?.PulseDamage(0.85f);
         }
         else
         {
             ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, "WARNING!", new Color(1f, 0.85f, 0.25f), 1.25f);
             SaloonHUD.ShowNotification("SHERIFF: 'WATCH YOUR AIM, ROOKIE!' (FIRST WARNING - NO FINE)", Color.yellow);
+            SaloonVolumeJuice.Instance?.PulseDamage(0.5f);
         }
 
         // Release table or standing spot immediately

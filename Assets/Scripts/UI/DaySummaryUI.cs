@@ -292,6 +292,7 @@ public class DaySummaryUI : MonoBehaviour
     private IEnumerator HideNotebookThenExecute(System.Action nextAction)
     {
         ResetPromptBreathing();
+        SaloonVolumeJuice.Instance?.SetReceiptMode(false);
         if (notebookContainer != null)
         {
             // สั่งเลื่อนสมุดลงไปที่ offScreenPos และรอจนกว่าแอนิเมชันจะจบ
@@ -306,6 +307,7 @@ public class DaySummaryUI : MonoBehaviour
     private void HandleDayCompleted(DaySummaryData summary)
     {
         lastSummary = summary;
+        SaloonVolumeJuice.Instance?.SetReceiptMode(true);
 
         if (notebookContainer != null) notebookContainer.anchoredPosition = offScreenPos;
 

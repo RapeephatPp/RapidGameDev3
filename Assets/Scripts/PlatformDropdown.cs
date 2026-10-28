@@ -88,8 +88,7 @@ public class PlatformDropdown : MonoBehaviour
         bool isDownHeld = CheckDownInput();
         bool isJumpJustPressed = CheckJumpInput();
 
-        // ต้องกดปุ่ม [ลง] ค้างไว้ + กดปุ่ม [กระโดด / Space] เท่านั้น
-        bool shouldDrop = isDownHeld && isJumpJustPressed;
+        bool shouldDrop = isDownHeld && (isJumpJustPressed || !requireJumpWithDown);
 
         if (shouldDrop && !isDropping)
         {
