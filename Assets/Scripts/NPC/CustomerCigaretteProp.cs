@@ -280,6 +280,7 @@ public class CustomerCigaretteProp : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR
     // Context Menu Helpers for super easy offset setting
     [ContextMenu("Set As Front Offset (From Current Local Pos)")]
     private void ContextMenuSetFrontOffset()
@@ -336,6 +337,7 @@ public class CustomerCigaretteProp : MonoBehaviour
         transform.localPosition = new Vector3(sideOffset.x, sideOffset.y, 0f);
         UnityEditor.EditorUtility.SetDirty(this);
     }
+#endif
 
     private void OnDrawGizmosSelected()
     {

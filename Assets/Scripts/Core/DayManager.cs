@@ -143,6 +143,11 @@ public class DayManager : MonoBehaviour
         {
             Instance = null;
             CustomerNPC.OnAnyCustomerServed -= HandleCustomerServed;
+            OnPhaseChanged = null;
+            OnShiftTimeUpdated = null;
+            OnEarningsUpdated = null;
+            OnDayCompleted = null;
+            OnDayStarted = null;
         }
     }
 

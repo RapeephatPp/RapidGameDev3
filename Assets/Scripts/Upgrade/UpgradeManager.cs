@@ -204,6 +204,7 @@ public class UpgradeManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_instance == this) _instance = null;
         DayManager.OnDayStarted -= HandleDayStarted;
     }
 
