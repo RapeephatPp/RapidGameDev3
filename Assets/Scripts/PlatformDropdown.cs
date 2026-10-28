@@ -23,6 +23,7 @@ public class PlatformDropdown : MonoBehaviour
     private Collider2D[] playerColliders;
 
     private readonly List<Collider2D> oneWayPlatforms = new List<Collider2D>();
+    private readonly HashSet<Collider2D> activeIgnoredPlatforms = new HashSet<Collider2D>();
     private float dropTimer = 0f;
     private bool isDropping = false;
     private Coroutine dropRoutine;
@@ -58,6 +59,29 @@ public class PlatformDropdown : MonoBehaviour
                 }
                 oneWayPlatforms.Add(col);
             }
+        }
+    }
+
+    private void OnDisable()
+    {
+        RestoreAllIgnoredCollisions();
+        if (dropRoutine != null)
+        {
+            StopCoroutine(dropRoutine);
+            dropRoutine = null;
+        }
+        isDropping = false;
+        dropTimer = 0f;
+    }
+
+    private void FixedUpdate()
+    {
+        // Anti-stuck watchdog:
+        // If the player is somehow penetrating or stuck inside a one-way platform,
+        // automatically trigger dropdown so they don't get trapped in the beam.
+        if (!isDropping && TryGetOverlappingOneWayPlatform(out _))
+        {
+            ExecuteDropdown();
         }
     }
 
@@ -130,17 +154,50 @@ public class PlatformDropdown : MonoBehaviour
         return false;
     }
 
+    public bool TryGetOverlappingOneWayPlatform(out Collider2D platformCollider)
+    {
+        platformCollider = null;
+        if (mainBodyCollider == null) return false;
+
+        foreach (var plat in oneWayPlatforms)
+        {
+            if (plat == null || plat.isTrigger) continue;
+
+            if (mainBodyCollider.bounds.Intersects(plat.bounds))
+            {
+                // Player's feet are inside/below platform top, and head is above platform bottom
+                if (mainBodyCollider.bounds.min.y < plat.bounds.max.y - 0.10f &&
+                    mainBodyCollider.bounds.max.y > plat.bounds.min.y + 0.05f)
+                {
+                    ColliderDistance2D dist = mainBodyCollider.Distance(plat);
+                    if (dist.isOverlapped)
+                    {
+                        platformCollider = plat;
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public bool ExecuteDropdown()
     {
-        if (isDropping || dropTimer > 0f) return false;
+        if (isDropping) return false;
 
-        if (TryGetStandingPlatform(out Collider2D platCol))
+        Collider2D targetCol = null;
+        if (!TryGetStandingPlatform(out targetCol))
+        {
+            TryGetOverlappingOneWayPlatform(out targetCol);
+        }
+
+        if (targetCol != null)
         {
             if (dropRoutine != null)
             {
                 StopCoroutine(dropRoutine);
             }
-            dropRoutine = StartCoroutine(DropThroughRoutine(platCol));
+            dropRoutine = StartCoroutine(DropThroughRoutine(targetCol));
             return true;
         }
 
@@ -150,7 +207,9 @@ public class PlatformDropdown : MonoBehaviour
     private IEnumerator DropThroughRoutine(Collider2D targetCol)
     {
         isDropping = true;
-        dropTimer = dropDuration;
+        dropTimer = Mathf.Max(dropDuration, 0.45f);
+
+        playerColliders = GetComponentsInChildren<Collider2D>(true);
 
         List<Collider2D> targetCols = new List<Collider2D>();
         if (targetCol != null)
@@ -158,7 +217,7 @@ public class PlatformDropdown : MonoBehaviour
             targetCols.AddRange(targetCol.gameObject.GetComponents<Collider2D>());
             if (targetCol.transform.parent != null)
             {
-                targetCols.AddRange(targetCol.transform.parent.GetComponents<Collider2D>());
+                targetCols.AddRange(targetCol.transform.parent.GetComponentsInChildren<Collider2D>());
             }
         }
 
@@ -167,39 +226,130 @@ public class PlatformDropdown : MonoBehaviour
             if (p != null && !targetCols.Contains(p)) targetCols.Add(p);
         }
 
-        foreach (var pCol in playerColliders)
+        activeIgnoredPlatforms.Clear();
+        foreach (var tCol in targetCols)
         {
-            if (pCol == null) continue;
-            foreach (var tCol in targetCols)
+            if (tCol == null) continue;
+            activeIgnoredPlatforms.Add(tCol);
+            foreach (var pCol in playerColliders)
             {
-                if (tCol != null) Physics2D.IgnoreCollision(pCol, tCol, true);
+                if (pCol != null) Physics2D.IgnoreCollision(pCol, tCol, true);
             }
         }
 
-        transform.position += new Vector3(0f, -0.15f, 0f);
+        transform.position += new Vector3(0f, -0.16f, 0f);
         if (rb != null)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, -3.5f));
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, -4.5f));
         }
 
+        float lowestPlatformY = float.MaxValue;
+        foreach (var tCol in targetCols)
+        {
+            if (tCol != null && !tCol.isTrigger)
+            {
+                lowestPlatformY = Mathf.Min(lowestPlatformY, tCol.bounds.min.y);
+            }
+        }
+
+        float minWait = 0.22f;
+        float maxWait = 1.2f;
         float elapsed = 0f;
-        while (elapsed < dropDuration)
+
+        while (elapsed < maxWait)
         {
             elapsed += Time.deltaTime;
+
+            if (elapsed < 0.20f && rb != null && rb.linearVelocity.y > -2.5f)
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, -4.0f);
+            }
+
+            if (elapsed >= minWait)
+            {
+                float highestPlayerY = float.MinValue;
+                bool isAnyOverlapping = false;
+
+                foreach (var pCol in playerColliders)
+                {
+                    if (pCol == null || pCol.isTrigger) continue;
+                    highestPlayerY = Mathf.Max(highestPlayerY, pCol.bounds.max.y);
+
+                    foreach (var tCol in targetCols)
+                    {
+                        if (tCol == null || tCol.isTrigger) continue;
+                        ColliderDistance2D dist = pCol.Distance(tCol);
+                        if (dist.isOverlapped)
+                        {
+                            isAnyOverlapping = true;
+                            break;
+                        }
+                    }
+                    if (isAnyOverlapping) break;
+                }
+
+                bool isClearBelow = (lowestPlatformY < float.MaxValue && highestPlayerY < lowestPlatformY - 0.05f);
+                if (!isAnyOverlapping && (isClearBelow || elapsed >= 0.5f))
+                {
+                    break;
+                }
+            }
+
             yield return null;
         }
+
+        // Safety gate: never restore collision while still overlapping!
+        float extraWait = 0f;
+        while (extraWait < 0.5f)
+        {
+            bool stillOverlapping = false;
+            foreach (var pCol in playerColliders)
+            {
+                if (pCol == null || pCol.isTrigger) continue;
+                foreach (var tCol in targetCols)
+                {
+                    if (tCol == null || tCol.isTrigger) continue;
+                    ColliderDistance2D dist = pCol.Distance(tCol);
+                    if (dist.isOverlapped)
+                    {
+                        stillOverlapping = true;
+                        break;
+                    }
+                }
+                if (stillOverlapping) break;
+            }
+
+            if (!stillOverlapping) break;
+
+            if (rb != null && rb.linearVelocity.y >= -0.5f)
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, -3.5f);
+            }
+
+            extraWait += Time.deltaTime;
+            yield return null;
+        }
+
+        RestoreAllIgnoredCollisions();
+
+        isDropping = false;
+        dropTimer = 0.1f;
+        dropRoutine = null;
+    }
+
+    private void RestoreAllIgnoredCollisions()
+    {
+        if (playerColliders == null) return;
 
         foreach (var pCol in playerColliders)
         {
             if (pCol == null) continue;
-            foreach (var tCol in targetCols)
+            foreach (var tCol in activeIgnoredPlatforms)
             {
                 if (tCol != null) Physics2D.IgnoreCollision(pCol, tCol, false);
             }
         }
-
-        isDropping = false;
-        dropRoutine = null;
+        activeIgnoredPlatforms.Clear();
     }
 
     public bool IsOneWayPlatform(Collider2D col)

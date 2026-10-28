@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -243,16 +243,21 @@ public class PlayerMovement : MonoBehaviour
 
         if (jumpPressedThisFrame)
         {
-            // If holding Down on a one-way platform, drop down instead of jumping
-            bool isHoldingDown = rawMove.y < -0.4f ||
-                Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ||
-                (Keyboard.current != null && (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)) ||
-                (Gamepad.current != null && (Gamepad.current.dpad.down.isPressed || Gamepad.current.leftStick.y.ReadValue() < -0.4f));
-
-            if (isHoldingDown)
+            PlatformDropdown dropdown = GetComponent<PlatformDropdown>();
+            if (dropdown != null && dropdown.IsDroppingThrough)
             {
-                PlatformDropdown dropdown = GetComponent<PlatformDropdown>();
-                if (dropdown != null && dropdown.TryGetStandingPlatform(out _))
+                // Disallow jumping while dropping through a platform
+                jumpPressedThisFrame = false;
+            }
+            else
+            {
+                // If holding Down on a one-way platform, drop down instead of jumping
+                bool isHoldingDown = rawMove.y < -0.4f ||
+                    Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ||
+                    (Keyboard.current != null && (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)) ||
+                    (Gamepad.current != null && (Gamepad.current.dpad.down.isPressed || Gamepad.current.leftStick.y.ReadValue() < -0.4f));
+
+                if (isHoldingDown && dropdown != null && (dropdown.TryGetStandingPlatform(out _) || dropdown.TryGetOverlappingOneWayPlatform(out _)))
                 {
                     jumpPressedThisFrame = false;
                     dropdown.ExecuteDropdown();
@@ -310,28 +315,16 @@ public class PlayerMovement : MonoBehaviour
     {
         Vector2 checkPos = (Vector2)transform.position + groundCheckOffset;
 
-        // Exclude own colliders and triggers
+        // Exclude own colliders, triggers, and colliders currently ignored (e.g. one-way platform dropdown)
         Collider2D[] hits = Physics2D.OverlapBoxAll(checkPos, groundCheckSize, 0f, groundLayer);
         bool groundDetected = false;
         if (hits != null)
         {
             for (int i = 0; i < hits.Length; i++)
             {
-                if (hits[i] != null && hits[i].gameObject != gameObject && !hits[i].isTrigger)
-                {
-                    groundDetected = true;
-                    break;
-                }
-            }
-        }
-        
-        if (rb.linearVelocity.y <= 0.5f && hits != null)
-        {
-            for (int i = 0; i < hits.Length; i++)
-            {
                 Collider2D hit = hits[i];
                 if (hit == null || hit.gameObject == gameObject || hit.isTrigger) continue;
-                if (col != null && Physics2D.GetIgnoreCollision(col, hit)) continue; // <-- สำคัญมาก
+                if (col != null && Physics2D.GetIgnoreCollision(col, hit)) continue;
                 groundDetected = true;
                 break;
             }
