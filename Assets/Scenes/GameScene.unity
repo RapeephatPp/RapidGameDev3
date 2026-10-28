@@ -15419,7 +15419,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5946883744688129604, guid: 0265b13bf0eafb54fb0e0100b97c745e, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -27574,14 +27574,14 @@ MonoBehaviour:
   titlePixelFont: {fileID: 0}
   statsPixelFont: {fileID: 0}
   overrideExistingFonts: 0
-  dayLabel: {fileID: 0}
-  clockLabel: {fileID: 0}
-  phaseLabel: {fileID: 0}
-  quotaLabel: {fileID: 0}
-  bankLabel: {fileID: 0}
-  drinksServedLabel: {fileID: 0}
-  quickdrawLabel: {fileID: 0}
-  toastLabel: {fileID: 0}
+  dayLabel: {fileID: 603044810}
+  clockLabel: {fileID: 587503597}
+  phaseLabel: {fileID: 725224812}
+  quotaLabel: {fileID: 1780305155}
+  bankLabel: {fileID: 1790726496}
+  drinksServedLabel: {fileID: 2007776717}
+  quickdrawLabel: {fileID: 60846125}
+  toastLabel: {fileID: 172770910}
 --- !u!114 &1651636378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27597,7 +27597,7 @@ MonoBehaviour:
   titlePixelFont: {fileID: 0}
   bodyPixelFont: {fileID: 0}
   overrideExistingFonts: 0
-  cardBackgroundSprite: {fileID: 0}
+  cardBackgroundSprite: {fileID: 5770948525174443042, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   shopPanel: {fileID: 2147317712}
   titleLabel: {fileID: 135147296}
   vaultLabel: {fileID: 1152955362}
@@ -27958,7 +27958,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f58ac93cebe79743bbbe59ec88cf283, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CoinMagnetManager
-  coinSprite: {fileID: 6229815043830175472, guid: 8f3812095ec0ccb45a86f3737246dedf, type: 3}
+  coinSprite: {fileID: 3817151137454981239, guid: 8f3812095ec0ccb45a86f3737246dedf, type: 3}
   coinCollectSound: {fileID: 8300000, guid: 101a196d34a70bd47a76c45663fc6229, type: 3}
   minBurstSpeed: 3.5
   maxBurstSpeed: 6
@@ -30857,6 +30857,77 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &2100000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2100000002}
+  - component: {fileID: 2100000003}
+  - component: {fileID: 2100000004}
+  m_Layer: 0
+  m_Name: GlobalVolume
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2100000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2100000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 1000000000000000000, guid: c7b190f84a3e45908234ab981254ec77, type: 2}
+--- !u!114 &2100000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 486516f4eff2abc4297152d7352885c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetVolume: {fileID: 2100000003}
+  baseBloomIntensity: 0.35
+  baseBloomTint: {r: 1, g: 0.9529412, b: 0.81960785, a: 1}
+  baseVignetteIntensity: 0.2
+  baseVignetteColor: {r: 0, g: 0, b: 0, a: 1}
+  baseChromaticAberration: 0
+  baseSaturation: 0
+  baseContrast: 0
+  baseTemperature: 6
 --- !u!1 &2106666289
 GameObject:
   m_ObjectHideFlags: 0
@@ -31361,77 +31432,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 293a31e51960d30489aad41c5fa562a8, type: 3}
---- !u!1 &2100000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2100000002}
-  - component: {fileID: 2100000003}
-  - component: {fileID: 2100000004}
-  m_Layer: 0
-  m_Name: GlobalVolume
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2100000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2100000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2100000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2100000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
-  isGlobal: 1
-  blendDistance: 0
-  weight: 1
-  priority: 0
-  sharedProfile: {fileID: 11400000, guid: c7b190f84a3e45908234ab981254ec77, type: 2}
---- !u!114 &2100000004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2100000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 486516f4eff2abc4297152d7352885c5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  targetVolume: {fileID: 2100000003}
-  baseBloomIntensity: 0.35
-  baseBloomTint: {r: 1, g: 0.9529412, b: 0.81960785, a: 1}
-  baseVignetteIntensity: 0.2
-  baseVignetteColor: {r: 0, g: 0, b: 0, a: 1}
-  baseChromaticAberration: 0
-  baseSaturation: 10
-  baseContrast: 8
-  baseTemperature: 6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
