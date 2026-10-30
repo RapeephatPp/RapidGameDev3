@@ -46,6 +46,8 @@ public class DaySummaryUI : MonoBehaviour
     private DaySummaryData lastSummary;
     private bool isShowingSummary = false;
     private bool isTransitioning = false;
+    private bool isTextRevealing = false;
+    private bool isFastForwardRequested = false;
     private Coroutine activeSlideRoutine;
 
     private Vector3 promptBaseScale = Vector3.one;
@@ -251,12 +253,22 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Update()
     {
-        if (isShowingSummary && promptLabel != null)
+        if (isShowingSummary && promptLabel != null && promptLabel.gameObject.activeInHierarchy)
         {
             UpdatePromptBreathing();
         }
 
         if (!isShowingSummary || isTransitioning) return;
+
+        // Skip / Fast-forward check: If player presses Space / Enter / Click while text is revealing, skip to full text immediately
+        if (isTextRevealing)
+        {
+            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0))
+            {
+                isFastForwardRequested = true;
+                return;
+            }
+        }
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
         {
@@ -282,6 +294,12 @@ public class DaySummaryUI : MonoBehaviour
         }
         else if (Input.GetKeyDown(KeyCode.R))
         {
+            if (isTextRevealing)
+            {
+                isFastForwardRequested = true;
+                return;
+            }
+
             isTransitioning = true;
             if (lastSummary.isQuotaMet)
             {
@@ -395,6 +413,9 @@ public class DaySummaryUI : MonoBehaviour
                 }
             }
 
+            List<string> ledgerLines = new List<string>();
+            string fullLedgerText = "";
+
             if (detailsLabel != null)
             {
                 ConfigureDetailsLabelBestFit();
@@ -402,49 +423,56 @@ public class DaySummaryUI : MonoBehaviour
                 System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
                 // 1. หมวดรายรับ (Revenue)
-                sb.AppendLine("<b>— REVENUE —</b>");
-                sb.AppendLine(FormatLedgerRow($"Drinks ({summary.drinksServed})", "+", summary.baseEarned, "#1E6B2A"));
-                sb.AppendLine(FormatLedgerRow("Tips", "+", summary.tipsEarned, "#1E6B2A"));
+                ledgerLines.Add("<b>— REVENUE —</b>");
+                ledgerLines.Add(FormatLedgerRow($"Drinks ({summary.drinksServed})", "+", summary.baseEarned, "#1E6B2A"));
+                ledgerLines.Add(FormatLedgerRow("Tips", "+", summary.tipsEarned, "#1E6B2A"));
                 if (summary.quickdrawCount > 0 || summary.quickdrawEarned > 0)
                 {
-                    sb.AppendLine(FormatLedgerRow($"Bounties ({summary.quickdrawCount})", "+", summary.quickdrawEarned, "#1E6B2A"));
+                    ledgerLines.Add(FormatLedgerRow($"Bounties ({summary.quickdrawCount})", "+", summary.quickdrawEarned, "#1E6B2A"));
                 }
 
                 // 2. หมวดรายจ่าย (Deductions)
-                sb.AppendLine("\n<b>— DEDUCTIONS —</b>");
+                ledgerLines.Add("\n<b>— DEDUCTIONS —</b>");
                 if (summary.isDeadlineDay)
                 {
-                    sb.AppendLine(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"));
+                    ledgerLines.Add(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"));
                 }
                 else
                 {
                     int daysRemaining = 3 - summary.cycleDayIndex;
                     string dueText = daysRemaining == 1 ? "Due Tomorrow" : $"Due in {daysRemaining} days";
-                    sb.AppendLine(FormatLedgerRow("Rent Deadline", dueText, "#8B5A00"));
+                    ledgerLines.Add(FormatLedgerRow("Rent Deadline", dueText, "#8B5A00"));
                 }
 
                 if (summary.brokenGlassesCount > 0)
                 {
-                    sb.AppendLine(FormatLedgerRow($"Broken ({summary.brokenGlassesCount})", "-", summary.brokenGlassesCost, "#A61C1C"));
+                    ledgerLines.Add(FormatLedgerRow($"Broken ({summary.brokenGlassesCount})", "-", summary.brokenGlassesCost, "#A61C1C"));
                 }
                 if (summary.sheriffFines > 0)
                 {
-                    sb.AppendLine(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"));
+                    ledgerLines.Add(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"));
                 }
 
                 // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
-                sb.AppendLine("─────────────────");
+                ledgerLines.Add("─────────────────");
                 string profitSign = summary.netProfit >= 0 ? "+" : "-";
                 string profitColor = summary.netProfit >= 0 ? "#1E6B2A" : "#A61C1C";
-                sb.AppendLine(FormatLedgerRow("Daily Net", profitSign, Mathf.Abs(summary.netProfit), profitColor));
-                sb.AppendLine(FormatLedgerRow("Cash in Hand", "", summary.cumulativeBank, "#8B5A00"));
-                sb.AppendLine(FormatLedgerRow("Cycle Target", $"${summary.cumulativeBank}/${summary.targetQuota}", summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00"));
+                ledgerLines.Add(FormatLedgerRow("Daily Net", profitSign, Mathf.Abs(summary.netProfit), profitColor));
+                ledgerLines.Add(FormatLedgerRow("Cash in Hand", "", summary.cumulativeBank, "#8B5A00"));
+                ledgerLines.Add(FormatLedgerRow("Cycle Target", $"${summary.cumulativeBank}/${summary.targetQuota}", summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00"));
 
                 // 4. บันทึกไดอารี่ของบาร์เทนเดอร์สาว
-                sb.AppendLine();
-                sb.Append($"\"{note}\"");
+                ledgerLines.Add("");
+                ledgerLines.Add($"\"{note}\"");
 
-                detailsLabel.text = sb.ToString();
+                for (int i = 0; i < ledgerLines.Count; i++)
+                {
+                    sb.AppendLine(ledgerLines[i]);
+                }
+                fullLedgerText = sb.ToString();
+
+                // Empty details text initially so stamp lands on clean parchment
+                detailsLabel.text = "";
             }
 
             if (promptLabel != null)
@@ -461,19 +489,15 @@ public class DaySummaryUI : MonoBehaviour
                 {
                     promptLabel.text = "[SPACE / R] New Run (Start Day 1)";
                 }
+
+                // Prompt remains hidden until text reveal finishes
+                promptLabel.gameObject.SetActive(false);
             }
 
             if (summaryPanel != null) summaryPanel.SetActive(true);
 
-            if (notebookContainer != null)
-            {
-                if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
-                activeSlideRoutine = StartCoroutine(SlideNotebookAndStamp(onScreenPos, hasStampSprite));
-            }
-            else if (hasStampSprite)
-            {
-                StartCoroutine(PlayStampSlapRoutine());
-            }
+            if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
+            activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerLines, fullLedgerText));
         });
     }
 
@@ -700,12 +724,67 @@ public class DaySummaryUI : MonoBehaviour
         return normalNotes[UnityEngine.Random.Range(0, normalNotes.Length)];
     }
 
-    private IEnumerator SlideNotebookAndStamp(Vector2 targetPos, bool animateStamp)
+    private IEnumerator CinematicSummaryRoutine(Vector2 targetPos, bool animateStamp, List<string> ledgerLines, string fullText)
     {
-        yield return StartCoroutine(SlideNotebook(targetPos));
-        if (animateStamp)
+        isTextRevealing = true;
+        isFastForwardRequested = false;
+
+        // 1. เลื่อนสมุดขึ้นมากลางจอ (ไม่แตะต้อง localScale ของสมุดเด็ดขาด เพื่อรักษาสเกลเดิมตาม Scene)
+        if (notebookContainer != null)
         {
+            yield return StartCoroutine(SlideNotebook(targetPos));
+        }
+
+        // 2. จังหวะก่อนประทับตรา (Anticipation pause สั้นๆ โฟกัสไปที่หน้ากระดาษที่ยังว่างเปล่า)
+        if (animateStamp && statusStampImage != null)
+        {
+            if (!isFastForwardRequested)
+            {
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
+
+            // 3. ตราประทับกระแทกลงมาอย่างหนักแน่นบนหัวกระดาษ
             yield return StartCoroutine(PlayStampSlapRoutine());
+
+            if (!isFastForwardRequested)
+            {
+                yield return new WaitForSecondsRealtime(0.14f);
+            }
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(0.1f);
+        }
+
+        // 4. ตัวหนังสือค่อยๆ ทยอยแสดงผลทีละบรรทัด (Progressive Text Reveal)
+        if (detailsLabel != null && ledgerLines != null)
+        {
+            System.Text.StringBuilder currentText = new System.Text.StringBuilder();
+            float lineDelay = 0.06f;
+
+            for (int i = 0; i < ledgerLines.Count; i++)
+            {
+                if (isFastForwardRequested) break;
+
+                string line = ledgerLines[i];
+                currentText.AppendLine(line);
+                detailsLabel.text = currentText.ToString();
+
+                float delay = line.StartsWith("\n<b>") ? 0.12f : lineDelay;
+                yield return new WaitForSecondsRealtime(delay);
+            }
+
+            // ยืนยันข้อความเต็มสมบูรณ์
+            detailsLabel.text = fullText;
+        }
+
+        isTextRevealing = false;
+
+        // 5. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
+        if (promptLabel != null)
+        {
+            promptLabel.gameObject.SetActive(true);
+            CapturePromptDefaults();
         }
     }
 
@@ -726,7 +805,7 @@ public class DaySummaryUI : MonoBehaviour
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
-            float scale = Mathf.Lerp(2.2f, 0.92f, t * t);
+            float scale = Mathf.Lerp(2.2f, 0.94f, t * t);
             rt.localScale = Vector3.one * scale;
             statusStampImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01(t * 2.5f));
             yield return null;
@@ -768,6 +847,8 @@ public class DaySummaryUI : MonoBehaviour
     {
         isShowingSummary = false;
         isTransitioning = false;
+        isTextRevealing = false;
+        isFastForwardRequested = false;
         if (summaryPanel != null) summaryPanel.SetActive(false);
     }
 }
