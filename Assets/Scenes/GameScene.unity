@@ -27552,7 +27552,10 @@ MonoBehaviour:
   passedStampSprite: {fileID: 4138814139460354975, guid: 9410d02146df97c4e8568ba7c90a365d, type: 3}
   failedStampSprite: {fileID: -8349205210738383814, guid: 9410d02146df97c4e8568ba7c90a365d, type: 3}
   shiftCompleteStampSprite: {fileID: -7279576072056419961, guid: 9410d02146df97c4e8568ba7c90a365d, type: 3}
-  stampRandomTiltRange: 12
+  stampRandomTiltRange: 32
+  passStampColor: {r: 0.435, g: 0.788, b: 0.106, a: 1}
+  failStampColor: {r: 0.788, g: 0.102, b: 0.102, a: 1}
+  shiftCompleteStampColor: {r: 1, g: 0.88, b: 0.35, a: 1}
   promptBreatheSpeed: 3.6
   promptBreatheScaleAmount: 1.08
   promptGlowColor: {r: 1, g: 0.98, b: 0.72, a: 1}
@@ -27563,6 +27566,7 @@ MonoBehaviour:
   leftPageZoom: 1.82
   leftPageLocalCenterX: -10
   peakVignetteAlpha: 0.85
+  ambientVignetteAlpha: 0.32
   vignetteOverlayImage: {fileID: 0}
 --- !u!114 &1651636377
 MonoBehaviour:

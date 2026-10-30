@@ -29,6 +29,14 @@ public class DaySummaryUI : MonoBehaviour
     [Tooltip("Maximum random tilt angle (degrees, +/-) when the stamp slams down")]
     [SerializeField] private float stampRandomTiltRange = 12f;
 
+    [Header("Stamp FX Theme Colors")]
+    [Tooltip("Color for sparks and shockwave when quota is met on deadline day (#6fc91b)")]
+    [SerializeField] private Color passStampColor = new Color(0.435f, 0.788f, 0.106f, 1f); // #6fc91b
+    [Tooltip("Color for sparks and shockwave when quota is missed on deadline day (#c91a1a)")]
+    [SerializeField] private Color failStampColor = new Color(0.788f, 0.102f, 0.102f, 1f); // #c91a1a
+    [Tooltip("Color for sparks and shockwave on intermediate shifts (#ffe059)")]
+    [SerializeField] private Color shiftCompleteStampColor = new Color(1f, 0.88f, 0.35f, 1f); // #ffe059
+
     [Header("Prompt Breathing Effect")]
     [Tooltip("Oscillation speed for the prompt breathing effect")]
     [SerializeField] private float promptBreatheSpeed = 3.6f;
@@ -50,7 +58,10 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private float leftPageLocalCenterX = -10.0f;
     [Tooltip("Peak opacity of the vignette during left-page zoom (0..1)")]
     [Range(0f, 1f)]
-    [SerializeField] private float peakVignetteAlpha = 0.85f;
+    [SerializeField] private float peakVignetteAlpha = 0.92f;
+    [Tooltip("Soft ambient vignette opacity while reading the full two-page spread")]
+    [Range(0f, 1f)]
+    [SerializeField] private float ambientVignetteAlpha = 0.32f;
     [SerializeField] private Image vignetteOverlayImage;
 
     private DaySummaryData lastSummary;
@@ -74,6 +85,10 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Awake()
     {
+        ColorUtility.TryParseHtmlString("#6fc91b", out passStampColor);
+        ColorUtility.TryParseHtmlString("#c91a1a", out failStampColor);
+        ColorUtility.TryParseHtmlString("#ffe059", out shiftCompleteStampColor);
+
         CaptureNotebookDefaults();
         ResolvePixelFonts();
         ResolveStampSprites();
@@ -93,7 +108,19 @@ public class DaySummaryUI : MonoBehaviour
     {
         CaptureNotebookDefaults();
         CapturePromptDefaults();
+        ConfigureTitleLabel();
         ConfigureDetailsLabelBestFit();
+    }
+
+    private void ConfigureTitleLabel()
+    {
+        if (titleLabel == null) return;
+        titleLabel.resizeTextForBestFit = true;
+        titleLabel.resizeTextMinSize = 40;
+        titleLabel.resizeTextMaxSize = 85;
+        titleLabel.verticalOverflow = VerticalWrapMode.Overflow;
+        titleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+        titleLabel.alignment = TextAnchor.MiddleCenter;
     }
 
     private void CaptureNotebookDefaults()
@@ -264,6 +291,74 @@ public class DaySummaryUI : MonoBehaviour
             }
 
             SetupVignetteImage();
+            SetupStampJuiceFX();
+        }
+    }
+
+    private Image stampShockwaveImage;
+    private readonly List<Image> stampSparkleImages = new List<Image>();
+    private Sprite cachedShockwaveSprite;
+    private Sprite cachedSparkleSprite;
+
+    private void SetupStampJuiceFX()
+    {
+        if (notebookContainer == null || statusStampImage == null) return;
+        Transform parent = statusStampImage.transform.parent;
+
+        // ลบเงา Drop Shadow เก่าออก (ถ้ามี) เพื่อให้ผิวกระดาษสะอาดบริสุทธิ์ก่อนแสตมป์ลงมา
+        Transform oldShadow = parent.Find("StampDropShadow");
+        if (oldShadow != null)
+        {
+            Destroy(oldShadow.gameObject);
+        }
+
+        // 1. Shockwave expanding ring under the stamp
+        if (stampShockwaveImage == null)
+        {
+            Transform found = parent.Find("StampShockwaveRing");
+            if (found != null) stampShockwaveImage = found.GetComponent<Image>();
+            else
+            {
+                GameObject ringGo = new GameObject("StampShockwaveRing");
+                ringGo.transform.SetParent(parent, false);
+                stampShockwaveImage = ringGo.AddComponent<Image>();
+            }
+        }
+        if (stampShockwaveImage != null)
+        {
+            stampShockwaveImage.raycastTarget = false;
+            stampShockwaveImage.transform.SetSiblingIndex(Mathf.Max(0, statusStampImage.transform.GetSiblingIndex()));
+            if (cachedShockwaveSprite == null) cachedShockwaveSprite = CreateShockwaveRingSprite();
+            stampShockwaveImage.sprite = cachedShockwaveSprite;
+            stampShockwaveImage.color = new Color(1f, 1f, 1f, 0f);
+            stampShockwaveImage.rectTransform.sizeDelta = statusStampImage.rectTransform.sizeDelta;
+            stampShockwaveImage.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            stampShockwaveImage.gameObject.SetActive(false);
+        }
+
+        // 3. Sparkle pool (6 sparkles)
+        if (stampSparkleImages.Count == 0)
+        {
+            if (cachedSparkleSprite == null) cachedSparkleSprite = CreateSparkleStarSprite();
+            for (int i = 0; i < 6; i++)
+            {
+                string sName = $"StampSparkle_{i}";
+                Transform found = parent.Find(sName);
+                Image sImg = found != null ? found.GetComponent<Image>() : null;
+                if (sImg == null)
+                {
+                    GameObject sGo = new GameObject(sName);
+                    sGo.transform.SetParent(parent, false);
+                    sImg = sGo.AddComponent<Image>();
+                }
+                sImg.raycastTarget = false;
+                sImg.sprite = cachedSparkleSprite;
+                sImg.color = new Color(1f, 1f, 1f, 0f);
+                sImg.rectTransform.sizeDelta = new Vector2(2.4f, 2.4f);
+                sImg.transform.SetSiblingIndex(statusStampImage.transform.GetSiblingIndex() + 1);
+                sImg.gameObject.SetActive(false);
+                stampSparkleImages.Add(sImg);
+            }
         }
     }
 
@@ -305,7 +400,7 @@ public class DaySummaryUI : MonoBehaviour
         }
     }
 
-    private Sprite CreateVignetteSprite(int size = 256)
+    private Sprite CreateVignetteSprite(int size = 512)
     {
         Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
         tex.name = "Procedural_Vignette";
@@ -320,9 +415,70 @@ public class DaySummaryUI : MonoBehaviour
             for (int x = 0; x < size; x++)
             {
                 float dist = Vector2.Distance(new Vector2(x, y), center) / maxDist;
-                // Soft radial gradient starting at 32% radius to 96%
-                float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.32f, 0.96f, dist));
-                colors[y * size + x] = new Color(0.04f, 0.02f, 0.01f, alpha);
+                // Soft radial curve: clean center up to 0.26, rich dark dramatic vignette to 0.98
+                float t = Mathf.Clamp01((dist - 0.26f) / (0.98f - 0.26f));
+                float smooth = t * t * (3f - 2f * t); // SmoothStep
+                float alpha = Mathf.Pow(smooth, 1.35f); // Rich velvety curve
+                colors[y * size + x] = new Color(0.015f, 0.008f, 0.004f, alpha);
+            }
+        }
+        tex.SetPixels(colors);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+    }
+
+    private Sprite CreateShockwaveRingSprite(int size = 128)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.name = "Procedural_ShockwaveRing";
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+        float radius = size * 0.44f;
+        float thickness = size * 0.075f;
+
+        Color[] colors = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dist = Vector2.Distance(new Vector2(x, y), center);
+                float diff = Mathf.Abs(dist - radius);
+                if (diff < thickness)
+                {
+                    float factor = 1f - (diff / thickness);
+                    float alpha = Mathf.SmoothStep(0f, 1f, factor);
+                    colors[y * size + x] = new Color(1f, 1f, 1f, alpha * 0.95f);
+                }
+                else
+                {
+                    colors[y * size + x] = Color.clear;
+                }
+            }
+        }
+        tex.SetPixels(colors);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+    }
+
+    private Sprite CreateSparkleStarSprite(int size = 32)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.name = "Procedural_SparkleStar";
+        tex.filterMode = FilterMode.Point;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+
+        Color[] colors = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = Mathf.Abs(x - center.x) / (size * 0.5f);
+                float dy = Mathf.Abs(y - center.y) / (size * 0.5f);
+                float intensity = Mathf.Max(0f, 1f - (dx * 0.25f + dy * 0.75f)) + Mathf.Max(0f, 1f - (dx * 0.75f + dy * 0.25f));
+                intensity = Mathf.Clamp01(intensity - 0.45f) * 1.8f;
+                colors[y * size + x] = new Color(1f, 1f, 1f, intensity);
             }
         }
         tex.SetPixels(colors);
@@ -467,19 +623,27 @@ public class DaySummaryUI : MonoBehaviour
 
             if (titleLabel != null)
             {
-                titleLabel.text = $"CYCLE {summary.cycleNumber} — DAY {summary.cycleDayIndex}/3 LOG";
+                ConfigureTitleLabel();
+                titleLabel.text = $"CYCLE {summary.cycleNumber} — DAY {summary.cycleDayIndex}";
             }
 
             Sprite targetStamp = null;
+            Color stampThemeColor = shiftCompleteStampColor;
+            bool isFail = false;
+
             if (summary.isDeadlineDay)
             {
                 targetStamp = summary.isQuotaMet ? passedStampSprite : failedStampSprite;
+                stampThemeColor = summary.isQuotaMet ? passStampColor : failStampColor;
+                isFail = !summary.isQuotaMet;
             }
             else
             {
                 // Intermediate general days (Days 1 & 2): Use Shift Complete stamp (DayEndUI_6)
                 if (shiftCompleteStampSprite == null) ResolveStampSprites();
                 targetStamp = shiftCompleteStampSprite != null ? shiftCompleteStampSprite : passedStampSprite;
+                stampThemeColor = shiftCompleteStampColor;
+                isFail = false;
             }
 
             bool hasStampSprite = (statusStampImage != null && targetStamp != null);
@@ -594,7 +758,7 @@ public class DaySummaryUI : MonoBehaviour
             if (summaryPanel != null) summaryPanel.SetActive(true);
 
             if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
-            activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerLines, fullLedgerText));
+            activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerLines, fullLedgerText, stampThemeColor, isFail));
         });
     }
 
@@ -821,67 +985,67 @@ public class DaySummaryUI : MonoBehaviour
         return normalNotes[UnityEngine.Random.Range(0, normalNotes.Length)];
     }
 
-    private IEnumerator CinematicSummaryRoutine(Vector2 targetPos, bool animateStamp, List<string> ledgerLines, string fullText)
+    private IEnumerator CinematicSummaryRoutine(Vector2 targetPos, bool animateStamp, List<string> ledgerLines, string fullText, Color stampThemeColor, bool isFail)
     {
         isTextRevealing = true;
         isFastForwardRequested = false;
         CaptureNotebookDefaults();
 
-        // 1. เลื่อนสมุดขึ้นมากลางจอที่ขนาดจริงตาม Scene (baseNotebookScale)
+        Vector2 initialPos = targetPos; // onScreenPos (0, 0)
+        float focusShiftX = -leftPageLocalCenterX * baseNotebookScale.x * leftPageZoom;
+        Vector2 targetFocusPos = initialPos + new Vector2(focusShiftX, 0f);
+
+        // 1. One-Arc Smooth Entrance: สมุดลอยขึ้นมาจากขอบล่างพร้อมขยายซูมเข้าสู่หน้าซ้ายแบบลื่นไหลเป็นเนื้อเดียว
         if (notebookContainer != null)
         {
-            notebookContainer.localScale = baseNotebookScale;
-            yield return StartCoroutine(SlideNotebook(targetPos));
-        }
+            Vector2 startPos = offScreenPos + new Vector2(focusShiftX * 0.45f, 0f);
+            Vector3 startScale = baseNotebookScale * 1.15f;
+            Vector3 endScale = animateStamp && statusStampImage != null ? baseNotebookScale * leftPageZoom : baseNotebookScale;
+            Vector2 endPos = animateStamp && statusStampImage != null ? targetFocusPos : initialPos;
 
-        // 2. ซูมโฟกัสเข้าหาหน้ากระดาษฝั่งซ้ายของสมุด (Left Page Zoom) + เฟดขอบจอมืด Vignette
-        if (animateStamp && statusStampImage != null)
-        {
-            Vector2 initialPos = targetPos;
-            // คำนวณเลื่อนสมุดไปทางขวา เพื่อให้หน้ากระดาษฝั่งซ้ายอยู่ตรงกึ่งกลางหน้าจอพอดี
-            float focusShiftX = -leftPageLocalCenterX * baseNotebookScale.x * leftPageZoom;
-            Vector2 targetFocusPos = initialPos + new Vector2(focusShiftX, 0f);
+            notebookContainer.anchoredPosition = startPos;
+            notebookContainer.localScale = startScale;
 
-            float zoomDuration = 0.24f;
-            float zoomElapsed = 0f;
+            float enterDuration = 0.44f;
+            float enterElapsed = 0f;
 
-            while (zoomElapsed < zoomDuration)
+            while (enterElapsed < enterDuration)
             {
                 if (isFastForwardRequested) break;
-                zoomElapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(zoomElapsed / zoomDuration);
-                float smooth = Mathf.SmoothStep(0f, 1f, t);
+                enterElapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(enterElapsed / enterDuration);
+                // Ease-Out Quart: 1 - (1 - t)^4 ลอยขึ้นด้วยแรงเฉื่อยอย่างนุ่มนวล
+                float smooth = 1f - Mathf.Pow(1f - t, 4f);
 
-                if (notebookContainer != null)
-                {
-                    notebookContainer.localScale = Vector3.Lerp(baseNotebookScale, baseNotebookScale * leftPageZoom, smooth);
-                    notebookContainer.anchoredPosition = Vector2.Lerp(initialPos, targetFocusPos, smooth);
-                }
-                if (vignetteOverlayImage != null)
+                notebookContainer.anchoredPosition = Vector2.Lerp(startPos, endPos, smooth);
+                notebookContainer.localScale = Vector3.Lerp(startScale, endScale, smooth);
+
+                if (vignetteOverlayImage != null && animateStamp && statusStampImage != null)
                 {
                     vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(0f, peakVignetteAlpha, smooth));
                 }
                 yield return null;
             }
 
-            if (notebookContainer != null)
-            {
-                notebookContainer.localScale = baseNotebookScale * leftPageZoom;
-                notebookContainer.anchoredPosition = targetFocusPos;
-            }
-            if (vignetteOverlayImage != null)
+            notebookContainer.anchoredPosition = endPos;
+            notebookContainer.localScale = endScale;
+            if (vignetteOverlayImage != null && animateStamp && statusStampImage != null)
             {
                 vignetteOverlayImage.color = new Color(1f, 1f, 1f, peakVignetteAlpha);
             }
+        }
 
-            // 3. หยุดจังหวะสั้นๆ ให้สายตาจับจ้องที่กึ่งกลางหน้ากระดาษฝั่งซ้าย (Anticipation pause)
+        // 2. จังหวะกระแทกแสตมป์บนหน้าซ้าย (Stamp Slam & Damped Spring Recoil)
+        if (animateStamp && statusStampImage != null)
+        {
+            // หยุดจังหวะสั้นๆ ให้สายตาจับจ้องที่กึ่งกลางหน้ากระดาษฝั่งซ้าย (Anticipation pause)
             if (!isFastForwardRequested)
             {
-                yield return new WaitForSecondsRealtime(0.14f);
+                yield return new WaitForSecondsRealtime(0.12f);
             }
 
-            // 4. ตราประทับกระแทกลงมาอย่างหนักแน่นบนกึ่งกลางหน้าซ้าย (Stamp Slam)
-            yield return StartCoroutine(PlayStampSlapRoutine(targetFocusPos));
+            // ตราประทับกระแทกลงมาอย่างหนักแน่นพร้อม Squash & Stretch และสปริงรับแรง
+            yield return StartCoroutine(PlayStampSlapRoutine(targetFocusPos, stampThemeColor, isFail));
 
             // หยุดพักจังหวะหลังกระแทกให้ชื่นชมตราประทับ
             if (!isFastForwardRequested)
@@ -889,19 +1053,20 @@ public class DaySummaryUI : MonoBehaviour
                 yield return new WaitForSecondsRealtime(0.15f);
             }
 
-            // 5. คลายซูมกลับสู่ขนาดสมุดหน้าคู่ปกติ 1.0x (baseNotebookScale) และ Vignette ค่อยๆ จางหาย
-            float settleDuration = 0.35f;
+            // 3. คลายซูมกลับสู่ขนาดสมุดหน้าคู่ปกติ 1.0x (baseNotebookScale) และ Vignette ผ่อนลงสู่ Ambient อบอุ่น
+            float settleDuration = 0.38f;
             float settleElapsed = 0f;
             Vector2 currentZoomedPos = notebookContainer != null ? notebookContainer.anchoredPosition : targetFocusPos;
             Vector3 currentZoomedScale = notebookContainer != null ? notebookContainer.localScale : baseNotebookScale * leftPageZoom;
-            float startVignetteAlpha = vignetteOverlayImage != null ? vignetteOverlayImage.color.a : 0f;
+            float startVignetteAlpha = vignetteOverlayImage != null ? vignetteOverlayImage.color.a : peakVignetteAlpha;
 
             while (settleElapsed < settleDuration)
             {
                 if (isFastForwardRequested) break;
                 settleElapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(settleElapsed / settleDuration);
-                float smooth = 1f - Mathf.Pow(1f - t, 3f); // Ease-out
+                // Smooth cubic ease-out
+                float smooth = 1f - Mathf.Pow(1f - t, 3f);
 
                 if (notebookContainer != null)
                 {
@@ -910,7 +1075,7 @@ public class DaySummaryUI : MonoBehaviour
                 }
                 if (vignetteOverlayImage != null)
                 {
-                    vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(startVignetteAlpha, 0f, smooth));
+                    vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(startVignetteAlpha, ambientVignetteAlpha, smooth));
                 }
                 yield return null;
             }
@@ -922,7 +1087,7 @@ public class DaySummaryUI : MonoBehaviour
             }
             if (vignetteOverlayImage != null)
             {
-                vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+                vignetteOverlayImage.color = new Color(1f, 1f, 1f, ambientVignetteAlpha);
             }
         }
         else
@@ -930,11 +1095,10 @@ public class DaySummaryUI : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.1f);
         }
 
-        // 6. ตัวหนังสือค่อยๆ ทยอยแสดงผลทีละบรรทัดบนหน้าขวา (Progressive Text Reveal)
+        // 4. Rhythmic Ledger Cascading: ตัวหนังสือค่อยๆ ทยอยแสดงผลทีละบรรทัดบนหน้าขวา
         if (detailsLabel != null && ledgerLines != null)
         {
             System.Text.StringBuilder currentText = new System.Text.StringBuilder();
-            float lineDelay = 0.06f;
 
             for (int i = 0; i < ledgerLines.Count; i++)
             {
@@ -944,7 +1108,25 @@ public class DaySummaryUI : MonoBehaviour
                 currentText.AppendLine(line);
                 detailsLabel.text = currentText.ToString();
 
-                float delay = line.StartsWith("\n<b>") ? 0.12f : lineDelay;
+                // ปรับจังหวะความเร็วตามหมวดหมู่เพื่อความลื่นไหลและน่าติดตาม
+                float delay = 0.042f;
+                if (line.StartsWith("\n<b>— DEDUCTIONS"))
+                {
+                    delay = 0.11f; // พักหายใจก่อนเข้าหมวดหักเงิน
+                }
+                else if (line.Contains("───────"))
+                {
+                    delay = 0.14f; // จังหวะตื่นเต้นก่อนสรุปยอดเงิน
+                }
+                else if (line.StartsWith("Daily Net"))
+                {
+                    delay = 0.08f;
+                }
+                else if (line.StartsWith("\""))
+                {
+                    delay = 0.16f; // หน่วงก่อนแสดงไดอารี่บาร์เทนเดอร์
+                }
+
                 yield return new WaitForSecondsRealtime(delay);
             }
 
@@ -964,14 +1146,19 @@ public class DaySummaryUI : MonoBehaviour
             statusStampImage.color = Color.white;
             statusStampImage.gameObject.SetActive(true);
         }
+        if (stampShockwaveImage != null) stampShockwaveImage.gameObject.SetActive(false);
+        for (int i = 0; i < stampSparkleImages.Count; i++)
+        {
+            if (stampSparkleImages[i] != null) stampSparkleImages[i].gameObject.SetActive(false);
+        }
         if (vignetteOverlayImage != null)
         {
-            vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+            vignetteOverlayImage.color = new Color(1f, 1f, 1f, ambientVignetteAlpha);
         }
 
         isTextRevealing = false;
 
-        // 7. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
+        // 5. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
         if (promptLabel != null)
         {
             promptLabel.gameObject.SetActive(true);
@@ -979,42 +1166,180 @@ public class DaySummaryUI : MonoBehaviour
         }
     }
 
-    private IEnumerator PlayStampSlapRoutine(Vector2 currentNotebookPos)
+    private IEnumerator PlayStampSlapRoutine(Vector2 currentNotebookPos, Color themeColor, bool isFail)
     {
         if (statusStampImage == null) yield break;
         RectTransform rt = statusStampImage.rectTransform;
+        Vector2 stampTargetPos = rt.anchoredPosition;
 
-        // Randomly tilt slightly each time the stamp slams down while keeping its Scene position & size
+        // สุ่มเอียงองศาตราประทับเล็กน้อยเพื่อความเป็นธรรมชาติ (+/- 12 องศา)
         float randomTilt = UnityEngine.Random.Range(-stampRandomTiltRange, stampRandomTiltRange);
         rt.localEulerAngles = new Vector3(0f, 0f, randomTilt);
         statusStampImage.gameObject.SetActive(true);
 
-        float duration = 0.16f;
+        // 1. Wind-up Anticipation: ยกตัวลอยขึ้นสูง 3.0x สั้นๆ (0.05s) ก่อนฟาดลงมา
+        float windUpDuration = 0.05f;
+        float windUpElapsed = 0f;
+        while (windUpElapsed < windUpDuration)
+        {
+            windUpElapsed += Time.unscaledDeltaTime;
+            float wt = Mathf.Clamp01(windUpElapsed / windUpDuration);
+            float scale = Mathf.Lerp(2.6f, 3.0f, wt);
+            rt.localScale = Vector3.one * scale;
+            statusStampImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f + wt * 0.5f));
+            yield return null;
+        }
+
+        // 2. ตราประทับพุ่งลงมากระแทกอย่างรวดเร็ว (3.0f -> 0.84x Squash) ด้วยความเร่ง t^3
+        float slamDuration = 0.13f;
+        float slamElapsed = 0f;
+
+        while (slamElapsed < slamDuration)
+        {
+            slamElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(slamElapsed / slamDuration);
+            float scale = Mathf.Lerp(3.0f, 0.84f, t * t * t);
+            rt.localScale = Vector3.one * scale;
+            statusStampImage.color = Color.white;
+            yield return null;
+        }
+
+        // 3. จังหวะ Impact: แสงเรืองสะท้อนตามธีมผลลัพธ์ + Vignette Impact Kick
+        if (isFail)
+        {
+            SaloonVolumeJuice.Instance?.PulseDamage(0.85f);
+        }
+        else
+        {
+            SaloonVolumeJuice.Instance?.PulseGoldenGlow(0.75f);
+        }
+
+        if (vignetteOverlayImage != null)
+        {
+            vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Min(1.0f, peakVignetteAlpha * 1.08f));
+        }
+
+        // เริ่มแอนิเมชันคลื่น Shockwave ขยายตัว และละอองดาวกระจายตัวตามสีธีม
+        StartCoroutine(PlayShockwaveBurstRoutine(stampTargetPos, themeColor));
+        StartCoroutine(PlaySparkleBurstRoutine(stampTargetPos, themeColor));
+
+        // 4. Squash & Stretch Bounce ของตราประทับ (0.84x -> 1.05x -> 1.00x)
+        // พร้อมสปริงรับแรงของสมุด (Damped Sine Recoil Physics)
+        float reboundDuration = 0.13f;
+        float reboundElapsed = 0f;
+
+        while (reboundElapsed < reboundDuration)
+        {
+            reboundElapsed += Time.unscaledDeltaTime;
+            float rtNorm = Mathf.Clamp01(reboundElapsed / reboundDuration);
+
+            // Stamp scale rebound: 0.84 -> 1.05 -> 1.00
+            float stampScale = 1.0f;
+            if (rtNorm < 0.52f)
+            {
+                stampScale = Mathf.Lerp(0.84f, 1.05f, rtNorm / 0.52f);
+            }
+            else
+            {
+                stampScale = Mathf.Lerp(1.05f, 1.00f, (rtNorm - 0.52f) / 0.48f);
+            }
+            rt.localScale = Vector3.one * stampScale;
+
+            // Damped spring offset on notebook: starts at -15px, springs back with decay
+            float st = rtNorm;
+            float yOffset = -15f * Mathf.Exp(-11f * st) * Mathf.Cos(24f * st);
+            if (notebookContainer != null)
+            {
+                notebookContainer.anchoredPosition = currentNotebookPos + new Vector2(0f, yOffset);
+            }
+
+            // Settle vignette kick back to peakVignetteAlpha
+            if (vignetteOverlayImage != null)
+            {
+                vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(Mathf.Min(1f, peakVignetteAlpha * 1.08f), peakVignetteAlpha, rtNorm));
+            }
+            yield return null;
+        }
+
+        rt.localScale = Vector3.one;
+        statusStampImage.color = Color.white;
+        if (notebookContainer != null)
+        {
+            notebookContainer.anchoredPosition = currentNotebookPos;
+        }
+    }
+
+    private IEnumerator PlayShockwaveBurstRoutine(Vector2 centerPos, Color themeColor)
+    {
+        if (stampShockwaveImage == null) yield break;
+        RectTransform sRt = stampShockwaveImage.rectTransform;
+        sRt.anchoredPosition = centerPos;
+        sRt.localScale = Vector3.one * 0.7f;
+        stampShockwaveImage.color = new Color(themeColor.r, themeColor.g, themeColor.b, 0.95f);
+        stampShockwaveImage.gameObject.SetActive(true);
+
+        float duration = 0.28f;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
-            float scale = Mathf.Lerp(2.2f, 0.94f, t * t);
-            rt.localScale = Vector3.one * scale;
-            statusStampImage.color = new Color(1f, 1f, 1f, Mathf.Clamp01(t * 2.5f));
+            float smoothScale = Mathf.Lerp(0.7f, 2.5f, 1f - Mathf.Pow(1f - t, 2.5f));
+            float alpha = Mathf.Lerp(0.95f, 0f, t * t);
+
+            sRt.localScale = Vector3.one * smoothScale;
+            stampShockwaveImage.color = new Color(themeColor.r, themeColor.g, themeColor.b, alpha);
             yield return null;
         }
 
-        // Tiny rebound settle + slight notebook thump
-        if (notebookContainer != null)
+        stampShockwaveImage.gameObject.SetActive(false);
+    }
+
+    private IEnumerator PlaySparkleBurstRoutine(Vector2 centerPos, Color themeColor)
+    {
+        if (stampSparkleImages.Count == 0) yield break;
+        int count = stampSparkleImages.Count;
+        Vector2[] directions = new Vector2[count];
+        float[] speeds = new float[count];
+
+        for (int i = 0; i < count; i++)
         {
-            notebookContainer.anchoredPosition = currentNotebookPos + new Vector2(0f, -8f);
-        }
-        yield return new WaitForSecondsRealtime(0.04f);
-        if (notebookContainer != null)
-        {
-            notebookContainer.anchoredPosition = currentNotebookPos;
+            float angle = (i * 360f / count + UnityEngine.Random.Range(-15f, 15f)) * Mathf.Deg2Rad;
+            directions[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            speeds[i] = UnityEngine.Random.Range(3.8f, 5.8f);
+            var s = stampSparkleImages[i];
+            s.rectTransform.anchoredPosition = centerPos + directions[i] * 2.2f;
+            s.rectTransform.localScale = Vector3.one * UnityEngine.Random.Range(0.8f, 1.3f);
+            s.color = themeColor;
+            s.gameObject.SetActive(true);
         }
 
-        rt.localScale = Vector3.one;
-        statusStampImage.color = Color.white;
+        float duration = 0.24f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float ease = 1f - Mathf.Pow(1f - t, 2f);
+
+            for (int i = 0; i < count; i++)
+            {
+                var s = stampSparkleImages[i];
+                if (s == null) continue;
+                Vector2 pos = centerPos + directions[i] * (2.2f + speeds[i] * ease);
+                s.rectTransform.anchoredPosition = pos;
+                s.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.1f, 0.1f, t);
+                s.color = new Color(themeColor.r, themeColor.g, themeColor.b, 1f - t);
+            }
+            yield return null;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (stampSparkleImages[i] != null) stampSparkleImages[i].gameObject.SetActive(false);
+        }
     }
 
     private IEnumerator SlideNotebook(Vector2 targetPos)
