@@ -43,6 +43,16 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private Vector2 offScreenPos = new Vector2(0, -1000f);
     [SerializeField] private Vector2 onScreenPos = Vector2.zero;
 
+    [Header("Left-Page Zoom & Vignette")]
+    [Tooltip("Target zoom multiplier when focusing on the left notebook page")]
+    [SerializeField] private float leftPageZoom = 1.82f;
+    [Tooltip("Local X offset coordinate of the left notebook page center")]
+    [SerializeField] private float leftPageLocalCenterX = -10.0f;
+    [Tooltip("Peak opacity of the vignette during left-page zoom (0..1)")]
+    [Range(0f, 1f)]
+    [SerializeField] private float peakVignetteAlpha = 0.85f;
+    [SerializeField] private Image vignetteOverlayImage;
+
     private DaySummaryData lastSummary;
     private bool isShowingSummary = false;
     private bool isTransitioning = false;
@@ -54,6 +64,9 @@ public class DaySummaryUI : MonoBehaviour
     private Color promptBaseColor = Color.white;
     private bool hasCapturedPromptDefaults = false;
 
+    private Vector3 baseNotebookScale = Vector3.one;
+    private bool hasCapturedNotebookDefaults = false;
+
     private Color goldColor = new Color(0.96f, 0.82f, 0.35f, 1f);
     private Color parchmentColor = new Color(0.96f, 0.92f, 0.84f, 1f);
     private Color successColor = new Color(0.35f, 0.88f, 0.42f, 1f);
@@ -61,6 +74,7 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Awake()
     {
+        CaptureNotebookDefaults();
         ResolvePixelFonts();
         ResolveStampSprites();
         BindOrCreateSummaryDraft();
@@ -77,8 +91,18 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Start()
     {
+        CaptureNotebookDefaults();
         CapturePromptDefaults();
         ConfigureDetailsLabelBestFit();
+    }
+
+    private void CaptureNotebookDefaults()
+    {
+        if (!hasCapturedNotebookDefaults && notebookContainer != null)
+        {
+            baseNotebookScale = notebookContainer.localScale;
+            hasCapturedNotebookDefaults = true;
+        }
     }
 
     private void CapturePromptDefaults()
@@ -238,7 +262,72 @@ public class DaySummaryUI : MonoBehaviour
                     }
                 }
             }
+
+            SetupVignetteImage();
         }
+    }
+
+    private void SetupVignetteImage()
+    {
+        if (summaryPanel == null) return;
+
+        if (vignetteOverlayImage == null)
+        {
+            Transform vTr = summaryPanel.transform.Find("SummaryVignetteOverlay");
+            if (vTr != null)
+            {
+                vignetteOverlayImage = vTr.GetComponent<Image>();
+            }
+            else
+            {
+                GameObject vGo = new GameObject("SummaryVignetteOverlay");
+                vGo.transform.SetParent(summaryPanel.transform, false);
+                vignetteOverlayImage = vGo.AddComponent<Image>();
+            }
+        }
+
+        if (vignetteOverlayImage != null)
+        {
+            RectTransform rt = vignetteOverlayImage.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            vignetteOverlayImage.raycastTarget = false;
+
+            if (vignetteOverlayImage.sprite == null)
+            {
+                vignetteOverlayImage.sprite = CreateVignetteSprite();
+            }
+
+            vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+            vignetteOverlayImage.transform.SetAsLastSibling();
+        }
+    }
+
+    private Sprite CreateVignetteSprite(int size = 256)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.name = "Procedural_Vignette";
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+        float maxDist = center.magnitude;
+
+        Color[] colors = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dist = Vector2.Distance(new Vector2(x, y), center) / maxDist;
+                // Soft radial gradient starting at 32% radius to 96%
+                float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.32f, 0.96f, dist));
+                colors[y * size + x] = new Color(0.04f, 0.02f, 0.01f, alpha);
+            }
+        }
+        tex.SetPixels(colors);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
     }
 
     private Text FindChildText(GameObject parent, string name)
@@ -344,9 +433,11 @@ public class DaySummaryUI : MonoBehaviour
     private IEnumerator HideNotebookThenExecute(System.Action nextAction)
     {
         ResetPromptBreathing();
+        if (vignetteOverlayImage != null) vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
         SaloonVolumeJuice.Instance?.SetReceiptMode(false);
         if (notebookContainer != null)
         {
+            notebookContainer.localScale = baseNotebookScale;
             // สั่งเลื่อนสมุดลงไปที่ offScreenPos และรอจนกว่าแอนิเมชันจะจบ
             if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
             yield return StartCoroutine(SlideNotebook(offScreenPos));
@@ -359,9 +450,15 @@ public class DaySummaryUI : MonoBehaviour
     private void HandleDayCompleted(DaySummaryData summary)
     {
         lastSummary = summary;
+        CaptureNotebookDefaults();
+        if (vignetteOverlayImage != null) vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
         SaloonVolumeJuice.Instance?.SetReceiptMode(true);
 
-        if (notebookContainer != null) notebookContainer.anchoredPosition = offScreenPos;
+        if (notebookContainer != null)
+        {
+            notebookContainer.localScale = baseNotebookScale;
+            notebookContainer.anchoredPosition = offScreenPos;
+        }
 
         SceneFader.Instance.FadeAndExecute(() =>
         {
@@ -728,27 +825,104 @@ public class DaySummaryUI : MonoBehaviour
     {
         isTextRevealing = true;
         isFastForwardRequested = false;
+        CaptureNotebookDefaults();
 
-        // 1. เลื่อนสมุดขึ้นมากลางจอ (ไม่แตะต้อง localScale ของสมุดเด็ดขาด เพื่อรักษาสเกลเดิมตาม Scene)
+        // 1. เลื่อนสมุดขึ้นมากลางจอที่ขนาดจริงตาม Scene (baseNotebookScale)
         if (notebookContainer != null)
         {
+            notebookContainer.localScale = baseNotebookScale;
             yield return StartCoroutine(SlideNotebook(targetPos));
         }
 
-        // 2. จังหวะก่อนประทับตรา (Anticipation pause สั้นๆ โฟกัสไปที่หน้ากระดาษที่ยังว่างเปล่า)
+        // 2. ซูมโฟกัสเข้าหาหน้ากระดาษฝั่งซ้ายของสมุด (Left Page Zoom) + เฟดขอบจอมืด Vignette
         if (animateStamp && statusStampImage != null)
         {
-            if (!isFastForwardRequested)
+            Vector2 initialPos = targetPos;
+            // คำนวณเลื่อนสมุดไปทางขวา เพื่อให้หน้ากระดาษฝั่งซ้ายอยู่ตรงกึ่งกลางหน้าจอพอดี
+            float focusShiftX = -leftPageLocalCenterX * baseNotebookScale.x * leftPageZoom;
+            Vector2 targetFocusPos = initialPos + new Vector2(focusShiftX, 0f);
+
+            float zoomDuration = 0.24f;
+            float zoomElapsed = 0f;
+
+            while (zoomElapsed < zoomDuration)
             {
-                yield return new WaitForSecondsRealtime(0.2f);
+                if (isFastForwardRequested) break;
+                zoomElapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(zoomElapsed / zoomDuration);
+                float smooth = Mathf.SmoothStep(0f, 1f, t);
+
+                if (notebookContainer != null)
+                {
+                    notebookContainer.localScale = Vector3.Lerp(baseNotebookScale, baseNotebookScale * leftPageZoom, smooth);
+                    notebookContainer.anchoredPosition = Vector2.Lerp(initialPos, targetFocusPos, smooth);
+                }
+                if (vignetteOverlayImage != null)
+                {
+                    vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(0f, peakVignetteAlpha, smooth));
+                }
+                yield return null;
             }
 
-            // 3. ตราประทับกระแทกลงมาอย่างหนักแน่นบนหัวกระดาษ
-            yield return StartCoroutine(PlayStampSlapRoutine());
+            if (notebookContainer != null)
+            {
+                notebookContainer.localScale = baseNotebookScale * leftPageZoom;
+                notebookContainer.anchoredPosition = targetFocusPos;
+            }
+            if (vignetteOverlayImage != null)
+            {
+                vignetteOverlayImage.color = new Color(1f, 1f, 1f, peakVignetteAlpha);
+            }
 
+            // 3. หยุดจังหวะสั้นๆ ให้สายตาจับจ้องที่กึ่งกลางหน้ากระดาษฝั่งซ้าย (Anticipation pause)
             if (!isFastForwardRequested)
             {
                 yield return new WaitForSecondsRealtime(0.14f);
+            }
+
+            // 4. ตราประทับกระแทกลงมาอย่างหนักแน่นบนกึ่งกลางหน้าซ้าย (Stamp Slam)
+            yield return StartCoroutine(PlayStampSlapRoutine(targetFocusPos));
+
+            // หยุดพักจังหวะหลังกระแทกให้ชื่นชมตราประทับ
+            if (!isFastForwardRequested)
+            {
+                yield return new WaitForSecondsRealtime(0.15f);
+            }
+
+            // 5. คลายซูมกลับสู่ขนาดสมุดหน้าคู่ปกติ 1.0x (baseNotebookScale) และ Vignette ค่อยๆ จางหาย
+            float settleDuration = 0.35f;
+            float settleElapsed = 0f;
+            Vector2 currentZoomedPos = notebookContainer != null ? notebookContainer.anchoredPosition : targetFocusPos;
+            Vector3 currentZoomedScale = notebookContainer != null ? notebookContainer.localScale : baseNotebookScale * leftPageZoom;
+            float startVignetteAlpha = vignetteOverlayImage != null ? vignetteOverlayImage.color.a : 0f;
+
+            while (settleElapsed < settleDuration)
+            {
+                if (isFastForwardRequested) break;
+                settleElapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(settleElapsed / settleDuration);
+                float smooth = 1f - Mathf.Pow(1f - t, 3f); // Ease-out
+
+                if (notebookContainer != null)
+                {
+                    notebookContainer.localScale = Vector3.Lerp(currentZoomedScale, baseNotebookScale, smooth);
+                    notebookContainer.anchoredPosition = Vector2.Lerp(currentZoomedPos, initialPos, smooth);
+                }
+                if (vignetteOverlayImage != null)
+                {
+                    vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(startVignetteAlpha, 0f, smooth));
+                }
+                yield return null;
+            }
+
+            if (notebookContainer != null)
+            {
+                notebookContainer.localScale = baseNotebookScale;
+                notebookContainer.anchoredPosition = initialPos;
+            }
+            if (vignetteOverlayImage != null)
+            {
+                vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
             }
         }
         else
@@ -756,7 +930,7 @@ public class DaySummaryUI : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.1f);
         }
 
-        // 4. ตัวหนังสือค่อยๆ ทยอยแสดงผลทีละบรรทัด (Progressive Text Reveal)
+        // 6. ตัวหนังสือค่อยๆ ทยอยแสดงผลทีละบรรทัดบนหน้าขวา (Progressive Text Reveal)
         if (detailsLabel != null && ledgerLines != null)
         {
             System.Text.StringBuilder currentText = new System.Text.StringBuilder();
@@ -778,9 +952,26 @@ public class DaySummaryUI : MonoBehaviour
             detailsLabel.text = fullText;
         }
 
+        // คืนค่ามาตรฐานกรณีผู้เล่นกดข้าม (Fast-Forward Reset)
+        if (notebookContainer != null)
+        {
+            notebookContainer.localScale = baseNotebookScale;
+            notebookContainer.anchoredPosition = targetPos;
+        }
+        if (statusStampImage != null)
+        {
+            statusStampImage.rectTransform.localScale = Vector3.one;
+            statusStampImage.color = Color.white;
+            statusStampImage.gameObject.SetActive(true);
+        }
+        if (vignetteOverlayImage != null)
+        {
+            vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+        }
+
         isTextRevealing = false;
 
-        // 5. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
+        // 7. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
         if (promptLabel != null)
         {
             promptLabel.gameObject.SetActive(true);
@@ -788,7 +979,7 @@ public class DaySummaryUI : MonoBehaviour
         }
     }
 
-    private IEnumerator PlayStampSlapRoutine()
+    private IEnumerator PlayStampSlapRoutine(Vector2 currentNotebookPos)
     {
         if (statusStampImage == null) yield break;
         RectTransform rt = statusStampImage.rectTransform;
@@ -814,12 +1005,12 @@ public class DaySummaryUI : MonoBehaviour
         // Tiny rebound settle + slight notebook thump
         if (notebookContainer != null)
         {
-            notebookContainer.anchoredPosition = onScreenPos + new Vector2(0f, -6f);
+            notebookContainer.anchoredPosition = currentNotebookPos + new Vector2(0f, -8f);
         }
         yield return new WaitForSecondsRealtime(0.04f);
         if (notebookContainer != null)
         {
-            notebookContainer.anchoredPosition = onScreenPos;
+            notebookContainer.anchoredPosition = currentNotebookPos;
         }
 
         rt.localScale = Vector3.one;
@@ -849,6 +1040,14 @@ public class DaySummaryUI : MonoBehaviour
         isTransitioning = false;
         isTextRevealing = false;
         isFastForwardRequested = false;
+        if (vignetteOverlayImage != null)
+        {
+            vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+        }
+        if (notebookContainer != null && hasCapturedNotebookDefaults)
+        {
+            notebookContainer.localScale = baseNotebookScale;
+        }
         if (summaryPanel != null) summaryPanel.SetActive(false);
     }
 }

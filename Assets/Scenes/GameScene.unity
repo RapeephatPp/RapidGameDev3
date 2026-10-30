@@ -27560,6 +27560,10 @@ MonoBehaviour:
   slideDuration: 0.5
   offScreenPos: {x: 0, y: -1000}
   onScreenPos: {x: 0, y: 0}
+  leftPageZoom: 1.82
+  leftPageLocalCenterX: -10
+  peakVignetteAlpha: 0.85
+  vignetteOverlayImage: {fileID: 0}
 --- !u!114 &1651636377
 MonoBehaviour:
   m_ObjectHideFlags: 0
