@@ -24,6 +24,8 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private Sprite passedStampSprite;
     [Tooltip("Stamp sprite shown when quota is missed (Failed)")]
     [SerializeField] private Sprite failedStampSprite;
+    [Tooltip("Stamp sprite shown on intermediate days (Shift Complete)")]
+    [SerializeField] private Sprite shiftCompleteStampSprite;
     [Tooltip("Maximum random tilt angle (degrees, +/-) when the stamp slams down")]
     [SerializeField] private float stampRandomTiltRange = 12f;
 
@@ -58,6 +60,7 @@ public class DaySummaryUI : MonoBehaviour
     private void Awake()
     {
         ResolvePixelFonts();
+        ResolveStampSprites();
         BindOrCreateSummaryDraft();
         ApplyFontsToLabels();
 
@@ -130,6 +133,24 @@ public class DaySummaryUI : MonoBehaviour
         MakeFontPixelCrisp(detailsPixelFont);
         Font.textureRebuilt -= HandleFontTextureRebuilt;
         Font.textureRebuilt += HandleFontTextureRebuilt;
+    }
+
+    private void ResolveStampSprites()
+    {
+        if (shiftCompleteStampSprite == null)
+        {
+            Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
+            for (int i = 0; i < allSprites.Length; i++)
+            {
+                var s = allSprites[i];
+                if (s == null) continue;
+                if (s.name == "DayEndUI_6")
+                {
+                    shiftCompleteStampSprite = s;
+                    break;
+                }
+            }
+        }
     }
 
     private static void HandleFontTextureRebuilt(Font font)
@@ -242,7 +263,6 @@ public class DaySummaryUI : MonoBehaviour
             isTransitioning = true;
             if (lastSummary.isQuotaMet)
             {
-                // [แก้ไข] เปลี่ยนมาเรียกฟังก์ชันใหม่ เพื่อเลื่อนสมุดลงก่อนเฟด
                 StartCoroutine(HideNotebookThenExecute(() =>
                 {
                     isShowingSummary = false;
@@ -254,17 +274,31 @@ public class DaySummaryUI : MonoBehaviour
             {
                 StartCoroutine(HideNotebookThenExecute(() =>
                 {
-                    if (DayManager.Instance != null) DayManager.Instance.RetryDay();
+                    isShowingSummary = false;
+                    if (summaryPanel != null) summaryPanel.SetActive(false);
+                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
                 }));
             }
         }
         else if (Input.GetKeyDown(KeyCode.R))
         {
             isTransitioning = true;
-            StartCoroutine(HideNotebookThenExecute(() =>
+            if (lastSummary.isQuotaMet)
             {
-                if (DayManager.Instance != null) DayManager.Instance.RetryDay();
-            }));
+                StartCoroutine(HideNotebookThenExecute(() =>
+                {
+                    if (DayManager.Instance != null) DayManager.Instance.RetryDay();
+                }));
+            }
+            else
+            {
+                StartCoroutine(HideNotebookThenExecute(() =>
+                {
+                    isShowingSummary = false;
+                    if (summaryPanel != null) summaryPanel.SetActive(false);
+                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                }));
+            }
         }
     }
 
@@ -316,10 +350,25 @@ public class DaySummaryUI : MonoBehaviour
             isShowingSummary = true;
             isTransitioning = false;
 
-            if (titleLabel != null) titleLabel.text = $"DAY {summary.dayNumber} LOG";
+            if (titleLabel != null)
+            {
+                titleLabel.text = $"CYCLE {summary.cycleNumber} — DAY {summary.cycleDayIndex}/3 LOG";
+            }
 
-            Sprite targetStamp = summary.isQuotaMet ? passedStampSprite : failedStampSprite;
+            Sprite targetStamp = null;
+            if (summary.isDeadlineDay)
+            {
+                targetStamp = summary.isQuotaMet ? passedStampSprite : failedStampSprite;
+            }
+            else
+            {
+                // Intermediate general days (Days 1 & 2): Use Shift Complete stamp (DayEndUI_6)
+                if (shiftCompleteStampSprite == null) ResolveStampSprites();
+                targetStamp = shiftCompleteStampSprite != null ? shiftCompleteStampSprite : passedStampSprite;
+            }
+
             bool hasStampSprite = (statusStampImage != null && targetStamp != null);
+
             if (hasStampSprite)
             {
                 statusStampImage.sprite = targetStamp;
@@ -333,8 +382,16 @@ public class DaySummaryUI : MonoBehaviour
                 if (statusBadgeLabel != null)
                 {
                     statusBadgeLabel.gameObject.SetActive(true);
-                    statusBadgeLabel.text = summary.isQuotaMet ? "PAID IN FULL" : "IN THE RED";
-                    statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
+                    if (!summary.isDeadlineDay)
+                    {
+                        statusBadgeLabel.text = "SHIFT COMPLETE";
+                        statusBadgeLabel.color = goldColor;
+                    }
+                    else
+                    {
+                        statusBadgeLabel.text = summary.isQuotaMet ? "RENT PAID IN FULL" : "FORECLOSED / EVICTED";
+                        statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
+                    }
                 }
             }
 
@@ -355,7 +412,17 @@ public class DaySummaryUI : MonoBehaviour
 
                 // 2. หมวดรายจ่าย (Deductions)
                 sb.AppendLine("\n<b>— DEDUCTIONS —</b>");
-                sb.AppendLine(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"));
+                if (summary.isDeadlineDay)
+                {
+                    sb.AppendLine(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"));
+                }
+                else
+                {
+                    int daysRemaining = 3 - summary.cycleDayIndex;
+                    string dueText = daysRemaining == 1 ? "Due Tomorrow" : $"Due in {daysRemaining} days";
+                    sb.AppendLine(FormatLedgerRow("Rent Deadline", dueText, "#8B5A00"));
+                }
+
                 if (summary.brokenGlassesCount > 0)
                 {
                     sb.AppendLine(FormatLedgerRow($"Broken ({summary.brokenGlassesCount})", "-", summary.brokenGlassesCost, "#A61C1C"));
@@ -365,12 +432,13 @@ public class DaySummaryUI : MonoBehaviour
                     sb.AppendLine(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"));
                 }
 
-                // 3. กำไรสุทธิและเงินฝากเซฟ (Net Profit & Vault)
+                // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
                 sb.AppendLine("─────────────────");
                 string profitSign = summary.netProfit >= 0 ? "+" : "-";
                 string profitColor = summary.netProfit >= 0 ? "#1E6B2A" : "#A61C1C";
-                sb.AppendLine(FormatLedgerRow("Net Profit", profitSign, Mathf.Abs(summary.netProfit), profitColor));
-                sb.AppendLine(FormatLedgerRow("Vault Bank", "", summary.cumulativeBank, "#8B5A00"));
+                sb.AppendLine(FormatLedgerRow("Daily Net", profitSign, Mathf.Abs(summary.netProfit), profitColor));
+                sb.AppendLine(FormatLedgerRow("Cash in Hand", "", summary.cumulativeBank, "#8B5A00"));
+                sb.AppendLine(FormatLedgerRow("Cycle Target", $"${summary.cumulativeBank}/${summary.targetQuota}", summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00"));
 
                 // 4. บันทึกไดอารี่ของบาร์เทนเดอร์สาว
                 sb.AppendLine();
@@ -381,9 +449,18 @@ public class DaySummaryUI : MonoBehaviour
 
             if (promptLabel != null)
             {
-                promptLabel.text = summary.isQuotaMet
-                    ? "[SPACE] Next Day\n[R] Retry"
-                    : "[SPACE / R] Retry";
+                if (!summary.isDeadlineDay)
+                {
+                    promptLabel.text = "[SPACE] Next Day\n[R] Retry Shift";
+                }
+                else if (summary.isQuotaMet)
+                {
+                    promptLabel.text = $"[SPACE] Next Cycle (Day {summary.dayNumber + 1})\n[R] Retry Shift";
+                }
+                else
+                {
+                    promptLabel.text = "[SPACE / R] New Run (Start Day 1)";
+                }
             }
 
             if (summaryPanel != null) summaryPanel.SetActive(true);
@@ -403,6 +480,11 @@ public class DaySummaryUI : MonoBehaviour
     private string FormatLedgerRow(string label, string sign, int amount, string hexColor, int targetLen = 18)
     {
         string rawValue = string.IsNullOrEmpty(sign) ? $"${amount}" : $"{sign}${Mathf.Abs(amount)}";
+        return FormatLedgerRow(label, rawValue, hexColor, targetLen);
+    }
+
+    private string FormatLedgerRow(string label, string rawValue, string hexColor, int targetLen = 18)
+    {
         int visibleLen = label.Length + rawValue.Length;
         int dotsCount = Mathf.Max(2, targetLen - visibleLen);
         string dots = new string('.', dotsCount);
@@ -510,8 +592,8 @@ public class DaySummaryUI : MonoBehaviour
             }
         }
 
-        // 3. กรณีไม่ผ่านเกณฑ์ค่าเช่า (Failed Quota)
-        if (!s.isQuotaMet)
+        // 3. กรณีไม่ผ่านเกณฑ์ค่าเช่า (Failed Quota on Deadline Day)
+        if (!s.isQuotaMet && s.isDeadlineDay)
         {
             if (s.totalEarned <= 0)
             {

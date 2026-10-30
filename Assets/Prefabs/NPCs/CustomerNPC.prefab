@@ -419,38 +419,38 @@ MonoBehaviour:
   useAnimator: 1
   animationFps: 4
   idleFrames:
-  - {fileID: -2914884336283111925, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -1203431113568852642, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   frontStandingDrinkFrames:
-  - {fileID: 1128775672250325998, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: 1983717298727181564, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -4605766661277919025, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   backStandingDrinkFrames:
-  - {fileID: 5448715595411262022, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -1603950543851232122, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -5083714465069253808, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   sitFrames:
-  - {fileID: 673292701725952099, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -8858452220215480257, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   idleSitFrames:
-  - {fileID: -4460691335351662613, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: 7142890393498588512, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   sittingDrinkFrames:
-  - {fileID: 5819368244363864394, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -7806327264358548386, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: 116130580245390914, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   idleRightFrames:
-  - {fileID: 3832022674403628318, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: 4249419973747565044, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   idleLeftFrames:
-  - {fileID: -5688589620098244467, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -6808714128967106430, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   walkRightFrames:
-  - {fileID: 8439304548251255621, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -6675477226310276063, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   walkLeftFrames:
-  - {fileID: -3341327956683219304, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
-  - {fileID: -2615033452742317581, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}
   deadFrame: {fileID: 639511310860581514, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
   baseColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &-3552772787481519703

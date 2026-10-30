@@ -273,6 +273,27 @@ ScriptedImporter:
     edges: []
     tessellationDetail: 0
     uvTransform: {x: 0, y: 0}
+  - name: DayEndUI_6
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 446
+      y: 14
+      width: 52
+      height: 52
+    spriteID: 779999565f5a7d34ebeb55c621af8f15
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
   tileSetImportData:
   - name: Layer 1
     originalName: 
@@ -497,7 +518,7 @@ ScriptedImporter:
       cellRect:
         x: 35
         y: 57
-        width: 115
+        width: 166
         height: 64
       spriteId: f51544ab8bcb0e04aa1ec91da093c949
     linkedCells: []

@@ -482,7 +482,7 @@ public class SaloonShopUI : MonoBehaviour
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < currentDrawnContract.price)
         {
-            ShowNotice($"NOT ENOUGH MONEY IN VAULT! Need ${currentDrawnContract.price} (Have ${currentBank})", failRed);
+            ShowNotice($"NOT ENOUGH CASH! Need ${currentDrawnContract.price} (Have ${currentBank})", failRed);
             return;
         }
 
@@ -601,7 +601,7 @@ public class SaloonShopUI : MonoBehaviour
         int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (vaultLabel != null)
         {
-            vaultLabel.text = $"VAULT: ${bank}";
+            vaultLabel.text = $"CASH: ${bank}";
         }
     }
 

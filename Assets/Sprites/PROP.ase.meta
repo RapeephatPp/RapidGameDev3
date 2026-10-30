@@ -101,7 +101,7 @@ ScriptedImporter:
     addShadowCasters: 0
     generateIndividualEvents: 1
     generateSpriteAtlas: 1
-  platformSettingsDirtyTick: 639287743128511180
+  platformSettingsDirtyTick: 639289779186768782
   singleSpriteImportData:
   - name: 
     originalName: 
@@ -370,6 +370,48 @@ ScriptedImporter:
       width: 64
       height: 16
     spriteID: cb466fe9b7cdc314bb34d4bce0a28beb
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: PROP_11
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 89
+      y: 84
+      width: 5
+      height: 3
+    spriteID: d66f325e94ca7af44a112df84b292949
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: PROP_12
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 89
+      y: 90
+      width: 5
+      height: 3
+    spriteID: 912a259c592c04c4cb4df6d12523f8f8
     spriteBone: []
     spriteOutline: []
     vertices: []

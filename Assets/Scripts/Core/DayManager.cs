@@ -36,6 +36,9 @@ public struct DayProfile
 public struct DaySummaryData
 {
     public int dayNumber;
+    public int cycleNumber;
+    public int cycleDayIndex;
+    public bool isDeadlineDay;
     public int targetQuota;
     public int totalEarned;
     public int baseEarned;
@@ -104,13 +107,29 @@ public class DayManager : MonoBehaviour
     public static event Action<DaySummaryData> OnDayCompleted;
     public static event Action<int> OnDayStarted;                // dayNumber
 
-    // Getters
+    // Getters & 3-Day Cycle Properties
     public int CurrentDay => currentDay;
+    public int CurrentCycle => ((currentDay - 1) / 3) + 1;
+    public int CycleDayIndex => ((currentDay - 1) % 3) + 1;
+    public bool IsCycleDeadlineDay => CycleDayIndex == 3;
+
+    public int GetCycleQuota(int cycle)
+    {
+        if (cycle <= 1) return 250;
+        if (cycle == 2) return 550;
+        if (cycle == 3) return 950;
+        return 950 + (cycle - 3) * 450;
+    }
+
+    public int CurrentCycleQuota => GetCycleQuota(CurrentCycle);
+    public int CurrentQuota => CurrentCycleQuota;
+
     public DayPhase CurrentPhase => currentPhase;
+    public float PreparationDuration => preparationDuration;
+    public bool ShowContractOnDayOne => showContractOnDayOne;
     public float ShiftTimeRemaining => shiftTimeRemaining;
     public float TotalShiftDuration => totalShiftDuration;
     public int DailyTotalEarned => dailyTotalEarned;
-    public int CurrentQuota => GetProfileForDay(currentDay).targetQuota;
     public int CumulativeBank => cumulativeBank;
     public int DrinksServedCount => drinksServedCount;
     public int QuickdrawCount => quickdrawCount;
@@ -118,6 +137,7 @@ public class DayManager : MonoBehaviour
     public int BrokenGlassesCount => brokenGlassesCount;
     public int DailyFines => dailyFines;
 
+    private int dayStartWallet = 0;
     private Coroutine activeShiftCoroutine = null;
 
 
@@ -195,6 +215,7 @@ public class DayManager : MonoBehaviour
         dailyFines = 0;
         dailyInnocentShotCount = 0;
         isTimeFrozen = false;
+        dayStartWallet = cumulativeBank;
 
         if (currentDay == 1)
         {
@@ -247,7 +268,7 @@ public class DayManager : MonoBehaviour
         }
 
         OnDayStarted?.Invoke(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, 0);
         OnShiftTimeUpdated?.Invoke(shiftTimeRemaining, totalShiftDuration);
 
         if (activeShiftCoroutine != null)
@@ -358,21 +379,34 @@ public class DayManager : MonoBehaviour
     {
         SetPhase(DayPhase.ShiftSummary);
 
-        DayProfile profile = GetProfileForDay(currentDay);
-        int rent = profile.targetQuota;
-        bool quotaMet = dailyTotalEarned >= rent;
-        int netProfit = dailyTotalEarned - rent;
+        int cycleQuota = CurrentCycleQuota;
+        bool isDeadline = IsCycleDeadlineDay;
+        bool quotaMet = true;
 
-        if (quotaMet)
+        if (isDeadline)
         {
-            // Only actual Net Profit (surplus after paying rent & expenses) enters the permanent Vault!
-            cumulativeBank += Mathf.Max(0, netProfit);
+            quotaMet = cumulativeBank >= cycleQuota;
+            if (quotaMet)
+            {
+                // Pay rent from the cash pool
+                cumulativeBank -= cycleQuota;
+            }
         }
+        else
+        {
+            // Intermediate days (Day 1 & 2): Always pass to continue cycle
+            quotaMet = true;
+        }
+
+        int dayNetProfit = dailyTotalEarned;
 
         DaySummaryData summary = new DaySummaryData
         {
             dayNumber = currentDay,
-            targetQuota = rent,
+            cycleNumber = CurrentCycle,
+            cycleDayIndex = CycleDayIndex,
+            isDeadlineDay = isDeadline,
+            targetQuota = cycleQuota,
             totalEarned = dailyTotalEarned,
             baseEarned = dailyBaseEarned,
             tipsEarned = dailyTips,
@@ -384,7 +418,7 @@ public class DayManager : MonoBehaviour
             brokenGlassesCost = dailyBrokenCost,
             brokenGlassesCount = brokenGlassesCount,
             sheriffFines = dailyFines,
-            netProfit = netProfit
+            netProfit = dayNetProfit
         };
 
         Time.timeScale = 0f; // Freeze saloon gameplay during summary
@@ -403,6 +437,7 @@ public class DayManager : MonoBehaviour
         dailyTips += tip;
         dailyQuickdraw += quickdrawBonus;
         dailyTotalEarned += totalEarned;
+        cumulativeBank += totalEarned;
         drinksServedCount++;
 
         if (quickdrawBonus > 0)
@@ -410,16 +445,15 @@ public class DayManager : MonoBehaviour
             quickdrawCount++;
         }
 
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, totalEarned);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, totalEarned);
     }
 
     public void AddBounty(int amount, string label = "BOUNTY")
     {
         dailyTips += amount;
         dailyTotalEarned += amount;
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, amount);
+        cumulativeBank += amount;
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, amount);
     }
 
     public void IncrementDrinksServed()
@@ -431,8 +465,8 @@ public class DayManager : MonoBehaviour
     {
         dailyFines += amount;
         dailyTotalEarned = Mathf.Max(0, dailyTotalEarned - amount);
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -amount);
+        cumulativeBank = Mathf.Max(0, cumulativeBank - amount);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, -amount);
     }
 
     /// <summary>
@@ -475,8 +509,8 @@ public class DayManager : MonoBehaviour
         brokenGlassesCount++;
 
         dailyTotalEarned = Mathf.Max(0, dailyTotalEarned - cost);
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, -cost);
+        cumulativeBank = Mathf.Max(0, cumulativeBank - cost);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, -cost);
 
         ServeJuiceManager.Instance?.SpawnFloatingText(worldPos + Vector3.up * 0.45f, $"-${cost}", new Color(0.95f, 0.28f, 0.22f), 1.0f);
         SaloonHUD.ShowNotification($"💥 BROKEN GLASS! (-${cost})", new Color(1f, 0.35f, 0.35f));
@@ -487,8 +521,7 @@ public class DayManager : MonoBehaviour
         if (cumulativeBank >= amount)
         {
             cumulativeBank -= amount;
-            DayProfile profile = GetProfileForDay(currentDay);
-            OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+            OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, 0);
             return true;
         }
         return false;
@@ -501,31 +534,29 @@ public class DayManager : MonoBehaviour
     public void AddMoneyToVault(int amount)
     {
         cumulativeBank = Mathf.Max(0, cumulativeBank + amount);
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, 0);
     }
 
     public void SetVault(int amount)
     {
         cumulativeBank = Mathf.Max(0, amount);
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, 0);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, 0);
     }
 
     public void AddDailyEarnings(int amount)
     {
         dailyTotalEarned = Mathf.Max(0, dailyTotalEarned + amount);
         dailyTips += amount;
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, amount);
+        cumulativeBank += amount;
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, amount);
     }
 
     public void SetDailyEarnings(int amount)
     {
         int delta = amount - dailyTotalEarned;
         dailyTotalEarned = Mathf.Max(0, amount);
-        DayProfile profile = GetProfileForDay(currentDay);
-        OnEarningsUpdated?.Invoke(dailyTotalEarned, profile.targetQuota, delta);
+        cumulativeBank = Mathf.Max(0, cumulativeBank + delta);
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, delta);
     }
 
     public void AddShiftTime(float seconds)
@@ -558,7 +589,7 @@ public class DayManager : MonoBehaviour
         // [K] - Complete current shift with quota met
         if (Input.GetKeyDown(KeyCode.K))
         {
-            dailyTotalEarned = Mathf.Max(dailyTotalEarned, CurrentQuota);
+            cumulativeBank = Mathf.Max(cumulativeBank, CurrentCycleQuota);
             CompleteShift();
         }
 #endif
@@ -573,6 +604,19 @@ public class DayManager : MonoBehaviour
     public void RetryDay()
     {
         Time.timeScale = 1f;
+        cumulativeBank = dayStartWallet;
         StartDay(currentDay);
+    }
+
+    public void RestartRun()
+    {
+        Time.timeScale = 1f;
+        cumulativeBank = 0;
+        dayStartWallet = 0;
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.ResetAllUpgrades();
+        }
+        StartDay(1);
     }
 }

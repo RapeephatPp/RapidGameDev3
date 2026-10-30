@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -166,6 +166,17 @@ public class SaloonHUD : MonoBehaviour
         if (quickdrawLabel == null) quickdrawLabel = FindTextInHierarchy("QuickdrawText");
         if (toastLabel == null) toastLabel = FindTextInHierarchy("ToastText");
 
+        if (dayLabel != null)
+        {
+            dayLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            dayLabel.verticalOverflow = VerticalWrapMode.Overflow;
+            RectTransform drt = dayLabel.rectTransform;
+            if (drt != null && drt.sizeDelta.x < 380f)
+            {
+                drt.sizeDelta = new Vector2(380f, drt.sizeDelta.y);
+            }
+        }
+
         Canvas canvas = GetComponentInParent<Canvas>();
         if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null) return;
@@ -226,10 +237,10 @@ public class SaloonHUD : MonoBehaviour
             if (topRightGo != null)
             {
                 if (quotaLabel == null)
-                    quotaLabel = GetOrCreateChildText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "QUOTA:  / ", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF);
+                    quotaLabel = GetOrCreateChildText(topRightGo.transform, "QuotaText", new Vector2(0, -6), new Vector2(320, 28), "GOAL: $0 / $250", 24, FontStyle.Bold, goldAccentColor, TextAnchor.UpperRight, statsF);
 
                 if (bankLabel == null)
-                    bankLabel = GetOrCreateChildText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "VAULT: ", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF);
+                    bankLabel = GetOrCreateChildText(topRightGo.transform, "BankText", new Vector2(0, -36), new Vector2(320, 22), "CASH: $0  [DAY 1/3]", 18, FontStyle.Normal, parchmentColor, TextAnchor.UpperRight, statsF);
             }
         }
 
@@ -283,7 +294,14 @@ public class SaloonHUD : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
-        if (dayLabel != null) dayLabel.text = $"DAY {day}";
+        if (dayLabel != null)
+        {
+            dayLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            dayLabel.verticalOverflow = VerticalWrapMode.Overflow;
+            int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : 1;
+            int cycleDay = DayManager.Instance != null ? DayManager.Instance.CycleDayIndex : 1;
+            dayLabel.text = $"DAY {day} (CYCLE {cycle} - {cycleDay}/3)";
+        }
         if (drinksServedLabel != null) drinksServedLabel.gameObject.SetActive(false);
         if (quickdrawLabel != null) quickdrawLabel.gameObject.SetActive(false);
     }
@@ -332,17 +350,18 @@ public class SaloonHUD : MonoBehaviour
         }
     }
 
-    private void HandleEarningsUpdated(int totalEarned, int quota, int delta)
+    private void HandleEarningsUpdated(int walletCash, int cycleQuota, int delta)
     {
         if (quotaLabel != null)
         {
-            quotaLabel.text = $"QUOTA: ${totalEarned} / ${quota}";
-            quotaLabel.color = (totalEarned >= quota) ? successGreen : goldAccentColor;
+            quotaLabel.text = $"GOAL: ${walletCash} / ${cycleQuota}";
+            quotaLabel.color = (walletCash >= cycleQuota) ? successGreen : goldAccentColor;
         }
 
         if (bankLabel != null && DayManager.Instance != null)
         {
-            bankLabel.text = $"VAULT: ${DayManager.Instance.CumulativeBank}";
+            int cycleDay = DayManager.Instance.CycleDayIndex;
+            bankLabel.text = $"CASH: ${walletCash}  [DAY {cycleDay}/3]";
         }
     }
 
