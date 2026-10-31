@@ -106,6 +106,11 @@ public class CupLiquid : MonoBehaviour
         if (liquidRenderer != null)
         {
             liquidRenderer.color = color;
+            Material liqMat = Cup.GetLiquidMaterial();
+            if (liqMat != null && liquidRenderer.sharedMaterial != liqMat)
+            {
+                liquidRenderer.sharedMaterial = liqMat;
+            }
         }
     }
 }

@@ -20,6 +20,8 @@ public class Cup
     public float AirTiltAngle { get; set; }
     public Vector2 SquashStretchScale { get; set; } = Vector2.one;
     public float LiquidSloshAngle { get; set; } = 0f;
+    public float LiquidSloshVelocity { get; set; } = 0f;
+    public float LiquidWaveAmplitude { get; set; } = 0f;
     public float ClinkCooldown { get; set; }
     public float EdgeTeeterTimer { get; set; }
     public float PeakTeeterRatio { get; set; }
@@ -79,6 +81,8 @@ public class Cup
         AirTiltAngle = 0f;
         SquashStretchScale = Vector2.one;
         LiquidSloshAngle = 0f;
+        LiquidSloshVelocity = 0f;
+        LiquidWaveAmplitude = 0f;
         ClinkCooldown = 0f;
         EdgeTeeterTimer = 0f;
         PeakTeeterRatio = 0f;
@@ -87,6 +91,27 @@ public class Cup
     public static Color GetRandomLiquidColor()
     {
         return DefaultDrinkPalette[UnityEngine.Random.Range(0, DefaultDrinkPalette.Length)];
+    }
+
+    private static Material s_liquidMaterial = null;
+
+    public static Material GetLiquidMaterial()
+    {
+        if (s_liquidMaterial == null)
+        {
+#if UNITY_EDITOR
+            s_liquidMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_LiquidSlosh.mat");
+#endif
+            if (s_liquidMaterial == null)
+            {
+                Shader shader = Shader.Find("Custom/LiquidSlosh2D");
+                if (shader != null)
+                {
+                    s_liquidMaterial = new Material(shader) { name = "Runtime_LiquidSlosh" };
+                }
+            }
+        }
+        return s_liquidMaterial;
     }
 
     /// <summary>
@@ -142,6 +167,13 @@ public class Cup
 
             liqSr.sprite = prefabLiquidSr.sprite;
             liqSr.color = liquidColor;
+
+            Material liqMat = GetLiquidMaterial();
+            if (liqMat != null && liqSr.sharedMaterial != liqMat)
+            {
+                liqSr.sharedMaterial = liqMat;
+            }
+
             liqSr.sortingLayerID = targetRenderer.sortingLayerID;
             liqSr.sortingOrder = targetRenderer.sortingOrder - 1;
             liqSr.enabled = targetRenderer.enabled;

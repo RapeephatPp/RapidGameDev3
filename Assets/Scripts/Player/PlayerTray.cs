@@ -66,6 +66,11 @@ public class PlayerTray : MonoBehaviour
     [Tooltip("Duration in seconds of temporary fall protection when a pyramid tray is picked up")]
     [SerializeField] private float pyramidPickupGraceDuration = 1.0f;
 
+    [Header("Liquid Slosh & Fill")]
+    [Tooltip("Default fill height of drinks on tray (0.95 = nice full glass)")]
+    [Range(0.5f, 1.0f)]
+    [SerializeField] private float liquidFillAmount = 0.95f;
+
     [Header("Legacy / UI Wobble Gauge Mapping")]
     [SerializeField] private float maxWobble = 100f;
 
@@ -99,6 +104,13 @@ public class PlayerTray : MonoBehaviour
     private float lastLandTime = -10f;
     private int consecutiveJumpCount = 0;
     private float panicSweatTimer = 0f;
+
+    // Liquid shader property IDs and cached PropertyBlock
+    private static readonly int SloshAnglePropId = Shader.PropertyToID("_SloshAngle");
+    private static readonly int WaveAmpPropId = Shader.PropertyToID("_WaveAmp");
+    private static readonly int ColorPropId = Shader.PropertyToID("_Color");
+    private static readonly int FillAmountPropId = Shader.PropertyToID("_FillAmount");
+    private MaterialPropertyBlock liquidPropBlock;
 
     // Events
     public event Action<float, float> OnWobbleChanged; // current, max
@@ -141,6 +153,8 @@ public class PlayerTray : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        liquidPropBlock = new MaterialPropertyBlock();
+        if (liquidFillAmount < 0.5f) liquidFillAmount = 0.95f;
         movement = GetComponent<PlayerMovement>();
         if (movement == null) movement = GetComponentInParent<PlayerMovement>();
 
@@ -271,6 +285,9 @@ public class PlayerTray : MonoBehaviour
             float tiltDir = Mathf.Abs(cup.SlideVelocity) > 0.05f ? -Mathf.Sign(cup.SlideVelocity) : tiltSide;
             cup.AirTiltAngle = Mathf.Clamp(cup.AirTiltAngle + tiltDir * UnityEngine.Random.Range(14f, 25f), -32f, 32f);
 
+            cup.LiquidWaveAmplitude = Mathf.Max(cup.LiquidWaveAmplitude, 0.035f);
+            cup.LiquidSloshVelocity += UnityEngine.Random.Range(-12f, 12f);
+
             if (consecutiveJumpCount >= 2 && UnityEngine.Random.value < 0.6f)
             {
                 SpawnSpillDroplets(GetCupWorldPosition(cup), cup.LiquidColor, UnityEngine.Random.Range(1, 3), new Vector2(cup.SlideVelocity, cup.HopVelocityY));
@@ -322,6 +339,9 @@ public class PlayerTray : MonoBehaviour
             float offBalanceKick = isCarelessLanding ? (-tiltSide * Mathf.Lerp(0.25f, 0.58f, landRatio)) : 0f;
             cup.SlideVelocity += (downhillKick + offBalanceKick) * invSqrtWeight;
             cup.AirTiltAngle = Mathf.Clamp(-cup.SlideVelocity * 26f + (-tiltSide * 16f * landRatio), -32f, 32f);
+
+            cup.LiquidWaveAmplitude = Mathf.Max(cup.LiquidWaveAmplitude, Mathf.Lerp(0.025f, 0.08f, landRatio));
+            cup.LiquidSloshVelocity += tiltSide * Mathf.Lerp(15f, 55f, landRatio);
 
             if (Mathf.Abs(cup.LocalX) > trayHalfWidth * 0.65f && absAngle > 8f)
             {
@@ -1041,12 +1061,7 @@ public class PlayerTray : MonoBehaviour
                 oddCup.SquashStretchScale = Vector2.MoveTowards(oddCup.SquashStretchScale, Vector2.one, dt * 4.2f);
                 oddCupRenderer.transform.localScale = new Vector3(oddCup.SquashStretchScale.x, oddCup.SquashStretchScale.y, 1f);
 
-                Transform liqChild = oddCupRenderer.transform.Find("liquid");
-                if (liqChild != null)
-                {
-                    float slosh = Mathf.Clamp((trayAngleZ * 0.35f) + (oddCup.SlideVelocity * 24f), -28f, 28f);
-                    liqChild.localRotation = Quaternion.Euler(0f, 0f, slosh);
-                }
+                UpdateLiquidSlosh(oddCup, oddCupRenderer.transform, dt);
 
                 float oddBaseY = traySurfaceTopY + (oddCup.ColliderSize.y * 0.5f) + oddCup.HopOffsetY;
                 oddCupRenderer.transform.localPosition = new Vector3(oddCup.LocalX, oddBaseY, 0f);
@@ -1075,12 +1090,7 @@ public class PlayerTray : MonoBehaviour
             cup.SquashStretchScale = Vector2.MoveTowards(cup.SquashStretchScale, Vector2.one, dt * 4.2f);
             sr.transform.localScale = new Vector3(cup.SquashStretchScale.x, cup.SquashStretchScale.y, 1f);
 
-            Transform liquidChild = sr.transform.Find("liquid");
-            if (liquidChild != null)
-            {
-                float slosh = Mathf.Clamp((trayAngleZ * 0.35f) + (cup.SlideVelocity * 24f), -28f, 28f);
-                liquidChild.localRotation = Quaternion.Euler(0f, 0f, slosh);
-            }
+            UpdateLiquidSlosh(cup, sr.transform, dt);
 
             float speedHop = Mathf.Abs(Mathf.Sin(Time.time * 18f)) * Mathf.Clamp01(Mathf.Abs(cup.SlideVelocity) * 0.6f) * 0.032f;
             float teeterHangX = (teeterRatio > 0.05f) ? (Mathf.Sign(cup.LocalX) * teeterRatio * 0.095f) : 0f;
@@ -1129,6 +1139,47 @@ public class PlayerTray : MonoBehaviour
         {
             sr.color = Color.white;
             sr.transform.localRotation = Quaternion.Euler(0f, 0f, totalVisualAngle);
+        }
+    }
+
+    private void UpdateLiquidSlosh(Cup cup, Transform cupTransform, float dt)
+    {
+        if (cup == null || cupTransform == null) return;
+        Transform liquidChild = cupTransform.Find("liquid");
+        if (liquidChild == null) return;
+
+        float cupTilt = cup.IsAirborneOnTray ? cup.AirTiltAngle : (cup.AirTiltAngle * 0.35f);
+        float cupTotalTilt = trayAngleZ + cupTilt;
+
+        // Gravity horizon: water surface tilts opposite to cup tilt to stay level with the ground.
+        // Inertial slosh: angular velocity of the tray and horizontal movement shift water further.
+        float playerVelX = movement != null ? movement.Velocity.x : 0f;
+        float inertiaSlosh = -trayAngularVel * 0.08f - cup.SlideVelocity * 12f - playerVelX * 1.2f;
+        float targetSlosh = Mathf.Clamp(-cupTotalTilt + inertiaSlosh, -45f, 45f);
+
+        // Fluid spring-damper
+        float kSpring = 28f;
+        float damping = 7.5f;
+        float springAccel = -kSpring * (cup.LiquidSloshAngle - targetSlosh) - damping * cup.LiquidSloshVelocity;
+        cup.LiquidSloshVelocity += springAccel * dt;
+        cup.LiquidSloshAngle += cup.LiquidSloshVelocity * dt;
+        cup.LiquidSloshAngle = Mathf.Clamp(cup.LiquidSloshAngle, -45f, 45f);
+
+        // Wave amplitude decays back to 0 (calm still water)
+        cup.LiquidWaveAmplitude = Mathf.MoveTowards(cup.LiquidWaveAmplitude, 0f, 0.15f * dt);
+
+        liquidChild.localRotation = Quaternion.identity;
+
+        SpriteRenderer liqSr = liquidChild.GetComponent<SpriteRenderer>();
+        if (liqSr != null)
+        {
+            if (liquidPropBlock == null) liquidPropBlock = new MaterialPropertyBlock();
+            liqSr.GetPropertyBlock(liquidPropBlock);
+            liquidPropBlock.SetFloat(SloshAnglePropId, cup.LiquidSloshAngle);
+            liquidPropBlock.SetFloat(WaveAmpPropId, cup.LiquidWaveAmplitude);
+            liquidPropBlock.SetColor(ColorPropId, cup.LiquidColor);
+            liquidPropBlock.SetFloat(FillAmountPropId, liquidFillAmount);
+            liqSr.SetPropertyBlock(liquidPropBlock);
         }
     }
 
@@ -1566,6 +1617,8 @@ public class PlayerTray : MonoBehaviour
             if (liqSr != null)
             {
                 liqSr.color = liquidCol;
+                Material liqMat = Cup.GetLiquidMaterial();
+                if (liqMat != null) liqSr.sharedMaterial = liqMat;
                 liqSr.sortingLayerID = sr.sortingLayerID;
                 liqSr.sortingOrder = sr.sortingOrder - 1;
                 liqSr.enabled = true;
@@ -1589,6 +1642,8 @@ public class PlayerTray : MonoBehaviour
                     SpriteRenderer newLiqSr = liqGo.AddComponent<SpriteRenderer>();
                     newLiqSr.sprite = prefabLiqSr.sprite;
                     newLiqSr.color = liquidCol;
+                    Material liqMat = Cup.GetLiquidMaterial();
+                    if (liqMat != null) newLiqSr.sharedMaterial = liqMat;
                     newLiqSr.sortingLayerID = sr.sortingLayerID;
                     newLiqSr.sortingOrder = sr.sortingOrder - 1;
                     newLiqSr.enabled = true;
@@ -1768,6 +1823,10 @@ public class PlayerTray : MonoBehaviour
         if (clip != null && audioSource != null)
         {
             audioSource.PlayOneShot(clip);
+        }
+        for (int i = 0; i < cups.Count; i++)
+        {
+            cups[i].LiquidWaveAmplitude = Mathf.Max(cups[i].LiquidWaveAmplitude, 0.025f);
         }
     }
 
