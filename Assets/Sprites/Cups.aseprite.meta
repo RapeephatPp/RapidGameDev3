@@ -156,9 +156,9 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 7
-      y: 135
+      y: 136
       width: 20
-      height: 3
+      height: 2
     spriteID: bf7560f67c6b2144da0834251db2c1cd
     spriteBone: []
     spriteOutline: []

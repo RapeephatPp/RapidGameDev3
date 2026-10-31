@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -1564,7 +1564,13 @@ public class BartenderCounter : MonoBehaviour
         {
             if (slotIsPyramid)
             {
-                if (!tray.HasDrinks)
+                if (tray.MaxSlots < 3)
+                {
+                    SaloonHUD.ShowNotification("UPGRADE TO 3-SLOT TRAY TO CARRY PYRAMID TOWER!", new Color(1f, 0.45f, 0.35f));
+                    PlaySound(noOrderSound);
+                    slot.TriggerWarningShake();
+                }
+                else if (!tray.HasDrinks)
                 {
                     TrayOrder pyramidOrder = slot.TakeTray();
                     if (pyramidOrder != null)

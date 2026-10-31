@@ -6,8 +6,19 @@ using UnityEngine;
 public class PlayerTray : MonoBehaviour
 {
     [Header("Tray Capacity")]
-    [Tooltip("Total available slots on the head tray (default: 3)")]
-    [SerializeField] private int maxSlots = 3;
+    [Tooltip("Starting tray slot capacity (1, 2, or 3)")]
+    [Range(1, 3)]
+    [SerializeField] private int startingCapacity = 1;
+    [Tooltip("Current available slots on the head tray")]
+    [SerializeField] private int maxSlots = 1;
+
+    [Header("Dynamic Tray Sizing & Sprites")]
+    [Tooltip("Sprite for 1-slot tray (Cups_73: 10x2)")]
+    [SerializeField] private Sprite tray1SlotSprite;
+    [Tooltip("Sprite for 2-slot tray (Cups_72: 15x2)")]
+    [SerializeField] private Sprite tray2SlotSprite;
+    [Tooltip("Sprite for 3-slot tray (Cups_0: 20x2)")]
+    [SerializeField] private Sprite tray3SlotSprite;
 
     [Header("Tray Hierarchy & Auto-Hide")]
     [Tooltip("Transform of the Tray GameObject on the head")]
@@ -21,15 +32,35 @@ public class PlayerTray : MonoBehaviour
     [Tooltip("Hide tray from head when carrying 0 drinks")]
     [SerializeField] private bool autoHideWhenEmpty = true;
 
-    [Header("Simulated Tray & Cup Physics")]
+    [Header("Simulated Tray & Cup Physics (Tuned for Higher Spill Risk)")]
     [Tooltip("Half-width of the tray board before a sliding cup falls off the edge")]
-    [SerializeField] private float trayHalfWidth = 0.42f;
+    [SerializeField] private float trayHalfWidth = 0.37f;
     [Tooltip("Minimum spacing between cups on the tray before they clink together")]
     [SerializeField] private float cupCollisionSpacing = 0.20f;
     [Tooltip("Relative impact speed when cups collide or slam that causes cracking")]
-    [SerializeField] private float clinkCrackSpeedThreshold = 0.92f;
+    [SerializeField] private float clinkCrackSpeedThreshold = 0.82f;
     [Tooltip("Maximum angle before the tray tips over critically")]
     [SerializeField] private float maxTrayAngle = 44f;
+
+    [Header("Edge Spill & Balance Difficulty Tuning")]
+    [Tooltip("ระยะเวลาที่แก้วหมิ่นเหม่เกาะขอบถาดก่อนร่วง (ยิ่งน้อยยิ่งตกง่าย เดิม 0.68 -> แนะนำ 0.24)")]
+    [SerializeField] private float maxTeeterDuration = 0.24f;
+    [Tooltip("ความเร็วที่แก้วพุ่งชนขอบแล้วเหินข้ามขอบตกทันทีโดยไม่ติดขอบกั้น")]
+    [SerializeField] private float rimOverflySpeedThreshold = 0.72f;
+    [Tooltip("องศาความเอียงของถาดที่ทำให้แก้วไหลหลุดขอบอย่างรวดเร็ว (เดิม 33 -> แนะนำ 22)")]
+    [SerializeField] private float criticalTiltAngle = 22f;
+    [Tooltip("ความแรงในการไถลของแก้วตามความเอียงถาด (เดิม 3.4 -> แนะนำ 5.4)")]
+    [SerializeField] private float slopeSlideGravity = 5.4f;
+    [Tooltip("ความแรงในการไถลของแก้วจากแรงเหวี่ยงตอนเดิน/เบรก (เดิม 0.082 -> แนะนำ 0.125)")]
+    [SerializeField] private float inertiaSlideFactor = 0.125f;
+    [Tooltip("ความฝืดพื้นฐานของพื้นถาด (ยิ่งน้อยแก้วยิ่งลื่นไหลนาน เดิม 2.0 -> แนะนำ 1.15)")]
+    [SerializeField] private float baseTrayFriction = 1.15f;
+    [Tooltip("แรงดึงแก้วกลับเข้าช่องกลางอัตโนมัติ (เดิม 1.45 -> ลดเหลือ 0.30 เพื่อไม่ให้ดูดกลับเองง่ายๆ)")]
+    [SerializeField] private float centeringStrength = 0.30f;
+    [Tooltip("แรงโน้มถ่วงจากน้ำหนักแก้วที่กดให้ถาดเอียงคว่ำ (เดิม 88 -> แนะนำ 125)")]
+    [SerializeField] private float cupWeightTorqueStrength = 125f;
+    [Tooltip("แรงสปริงมือที่ช่วยดึงถาดกลับมาตั้งตรง (เดิม 25 -> ลดเหลือ 15 เพื่อให้ถาดเอียงค้างง่ายขึ้น)")]
+    [SerializeField] private float handSelfLevelingSpring = 15f;
 
     [Header("Pyramid Balance & Grace")]
     [Tooltip("Duration in seconds of temporary fall protection when a pyramid tray is picked up")]
@@ -119,7 +150,8 @@ public class PlayerTray : MonoBehaviour
         }
 
         ResolveHierarchyReferences();
-        EnsureVisualSlots();
+        ResolveTraySprites();
+        SetTrayCapacity(startingCapacity);
 
         if (trayTransform == null)
         {
@@ -143,6 +175,8 @@ public class PlayerTray : MonoBehaviour
             movement.OnLanded += HandlePlayerLanded;
         }
 
+        DayManager.OnDayStarted += HandleDayStarted;
+
         UpdateVisualSlots();
     }
 
@@ -154,12 +188,17 @@ public class PlayerTray : MonoBehaviour
             movement.OnJumped -= HandlePlayerJumped;
             movement.OnLanded -= HandlePlayerLanded;
         }
+        DayManager.OnDayStarted -= HandleDayStarted;
     }
 
-    /// <summary>
-    /// Called immediately before/after teleporting between floors at a staircase so
-    /// teleport position deltas or ceiling contacts never jolt or break cups on the tray.
-    /// </summary>
+    private void HandleDayStarted(int day)
+    {
+        if (day == 1)
+        {
+            SetTrayCapacity(startingCapacity);
+        }
+    }
+
     public void NotifyStairTeleport()
     {
         stairTeleportGraceTimer = 0.45f;
@@ -194,23 +233,20 @@ public class PlayerTray : MonoBehaviour
         }
         lastJumpTime = Time.time;
 
-        // Repeated jump spam builds destructive angular resonance!
-        float spamResonance = 1f + Mathf.Clamp(consecutiveJumpCount - 1, 0, 4) * 0.42f;
+        float spamResonance = 1f + Mathf.Clamp(consecutiveJumpCount - 1, 0, 4) * 0.48f;
 
         float playerSpeedX = movement != null ? movement.Velocity.x : 0f;
         float absSpeedX = Mathf.Abs(playerSpeedX);
         float speedRatio = Mathf.Clamp01(absSpeedX / 6.5f);
 
-        // Tray dips down briefly on takeoff then springs up
         trayBobVelY = (isDoubleJump ? -0.95f : -0.72f) * spamResonance;
 
-        // Jumping while moving or while the tray is already tilted swings the tray much harder!
         float tiltSide = Mathf.Abs(trayAngleZ) > 3f
             ? Mathf.Sign(trayAngleZ)
             : (Mathf.Abs(playerSpeedX) > 0.4f ? -Mathf.Sign(playerSpeedX) : (movement != null ? -movement.FacingDirection : 1f));
 
-        float existingTiltFactor = 1f + Mathf.Clamp01(Mathf.Abs(trayAngleZ) / 20f) * 0.95f;
-        float jumpAngularKick = (isDoubleJump ? 96f : 68f) * (0.65f + 0.65f * speedRatio) * existingTiltFactor * spamResonance;
+        float existingTiltFactor = 1f + Mathf.Clamp01(Mathf.Abs(trayAngleZ) / 18f) * 1.15f;
+        float jumpAngularKick = (isDoubleJump ? 112f : 82f) * (0.65f + 0.65f * speedRatio) * existingTiltFactor * spamResonance;
         trayAngularVel += tiltSide * jumpAngularKick;
 
         for (int i = 0; i < cups.Count; i++)
@@ -219,23 +255,19 @@ public class PlayerTray : MonoBehaviour
             float cupWeight = cup.Data != null ? Mathf.Max(0.5f, cup.Data.WobbleWeightMultiplier) : 1f;
             float invSqrtWeight = 1f / Mathf.Sqrt(cupWeight);
 
-            // Squash & stretch: stretch vertically on jump takeoff!
             cup.SquashStretchScale = new Vector2(0.82f, 1.25f);
 
-            // Launch cups visibly upward above the tray!
             float baseHopVel = (isDoubleJump
-                ? UnityEngine.Random.Range(1.52f, 1.95f)
-                : UnityEngine.Random.Range(1.22f, 1.58f)) * (1f + (consecutiveJumpCount - 1) * 0.14f);
+                ? UnityEngine.Random.Range(1.58f, 2.05f)
+                : UnityEngine.Random.Range(1.28f, 1.68f)) * (1f + (consecutiveJumpCount - 1) * 0.16f);
             cup.HopVelocityY = Mathf.Max(cup.HopVelocityY, baseHopVel * invSqrtWeight);
-            cup.HopOffsetY = Mathf.Max(cup.HopOffsetY, 0.022f);
+            cup.HopOffsetY = Mathf.Max(cup.HopOffsetY, 0.025f);
 
-            // Horizontal drift impulse if jumping at speed or with a tilted tray
-            float slopeDrift = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad) * (isDoubleJump ? 0.46f : 0.32f);
-            float inertiaDrift = -Mathf.Clamp(playerSpeedX / 6.5f, -1f, 1f) * (isDoubleJump ? 0.30f : 0.20f);
-            float spread = (cups.Count > 1) ? ((i - (cups.Count - 1) * 0.5f) * (isDoubleJump ? 0.18f : 0.11f)) : 0f;
+            float slopeDrift = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad) * (isDoubleJump ? 0.62f : 0.45f);
+            float inertiaDrift = -Mathf.Clamp(playerSpeedX / 6.5f, -1f, 1f) * (isDoubleJump ? 0.38f : 0.26f);
+            float spread = (cups.Count > 1) ? ((i - (cups.Count - 1) * 0.5f) * (isDoubleJump ? 0.22f : 0.14f)) : 0f;
             cup.SlideVelocity += (slopeDrift + inertiaDrift + spread) * invSqrtWeight * spamResonance;
 
-            // Expressive mid-air tilt while floating
             float tiltDir = Mathf.Abs(cup.SlideVelocity) > 0.05f ? -Mathf.Sign(cup.SlideVelocity) : tiltSide;
             cup.AirTiltAngle = Mathf.Clamp(cup.AirTiltAngle + tiltDir * UnityEngine.Random.Range(14f, 25f), -32f, 32f);
 
@@ -259,19 +291,17 @@ public class PlayerTray : MonoBehaviour
         float landRatio = Mathf.Clamp01((fallSpeed - 2.0f) / 11.5f);
         if (landRatio <= 0.02f) return;
 
-        // Tray compresses downward on landing impact and springs back up
         trayBobVelY -= Mathf.Lerp(0.85f, 2.1f, landRatio);
 
         float absAngle = Mathf.Abs(trayAngleZ);
         float playerSpeedX = movement != null ? Mathf.Abs(movement.Velocity.x) : 0f;
-        bool isCarelessLanding = absAngle > 8.0f || playerSpeedX > 4.2f;
+        bool isCarelessLanding = absAngle > 6.5f || playerSpeedX > 3.8f;
 
         float tiltSide = absAngle > 2.0f
             ? Mathf.Sign(trayAngleZ)
             : (movement != null && Mathf.Abs(movement.Velocity.x) > 0.3f ? -Mathf.Sign(movement.Velocity.x) : (UnityEngine.Random.value > 0.5f ? 1f : -1f));
 
-        // Caution check: landing while the tray is tilted or while sprinting whips the tray hard
-        float landingTorqueMult = isCarelessLanding ? Mathf.Lerp(75f, 175f, landRatio) : Mathf.Lerp(22f, 52f, landRatio);
+        float landingTorqueMult = isCarelessLanding ? Mathf.Lerp(90f, 195f, landRatio) : Mathf.Lerp(32f, 68f, landRatio);
         trayAngularVel += tiltSide * landingTorqueMult;
 
         float slopeSin = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad);
@@ -282,23 +312,20 @@ public class PlayerTray : MonoBehaviour
             float cupWeight = cup.Data != null ? Mathf.Max(0.5f, cup.Data.WobbleWeightMultiplier) : 1f;
             float invSqrtWeight = 1f / Mathf.Sqrt(cupWeight);
 
-            // Squash on landing!
             cup.SquashStretchScale = new Vector2(1.28f, 0.72f);
 
-            // Cups bounce upward off the tray on touchdown!
-            float bounceVel = Mathf.Lerp(0.85f, 1.85f, landRatio) * invSqrtWeight * UnityEngine.Random.Range(0.92f, 1.10f);
+            float bounceVel = Mathf.Lerp(0.95f, 1.95f, landRatio) * invSqrtWeight * UnityEngine.Random.Range(0.92f, 1.10f);
             cup.HopVelocityY = Mathf.Max(cup.HopVelocityY, bounceVel);
-            cup.HopOffsetY = Mathf.Max(cup.HopOffsetY, 0.015f);
+            cup.HopOffsetY = Mathf.Max(cup.HopOffsetY, 0.018f);
 
-            // Downhill slide kick on landing if tray is not level
-            float downhillKick = slopeSin * Mathf.Lerp(0.38f, 0.95f, landRatio);
-            float offBalanceKick = isCarelessLanding ? (-tiltSide * Mathf.Lerp(0.18f, 0.44f, landRatio)) : 0f;
+            float downhillKick = slopeSin * Mathf.Lerp(0.52f, 1.25f, landRatio);
+            float offBalanceKick = isCarelessLanding ? (-tiltSide * Mathf.Lerp(0.25f, 0.58f, landRatio)) : 0f;
             cup.SlideVelocity += (downhillKick + offBalanceKick) * invSqrtWeight;
             cup.AirTiltAngle = Mathf.Clamp(-cup.SlideVelocity * 26f + (-tiltSide * 16f * landRatio), -32f, 32f);
 
-            if (Mathf.Abs(cup.LocalX) > 0.30f && absAngle > 10f)
+            if (Mathf.Abs(cup.LocalX) > trayHalfWidth * 0.65f && absAngle > 8f)
             {
-                cup.EdgeTeeterTimer += landRatio * 0.36f;
+                cup.EdgeTeeterTimer += landRatio * 0.45f;
             }
 
             if (landRatio > 0.35f)
@@ -315,7 +342,7 @@ public class PlayerTray : MonoBehaviour
         if (absAngle > 15f && landRatio > 0.40f && Time.time - lastRoughLandingNotifyTime > 1.8f)
         {
             lastRoughLandingNotifyTime = Time.time;
-            SaloonHUD.ShowNotification(" ROUGH LANDING! LEVEL YOUR TRAY BEFORE LANDING!", new Color(1f, 0.72f, 0.25f));
+            SaloonHUD.ShowNotification("ROUGH LANDING! LEVEL YOUR TRAY BEFORE LANDING!", new Color(1f, 0.72f, 0.25f));
         }
     }
 
@@ -330,6 +357,104 @@ public class PlayerTray : MonoBehaviour
         if (trayRenderer == null && trayTransform != null)
         {
             trayRenderer = trayTransform.GetComponent<SpriteRenderer>();
+        }
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        ResolveTraySprites();
+    }
+#endif
+
+    private void ResolveTraySprites()
+    {
+        if (tray1SlotSprite != null && tray2SlotSprite != null && tray3SlotSprite != null) return;
+
+#if UNITY_EDITOR
+        var cupAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/Cups.aseprite");
+        if (cupAssets != null)
+        {
+            foreach (var a in cupAssets)
+            {
+                if (a is Sprite s)
+                {
+                    if (tray1SlotSprite == null && s.name == "Cups_73") tray1SlotSprite = s;
+                    if (tray2SlotSprite == null && s.name == "Cups_72") tray2SlotSprite = s;
+                    if (tray3SlotSprite == null && s.name == "Cups_0") tray3SlotSprite = s;
+                }
+            }
+        }
+#endif
+
+        if (tray1SlotSprite == null || tray2SlotSprite == null || tray3SlotSprite == null)
+        {
+            Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
+            for (int i = 0; i < allSprites.Length; i++)
+            {
+                Sprite s = allSprites[i];
+                if (s == null) continue;
+                if (tray1SlotSprite == null && s.name == "Cups_73") tray1SlotSprite = s;
+                if (tray2SlotSprite == null && s.name == "Cups_72") tray2SlotSprite = s;
+                if (tray3SlotSprite == null && s.name == "Cups_0") tray3SlotSprite = s;
+            }
+        }
+
+        if (tray3SlotSprite == null && trayRenderer != null && trayRenderer.sprite != null)
+        {
+            tray3SlotSprite = trayRenderer.sprite;
+        }
+    }
+
+    public void SetTrayCapacity(int slots)
+    {
+        maxSlots = Mathf.Clamp(slots, 1, 3);
+        ResolveTraySprites();
+
+        Sprite targetSprite = maxSlots switch
+        {
+            1 => tray1SlotSprite != null ? tray1SlotSprite : tray3SlotSprite,
+            2 => tray2SlotSprite != null ? tray2SlotSprite : tray3SlotSprite,
+            _ => tray3SlotSprite
+        };
+
+        if (trayRenderer != null && targetSprite != null)
+        {
+            trayRenderer.sprite = targetSprite;
+        }
+
+        // บีบระยะขอบตกให้กระชับขึ้นเล็กน้อย เพื่อให้แก้วไถลตกขอบได้ง่ายและเร้าใจขึ้น
+        trayHalfWidth = maxSlots switch
+        {
+            1 => 0.17f,
+            2 => 0.27f,
+            _ => 0.37f
+        };
+
+        if (trayTransform != null)
+        {
+            BoxCollider2D col = trayTransform.GetComponent<BoxCollider2D>();
+            if (col != null)
+            {
+                float colWidth = maxSlots switch
+                {
+                    1 => 0.625f,
+                    2 => 0.9375f,
+                    _ => 1.25f
+                };
+                col.size = new Vector2(colWidth, col.size.y);
+            }
+        }
+
+        EnsureVisualSlots();
+        UpdateVisualSlots();
+    }
+
+    public void UpgradeTray()
+    {
+        if (maxSlots < 3)
+        {
+            SetTrayCapacity(maxSlots + 1);
         }
     }
 
@@ -394,6 +519,23 @@ public class PlayerTray : MonoBehaviour
 
     private void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (Input.GetKeyDown(KeyCode.Alpha1))
+        {
+            SetTrayCapacity(1);
+            SaloonHUD.ShowNotification("[DEBUG] Tray Capacity: 1 Slot (Cups_73)", new Color(0.4f, 1f, 0.5f));
+        }
+        else if (Input.GetKeyDown(KeyCode.Alpha2))
+        {
+            SetTrayCapacity(2);
+            SaloonHUD.ShowNotification("[DEBUG] Tray Capacity: 2 Slots (Cups_72)", new Color(0.4f, 1f, 0.5f));
+        }
+        else if (Input.GetKeyDown(KeyCode.Alpha3))
+        {
+            SetTrayCapacity(3);
+            SaloonHUD.ShowNotification("[DEBUG] Tray Capacity: 3 Slots (Cups_0)", new Color(0.4f, 1f, 0.5f));
+        }
+#endif
         SimulateTrayAndCupsPhysics(Time.deltaTime);
     }
 
@@ -432,7 +574,6 @@ public class PlayerTray : MonoBehaviour
         float verticalAccelY = deltaVelY / dt;
         lastPlayerVelY = targetVelY;
 
-        // Detect snap turn (player flipping left/right while carrying drinks)
         int currentFacing = movement != null ? movement.FacingDirection : lastFacingDir;
         bool snappedTurn = (currentFacing != lastFacingDir);
         lastFacingDir = currentFacing;
@@ -456,24 +597,22 @@ public class PlayerTray : MonoBehaviour
             return;
         }
 
-        // Simulate vertical spring bob of the tray board itself
         float traySpringAccel = (-trayBobOffsetY * 65f) - (trayBobVelY * 9.5f);
         trayBobVelY += traySpringAccel * dt;
         trayBobOffsetY = Mathf.Clamp(trayBobOffsetY + trayBobVelY * dt, -0.11f, 0.14f);
 
-        // Apply punchy snap-turn jolt when player reverses direction at speed
-        if (snappedTurn && Mathf.Abs(targetVelX) > 1.2f && stairTeleportGraceTimer <= 0f)
+        // หันหลังกลับตัวกะทันหัน (Snap-Turn) เหวี่ยงถาดและแก้วแรงขึ้น
+        if (snappedTurn && Mathf.Abs(targetVelX) > 1.0f && stairTeleportGraceTimer <= 0f)
         {
             float turnDir = -currentFacing;
-            float airTurnMult = isGrounded ? 1f : 1.35f;
-            trayAngularVel += turnDir * 95f * airTurnMult;
+            float airTurnMult = isGrounded ? 1.15f : 1.55f;
+            trayAngularVel += turnDir * 115f * airTurnMult;
             for (int i = 0; i < cups.Count; i++)
             {
-                cups[i].SlideVelocity += -turnDir * 0.36f * airTurnMult;
+                cups[i].SlideVelocity += -turnDir * 0.48f * airTurnMult;
             }
         }
 
-        // Walking step cadence creates visible, bouncy waiter-tray swing while moving on the ground
         float absSpeed = Mathf.Abs(targetVelX);
         float walkSwayTorque = 0f;
         float walkCupJostle = 0f;
@@ -481,15 +620,15 @@ public class PlayerTray : MonoBehaviour
         {
             float speedRatio = Mathf.Clamp01(absSpeed / 6.5f);
             walkCycleTimer += dt * Mathf.Lerp(7.5f, 13.5f, speedRatio);
-            walkSwayTorque = Mathf.Sin(walkCycleTimer) * (78f * speedRatio);
-            walkCupJostle = Mathf.Cos(walkCycleTimer) * (0.62f * speedRatio);
+            walkSwayTorque = Mathf.Sin(walkCycleTimer) * (92f * speedRatio);
+            walkCupJostle = Mathf.Cos(walkCycleTimer) * (0.78f * speedRatio);
         }
 
         float weightTorqueMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.CupWeightTorqueMultiplier : 1f;
         float slideSpeedMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.CupSlideSpeedMultiplier : 1f;
         float frictionMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.TrayFrictionMultiplier : 1f;
 
-        // 1. Calculate Center of Mass (CoM) of all cups on the tray
+        // 1. คำนวณจุดศูนย์ถ่วง (Center of Mass - CoM) ของแก้วทั้งหมดบนถาด
         float weightedSumX = 0f;
         for (int i = 0; i < cups.Count; i++)
         {
@@ -497,26 +636,23 @@ public class PlayerTray : MonoBehaviour
             weightedSumX += cups[i].LocalX * w;
         }
 
-        // 2. High-Impact Swinging Tray Physics
-        // While airborne (!isGrounded), the player has no solid footing: self-leveling hand spring is weaker
-        // and horizontal air-steering destabilizes the tray much more strongly!
+        // 2. ฟิสิกส์การแกว่งของถาด (ปรับให้น้ำหนักแก้วกดถาดเอียงแรงขึ้น และลดสปริงมือลง)
         bool isPyramidOrder = cups.Count > 0 && currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid;
         bool isPyramidProtected = isPyramidOrder && pyramidPickupGraceTimer > 0f;
         float effectiveMaxAngle = isPyramidOrder ? 28f : Mathf.Max(38f, maxTrayAngle);
 
         if (isPyramidProtected)
         {
-            // Rapidly damp angular velocity and gently pull tray angle level during the 1-second pickup grace
             trayAngularVel = Mathf.MoveTowards(trayAngularVel, 0f, 65f * dt);
             trayAngleZ = Mathf.MoveTowards(trayAngleZ, 0f, 22f * dt);
         }
         else
         {
-            float comHeightMult = isPyramidOrder ? 2.15f : 1.0f;
-            float comTorque = -weightedSumX * (isGrounded ? 88f : 108f) * comHeightMult;
-            float accelTorque = Mathf.Clamp(smoothedAccelX, -35f, 35f) * (isGrounded ? 9.5f : 13.2f) * comHeightMult;
-            float handSpringTorque = -trayAngleZ * (isGrounded ? 25f : 13.5f);
-            float dampingTorque = -trayAngularVel * (isGrounded ? 2.3f : 1.55f);
+            float comHeightMult = isPyramidOrder ? 2.25f : 1.0f;
+            float comTorque = -weightedSumX * (isGrounded ? cupWeightTorqueStrength : cupWeightTorqueStrength * 1.25f) * comHeightMult;
+            float accelTorque = Mathf.Clamp(smoothedAccelX, -35f, 35f) * (isGrounded ? 11.5f : 15.5f) * comHeightMult;
+            float handSpringTorque = -trayAngleZ * (isGrounded ? handSelfLevelingSpring : handSelfLevelingSpring * 0.5f);
+            float dampingTorque = -trayAngularVel * (isGrounded ? 1.85f : 1.25f);
 
             trayAngularVel += (comTorque + accelTorque + walkSwayTorque + handSpringTorque + dampingTorque) * dt;
             trayAngleZ += trayAngularVel * dt;
@@ -524,7 +660,7 @@ public class PlayerTray : MonoBehaviour
             if (Mathf.Abs(trayAngleZ) >= effectiveMaxAngle)
             {
                 trayAngleZ = Mathf.Sign(trayAngleZ) * effectiveMaxAngle;
-                trayAngularVel *= -0.25f;
+                trayAngularVel *= -0.15f;
             }
         }
 
@@ -534,15 +670,14 @@ public class PlayerTray : MonoBehaviour
             trayTransform.localPosition = originalTrayLocalPos + new Vector3(0f, trayBobOffsetY, 0f);
         }
 
-        // 3. Simulate Individual Cup Vertical Float (HopOffsetY) & Horizontal Sliding along the Tray
-        float slopeGravityAccel = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad) * 3.4f * slideSpeedMult;
-        float inertiaSlideAccel = -Mathf.Clamp(smoothedAccelX, -35f, 35f) * 0.082f * slideSpeedMult;
-        float baseViscousDamping = 2.0f * frictionMult;
+        // 3. ฟิสิกส์การลอยและการไถลของแก้วแต่ละใบ (ไหลเร็วขึ้น ลื่นขึ้น และดูดกลับเข้ากลางน้อยลง)
+        float slopeGravityAccel = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad) * slopeSlideGravity * slideSpeedMult;
+        float inertiaSlideAccel = -Mathf.Clamp(smoothedAccelX, -35f, 35f) * inertiaSlideFactor * slideSpeedMult;
+        float baseViscousDamping = baseTrayFriction * frictionMult;
 
         const float cupGravity = 4.35f;
         const float maxHopHeight = 0.34f;
 
-        // Zero-G apex lift when player decelerates upward / begins falling in mid-air
         float apexZeroGLift = (!isGrounded && verticalAccelY < -4f && targetVelY > -5.5f && stairTeleportGraceTimer <= 0f)
             ? Mathf.Clamp(-verticalAccelY * 0.045f, 0f, 1.35f)
             : 0f;
@@ -575,11 +710,9 @@ public class PlayerTray : MonoBehaviour
                     if (cup.HopVelocityY > 0f) cup.HopVelocityY *= 0.35f;
                 }
 
-                // Expressive mid-air wobble tilt while cup is floating above the tray
                 float targetAirTilt = Mathf.Clamp((-cup.SlideVelocity * 24f) + (trayAngleZ * 0.45f), -30f, 30f);
                 cup.AirTiltAngle = Mathf.Lerp(cup.AirTiltAngle, targetAirTilt, dt * 8f);
 
-                // Cup Smackdown onto the tray board!
                 if (cup.HopOffsetY <= 0f)
                 {
                     float impactSpeed = -cup.HopVelocityY;
@@ -587,9 +720,7 @@ public class PlayerTray : MonoBehaviour
 
                     if (impactSpeed > 0.45f)
                     {
-                        // Squash horizontally on smackdown!
                         cup.SquashStretchScale = new Vector2(1.24f, 0.76f);
-                        // Secondary micro-bounce on the wooden tray
                         cup.HopVelocityY = impactSpeed * 0.33f;
                     }
                     else
@@ -597,14 +728,12 @@ public class PlayerTray : MonoBehaviour
                         cup.HopVelocityY = 0f;
                     }
 
-                    // Landing back onto a tilted tray converts vertical impact into downhill slide & tray torque!
                     if (impactSpeed > 0.32f && stairTeleportGraceTimer <= 0f)
                     {
-                        float downhillSlideKick = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad) * impactSpeed * 0.65f;
+                        float downhillSlideKick = -Mathf.Sin(trayAngleZ * Mathf.Deg2Rad) * impactSpeed * 0.85f;
                         cup.SlideVelocity += downhillSlideKick * invSqrtWeight;
 
-                        // Off-center cup smackdown tilts the tray toward the side it landed on
-                        trayAngularVel += -cup.LocalX * impactSpeed * 45f * cupWeight;
+                        trayAngularVel += -cup.LocalX * impactSpeed * 55f * cupWeight;
 
                         if (impactSpeed > 0.68f)
                         {
@@ -617,10 +746,9 @@ public class PlayerTray : MonoBehaviour
                             PlayClink(cup.Data?.ClinkSound);
                         }
 
-                        // If cup smacks down right on the rim while tray is tilted outward, add teeter danger!
-                        if (Mathf.Abs(cup.LocalX) > 0.30f && (-trayAngleZ * Mathf.Sign(cup.LocalX)) > 8f)
+                        if (Mathf.Abs(cup.LocalX) > trayHalfWidth * 0.68f && (-trayAngleZ * Mathf.Sign(cup.LocalX)) > 6f)
                         {
-                            cup.EdgeTeeterTimer += impactSpeed * 0.25f;
+                            cup.EdgeTeeterTimer += impactSpeed * 0.35f;
                         }
                     }
                 }
@@ -633,8 +761,6 @@ public class PlayerTray : MonoBehaviour
             }
 
             // --- 3B. Horizontal Sliding Physics ---
-            // While floating above the tray (IsAirborneOnTray), the cup isn't touching the wood surface:
-            // centering groove force vanishes and friction drops drastically so airborne cups drift freely!
             bool cupAirborne = cup.IsAirborneOnTray;
             float targetSlotX;
             if (isPyramidOrder)
@@ -642,7 +768,7 @@ public class PlayerTray : MonoBehaviour
                 if (cup.LayerIndex == 0)
                 {
                     int baseIdx = Mathf.Clamp(i, 0, 2);
-                    targetSlotX = (baseIdx - 1) * 0.22f; // -0.22, 0, 0.22
+                    targetSlotX = (baseIdx - 1) * 0.22f;
                 }
                 else if (cup.LayerIndex == 1)
                 {
@@ -660,28 +786,37 @@ public class PlayerTray : MonoBehaviour
             }
             else
             {
-                targetSlotX = (cups.Count == 1) ? 0f : ((i - (cups.Count - 1) * 0.5f) * 0.20f);
+                if (cups.Count == 1)
+                {
+                    targetSlotX = 0f;
+                }
+                else if (cups.Count == 2)
+                {
+                    targetSlotX = (i == 0) ? -0.11f : 0.11f;
+                }
+                else
+                {
+                    targetSlotX = (i - (cups.Count - 1) * 0.5f) * 0.20f;
+                }
             }
 
-            float levelFactor = cupAirborne ? 0f : Mathf.Clamp01(1f - (Mathf.Abs(trayAngleZ) / 16f));
-            float centeringAccel = (targetSlotX - cup.LocalX) * 1.45f * levelFactor;
+            // แรงดึงเข้ากลางทำงานเบาลงมาก และเฉพาะตอนถาดตั้งตรง (< 8 องศา) เท่านั้น
+            float levelFactor = cupAirborne ? 0f : Mathf.Clamp01(1f - (Mathf.Abs(trayAngleZ) / 8f));
+            float centeringAccel = (targetSlotX - cup.LocalX) * centeringStrength * levelFactor;
 
-            // Counter-Steer Catch Bonus: if cup is near the rim and player accelerates/steers to catch it,
-            // give a responsive inward restoring pull & tilt recovery!
+            // ลด Counter-Steer Catch ลงเพื่อให้ผู้เล่นต้องกะจังหวะเลี้ยงถาดเองจริงๆ
             float counterSteerCatch = 0f;
-            if (Mathf.Abs(cup.LocalX) > 0.24f)
+            if (Mathf.Abs(cup.LocalX) > trayHalfWidth * 0.70f)
             {
                 float side = Mathf.Sign(cup.LocalX);
-                if (inertiaSlideAccel * side < -0.04f)
+                if (inertiaSlideAccel * side < -0.05f)
                 {
-                    counterSteerCatch = inertiaSlideAccel * 0.78f;
-                    trayAngularVel += side * Mathf.Abs(inertiaSlideAccel) * 8f * dt;
+                    counterSteerCatch = inertiaSlideAccel * 0.25f;
                 }
             }
 
             if (isPyramidProtected)
             {
-                // Firm formation stabilization during 1-second pickup grace
                 cup.HopOffsetY = 0f;
                 cup.HopVelocityY = 0f;
                 cup.AirTiltAngle = 0f;
@@ -691,19 +826,19 @@ public class PlayerTray : MonoBehaviour
             }
             else
             {
-                float layerInertiaMult = 1.0f + (cup.LayerIndex * 0.55f);
-                float effectiveSlopeAccel = cupAirborne ? (slopeGravityAccel * 0.65f) : slopeGravityAccel;
-                float effectiveInertiaAccel = (cupAirborne ? (inertiaSlideAccel * 1.25f) : inertiaSlideAccel) * layerInertiaMult;
+                float layerInertiaMult = 1.0f + (cup.LayerIndex * 0.65f);
+                float effectiveSlopeAccel = cupAirborne ? (slopeGravityAccel * 0.75f) : slopeGravityAccel;
+                float effectiveInertiaAccel = (cupAirborne ? (inertiaSlideAccel * 1.35f) : inertiaSlideAccel) * layerInertiaMult;
                 float totalCupAccel = effectiveSlopeAccel + centeringAccel + counterSteerCatch + ((effectiveInertiaAccel + walkCupJostle) * invSqrtWeight);
 
-                float effectiveDamping = cupAirborne ? (baseViscousDamping * 0.28f) : baseViscousDamping;
+                float effectiveDamping = cupAirborne ? (baseViscousDamping * 0.25f) : baseViscousDamping;
                 cup.SlideVelocity += totalCupAccel * dt;
                 cup.SlideVelocity *= Mathf.Exp(-effectiveDamping * dt);
                 cup.LocalX += cup.SlideVelocity * dt;
             }
         }
 
-        // 4. Resolve Cup-to-Cup Collisions using each cup's actual BoxCollider2D width!
+        // 4. Resolve Cup-to-Cup Collisions
         if (cups.Count > 1)
         {
             for (int i = 0; i < cups.Count - 1; i++)
@@ -713,7 +848,6 @@ public class PlayerTray : MonoBehaviour
                     Cup cupA = cups[i];
                     Cup cupB = cups[j];
 
-                    // Only collide horizontally with cups in the same layer
                     if (cupA.LayerIndex != cupB.LayerIndex) continue;
 
                     float deltaX = cupB.LocalX - cupA.LocalX;
@@ -739,19 +873,19 @@ public class PlayerTray : MonoBehaviour
                             cupB.ClinkCooldown = 0.65f;
 
                             Cup victim = Mathf.Abs(cupA.SlideVelocity) >= Mathf.Abs(cupB.SlideVelocity) ? cupA : cupB;
-                            InflictPhysicalImpactOnCup(victim, "ðŸ’¥ CUPS CLINKED HARD! GLASS CRACKED!");
+                            InflictPhysicalImpactOnCup(victim, "CUPS CLINKED HARD! GLASS CRACKED!");
                         }
                     }
                 }
             }
         }
 
-        // 5. Tray Rim Bumper & Spillover (Airborne cups slide over the rim; grounded cups teeter tightly!)
-        float rimLimit = trayHalfWidth > 0f ? trayHalfWidth : 0.42f;
-        float maxTeeterDuration = 0.68f; // Tightened from 1.45f!
+        // 5. ขอบถาดและการร่วงหล่น (ปรับให้ตกขอบไวขึ้นมาก และไถลแรงพุ่งข้ามขอบได้ทันที)
+        float rimLimit = trayHalfWidth > 0f ? trayHalfWidth : 0.37f;
+        float effectiveTeeterLimit = Mathf.Max(0.08f, maxTeeterDuration);
 
         float absAngleZ = Mathf.Abs(trayAngleZ);
-        bool isCriticallyTilted = absAngleZ > 33f;
+        bool isCriticallyTilted = absAngleZ > criticalTiltAngle;
 
         for (int i = cups.Count - 1; i >= 0; i--)
         {
@@ -760,7 +894,6 @@ public class PlayerTray : MonoBehaviour
 
             if (isPyramidProtected)
             {
-                // Absolute fall immunity & rim buffer during the 1-second pickup grace!
                 cup.EdgeTeeterTimer = 0f;
                 cup.LocalX = Mathf.Clamp(cup.LocalX, -rimLimit * 0.90f, rimLimit * 0.90f);
                 continue;
@@ -768,69 +901,73 @@ public class PlayerTray : MonoBehaviour
 
             float absX = Mathf.Abs(cup.LocalX);
             float side = Mathf.Sign(cup.LocalX);
-            bool isAboveRim = cup.HopOffsetY > 0.030f;
+            bool isAboveRim = cup.HopOffsetY > 0.018f;
 
-            // If the cup is floating in the air above the rim, the wooden bumper does not hold it!
-            if (isAboveRim)
+            // 5A. ถ้าแก้วลอยอยู่เหนือขอบถาดแม้แต่นิดเดียว จะพุ่งข้ามขอบตกทันที!
+            if (isAboveRim && absX >= rimLimit * 0.96f)
             {
-                if (absX >= rimLimit * 1.05f)
-                {
-                    // Cup flew right over the rim in mid-air!
-                    HandleCupFallOffEdge(cup);
-                    continue;
-                }
+                HandleCupFallOffEdge(cup);
+                continue;
             }
-            else if (isCriticallyTilted && side == -Mathf.Sign(trayAngleZ) && absX > 0.36f)
+
+            // 5B. ถ้าถาดเอียงเกินมุมวิกฤต (criticalTiltAngle) แก้วฝั่งที่ลาดลงจะเทร่วงตกขอบอย่างรวดเร็ว
+            if (isCriticallyTilted && side == -Mathf.Sign(trayAngleZ) && absX >= rimLimit * 0.78f)
             {
-                // Extreme tilt: downhill cups rapidly spill over the rim
-                cup.EdgeTeeterTimer += dt * 3.5f;
-                cup.SlideVelocity += side * 2.2f * dt;
-                if (cup.EdgeTeeterTimer >= maxTeeterDuration * 0.65f || absX >= rimLimit * 1.05f)
+                cup.EdgeTeeterTimer += dt * 4.5f;
+                cup.SlideVelocity += side * 3.0f * dt;
+                if (cup.EdgeTeeterTimer >= effectiveTeeterLimit * 0.45f || absX >= rimLimit)
                 {
                     HandleCupFallOffEdge(cup);
                     continue;
                 }
             }
-            else if (absX >= rimLimit)
+
+            // 5C. เมื่อแก้วไถลมาถึงขอบถาด
+            if (absX >= rimLimit)
             {
-                // Clamp cup against the raised wooden tray rim
+                float outwardVel = cup.SlideVelocity * side;
+                float outwardTiltDeg = -trayAngleZ * side; // ค่าบวกแปลว่าถาดเอียงเทลงไปทางฝั่งที่แก้วอยู่
+
+                // ถ้ายูสเซอร์สไลด์แก้วมาชนขอบแรงเกินเกณฑ์ หรือชนขอบในขณะที่ถาดเอียงเทลง ให้เหินข้ามขอบตกทันที!
+                if (stairTeleportGraceTimer <= 0f &&
+                    (outwardVel >= rimOverflySpeedThreshold || (outwardVel >= 0.38f && outwardTiltDeg >= 10f) || outwardTiltDeg >= 18f))
+                {
+                    HandleCupFallOffEdge(cup);
+                    continue;
+                }
+
                 cup.LocalX = side * rimLimit;
 
-                // Absorb outward velocity against the rim
-                float outwardVel = cup.SlideVelocity * side;
+                // ไม่เด้งแก้วกลับเข้าข้างในอีกต่อไป แค่ซับความเร็วไว้ที่ขอบ
                 if (outwardVel > 0f)
                 {
-                    if (outwardVel > 0.70f && cup.ClinkCooldown <= 0f)
+                    if (outwardVel > 0.45f && cup.ClinkCooldown <= 0f)
                     {
-                        cup.ClinkCooldown = 0.40f;
+                        cup.ClinkCooldown = 0.35f;
                         PlayClink(cup.Data?.ClinkSound);
-                        cup.EdgeTeeterTimer += 0.22f;
+                        cup.EdgeTeeterTimer += 0.14f;
                         SpawnSpillDroplets(GetCupWorldPosition(cup), cup.LiquidColor, 2, new Vector2(cup.SlideVelocity, 1.2f));
                     }
-                    cup.SlideVelocity = -side * Mathf.Min(0.12f, outwardVel * 0.20f);
+                    cup.SlideVelocity = 0f;
                 }
 
-                // Check if tray is actively tipping downward toward this rim
-                float outwardTiltDeg = -trayAngleZ * side; // Positive when tray tilts down toward 'side'
                 float outwardForce = (slopeGravityAccel + inertiaSlideAccel) * side;
+                float airborneRimBonus = cup.IsAirborneOnTray ? 1.8f : 1.0f;
 
-                // If the cup is also airborne right at the rim while the tray is tilted, teeter builds faster!
-                float airborneRimBonus = cup.IsAirborneOnTray ? 1.4f : 1.0f;
-
-                if ((outwardTiltDeg > 5.0f || outwardForce > 0.18f) && stairTeleportGraceTimer <= 0f)
+                // สะสมเวลาตกขอบเร็วขึ้นแม้ถาดเอียงเพียงเล็กน้อย (> 2.5 องศา)
+                if ((outwardTiltDeg > 2.5f || outwardForce > 0.08f) && stairTeleportGraceTimer <= 0f)
                 {
-                    float tiltSeverity = Mathf.Lerp(0.95f, 2.5f, Mathf.InverseLerp(5.0f, effectiveMaxAngle, Mathf.Max(5.0f, outwardTiltDeg))) * airborneRimBonus;
+                    float tiltSeverity = Mathf.Lerp(1.25f, 3.2f, Mathf.InverseLerp(2.5f, effectiveMaxAngle, Mathf.Max(2.5f, outwardTiltDeg))) * airborneRimBonus;
                     cup.EdgeTeeterTimer += dt * tiltSeverity;
-                    float ratio = Mathf.Clamp01(cup.EdgeTeeterTimer / maxTeeterDuration);
+                    float ratio = Mathf.Clamp01(cup.EdgeTeeterTimer / effectiveTeeterLimit);
                     if (ratio > cup.PeakTeeterRatio) cup.PeakTeeterRatio = ratio;
 
-                    // Spawn frantic panic droplets if teetering on the edge
-                    if (ratio > 0.35f && UnityEngine.Random.value < 0.20f)
+                    if (ratio > 0.30f && UnityEngine.Random.value < 0.25f)
                     {
                         SpawnSpillDroplets(GetCupWorldPosition(cup), cup.LiquidColor, 1, new Vector2(side * 1.5f, 0.8f));
                     }
 
-                    if (cup.EdgeTeeterTimer >= maxTeeterDuration)
+                    if (cup.EdgeTeeterTimer >= effectiveTeeterLimit)
                     {
                         HandleCupFallOffEdge(cup);
                         continue;
@@ -838,48 +975,45 @@ public class PlayerTray : MonoBehaviour
                 }
                 else
                 {
-                    // Slower decay so danger accumulates across multiple rapid jumps!
-                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.65f);
-                    cup.SlideVelocity -= side * 0.22f * dt;
+                    // ลดความเร็วในการฟื้นตัวของ Teeter ลง เพื่อให้ความเสี่ยงสะสมต่อเนื่อง
+                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.35f);
                 }
             }
             else
             {
-                // Cup is away from the rim -> gradual decay
                 if (cup.EdgeTeeterTimer > 0f)
                 {
-                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.75f);
+                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.45f);
                     if (cup.EdgeTeeterTimer <= 0.01f && cup.PeakTeeterRatio >= 0.55f)
                     {
                         cup.PeakTeeterRatio = 0f;
-                        SaloonHUD.ShowNotification("âœ¨ CLOSE SAVE! TRAY STEADIED!", new Color(0.45f, 1f, 0.65f));
+                        SaloonHUD.ShowNotification("CLOSE SAVE! TRAY STEADIED!", new Color(0.45f, 1f, 0.65f));
                     }
                 }
             }
         }
 
-        // 6. Update Wobble Gauge (0..100) based on edge proximity, teeter danger, and airborne height
+        // 6. Update Wobble Gauge (0..100)
         float maxDangerRatio = 0f;
         for (int i = 0; i < cups.Count; i++)
         {
-            float posRatio = (Mathf.Abs(cups[i].LocalX) / rimLimit) * 0.62f;
-            float teeterRatio = Mathf.Clamp01(cups[i].EdgeTeeterTimer / maxTeeterDuration) * 0.35f;
+            float posRatio = (Mathf.Abs(cups[i].LocalX) / rimLimit) * 0.65f;
+            float teeterRatio = Mathf.Clamp01(cups[i].EdgeTeeterTimer / effectiveTeeterLimit) * 0.35f;
             float airDanger = Mathf.Clamp01(cups[i].HopOffsetY / maxHopHeight) * 0.18f;
             float cupDanger = Mathf.Clamp01(posRatio + teeterRatio + airDanger);
             if (cupDanger > maxDangerRatio) maxDangerRatio = cupDanger;
         }
-        float angleRatio = (Mathf.Abs(trayAngleZ) / Mathf.Max(1f, effectiveMaxAngle)) * 0.75f;
+        float angleRatio = (Mathf.Abs(trayAngleZ) / Mathf.Max(1f, effectiveMaxAngle)) * 0.80f;
         float dangerRatio = Mathf.Clamp01(Mathf.Max(maxDangerRatio, angleRatio));
         currentWobble = dangerRatio * maxWobble;
         OnWobbleChanged?.Invoke(currentWobble, maxWobble);
 
-        // Visual panic sweat drops popping when tray is in critical danger of tipping
-        if (dangerRatio > 0.65f && HasDrinks)
+        if (dangerRatio > 0.60f && HasDrinks)
         {
             panicSweatTimer -= Time.deltaTime;
             if (panicSweatTimer <= 0f)
             {
-                panicSweatTimer = UnityEngine.Random.Range(0.25f, 0.42f);
+                panicSweatTimer = UnityEngine.Random.Range(0.22f, 0.38f);
                 float sweatDir = (movement != null ? movement.FacingDirection : 1f);
                 Vector3 headPos = transform.position + Vector3.up * 1.35f;
                 ServeJuiceManager.Instance?.SpawnSweatDrop(headPos, sweatDir);
@@ -891,12 +1025,11 @@ public class PlayerTray : MonoBehaviour
         }
 
         // 7. Update visual positions on tray
-        UpdateCupSlotPositionsOnTray(rimLimit, maxTeeterDuration);
+        UpdateCupSlotPositionsOnTray(rimLimit, effectiveTeeterLimit);
     }
 
-    private void UpdateCupSlotPositionsOnTray(float rimLimit, float maxTeeterDuration)
+    private void UpdateCupSlotPositionsOnTray(float rimLimit, float maxTeeterLimit)
     {
-        // Tray surface top is at ~0.0625f above tray center; place each cup flush using half its BoxCollider2D height!
         const float traySurfaceTopY = 0.0625f;
         float dt = Time.deltaTime;
 
@@ -917,7 +1050,7 @@ public class PlayerTray : MonoBehaviour
 
                 float oddBaseY = traySurfaceTopY + (oddCup.ColliderSize.y * 0.5f) + oddCup.HopOffsetY;
                 oddCupRenderer.transform.localPosition = new Vector3(oddCup.LocalX, oddBaseY, 0f);
-                UpdateCupRendererCrackVisual(oddCupRenderer, oddCup, rimLimit, maxTeeterDuration);
+                UpdateCupRendererCrackVisual(oddCupRenderer, oddCup, rimLimit, maxTeeterLimit);
             }
             return;
         }
@@ -937,13 +1070,11 @@ public class PlayerTray : MonoBehaviour
 
             float baseCupY = traySurfaceTopY + (cup.ColliderSize.y * 0.5f) + layerYOffset;
             sr.sortingOrder = baseOrder + cup.LayerIndex * 2;
-            float teeterRatio = Mathf.Clamp01(cup.EdgeTeeterTimer / Mathf.Max(0.1f, maxTeeterDuration));
+            float teeterRatio = Mathf.Clamp01(cup.EdgeTeeterTimer / Mathf.Max(0.08f, maxTeeterLimit));
 
-            // Squash & stretch recovery
             cup.SquashStretchScale = Vector2.MoveTowards(cup.SquashStretchScale, Vector2.one, dt * 4.2f);
             sr.transform.localScale = new Vector3(cup.SquashStretchScale.x, cup.SquashStretchScale.y, 1f);
 
-            // Dynamic liquid slosh inside glass cups
             Transform liquidChild = sr.transform.Find("liquid");
             if (liquidChild != null)
             {
@@ -951,18 +1082,16 @@ public class PlayerTray : MonoBehaviour
                 liquidChild.localRotation = Quaternion.Euler(0f, 0f, slosh);
             }
 
-            // Subtle vertical hop when sliding or teetering on the rim + full jump/landing float height (HopOffsetY)!
             float speedHop = Mathf.Abs(Mathf.Sin(Time.time * 18f)) * Mathf.Clamp01(Mathf.Abs(cup.SlideVelocity) * 0.6f) * 0.032f;
-            // Dramatic outward hang past the rim when teetering!
-            float teeterHangX = (teeterRatio > 0.05f) ? (Mathf.Sign(cup.LocalX) * teeterRatio * 0.088f) : 0f;
-            float teeterJitterX = teeterRatio > 0.1f ? Mathf.Sin(Time.time * 48f) * (0.022f * teeterRatio) : 0f;
-            float teeterLiftY = teeterRatio * 0.052f;
+            float teeterHangX = (teeterRatio > 0.05f) ? (Mathf.Sign(cup.LocalX) * teeterRatio * 0.095f) : 0f;
+            float teeterJitterX = teeterRatio > 0.1f ? Mathf.Sin(Time.time * 48f) * (0.024f * teeterRatio) : 0f;
+            float teeterLiftY = teeterRatio * 0.055f;
             sr.transform.localPosition = new Vector3(cup.LocalX + teeterHangX + teeterJitterX, baseCupY + cup.HopOffsetY + speedHop + teeterLiftY, 0f);
-            UpdateCupRendererCrackVisual(sr, cup, rimLimit, maxTeeterDuration);
+            UpdateCupRendererCrackVisual(sr, cup, rimLimit, maxTeeterLimit);
         }
     }
 
-    private void UpdateCupRendererCrackVisual(SpriteRenderer sr, Cup cup, float rimLimit, float maxTeeterDuration = 0.68f)
+    private void UpdateCupRendererCrackVisual(SpriteRenderer sr, Cup cup, float rimLimit, float maxTeeterLimit = 0.24f)
     {
         if (sr == null || cup == null) return;
 
@@ -971,22 +1100,21 @@ public class PlayerTray : MonoBehaviour
         float edgeFactor = cup.LocalX / Mathf.Max(0.1f, rimLimit);
         float slideTilt = -cup.SlideVelocity * 16f;
         float airTilt = cup.IsAirborneOnTray ? cup.AirTiltAngle : (cup.AirTiltAngle * 0.35f);
-        float teeterRatio = Mathf.Clamp01(cup.EdgeTeeterTimer / Mathf.Max(0.1f, maxTeeterDuration));
+        float teeterRatio = Mathf.Clamp01(cup.EdgeTeeterTimer / Mathf.Max(0.08f, maxTeeterLimit));
 
         float teeterAngle = 0f;
-        if (Mathf.Abs(edgeFactor) > 0.70f || teeterRatio > 0.05f)
+        if (Mathf.Abs(edgeFactor) > 0.65f || teeterRatio > 0.05f)
         {
-            float rimProximity = Mathf.Clamp01((Mathf.Abs(edgeFactor) - 0.70f) / 0.30f);
-            float combinedTeeter = Mathf.Max(rimProximity * 0.45f, teeterRatio);
-            float wobblePulse = teeterRatio > 0.1f ? Mathf.Sin(Time.time * 36f) * (10f * teeterRatio) : 0f;
-            teeterAngle = (-Mathf.Sign(cup.LocalX) * combinedTeeter * 48f) + wobblePulse;
+            float rimProximity = Mathf.Clamp01((Mathf.Abs(edgeFactor) - 0.65f) / 0.35f);
+            float combinedTeeter = Mathf.Max(rimProximity * 0.50f, teeterRatio);
+            float wobblePulse = teeterRatio > 0.1f ? Mathf.Sin(Time.time * 36f) * (12f * teeterRatio) : 0f;
+            teeterAngle = (-Mathf.Sign(cup.LocalX) * combinedTeeter * 52f) + wobblePulse;
         }
 
         float totalVisualAngle = slideTilt + airTilt + teeterAngle;
 
-        if (teeterRatio > 0.25f)
+        if (teeterRatio > 0.20f)
         {
-            // Flash warm orange-red warning when cup is teetering on the rim about to tip over!
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 24f);
             sr.color = Color.Lerp(Color.white, new Color(1f, 0.42f, 0.28f, 1f), pulse * 0.75f);
             sr.transform.localRotation = Quaternion.Euler(0f, 0f, totalVisualAngle);
@@ -1004,13 +1132,13 @@ public class PlayerTray : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Loads an entire prepared tray order onto the player's head in 1 click!
-    /// Supports Single, Pair, and Pyramid Tower archetypes with distinct layer stacking.
-    /// </summary>
     public bool LoadWholeTray(TrayOrder order)
     {
         if (order == null || order.Items.Count == 0) return false;
+
+        bool isPyramid = order.OrderType == TrayOrderType.Pyramid || order.Items.Count >= 6;
+        if (isPyramid && maxSlots < 3) return false;
+        if (!isPyramid && order.Items.Count > maxSlots) return false;
 
         cups.Clear();
         currentTrayOrder = order;
@@ -1025,12 +1153,10 @@ public class PlayerTray : MonoBehaviour
             cups.Add(cup);
         }
 
-        bool isPyramid = order.OrderType == TrayOrderType.Pyramid || order.Items.Count >= 6;
         float impulseDir = UnityEngine.Random.value > 0.5f ? 1f : -1f;
 
         if (isPyramid)
         {
-            // Activate 1-second temporary fall protection & stabilization for the delicate pyramid tower
             pyramidPickupGraceTimer = pyramidPickupGraceDuration;
             trayAngularVel = impulseDir * 4.0f;
             trayAngleZ = 0f;
@@ -1039,7 +1165,7 @@ public class PlayerTray : MonoBehaviour
         else
         {
             pyramidPickupGraceTimer = 0f;
-            trayAngularVel += impulseDir * 42f;
+            trayAngularVel += impulseDir * 48f;
             trayBobVelY -= 0.65f;
         }
 
@@ -1050,10 +1176,6 @@ public class PlayerTray : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Places the entire tray down from the head back to a counter slot or staging spot.
-    /// Preserves surviving cups and damage taken.
-    /// </summary>
     public TrayOrder UnloadWholeTray()
     {
         if (cups.Count == 0)
@@ -1072,9 +1194,6 @@ public class PlayerTray : MonoBehaviour
         return returnedOrder;
     }
 
-    /// <summary>
-    /// Serves the entire tray to the customer in a single handoff.
-    /// </summary>
     public void DeliverWholeTray(out List<Cup> deliveredCups, out int brokenCount)
     {
         deliveredCups = new List<Cup>(cups);
@@ -1089,17 +1208,12 @@ public class PlayerTray : MonoBehaviour
         cups.Clear();
         currentTrayOrder = null;
 
-        // Visceral Juice: Giant upward recoil when whole pyramid tower leaves player's head!
         trayBobVelY += 1.45f;
         trayAngularVel += UnityEngine.Random.Range(-25f, 25f);
 
         UpdateVisualSlots();
     }
 
-    /// <summary>
-    /// Cleans and clears the entire tray state completely.
-    /// Useful for new shifts, resets, or clearing broken orders.
-    /// </summary>
     public void ClearTray()
     {
         cups.Clear();
@@ -1110,9 +1224,6 @@ public class PlayerTray : MonoBehaviour
 
     public bool IsCarryingPyramid => cups.Count > 0 && ((currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid) || cups.Count >= 6);
 
-    /// <summary>
-    /// Removes and returns one cup from the tray (for placing down onto a counter slot).
-    /// </summary>
     public Cup UnloadSingleCup(Cup targetCup = null)
     {
         if (cups.Count == 0) return null;
@@ -1133,9 +1244,6 @@ public class PlayerTray : MonoBehaviour
         return unloaded;
     }
 
-    /// <summary>
-    /// Spawns a physical thrown or falling cup that flies through the air and shatters on impact.
-    /// </summary>
     public GameObject SpawnThrownCup(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
     {
         if (cup == null || cup.Data == null) return null;
@@ -1143,10 +1251,6 @@ public class PlayerTray : MonoBehaviour
         return SpawnFallingCupBody(cup, worldPos, initialVelocity, angularVel);
     }
 
-    /// <summary>
-    /// Flings the top carried drink (or entire pyramid tray) forward with physics.
-    /// Used when discarding unwanted or canceled drinks ([Q] key).
-    /// </summary>
     public bool ThrowCarriedDrink(Vector2? aimWorldPos = null)
     {
         if (cups.Count == 0) return false;
@@ -1189,7 +1293,6 @@ public class PlayerTray : MonoBehaviour
                 }
             }
 
-            // Prevent all thrown pyramid cups from colliding with or knocking each other mid-air
             for (int a = 0; a < thrownColliders.Count; a++)
             {
                 for (int b = a + 1; b < thrownColliders.Count; b++)
@@ -1208,7 +1311,7 @@ public class PlayerTray : MonoBehaviour
                 CameraFollow2D.Instance.Shake(0.12f, 0.10f);
             }
             PlayClink(defaultBreakSfx);
-            SaloonHUD.ShowNotification("ðŸ’¥ YEETED WHOLE PYRAMID TRAY!", new Color(1f, 0.42f, 0.3f));
+            SaloonHUD.ShowNotification("YEETED WHOLE PYRAMID TRAY!", new Color(1f, 0.42f, 0.3f));
             return true;
         }
         else
@@ -1225,7 +1328,7 @@ public class PlayerTray : MonoBehaviour
             {
                 CameraFollow2D.Instance.Shake(0.08f, 0.06f);
             }
-            SaloonHUD.ShowNotification($"ðŸ’¥ THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
+            SaloonHUD.ShowNotification($"THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
             return true;
         }
     }
@@ -1234,7 +1337,6 @@ public class PlayerTray : MonoBehaviour
     {
         if (cupData == null) return false;
 
-        // Auto-heal ghost order if tray has no actual cups
         if (cups.Count == 0 && currentTrayOrder != null)
         {
             currentTrayOrder = null;
@@ -1262,10 +1364,9 @@ public class PlayerTray : MonoBehaviour
 
         float spawnX = FindBalancedSpawnX();
         Cup newCup = new Cup(cupData, spawnX, variantIndex, customLiquidColor, initialDamageTaken);
-        // Give a noticeable initial placement swing so the tray reacts immediately when loading drinks
-        newCup.SlideVelocity = UnityEngine.Random.Range(-0.22f, 0.22f);
+        newCup.SlideVelocity = UnityEngine.Random.Range(-0.28f, 0.28f);
         float impulseSide = Mathf.Abs(spawnX) > 0.02f ? -Mathf.Sign(spawnX) : (UnityEngine.Random.value > 0.5f ? 1f : -1f);
-        trayAngularVel += impulseSide * 58f;
+        trayAngularVel += impulseSide * 68f;
         cups.Add(newCup);
 
         PlayClink(cupData.ClinkSound);
@@ -1279,7 +1380,12 @@ public class PlayerTray : MonoBehaviour
     private float FindBalancedSpawnX()
     {
         if (cups.Count == 0) return UnityEngine.Random.Range(-0.04f, 0.04f);
-        float[] candidatePositions = new float[] { -0.18f, 0.18f, 0f, -0.30f, 0.30f };
+        if (maxSlots == 1) return UnityEngine.Random.Range(-0.03f, 0.03f);
+
+        float[] candidatePositions = (maxSlots == 2)
+            ? new float[] { -0.11f, 0.11f, 0f }
+            : new float[] { -0.18f, 0.18f, 0f, -0.28f, 0.28f };
+
         for (int c = 0; c < candidatePositions.Length; c++)
         {
             float cand = candidatePositions[c];
@@ -1294,7 +1400,7 @@ public class PlayerTray : MonoBehaviour
             }
             if (clear) return cand;
         }
-        return UnityEngine.Random.Range(-0.16f, 0.16f);
+        return (maxSlots == 2) ? UnityEngine.Random.Range(-0.10f, 0.10f) : UnityEngine.Random.Range(-0.16f, 0.16f);
     }
 
     public Cup DeliverDrink(Cup targetCup = null)
@@ -1313,11 +1419,9 @@ public class PlayerTray : MonoBehaviour
             currentTrayOrder = null;
         }
 
-        // Visceral Juice: Upward spring recoil as weight is lifted off the tray!
         trayBobVelY += 0.85f;
         trayAngularVel += UnityEngine.Random.Range(-14f, 14f);
 
-        // Remaining cups bounce up with a happy squash-and-stretch
         for (int i = 0; i < cups.Count; i++)
         {
             cups[i].HopVelocityY = Mathf.Max(cups[i].HopVelocityY, 0.42f);
@@ -1335,30 +1439,29 @@ public class PlayerTray : MonoBehaviour
 
         float weightMultiplier = GetTotalWeightMultiplier();
         float contractMultiplier = UpgradeManager.Instance != null ? UpgradeManager.Instance.WobbleRateMultiplier : 1.0f;
-        float severity = (baseAmount / 28f) * weightMultiplier * contractMultiplier;
+        float severity = (baseAmount / 24f) * weightMultiplier * contractMultiplier;
 
         float dir = Mathf.Abs(trayAngleZ) > 2f
             ? Mathf.Sign(trayAngleZ)
             : (movement != null ? -movement.FacingDirection : (UnityEngine.Random.value > 0.5f ? 1f : -1f));
 
-        trayAngularVel += dir * severity * 75f;
+        trayAngularVel += dir * severity * 90f;
 
         for (int i = 0; i < cups.Count; i++)
         {
-            float spread = (i - (cups.Count - 1) * 0.5f) * 0.16f;
-            cups[i].SlideVelocity += (-dir * severity * 0.50f) + spread;
+            float spread = (i - (cups.Count - 1) * 0.5f) * 0.18f;
+            cups[i].SlideVelocity += (-dir * severity * 0.65f) + spread;
 
-            // If cup is already pinned near the rim, external shocks add teeter pressure
-            if (Mathf.Abs(cups[i].LocalX) > 0.36f)
+            if (Mathf.Abs(cups[i].LocalX) > trayHalfWidth * 0.68f)
             {
-                cups[i].EdgeTeeterTimer += severity * 0.38f;
+                cups[i].EdgeTeeterTimer += severity * 0.45f;
             }
         }
 
         if (baseAmount >= 28f && cups.Count > 0)
         {
             Cup targetCup = cups[cups.Count - 1];
-            InflictPhysicalImpactOnCup(targetCup, "âš¡ HARD IMPACT! GLASS CRACKED!");
+            InflictPhysicalImpactOnCup(targetCup, "HARD IMPACT! GLASS CRACKED!");
         }
     }
 
@@ -1369,7 +1472,7 @@ public class PlayerTray : MonoBehaviour
         bool isBroken = targetCup.TakeDamage(1);
         if (isBroken)
         {
-            SaloonHUD.ShowNotification("ðŸ’” GLASS SHATTERED ON TRAY!", new Color(1f, 0.3f, 0.3f));
+            SaloonHUD.ShowNotification("GLASS SHATTERED ON TRAY!", new Color(1f, 0.3f, 0.3f));
             HandleCupBreak(targetCup);
         }
         else
@@ -1390,7 +1493,7 @@ public class PlayerTray : MonoBehaviour
             return;
         }
 
-        float side = Mathf.Sign(cup.LocalX);
+        float side = Mathf.Sign(cup.LocalX != 0f ? cup.LocalX : 1f);
         Vector3 dropPos = (trayTransform != null ? trayTransform.position : transform.position + Vector3.up * 1.4f)
                           + new Vector3(cup.LocalX, 0.15f, 0f);
         Vector2 dropVel = new Vector2(
@@ -1400,7 +1503,7 @@ public class PlayerTray : MonoBehaviour
 
         SpawnSpillDroplets(dropPos, cup.LiquidColor, 4, dropVel);
         SpawnFallingCupBody(cup, dropPos, dropVel, -side * 380f);
-        SaloonHUD.ShowNotification("ðŸ’” CUP SLID OFF THE TRAY! GO GRAB A NEW ONE!", new Color(1f, 0.32f, 0.28f));
+        SaloonHUD.ShowNotification("CUP SLID OFF THE TRAY! GO GRAB A NEW ONE!", new Color(1f, 0.32f, 0.28f));
 
         HandleCupBreak(cup, spawnBreakVfxAtTray: false);
     }
@@ -1431,14 +1534,12 @@ public class PlayerTray : MonoBehaviour
         sr.sortingOrder = 25;
         sr.color = (cup.IsCracked && !cup.HasCustomCrackedSprite) ? new Color(1f, 0.68f, 0.68f, 0.96f) : Color.white;
 
-        // Ensure liquid color is valid and vivid
         Color liquidCol = cup.LiquidColor;
         if (liquidCol.a < 0.1f)
         {
             liquidCol.a = 1f;
         }
 
-        // Apply to CupLiquid component and disable it so Start() does not randomize the color
         CupLiquid cupLiq = fallingGo.GetComponent<CupLiquid>() ?? fallingGo.GetComponentInChildren<CupLiquid>(true);
         if (cupLiq != null)
         {
@@ -1446,7 +1547,6 @@ public class PlayerTray : MonoBehaviour
             cupLiq.enabled = false;
         }
 
-        // Synchronize liquid sprite renderer child
         Transform liquidChild = fallingGo.transform.Find("liquid");
         if (liquidChild == null)
         {
@@ -1473,7 +1573,6 @@ public class PlayerTray : MonoBehaviour
         }
         else
         {
-            // If the instantiated cup didn't have a liquid child, check if the variant prefab defines one
             GameObject variantPrefab = cup.Data != null ? cup.Data.GetVariantPrefab(cup.VariantIndex) : null;
             Transform prefabLiq = variantPrefab != null ? variantPrefab.transform.Find("liquid") : null;
             if (prefabLiq != null)
@@ -1511,7 +1610,6 @@ public class PlayerTray : MonoBehaviour
             box.offset = pivotOffset;
         }
 
-        // Ignore collision with the player colliders so the thrown/falling cup leaves the player smoothly
         Collider2D[] playerCols = transform.root.GetComponentsInChildren<Collider2D>();
         foreach (var pCol in playerCols)
         {
@@ -1530,7 +1628,7 @@ public class PlayerTray : MonoBehaviour
 
         AudioClip breakClip = cup.Data.BreakSound != null ? cup.Data.BreakSound : defaultBreakSfx;
         FallingCupImpactShatter shatter = fallingGo.GetComponent<FallingCupImpactShatter>() ?? fallingGo.AddComponent<FallingCupImpactShatter>();
-        bool isHazard = (UnityEngine.Random.value < 0.25f); // 25% chance for player-dropped/thrown cups to be slippery
+        bool isHazard = (UnityEngine.Random.value < 0.25f);
         shatter.Initialize(cup.Data, cup.Data.BreakEffectPrefab, breakClip, liquidCol, isHazard);
 
         return fallingGo;
@@ -1554,7 +1652,6 @@ public class PlayerTray : MonoBehaviour
             bool isHazard = (UnityEngine.Random.value < 0.25f);
             ServeJuiceManager.Instance?.SpawnFloorStain(breakPos, cup.LiquidColor, isHazard);
 
-            // Deduct broken glassware fee
             DayManager.Instance?.RecordBrokenCup(cup.Data, breakPos);
 
             if (cup.Data.ShardSprites != null && cup.Data.ShardSprites.Length > 0)
@@ -1573,8 +1670,7 @@ public class PlayerTray : MonoBehaviour
             audioSource.PlayOneShot(soundToPlay);
         }
 
-        // Micro-hitstop & punchy screen shake for visceral impact (tuned down)
-        StartCoroutine(MicroHitstopRoutine(0.045f));
+        ServeJuiceManager.Instance?.DoHitstop(0.045f, 0.05f);
         if (CameraFollow2D.Instance != null)
         {
             CameraFollow2D.Instance.Shake(0.16f, 0.16f);
@@ -1615,7 +1711,7 @@ public class PlayerTray : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             GameObject dropGo = new GameObject("LiquidDroplet");
-            dropGo.layer = 2; // Ignore Raycast
+            dropGo.layer = 2;
             dropGo.transform.position = worldPos + new Vector3(UnityEngine.Random.Range(-0.06f, 0.06f), UnityEngine.Random.Range(0f, 0.08f), 0f);
 
             SpriteRenderer sr = dropGo.AddComponent<SpriteRenderer>();
@@ -1654,20 +1750,6 @@ public class PlayerTray : MonoBehaviour
         if (go != null) Destroy(go);
     }
 
-    private IEnumerator MicroHitstopRoutine(float duration)
-    {
-        if (Time.timeScale == 0f) yield break;
-        Time.timeScale = 0.05f;
-        yield return new WaitForSecondsRealtime(duration);
-        // à¸„à¸·à¸™à¸„à¹ˆà¸²à¹€à¸‰à¸žà¸²à¸°à¸•à¸­à¸™à¸—à¸µà¹ˆà¹€à¸à¸¡à¹„à¸¡à¹ˆà¹„à¸”à¹‰à¸«à¸¢à¸¸à¸”à¸”à¹‰à¸§à¸¢à¸«à¸™à¹‰à¸² Summary à¸«à¸£à¸·à¸­ Shop à¹€à¸—à¹ˆà¸²à¸™à¸±à¹‰à¸™
-        bool isPausedByUI = (DayManager.Instance != null && DayManager.Instance.CurrentPhase == DayPhase.ShiftSummary) ||
-                            (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen);
-        if (!isPausedByUI)
-        {
-            Time.timeScale = 1.0f;
-        }
-    }
-
     public float GetTotalWeightMultiplier()
     {
         if (cups.Count == 0) return 1f;
@@ -1704,7 +1786,7 @@ public class PlayerTray : MonoBehaviour
             {
                 oddCupRenderer.gameObject.SetActive(true);
                 Cup.SyncVisualFromPrefab(oddCupRenderer, cups[0].Data, cups[0].VariantIndex, cups[0].LiquidColor, true, cups[0].DamageTaken);
-                UpdateCupRendererCrackVisual(oddCupRenderer, cups[0], 0.42f);
+                UpdateCupRendererCrackVisual(oddCupRenderer, cups[0], trayHalfWidth, maxTeeterDuration);
             }
 
             if (slotRenderers != null)
@@ -1736,7 +1818,7 @@ public class PlayerTray : MonoBehaviour
             {
                 Cup.SyncVisualFromPrefab(slotRenderers[i], cups[i].Data, cups[i].VariantIndex, cups[i].LiquidColor, true, cups[i].DamageTaken);
                 slotRenderers[i].sortingOrder = baseOrder + cups[i].LayerIndex * 2;
-                UpdateCupRendererCrackVisual(slotRenderers[i], cups[i], 0.42f);
+                UpdateCupRendererCrackVisual(slotRenderers[i], cups[i], trayHalfWidth, maxTeeterDuration);
             }
             else
             {
@@ -1747,6 +1829,6 @@ public class PlayerTray : MonoBehaviour
 
     public void IncreaseMaxSlots(int additionalSlots)
     {
-        maxSlots = Mathf.Max(1, maxSlots + additionalSlots);
+        SetTrayCapacity(maxSlots + additionalSlots);
     }
 }
