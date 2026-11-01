@@ -840,6 +840,7 @@ public class CustomerTable : MonoBehaviour
 
                 servedLiquidBaseScales[i] = childLiquid.localScale;
                 servedLiquidBasePositions[i] = childLiquid.localPosition;
+                ApplyLiquidRatioToRenderer(sr, childLiquid.localScale, childLiquid.localPosition, true, 1.0f);
             }
         }
 
@@ -873,6 +874,11 @@ public class CustomerTable : MonoBehaviour
         }
     }
 
+    private static readonly int TableFillAmountPropId = Shader.PropertyToID("_FillAmount");
+    private static readonly int TableSloshAnglePropId = Shader.PropertyToID("_SloshAngle");
+    private static readonly int TableWaveAmpPropId = Shader.PropertyToID("_WaveAmp");
+    private static MaterialPropertyBlock s_tableLiquidPropBlock;
+
     private static void ApplyLiquidRatioToRenderer(SpriteRenderer sr, Vector3 baseScale, Vector3 basePos, bool hasBase, float clamped)
     {
         if (sr == null || !sr.enabled) return;
@@ -881,20 +887,28 @@ public class CustomerTable : MonoBehaviour
         SpriteRenderer liqSr = childLiquid.GetComponent<SpriteRenderer>();
         if (liqSr == null) return;
 
-        if (clamped <= 0.02f)
+        if (clamped <= 0.015f)
         {
             liqSr.enabled = false;
+            return;
         }
-        else
-        {
-            liqSr.enabled = true;
-            Vector3 actualScale = hasBase ? baseScale : childLiquid.localScale;
-            Vector3 actualPos = hasBase ? basePos : childLiquid.localPosition;
-            childLiquid.localScale = new Vector3(actualScale.x, actualScale.y * clamped, actualScale.z);
-            float spriteHeight = (liqSr.sprite != null) ? liqSr.sprite.bounds.size.y * actualScale.y : 0.2f;
-            float dropOffset = (1f - clamped) * spriteHeight * 0.45f;
-            childLiquid.localPosition = new Vector3(actualPos.x, actualPos.y - dropOffset, actualPos.z);
-        }
+
+        liqSr.enabled = true;
+        Vector3 actualScale = hasBase ? baseScale : (childLiquid.localScale != Vector3.zero ? childLiquid.localScale : Vector3.one);
+        Vector3 actualPos = hasBase ? basePos : childLiquid.localPosition;
+
+        // Keep liquid quad anchored at its original cup cavity position
+        childLiquid.localPosition = actualPos;
+        childLiquid.localScale = actualScale;
+        childLiquid.localRotation = Quaternion.identity;
+
+        // Animate fluid level smoothly from top down using the liquid shader
+        if (s_tableLiquidPropBlock == null) s_tableLiquidPropBlock = new MaterialPropertyBlock();
+        liqSr.GetPropertyBlock(s_tableLiquidPropBlock);
+        s_tableLiquidPropBlock.SetFloat(TableFillAmountPropId, Mathf.Clamp01(clamped * 0.95f));
+        s_tableLiquidPropBlock.SetFloat(TableSloshAnglePropId, 0f);
+        s_tableLiquidPropBlock.SetFloat(TableWaveAmpPropId, 0f);
+        liqSr.SetPropertyBlock(s_tableLiquidPropBlock);
     }
 
     public void ClearServedDrinks()
@@ -1112,6 +1126,7 @@ public class CustomerTable : MonoBehaviour
                     slot.liquidBasePosition = childLiquid.localPosition;
                     slot.hasLiquidBase = true;
                 }
+                ApplyLiquidRatioToRenderer(sr, childLiquid.localScale, childLiquid.localPosition, true, 1.0f);
             }
         }
         servedDrinkContainer.gameObject.SetActive(true);
@@ -1201,8 +1216,9 @@ public class CustomerTable : MonoBehaviour
             : (servedCupRenderers.Count > 0 ? servedCupRenderers[0] : null);
 
         bool hasBase = slot != null && slot.hasLiquidBase;
-        Vector3 baseScale = hasBase ? slot.liquidBaseScale : Vector3.one;
-        Vector3 basePos = hasBase ? slot.liquidBasePosition : Vector3.zero;
+        Vector3 baseScale = hasBase ? slot.liquidBaseScale : (servedLiquidBaseScales.Count > 0 ? servedLiquidBaseScales[0] : Vector3.one);
+        Vector3 basePos = hasBase ? slot.liquidBasePosition : (servedLiquidBasePositions.Count > 0 ? servedLiquidBasePositions[0] : Vector3.zero);
+        if (!hasBase && servedLiquidBaseScales.Count > 0) hasBase = true;
         ApplyLiquidRatioToRenderer(sr, baseScale, basePos, hasBase, Mathf.Clamp01(ratio));
     }
 

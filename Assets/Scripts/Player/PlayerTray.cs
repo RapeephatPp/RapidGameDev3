@@ -109,8 +109,19 @@ public class PlayerTray : MonoBehaviour
     private static readonly int SloshAnglePropId = Shader.PropertyToID("_SloshAngle");
     private static readonly int WaveAmpPropId = Shader.PropertyToID("_WaveAmp");
     private static readonly int ColorPropId = Shader.PropertyToID("_Color");
+    private static readonly int FoamColorPropId = Shader.PropertyToID("_FoamColor");
     private static readonly int FillAmountPropId = Shader.PropertyToID("_FillAmount");
     private MaterialPropertyBlock liquidPropBlock;
+    private float spillSoundCooldownTimer = 0f;
+
+    public void PlaySpillSound()
+    {
+        if (spillSoundCooldownTimer <= 0f)
+        {
+            AudioManager.Play(SoundId.Spill);
+            spillSoundCooldownTimer = 0.32f;
+        }
+    }
 
     // Events
     public event Action<float, float> OnWobbleChanged; // current, max
@@ -539,6 +550,10 @@ public class PlayerTray : MonoBehaviour
 
     private void Update()
     {
+        if (spillSoundCooldownTimer > 0f)
+        {
+            spillSoundCooldownTimer -= Time.deltaTime;
+        }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
@@ -1152,18 +1167,29 @@ public class PlayerTray : MonoBehaviour
         float cupTotalTilt = trayAngleZ + cupTilt;
 
         // Gravity horizon: water surface tilts opposite to cup tilt to stay level with the ground.
-        // Inertial slosh: angular velocity of the tray and horizontal movement shift water further.
+        // Inertial slosh: angular velocity of the tray, horizontal movement, and sudden acceleration/deceleration.
         float playerVelX = movement != null ? movement.Velocity.x : 0f;
-        float inertiaSlosh = -trayAngularVel * 0.08f - cup.SlideVelocity * 12f - playerVelX * 1.2f;
+        float accelImpulse = -Mathf.Clamp(smoothedAccelX, -30f, 30f) * 0.45f;
+        float inertiaSlosh = -trayAngularVel * 0.08f - cup.SlideVelocity * 12f - playerVelX * 1.2f + accelImpulse;
         float targetSlosh = Mathf.Clamp(-cupTotalTilt + inertiaSlosh, -45f, 45f);
 
         // Fluid spring-damper
-        float kSpring = 28f;
-        float damping = 7.5f;
+        float kSpring = 30f;
+        float damping = 7.2f;
         float springAccel = -kSpring * (cup.LiquidSloshAngle - targetSlosh) - damping * cup.LiquidSloshVelocity;
         cup.LiquidSloshVelocity += springAccel * dt;
         cup.LiquidSloshAngle += cup.LiquidSloshVelocity * dt;
         cup.LiquidSloshAngle = Mathf.Clamp(cup.LiquidSloshAngle, -45f, 45f);
+
+        // Excite wave ripples on sudden acceleration or hard braking
+        if (Mathf.Abs(smoothedAccelX) > 16f)
+        {
+            cup.LiquidWaveAmplitude = Mathf.Max(cup.LiquidWaveAmplitude, 0.042f);
+            if (Mathf.Abs(cup.LiquidSloshAngle) > 20f && UnityEngine.Random.value < 0.20f)
+            {
+                SpawnSpillDroplets(GetCupWorldPosition(cup), cup.LiquidColor, 1, new Vector2(-Mathf.Sign(smoothedAccelX) * 1.5f, 0.8f));
+            }
+        }
 
         // Wave amplitude decays back to 0 (calm still water)
         cup.LiquidWaveAmplitude = Mathf.MoveTowards(cup.LiquidWaveAmplitude, 0f, 0.15f * dt);
@@ -1178,6 +1204,8 @@ public class PlayerTray : MonoBehaviour
             liquidPropBlock.SetFloat(SloshAnglePropId, cup.LiquidSloshAngle);
             liquidPropBlock.SetFloat(WaveAmpPropId, cup.LiquidWaveAmplitude);
             liquidPropBlock.SetColor(ColorPropId, cup.LiquidColor);
+            Color foamCol = Color.Lerp(cup.LiquidColor, Color.white, 0.78f);
+            liquidPropBlock.SetColor(FoamColorPropId, foamCol);
             liquidPropBlock.SetFloat(FillAmountPropId, liquidFillAmount);
             liqSr.SetPropertyBlock(liquidPropBlock);
         }
@@ -1762,6 +1790,7 @@ public class PlayerTray : MonoBehaviour
 
     public void SpawnSpillDroplets(Vector3 worldPos, Color liquidColor, int count = 2, Vector2 baseVelocity = default)
     {
+        PlaySpillSound();
         Sprite dropSpr = GetOrCreateDropletSprite();
         for (int i = 0; i < count; i++)
         {

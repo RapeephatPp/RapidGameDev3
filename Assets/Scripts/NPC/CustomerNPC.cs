@@ -1469,6 +1469,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private IEnumerator DrinkingRoutine()
     {
+        AudioManager.Play(SoundId.Drink);
         float duration = Mathf.Max(0.1f, drinkingDuration);
         float elapsed = 0f;
         while (elapsed < duration)
