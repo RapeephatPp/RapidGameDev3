@@ -533,7 +533,21 @@ public class DaySummaryUI : MonoBehaviour
                 {
                     isShowingSummary = false;
                     if (summaryPanel != null) summaryPanel.SetActive(false);
-                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                    if (SceneFader.Instance != null)
+                    {
+                        SceneFader.Instance.FadeAndExecute(() =>
+                        {
+                            UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
+                            CameraFollow2D.Instance?.SetFocusDolly(false);
+                            if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                        });
+                    }
+                    else
+                    {
+                        UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
+                        CameraFollow2D.Instance?.SetFocusDolly(false);
+                        if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                    }
                 }));
             }
         }
@@ -550,6 +564,8 @@ public class DaySummaryUI : MonoBehaviour
             {
                 StartCoroutine(HideNotebookThenExecute(() =>
                 {
+                    UISaloonSpotlight.Instance?.HideSpotlight(0.35f);
+                    CameraFollow2D.Instance?.SetFocusDolly(false);
                     if (DayManager.Instance != null) DayManager.Instance.RetryDay();
                 }));
             }
@@ -559,7 +575,21 @@ public class DaySummaryUI : MonoBehaviour
                 {
                     isShowingSummary = false;
                     if (summaryPanel != null) summaryPanel.SetActive(false);
-                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                    if (SceneFader.Instance != null)
+                    {
+                        SceneFader.Instance.FadeAndExecute(() =>
+                        {
+                            UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
+                            CameraFollow2D.Instance?.SetFocusDolly(false);
+                            if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                        });
+                    }
+                    else
+                    {
+                        UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
+                        CameraFollow2D.Instance?.SetFocusDolly(false);
+                        if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                    }
                 }));
             }
         }
@@ -616,10 +646,13 @@ public class DaySummaryUI : MonoBehaviour
             notebookContainer.anchoredPosition = offScreenPos;
         }
 
-        SceneFader.Instance.FadeAndExecute(() =>
-        {
-            isShowingSummary = true;
-            isTransitioning = false;
+        // à¸‰à¸²à¸¢ Warm Lamp Spotlight, à¸à¸¥à¹‰à¸­à¸‡à¸”à¸­à¸¥à¸¥à¸µà¹ˆà¹‚à¸Ÿà¸à¸±à¸ª 1.02x à¹à¸¥à¸°à¹€à¸¥à¹ˆà¸™à¹€à¸ªà¸µà¸¢à¸‡à¹€à¸›à¸´à¸”à¸ªà¸¡à¸¸à¸”à¸šà¸±à¸à¸Šà¸µ
+        UISaloonSpotlight.GetOrCreate()?.ShowSpotlight(0.45f, 1.0f);
+        CameraFollow2D.Instance?.SetFocusDolly(true);
+        AudioManager.Play(SoundId.Money);
+
+        isShowingSummary = true;
+        isTransitioning = false;
 
             if (titleLabel != null)
             {
@@ -759,7 +792,6 @@ public class DaySummaryUI : MonoBehaviour
 
             if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
             activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerLines, fullLedgerText, stampThemeColor, isFail));
-        });
     }
 
     private string FormatLedgerRow(string label, string sign, int amount, string hexColor, int targetLen = 18)

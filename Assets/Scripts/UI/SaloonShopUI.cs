@@ -64,6 +64,10 @@ public class SaloonShopUI : MonoBehaviour
     [Header("Sprites")]
     [SerializeField] private Sprite cardBackgroundSprite;
 
+    [Header("Audio SFX Juice")]
+    [SerializeField] private AudioClip cardFlipClip;
+    [SerializeField] private AudioClip cardThudClip;
+
     [Header("Bindings")]
     [SerializeField] private GameObject shopPanel;
     [SerializeField] private Text titleLabel;
@@ -130,6 +134,9 @@ public class SaloonShopUI : MonoBehaviour
         {
             shopPanel.SetActive(false);
         }
+
+        UISaloonSpotlight.Instance?.HideSpotlight(0.35f);
+        CameraFollow2D.Instance?.SetFocusDolly(false);
     }
 
     private void OnDestroy()
@@ -228,6 +235,9 @@ public class SaloonShopUI : MonoBehaviour
 
         if (UpgradeManager.Instance != null) UpgradeManager.Instance.ClearDailyContract();
 
+        UISaloonSpotlight.GetOrCreate()?.ShowSpotlight(0.4f, 1.0f);
+        CameraFollow2D.Instance?.SetFocusDolly(true);
+
         RollCards();
         UpdateVaultDisplay();
 
@@ -295,6 +305,7 @@ public class SaloonShopUI : MonoBehaviour
             cardRt.localScale = new Vector3(cardRestScale.x * 0.94f, cardRestScale.y * 1.05f, cardRestScale.z);
         }
 
+        PlayCardFlipSound();
         yield return new WaitForSecondsRealtime(0.35f);
 
         float duration = Mathf.Max(0.25f, slideDuration);
@@ -345,6 +356,7 @@ public class SaloonShopUI : MonoBehaviour
             cardFeel.CaptureRestTransform(cardRestScale);
             cardFeel.ExternalAnimationLock = false;
         }
+        PlayCardThudSound();
 
         isTransitioning = false;
     }
@@ -388,6 +400,30 @@ public class SaloonShopUI : MonoBehaviour
         onComplete?.Invoke();
     }
 
+    private void PlayCardFlipSound()
+    {
+        if (cardFlipClip != null)
+        {
+            AudioSource.PlayClipAtPoint(cardFlipClip, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+        }
+        else
+        {
+            AudioManager.Play(SoundId.CardFlip);
+        }
+    }
+
+    private void PlayCardThudSound()
+    {
+        if (cardThudClip != null)
+        {
+            AudioSource.PlayClipAtPoint(cardThudClip, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
+        }
+        else
+        {
+            AudioManager.Play(SoundId.TimeWarning);
+        }
+    }
+
     public void CloseShop()
     {
         isOpen = false;
@@ -397,6 +433,9 @@ public class SaloonShopUI : MonoBehaviour
         {
             shopPanel.SetActive(false);
         }
+
+        UISaloonSpotlight.Instance?.HideSpotlight(0.35f);
+        CameraFollow2D.Instance?.SetFocusDolly(false);
     }
 
     public void RollCards()
@@ -621,17 +660,7 @@ public class SaloonShopUI : MonoBehaviour
         yield return StartCoroutine(SlideUIOutThenExecute(() =>
         {
             Time.timeScale = 1f;
-            if (SceneFader.Instance != null)
-            {
-                SceneFader.Instance.FadeAndExecute(() =>
-                {
-                    CloseShop();
-                });
-            }
-            else
-            {
-                CloseShop();
-            }
+            CloseShop();
         }));
     }
 
@@ -707,17 +736,7 @@ public class SaloonShopUI : MonoBehaviour
         {
             if (cardFeel != null) cardFeel.SetBurnAmount(0f);
             Time.timeScale = 1f;
-            if (SceneFader.Instance != null)
-            {
-                SceneFader.Instance.FadeAndExecute(() =>
-                {
-                    CloseShop();
-                });
-            }
-            else
-            {
-                CloseShop();
-            }
+            CloseShop();
         }));
     }
 
@@ -783,6 +802,9 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         // Swap card data at the 90-degree edge-on midpoint
+        UISaloonSpotlight.GetOrCreate()?.ShowSpotlight(0.4f, 1.0f);
+        CameraFollow2D.Instance?.SetFocusDolly(true);
+
         RollCards();
         UpdateVaultDisplay(true);
         if (cardFeel != null)
@@ -825,6 +847,7 @@ public class SaloonShopUI : MonoBehaviour
             cardFeel.CaptureRestTransform(cardRestScale);
             cardFeel.ExternalAnimationLock = false;
         }
+        PlayCardThudSound();
         isTransitioning = false;
     }
 
@@ -1031,8 +1054,13 @@ public class SaloonShopUI : MonoBehaviour
         Transform noticeTr = FindDeepChild(shopTr, "NoticeLabel");
         if (noticeTr != null) noticeLabel = noticeTr.GetComponent<Text>();
 
+        ShopCardUIElement existingElem = (cardElements != null && cardElements.Length > 0) ? cardElements[0] : null;
+
         string cardName = "ShopCard_0";
-        Transform cTr = FindDeepChild(shopTr, cardName);
+        Transform cTr = (existingElem != null && existingElem.cardRoot != null)
+            ? existingElem.cardRoot.transform
+            : FindDeepChild(shopTr, cardName);
+
         if (cTr != null)
         {
             GameObject cGo = cTr.gameObject;
@@ -1049,7 +1077,9 @@ public class SaloonShopUI : MonoBehaviour
             Transform bgTr = cGo.transform.Find("ShopCardBG")
                           ?? cGo.transform.Find("CardFrame")
                           ?? cGo.transform.Find("CardBG");
-            Image bgImg = bgTr != null ? bgTr.GetComponent<Image>() : rootImg;
+            Image bgImg = (existingElem != null && existingElem.cardBg != null)
+                ? existingElem.cardBg
+                : (bgTr != null ? bgTr.GetComponent<Image>() : rootImg);
 
             // If redundant UICardInteractiveFeel components are on child objects (e.g. ShopCardBG or ShopCardBGBG),
             // disable them so only the root ShopCard_0 handles the 3D tilt and tilts the whole card together
@@ -1063,32 +1093,33 @@ public class SaloonShopUI : MonoBehaviour
             }
 
             Transform ctTr = FindDeepChild(cGo.transform, "Title");
-            Text cText = ctTr != null ? ctTr.GetComponent<Text>() : null;
+            Text cText = (existingElem != null && existingElem.titleText != null)
+                ? existingElem.titleText
+                : (ctTr != null ? ctTr.GetComponent<Text>() : null);
 
             Transform iconBgTr = FindDeepChild(cGo.transform, "IconBG");
-            Image iconBgImg = iconBgTr != null ? iconBgTr.GetComponent<Image>() : null;
-            if (iconBgTr != null)
-            {
-                RectTransform ibRt = iconBgTr.GetComponent<RectTransform>();
-                if (ibRt != null && (ibRt.sizeDelta.x < 225f || ibRt.sizeDelta.y < 160f))
-                {
-                    // Ensure generous bleed beneath the leather frame (+11px margin each side)
-                    ibRt.sizeDelta = new Vector2(236f, 165f);
-                }
-            }
+            Image iconBgImg = (existingElem != null && existingElem.iconImage != null)
+                ? existingElem.iconImage
+                : (iconBgTr != null ? iconBgTr.GetComponent<Image>() : null);
 
             Transform ciTr = FindDeepChild(cGo.transform, "Icon");
-            if (ciTr != null)
+            if (ciTr != null && (existingElem == null || existingElem.iconImage == null || ciTr.gameObject != existingElem.iconImage.gameObject))
             {
                 ciTr.gameObject.SetActive(false);
             }
 
             Transform cdTr = FindDeepChild(cGo.transform, "Desc");
-            Text cdText = cdTr != null ? cdTr.GetComponent<Text>() : null;
+            Text cdText = (existingElem != null && existingElem.descText != null)
+                ? existingElem.descText
+                : (cdTr != null ? cdTr.GetComponent<Text>() : null);
 
             Transform btnTr = FindDeepChild(shopTr, "BuyBtn");
-            Button btn = btnTr != null ? btnTr.GetComponent<Button>() : null;
-            Text btnText = btnTr != null ? btnTr.GetComponentInChildren<Text>() : null;
+            Button btn = (existingElem != null && existingElem.buyButton != null)
+                ? existingElem.buyButton
+                : (btnTr != null ? btnTr.GetComponent<Button>() : null);
+            Text btnText = (existingElem != null && existingElem.buyButtonText != null)
+                ? existingElem.buyButtonText
+                : (btn != null ? btn.GetComponentInChildren<Text>() : null);
 
             if (btn != null)
             {
@@ -1097,7 +1128,10 @@ public class SaloonShopUI : MonoBehaviour
             }
 
             Transform obTr = FindDeepChild(cGo.transform, "OwnedBadge");
-            if (obTr != null) obTr.gameObject.SetActive(false);
+            GameObject obGo = (existingElem != null && existingElem.ownedBadge != null)
+                ? existingElem.ownedBadge
+                : (obTr != null ? obTr.gameObject : null);
+            if (obGo != null) obGo.SetActive(false);
 
             cardElements[0] = new ShopCardUIElement
             {
@@ -1110,7 +1144,7 @@ public class SaloonShopUI : MonoBehaviour
                 priceText = null,
                 buyButton = btn,
                 buyButtonText = btnText,
-                ownedBadge = obTr != null ? obTr.gameObject : null
+                ownedBadge = obGo
             };
         }
 

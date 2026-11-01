@@ -26,6 +26,10 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     [SerializeField] private float scaleSpringDamping = 17f;
     [SerializeField] private float tiltSmoothSpeed = 14f;
 
+    [Header("Material Template (Build-Safe)")]
+    [Tooltip("Direct reference to M_UICardFoilShine material. Guarantees shader is bundled in build without relying on Shader.Find.")]
+    [SerializeField] private Material foilMaterialTemplate;
+
     [Header("3D Emboss & Bevel Settings")]
     [SerializeField, Range(0f, 1f)] private float embossStrength = 0.35f;
     [SerializeField, Range(0f, 1f)] private float bevelStrength = 0.40f;
@@ -137,11 +141,19 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (runtimeFoilMaterial == null)
         {
-            Shader foilShader = Shader.Find("Custom/UICardFoilShine");
-            if (foilShader != null)
+            if (foilMaterialTemplate != null)
             {
-                runtimeFoilMaterial = new Material(foilShader);
+                runtimeFoilMaterial = new Material(foilMaterialTemplate);
                 runtimeFoilMaterial.name = "UICardFoilShine_Runtime";
+            }
+            else
+            {
+                Shader foilShader = Shader.Find("Custom/UICardFoilShine");
+                if (foilShader != null)
+                {
+                    runtimeFoilMaterial = new Material(foilShader);
+                    runtimeFoilMaterial.name = "UICardFoilShine_Runtime";
+                }
             }
         }
 

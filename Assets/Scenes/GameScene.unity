@@ -765,7 +765,6 @@ GameObject:
   - component: {fileID: 97064826}
   - component: {fileID: 97064829}
   - component: {fileID: 97064828}
-  - component: {fileID: 97064827}
   m_Layer: 0
   m_Name: ShopCardBG
   m_TagString: Untagged
@@ -798,29 +797,30 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 97064825}
+  m_GameObject: {fileID: 397538123}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e607e6f99354d1d489409c77f12fbac7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UICardInteractiveFeel
-  maxTiltPitch: 13
-  maxTiltYaw: 15
-  maxTiltRoll: 3.2
-  hoverScaleMultiplier: 1.065
-  pressScaleMultiplier: 0.94
-  idleBobAmplitude: 4.5
-  idleBobFrequency: 2.1
-  idleSwayAngle: 1.25
+  maxTiltPitch: 6
+  maxTiltYaw: 7
+  maxTiltRoll: 2
+  hoverScaleMultiplier: 1.025
+  pressScaleMultiplier: 0.96
+  idleBobAmplitude: 0.8
+  idleBobFrequency: 1.5
+  idleSwayAngle: 0.35
   scaleSpringStiffness: 260
   scaleSpringDamping: 17
   tiltSmoothSpeed: 14
-  embossStrength: 0.65
-  bevelStrength: 0.7
-  bevelWidth: 0.04
+  foilMaterialTemplate: {fileID: 2100000, guid: 96fa638b65564775abe5bd13af4acb90, type: 3}
+  embossStrength: 0.35
+  bevelStrength: 0.4
+  bevelWidth: 0.065
   enableParallax: 1
-  midgroundParallaxMax: 3.2
-  foregroundParallaxMax: 6.5
+  midgroundParallaxMax: 0.6
+  foregroundParallaxMax: 0.8
 --- !u!114 &97064828
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10576,7 +10576,7 @@ RectTransform:
   m_Father: {fileID: 15822791}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 1.5968018, y: 0}
   m_SizeDelta: {x: 6.8065, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -10727,7 +10727,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.16, g: 0.1, b: 0.06, a: 1}
+  m_Color: {r: 0.16, g: 0.1, b: 0.06, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10780,6 +10780,7 @@ GameObject:
   - component: {fileID: 397538124}
   - component: {fileID: 397538126}
   - component: {fileID: 397538125}
+  - component: {fileID: 97064827}
   m_Layer: 0
   m_Name: ShopCard_0
   m_TagString: Untagged
@@ -13235,7 +13236,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &815487459
 RectTransform:
   m_ObjectHideFlags: 0
@@ -13425,6 +13426,7 @@ MonoBehaviour:
   scaleSpringStiffness: 260
   scaleSpringDamping: 17
   tiltSmoothSpeed: 14
+  foilMaterialTemplate: {fileID: 0}
   embossStrength: 0.65
   bevelStrength: 0.7
   bevelWidth: 0.04
@@ -16183,7 +16185,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.16, g: 0.1, b: 0.06, a: 1}
+  m_Color: {r: 0.16, g: 0.1, b: 0.06, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -28983,6 +28985,8 @@ MonoBehaviour:
   bodyPixelFont: {fileID: 0}
   overrideExistingFonts: 0
   cardBackgroundSprite: {fileID: 5770948525174443042, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
+  cardFlipClip: {fileID: 0}
+  cardThudClip: {fileID: 0}
   shopPanel: {fileID: 2147317712}
   titleLabel: {fileID: 135147296}
   vaultLabel: {fileID: 1152955362}
@@ -28993,7 +28997,7 @@ MonoBehaviour:
   rerollButtonText: {fileID: 0}
   cardElements:
   - cardRoot: {fileID: 397538123}
-    cardBg: {fileID: 397538125}
+    cardBg: {fileID: 97064828}
     titleText: {fileID: 91567040}
     iconText: {fileID: 0}
     iconImage: {fileID: 614322433}
@@ -30768,7 +30772,7 @@ RectTransform:
   m_Father: {fileID: 2013000494}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.U2D;
 
@@ -60,7 +60,14 @@ public class CameraFollow2D : MonoBehaviour
     private float customFocusOrtho = -1f;
     private bool isFocusing = false;
 
+    private bool isFocusDollyActive = false;
     public bool IsFocusing => isFocusing;
+    public bool IsFocusDollyActive => isFocusDollyActive;
+
+    public void SetFocusDolly(bool active)
+    {
+        isFocusDollyActive = active;
+    }
 
     public void FocusOn(Transform focusTarget, float overrideOrtho = -1f)
     {
@@ -150,6 +157,11 @@ public class CameraFollow2D : MonoBehaviour
             float targetOrtho = (isFocusing && customFocusOrtho > 0f)
                 ? customFocusOrtho
                 : (enablePeekZoom && IsPeeking ? peekOrthoSize : defaultOrthoSize);
+
+            if (isFocusDollyActive)
+            {
+                targetOrtho *= 0.98f;
+            }
 
             float currentZoomSmooth = isFocusing ? focusSmoothTime : zoomSmoothTime;
             cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, targetOrtho, ref currentOrthoVelocity, currentZoomSmooth);
