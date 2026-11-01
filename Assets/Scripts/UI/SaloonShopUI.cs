@@ -280,6 +280,9 @@ public class SaloonShopUI : MonoBehaviour
         RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             ? cardElements[0].cardRoot.GetComponent<RectTransform>()
             : null;
+        UICardInteractiveFeel cardFeel = cardRt != null ? cardRt.GetComponent<UICardInteractiveFeel>() : null;
+        if (cardFeel != null) cardFeel.ExternalAnimationLock = true;
+
         float startTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * cardDropTiltAngle;
 
         if (topContainer != null) topContainer.anchoredPosition = topOffScreen;
@@ -335,6 +338,11 @@ public class SaloonShopUI : MonoBehaviour
             cardRt.localEulerAngles = Vector3.zero;
             cardRt.localScale = cardRestScale;
         }
+        if (cardFeel != null)
+        {
+            cardFeel.CaptureRestTransform(cardRestScale);
+            cardFeel.ExternalAnimationLock = false;
+        }
 
         isTransitioning = false;
     }
@@ -355,6 +363,9 @@ public class SaloonShopUI : MonoBehaviour
         RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             ? cardElements[0].cardRoot.GetComponent<RectTransform>()
             : null;
+        UICardInteractiveFeel cardFeel = cardRt != null ? cardRt.GetComponent<UICardInteractiveFeel>() : null;
+        if (cardFeel != null) cardFeel.ExternalAnimationLock = true;
+
         float exitTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * (cardDropTiltAngle * 0.7f);
 
         while (elapsed < outDuration)
@@ -371,6 +382,7 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         if (cardRt != null) cardRt.localEulerAngles = Vector3.zero;
+        if (cardFeel != null) cardFeel.ExternalAnimationLock = false;
         onComplete?.Invoke();
     }
 
@@ -469,11 +481,37 @@ public class SaloonShopUI : MonoBehaviour
             EnsureDropShadow(elem.cardBg, new Vector2(6f, -8f), 0.55f);
         }
 
+        if (elem.cardRoot != null)
+        {
+            UICardInteractiveFeel cardFeel = elem.cardRoot.GetComponent<UICardInteractiveFeel>();
+            if (cardFeel == null)
+            {
+                cardFeel = elem.cardRoot.AddComponent<UICardInteractiveFeel>();
+            }
+            CacheRestPositionsIfNeeded();
+            cardFeel.Initialize(elem.cardBg, cardRestScale);
+        }
+
         EnsureDropShadow(elem.titleText, new Vector2(1.2f, -1.2f), 0.85f);
         EnsureDropShadow(elem.descText, new Vector2(1.2f, -1.2f), 0.85f);
-        if (elem.buyButton != null) EnsureDropShadow(elem.buyButton, new Vector2(4f, -5f), 0.5f);
-        if (nextDayButton != null) EnsureDropShadow(nextDayButton, new Vector2(4f, -5f), 0.5f);
+        if (elem.buyButton != null)
+        {
+            EnsureDropShadow(elem.buyButton, new Vector2(4f, -5f), 0.5f);
+            UIJuicyButton.AttachIfNeeded(elem.buyButton);
+        }
+        if (nextDayButton != null)
+        {
+            EnsureDropShadow(nextDayButton, new Vector2(4f, -5f), 0.5f);
+            UIJuicyButton.AttachIfNeeded(nextDayButton);
+        }
+        if (rerollButton != null)
+        {
+            EnsureDropShadow(rerollButton, new Vector2(4f, -5f), 0.5f);
+            UIJuicyButton.AttachIfNeeded(rerollButton);
+        }
     }
+
+    private Coroutine vaultWarningRoutine;
 
     public void BuyCurrentContract()
     {
@@ -482,23 +520,107 @@ public class SaloonShopUI : MonoBehaviour
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < currentDrawnContract.price)
         {
+            TriggerInsufficientCashFeedback(
+                cardElements != null && cardElements.Length > 0 ? cardElements[0]?.buyButton : null,
+                cardElements != null && cardElements.Length > 0 ? cardElements[0]?.buyButtonText : null,
+                true
+            );
             ShowNotice($"NOT ENOUGH CASH! Need ${currentDrawnContract.price} (Have ${currentBank})", failRed);
             return;
         }
 
         if (DayManager.Instance != null) DayManager.Instance.SpendFromBank(currentDrawnContract.price);
         if (UpgradeManager.Instance != null) UpgradeManager.Instance.SetDailyContract(currentDrawnContract);
+        UpdateVaultDisplay(true);
 
         SaloonHUD.ShowNotification($"CONTRACT SIGNED: {currentDrawnContract.title}! (-${currentDrawnContract.price})", successGreen);
 
-        // สไลด์ออกก่อนปิด
-        StartCoroutine(SlideUIOutThenExecute(() =>
+        if (slideRoutine != null) StopCoroutine(slideRoutine);
+        slideRoutine = StartCoroutine(SignContractAndExitRoutine());
+    }
+
+    private IEnumerator SignContractAndExitRoutine()
+    {
+        isTransitioning = true;
+        CacheRestPositionsIfNeeded();
+
+        ShopCardUIElement elem = (cardElements != null && cardElements.Length > 0) ? cardElements[0] : null;
+        RectTransform cardRt = (elem != null && elem.cardRoot != null) ? elem.cardRoot.GetComponent<RectTransform>() : null;
+        UICardInteractiveFeel cardFeel = cardRt != null ? cardRt.GetComponent<UICardInteractiveFeel>() : null;
+
+        if (cardFeel != null)
         {
-            Time.timeScale = 1f; // คืนค่าเวลาเกมก่อนเฟด เพื่อไม่ให้แอนิเมชันเฟดค้าง
-            SceneFader.Instance.FadeAndExecute(() =>
+            cardFeel.ExternalAnimationLock = true;
+            cardFeel.TriggerFlash(goldColor, 0.42f);
+        }
+
+        if (elem != null && elem.buyButton != null)
+        {
+            UIJuicyButton juicyBtn = elem.buyButton.GetComponent<UIJuicyButton>();
+            if (juicyBtn != null) juicyBtn.TriggerSuccessPunch();
+        }
+        if (elem != null && elem.buyButtonText != null)
+        {
+            elem.buyButtonText.text = "SIGNED!";
+            elem.buyButtonText.color = successGreen;
+        }
+
+        // Phase 1: Stamp Press Down (Squash)
+        float pressDuration = 0.09f;
+        float elapsed = 0f;
+        Vector3 pressedScale = new Vector3(cardRestScale.x * 1.09f, cardRestScale.y * 0.86f, cardRestScale.z);
+        while (elapsed < pressDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / pressDuration);
+            if (cardRt != null)
+            {
+                cardRt.localScale = Vector3.Lerp(cardRestScale, pressedScale, t);
+                cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, -3.2f, t));
+            }
+            yield return null;
+        }
+
+        // Phase 2: Spring Rebound Pop
+        float reboundDuration = 0.20f;
+        elapsed = 0f;
+        Vector3 popScale = new Vector3(cardRestScale.x * 0.96f, cardRestScale.y * 1.08f, cardRestScale.z);
+        while (elapsed < reboundDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / reboundDuration);
+            float springT = EaseOutBack(t, 1.35f);
+            if (cardRt != null)
+            {
+                Vector3 mid = t < 0.45f
+                    ? Vector3.LerpUnclamped(pressedScale, popScale, t / 0.45f)
+                    : Vector3.LerpUnclamped(popScale, cardRestScale, (t - 0.45f) / 0.55f);
+                cardRt.localScale = mid;
+                cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(-3.2f, 0f, springT));
+            }
+            yield return null;
+        }
+
+        if (cardRt != null)
+        {
+            cardRt.localScale = cardRestScale;
+            cardRt.localEulerAngles = Vector3.zero;
+        }
+
+        yield return StartCoroutine(SlideUIOutThenExecute(() =>
+        {
+            Time.timeScale = 1f;
+            if (SceneFader.Instance != null)
+            {
+                SceneFader.Instance.FadeAndExecute(() =>
+                {
+                    CloseShop();
+                });
+            }
+            else
             {
                 CloseShop();
-            });
+            }
         }));
     }
 
@@ -532,10 +654,16 @@ public class SaloonShopUI : MonoBehaviour
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < REROLL_COST)
         {
+            TriggerInsufficientCashFeedback(rerollButton, rerollButtonText, false);
             return;
         }
 
         if (DayManager.Instance != null) DayManager.Instance.SpendFromBank(REROLL_COST);
+        if (rerollButton != null)
+        {
+            UIJuicyButton juicy = rerollButton.GetComponent<UIJuicyButton>();
+            if (juicy != null) juicy.TriggerSuccessPunch();
+        }
 
         if (slideRoutine != null) StopCoroutine(slideRoutine);
         slideRoutine = StartCoroutine(RerollCardSwapRoutine());
@@ -549,46 +677,146 @@ public class SaloonShopUI : MonoBehaviour
         RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             ? cardElements[0].cardRoot.GetComponent<RectTransform>()
             : topContainer;
+        UICardInteractiveFeel cardFeel = cardRt != null ? cardRt.GetComponent<UICardInteractiveFeel>() : null;
+        if (cardFeel != null) cardFeel.ExternalAnimationLock = true;
 
-        Vector2 startPos = topContainer != null ? topRestPos : Vector2.zero;
-        Vector2 swipeUpPos = startPos + new Vector2(0f, 520f);
-        float outTime = 0.14f;
+        // Phase 1: 3D Flip First Half (0 deg -> 90 deg Y) + Slight Lift
+        float halfFlipOut = 0.14f;
         float elapsed = 0f;
-        float outTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * cardDropTiltAngle;
-
-        while (elapsed < outTime)
+        while (elapsed < halfFlipOut)
         {
             elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / outTime);
-            if (topContainer != null) topContainer.anchoredPosition = Vector2.Lerp(startPos, swipeUpPos, t * t);
-            if (cardRt != null) cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, outTilt, t));
-            yield return null;
-        }
+            float t = Mathf.Clamp01(elapsed / halfFlipOut);
+            float easeIn = t * t;
+            float angleY = Mathf.Lerp(0f, 90f, easeIn);
+            float liftScale = Mathf.Lerp(1f, 1.08f, Mathf.Sin(t * Mathf.PI * 0.5f));
 
-        RollCards();
-        UpdateVaultDisplay();
-
-        float inTime = 0.28f;
-        elapsed = 0f;
-        float inTilt = -outTilt;
-
-        while (elapsed < inTime)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / inTime);
-            float spring = EaseOutBack(t, springOvershoot);
-            if (topContainer != null) topContainer.anchoredPosition = Vector2.LerpUnclamped(swipeUpPos, startPos, spring);
             if (cardRt != null)
             {
-                float damper = (1f - t) * (1f - t);
-                cardRt.localEulerAngles = new Vector3(0f, 0f, inTilt * Mathf.Cos(t * Mathf.PI * 1.5f) * damper);
+                cardRt.localEulerAngles = new Vector3(4f * t, angleY, -3f * t);
+                cardRt.localScale = new Vector3(cardRestScale.x * liftScale, cardRestScale.y * liftScale, cardRestScale.z);
+            }
+            if (cardFeel != null)
+            {
+                cardFeel.SetFlipShaderTilt(t);
             }
             yield return null;
         }
 
-        if (topContainer != null) topContainer.anchoredPosition = startPos;
-        if (cardRt != null) cardRt.localEulerAngles = Vector3.zero;
+        // Swap card data at the 90-degree edge-on midpoint
+        RollCards();
+        UpdateVaultDisplay(true);
+        if (cardFeel != null)
+        {
+            cardFeel.ExternalAnimationLock = true;
+            cardFeel.TriggerFlash(goldColor, 0.28f);
+        }
+
+        // Phase 2: 3D Flip Second Half (-90 deg -> 0 deg Y with Spring Overshoot)
+        float halfFlipIn = 0.26f;
+        elapsed = 0f;
+        while (elapsed < halfFlipIn)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / halfFlipIn);
+            float spring = EaseOutBack(t, 1.25f);
+            float angleY = Mathf.LerpUnclamped(-90f, 0f, spring);
+            float settleScale = Mathf.LerpUnclamped(1.08f, 1f, spring);
+
+            if (cardRt != null)
+            {
+                float damper = (1f - t) * (1f - t);
+                cardRt.localEulerAngles = new Vector3(4f * damper, angleY, 3f * damper);
+                cardRt.localScale = new Vector3(cardRestScale.x * settleScale, cardRestScale.y * settleScale, cardRestScale.z);
+            }
+            if (cardFeel != null)
+            {
+                cardFeel.SetFlipShaderTilt(1f - t);
+            }
+            yield return null;
+        }
+
+        if (cardRt != null)
+        {
+            cardRt.localEulerAngles = Vector3.zero;
+            cardRt.localScale = cardRestScale;
+        }
+        if (cardFeel != null)
+        {
+            cardFeel.CaptureRestTransform(cardRestScale);
+            cardFeel.ExternalAnimationLock = false;
+        }
         isTransitioning = false;
+    }
+
+    private void TriggerInsufficientCashFeedback(Button targetBtn, Text targetBtnText, bool shakeCardToo)
+    {
+        if (shakeCardToo && cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
+        {
+            UICardInteractiveFeel cardFeel = cardElements[0].cardRoot.GetComponent<UICardInteractiveFeel>();
+            if (cardFeel != null) cardFeel.TriggerErrorShake();
+        }
+
+        if (targetBtn != null)
+        {
+            UIJuicyButton juicyBtn = targetBtn.GetComponent<UIJuicyButton>();
+            if (juicyBtn != null) juicyBtn.TriggerErrorShake();
+        }
+
+        if (vaultWarningRoutine != null) StopCoroutine(vaultWarningRoutine);
+        vaultWarningRoutine = StartCoroutine(FlashVaultWarningRoutine(targetBtnText));
+    }
+
+    private IEnumerator FlashVaultWarningRoutine(Text secondaryText)
+    {
+        RectTransform vaultRt = vaultLabel != null ? vaultLabel.rectTransform : null;
+        Vector2 vaultBasePos = vaultRt != null ? vaultRt.anchoredPosition : Vector2.zero;
+        Color vaultBaseColor = goldColor;
+        Color secBaseColor = secondaryText != null ? secondaryText.color : goldColor;
+
+        float duration = 0.42f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float damper = 1f - t;
+            float flashWave = Mathf.Abs(Mathf.Sin(elapsed * 28f));
+
+            if (vaultLabel != null)
+            {
+                vaultLabel.color = Color.Lerp(vaultBaseColor, failRed, flashWave * damper);
+                if (vaultRt != null)
+                {
+                    float shakeX = Mathf.Sin(elapsed * 55f) * 8f * damper;
+                    vaultRt.anchoredPosition = vaultBasePos + new Vector2(shakeX, 0f);
+                    float punch = 1f + Mathf.Sin(t * Mathf.PI) * 0.14f;
+                    vaultRt.localScale = new Vector3(punch, punch, 1f);
+                }
+            }
+
+            if (secondaryText != null)
+            {
+                secondaryText.color = Color.Lerp(secBaseColor, failRed, flashWave * damper);
+            }
+
+            yield return null;
+        }
+
+        if (vaultLabel != null)
+        {
+            vaultLabel.color = vaultBaseColor;
+            if (vaultRt != null)
+            {
+                vaultRt.anchoredPosition = vaultBasePos;
+                vaultRt.localScale = Vector3.one;
+            }
+        }
+        if (secondaryText != null)
+        {
+            secondaryText.color = secBaseColor;
+        }
+        vaultWarningRoutine = null;
     }
 
     public void ShowNotice(string msg, Color col)
@@ -596,13 +824,32 @@ public class SaloonShopUI : MonoBehaviour
         if (noticeLabel != null) noticeLabel.gameObject.SetActive(false);
     }
 
-    private void UpdateVaultDisplay()
+    private void UpdateVaultDisplay(bool punchOnSpend = false)
     {
         int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (vaultLabel != null)
         {
             vaultLabel.text = $"CASH: ${bank}";
+            if (punchOnSpend && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(PunchLabelRoutine(vaultLabel.rectTransform, 1.16f, 0.22f));
+            }
         }
+    }
+
+    private IEnumerator PunchLabelRoutine(RectTransform rt, float peakScale, float duration)
+    {
+        if (rt == null) yield break;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float s = 1f + (peakScale - 1f) * Mathf.Sin(t * Mathf.PI);
+            rt.localScale = new Vector3(s, s, 1f);
+            yield return null;
+        }
+        rt.localScale = Vector3.one;
     }
 
     private void Update()

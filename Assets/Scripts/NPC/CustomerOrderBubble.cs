@@ -100,30 +100,47 @@ public class CustomerOrderBubble : MonoBehaviour
     }
 
     private float shakeTimer = 0f;
+    private float scaleVelocity = 0f;
+
+    [Header("Spring Pop Settings")]
+    [SerializeField] private float springStiffness = 260f;
+    [SerializeField] private float springDamping = 14.5f;
 
     private void Update()
     {
-        // 1. Smooth scale transition (Pop in / pop out)
-        if (Mathf.Abs(currentScale - targetScale) > 0.01f)
-        {
-            currentScale = Mathf.MoveTowards(currentScale, targetScale, 6f * Time.deltaTime);
-            ApplyScale(currentScale);
+        float dt = Mathf.Min(Time.deltaTime, 0.05f);
 
-            if (currentScale <= 0.01f && targetScale == 0f)
+        // 1. Damped Spring scale transition (Pop in with overshoot / smooth pop out)
+        if (Mathf.Abs(currentScale - targetScale) > 0.002f || Mathf.Abs(scaleVelocity) > 0.01f)
+        {
+            float force = (targetScale - currentScale) * springStiffness;
+            scaleVelocity = (scaleVelocity + force * dt) * Mathf.Exp(-springDamping * dt);
+            currentScale += scaleVelocity * dt;
+
+            if (targetScale == 0f && currentScale <= 0.02f && scaleVelocity <= 0f)
             {
+                currentScale = 0f;
+                scaleVelocity = 0f;
+                ApplyScale(0f, 0f);
                 EnableRenderers(false);
+            }
+            else
+            {
+                float safeScale = Mathf.Max(0f, currentScale);
+                float stretch = Mathf.Clamp(scaleVelocity * 0.022f, -0.10f, 0.12f);
+                ApplyScale(safeScale, stretch);
             }
         }
 
         // 2. Gentle bobbing & refusal shake animation when visible
-        if (isVisible)
+        if (isVisible || currentScale > 0.02f)
         {
             float bobY = Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
             float shakeX = 0f;
 
             if (shakeTimer > 0f)
             {
-                shakeTimer -= Time.deltaTime;
+                shakeTimer -= dt;
                 shakeX = Mathf.Sin(shakeTimer * 35f) * 0.08f;
             }
 
@@ -141,16 +158,28 @@ public class CustomerOrderBubble : MonoBehaviour
         }
     }
 
-    private void ApplyScale(float scaleMultiplier)
+    private void ApplyScale(float scaleMultiplier, float verticalStretch = 0f)
     {
-        transform.localScale = Vector3.one * scaleMultiplier;
+        float sx = Mathf.Max(0f, scaleMultiplier * (1f - verticalStretch * 0.55f));
+        float sy = Mathf.Max(0f, scaleMultiplier * (1f + verticalStretch));
+        Vector3 nonUniform = new Vector3(sx, sy, 1f);
+
+        transform.localScale = nonUniform;
         if (bubbleRenderer != null && bubbleRenderer.transform != transform && !bubbleRenderer.transform.IsChildOf(transform))
         {
-            bubbleRenderer.transform.localScale = bubbleBaseScale * scaleMultiplier;
+            bubbleRenderer.transform.localScale = new Vector3(
+                bubbleBaseScale.x * sx,
+                bubbleBaseScale.y * sy,
+                bubbleBaseScale.z
+            );
         }
         if (cupIconRenderer != null && cupIconRenderer.transform != transform && !cupIconRenderer.transform.IsChildOf(transform))
         {
-            cupIconRenderer.transform.localScale = cupIconBaseScale * scaleMultiplier;
+            cupIconRenderer.transform.localScale = new Vector3(
+                cupIconBaseScale.x * sx,
+                cupIconBaseScale.y * sy,
+                cupIconBaseScale.z
+            );
         }
     }
 
@@ -237,6 +266,8 @@ public class CustomerOrderBubble : MonoBehaviour
 
         isVisible = true;
         targetScale = 1f;
+        if (currentScale < 0.1f) currentScale = 0.25f;
+        scaleVelocity = 3.8f;
         EnableRenderers(true);
     }
 
@@ -244,6 +275,7 @@ public class CustomerOrderBubble : MonoBehaviour
     {
         isVisible = false;
         targetScale = 0f;
+        if (currentScale > 0.5f) scaleVelocity = 1.5f;
         if (countBadgeText != null) countBadgeText.gameObject.SetActive(false);
     }
 

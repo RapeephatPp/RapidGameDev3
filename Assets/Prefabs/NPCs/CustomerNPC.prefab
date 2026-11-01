@@ -52,6 +52,8 @@ MonoBehaviour:
   localOffset: {x: 0, y: 1.7, z: 0}
   bobAmplitude: 0.06
   bobFrequency: 3
+  springStiffness: 260
+  springDamping: 14.5
 --- !u!1 &7195662023883091280
 GameObject:
   m_ObjectHideFlags: 0

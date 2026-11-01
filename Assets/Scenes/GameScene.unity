@@ -16246,6 +16246,7 @@ MonoBehaviour:
   slideDuration: 0.3
   offScreenPosition: {x: 0, y: -1000}
   onScreenPosition: {x: 0, y: 0}
+  springOvershoot: 1.18
   mainMixer: {fileID: 24100000, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
   volumeSlider: {fileID: 502165814}
 --- !u!4 &1250850652

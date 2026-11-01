@@ -292,6 +292,138 @@ public class SaloonHUD : MonoBehaviour
         return txt;
     }
 
+    // Rolling cash & juice state
+    private float displayedWalletCash = 0f;
+    private int targetWalletCash = 0;
+    private int currentCycleQuota = 250;
+    private bool cashInitialized = false;
+    private float cashPunchScale = 1f;
+    private float cashPunchVelocity = 0f;
+    private float cashFlashTimer = 0f;
+    private Color cashFlashColor = Color.white;
+    private float cashShakeTimer = 0f;
+
+    // Clock heartbeat & Last Call pulse state
+    private int lastTickSecond = -1;
+    private float clockPulseScale = 1f;
+    private float clockPulseVelocity = 0f;
+    private float clockTiltZ = 0f;
+    private bool isLastCallActive = false;
+
+    // Toast base position cache
+    private Vector2 toastBaseAnchoredPos = new Vector2(0f, -90f);
+    private bool toastBaseCaptured = false;
+
+    private void Update()
+    {
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+
+        // 1. Rolling Cash Number & Spring Punch / Shake
+        if (cashInitialized)
+        {
+            if (Mathf.Abs(displayedWalletCash - targetWalletCash) > 0.05f)
+            {
+                float speed = Mathf.Max(25f, Mathf.Abs(targetWalletCash - displayedWalletCash) * 8.5f);
+                displayedWalletCash = Mathf.MoveTowards(displayedWalletCash, targetWalletCash, speed * dt);
+                RefreshCashLabelsText(Mathf.RoundToInt(displayedWalletCash), currentCycleQuota);
+            }
+            else if (Mathf.RoundToInt(displayedWalletCash) != targetWalletCash)
+            {
+                displayedWalletCash = targetWalletCash;
+                RefreshCashLabelsText(targetWalletCash, currentCycleQuota);
+            }
+        }
+
+        // Spring physics for Cash Punch Scale
+        float cashForce = (1f - cashPunchScale) * 280f;
+        cashPunchVelocity = (cashPunchVelocity + cashForce * dt) * Mathf.Exp(-16f * dt);
+        cashPunchScale += cashPunchVelocity * dt;
+
+        float shakeAngle = 0f;
+        if (cashShakeTimer > 0f)
+        {
+            cashShakeTimer = Mathf.Max(0f, cashShakeTimer - dt);
+            shakeAngle = Mathf.Sin(cashShakeTimer * 55f) * 6.5f * (cashShakeTimer / 0.35f);
+        }
+
+        if (bankLabel != null)
+        {
+            RectTransform brt = bankLabel.rectTransform;
+            brt.localScale = new Vector3(cashPunchScale, cashPunchScale, 1f);
+            brt.localEulerAngles = new Vector3(0f, 0f, shakeAngle);
+
+            if (cashFlashTimer > 0f)
+            {
+                cashFlashTimer = Mathf.Max(0f, cashFlashTimer - dt);
+                float flashT = cashFlashTimer / 0.38f;
+                bankLabel.color = Color.Lerp(parchmentColor, cashFlashColor, flashT);
+            }
+            else
+            {
+                bankLabel.color = parchmentColor;
+            }
+        }
+
+        if (quotaLabel != null)
+        {
+            float qScale = 1f + (cashPunchScale - 1f) * 0.75f;
+            quotaLabel.rectTransform.localScale = new Vector3(qScale, qScale, 1f);
+            Color baseQuotaCol = (targetWalletCash >= currentCycleQuota) ? successGreen : goldAccentColor;
+            if (cashFlashTimer > 0f)
+            {
+                quotaLabel.color = Color.Lerp(baseQuotaCol, cashFlashColor, (cashFlashTimer / 0.38f) * 0.8f);
+            }
+            else
+            {
+                quotaLabel.color = baseQuotaCol;
+            }
+        }
+
+        // 2. Clock Heartbeat Spring
+        float clockForce = (1f - clockPulseScale) * 320f;
+        clockPulseVelocity = (clockPulseVelocity + clockForce * dt) * Mathf.Exp(-15f * dt);
+        clockPulseScale += clockPulseVelocity * dt;
+        clockTiltZ = Mathf.Lerp(clockTiltZ, 0f, 1f - Mathf.Exp(-14f * dt));
+
+        if (clockLabel != null)
+        {
+            clockLabel.rectTransform.localScale = new Vector3(clockPulseScale, clockPulseScale, 1f);
+            clockLabel.rectTransform.localEulerAngles = new Vector3(0f, 0f, clockTiltZ);
+        }
+
+        // 3. Last Call Urgent Pulse & Shake
+        if (phaseLabel != null)
+        {
+            if (isLastCallActive)
+            {
+                float pulse = 1f + Mathf.Sin(Time.unscaledTime * 11f) * 0.11f;
+                float shakeZ = Mathf.Cos(Time.unscaledTime * 28f) * 2.8f;
+                phaseLabel.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
+                phaseLabel.rectTransform.localEulerAngles = new Vector3(0f, 0f, shakeZ);
+                phaseLabel.color = Color.Lerp(alertRed, goldAccentColor, Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5.5f)) * 0.45f);
+            }
+            else
+            {
+                phaseLabel.rectTransform.localScale = Vector3.one;
+                phaseLabel.rectTransform.localEulerAngles = Vector3.zero;
+            }
+        }
+    }
+
+    private void RefreshCashLabelsText(int displayCash, int cycleQuota)
+    {
+        if (quotaLabel != null)
+        {
+            quotaLabel.text = $"GOAL: ${displayCash} / ${cycleQuota}";
+        }
+
+        if (bankLabel != null && DayManager.Instance != null)
+        {
+            int cycleDay = DayManager.Instance.CycleDayIndex;
+            bankLabel.text = $"CASH: ${displayCash}  [DAY {cycleDay}/3]";
+        }
+    }
+
     private void HandleDayStarted(int day)
     {
         if (dayLabel != null)
@@ -304,11 +436,13 @@ public class SaloonHUD : MonoBehaviour
         }
         if (drinksServedLabel != null) drinksServedLabel.gameObject.SetActive(false);
         if (quickdrawLabel != null) quickdrawLabel.gameObject.SetActive(false);
+        lastTickSecond = -1;
     }
 
     private void HandlePhaseChanged(DayPhase phase)
     {
         if (phaseLabel == null) return;
+        isLastCallActive = (phase == DayPhase.LastCall);
 
         switch (phase)
         {
@@ -324,6 +458,7 @@ public class SaloonHUD : MonoBehaviour
             case DayPhase.LastCall:
                 phaseLabel.text = "LAST CALL!";
                 phaseLabel.color = alertRed;
+                clockPulseVelocity += 2.2f;
                 break;
             case DayPhase.ShiftSummary:
                 phaseLabel.text = "";
@@ -340,29 +475,133 @@ public class SaloonHUD : MonoBehaviour
         int seconds = Mathf.FloorToInt(remaining % 60f);
         clockLabel.text = $"{minutes:00}:{seconds:00}";
 
-        if (remaining <= 10f && DayManager.Instance != null && DayManager.Instance.CurrentPhase == DayPhase.ActiveShift)
+        bool isFinalCountdown = remaining <= 10.05f && remaining > 0.01f && DayManager.Instance != null && DayManager.Instance.CurrentPhase == DayPhase.ActiveShift;
+        if (isFinalCountdown)
         {
             clockLabel.color = alertRed;
+            if (seconds != lastTickSecond)
+            {
+                lastTickSecond = seconds;
+                // Heartbeat pulse on each second tick!
+                clockPulseScale = 1.24f;
+                clockPulseVelocity = 1.2f;
+                clockTiltZ = (seconds % 2 == 0 ? 1f : -1f) * 5.5f;
+            }
         }
         else
         {
             clockLabel.color = parchmentColor;
+            lastTickSecond = seconds;
         }
     }
 
     private void HandleEarningsUpdated(int walletCash, int cycleQuota, int delta)
     {
-        if (quotaLabel != null)
+        currentCycleQuota = cycleQuota;
+
+        if (!cashInitialized)
         {
-            quotaLabel.text = $"GOAL: ${walletCash} / ${cycleQuota}";
-            quotaLabel.color = (walletCash >= cycleQuota) ? successGreen : goldAccentColor;
+            cashInitialized = true;
+            displayedWalletCash = walletCash;
+            targetWalletCash = walletCash;
+            RefreshCashLabelsText(walletCash, cycleQuota);
+            return;
         }
 
-        if (bankLabel != null && DayManager.Instance != null)
+        targetWalletCash = walletCash;
+
+        if (delta > 0)
         {
-            int cycleDay = DayManager.Instance.CycleDayIndex;
-            bankLabel.text = $"CASH: ${walletCash}  [DAY {cycleDay}/3]";
+            cashPunchScale = 1.18f;
+            cashPunchVelocity = 1.45f;
+            cashFlashColor = successGreen;
+            cashFlashTimer = 0.38f;
+            SpawnFloatingCashDelta(delta);
         }
+        else if (delta < 0)
+        {
+            cashPunchScale = 0.90f;
+            cashPunchVelocity = -1.1f;
+            cashFlashColor = alertRed;
+            cashFlashTimer = 0.38f;
+            cashShakeTimer = 0.35f;
+            SpawnFloatingCashDelta(delta);
+        }
+        else
+        {
+            RefreshCashLabelsText(Mathf.RoundToInt(displayedWalletCash), cycleQuota);
+        }
+    }
+
+    private void SpawnFloatingCashDelta(int delta)
+    {
+        if (bankLabel == null || !gameObject.activeInHierarchy) return;
+        Transform parent = bankLabel.transform.parent != null ? bankLabel.transform.parent : bankLabel.transform;
+        Font font = statsPixelFont != null ? statsPixelFont : titlePixelFont;
+        Color col = delta > 0 ? successGreen : alertRed;
+        string sign = delta > 0 ? "+" : "-";
+        string txtStr = $"{sign}${Mathf.Abs(delta)}";
+
+        Vector2 startPos = bankLabel.rectTransform.anchoredPosition + new Vector2(-12f, -22f);
+        Text popup = CreateSimpleText(parent, "CashDeltaPopup", startPos, new Vector2(180f, 28f), txtStr, 22, FontStyle.Bold, col, TextAnchor.UpperRight, font);
+        if (popup != null)
+        {
+            RectTransform rt = popup.rectTransform;
+            rt.anchorMin = bankLabel.rectTransform.anchorMin;
+            rt.anchorMax = bankLabel.rectTransform.anchorMax;
+            rt.pivot = bankLabel.rectTransform.pivot;
+            rt.anchoredPosition = startPos;
+            popup.raycastTarget = false;
+            StartCoroutine(AnimateFloatingCashPopup(popup));
+        }
+    }
+
+    private IEnumerator AnimateFloatingCashPopup(Text popup)
+    {
+        if (popup == null) yield break;
+        RectTransform rt = popup.rectTransform;
+        Outline outline = popup.GetComponent<Outline>();
+        Vector2 startPos = rt.anchoredPosition;
+        Vector2 endPos = startPos + new Vector2(0f, 34f);
+        Color baseCol = popup.color;
+        Color baseOutline = outline != null ? outline.effectColor : Color.black;
+
+        float duration = 0.78f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (popup == null) yield break;
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            // Spring pop-in during first 25%, then float up and fade
+            float scale = t < 0.25f
+                ? EaseOutBackHUD(t / 0.25f, 1.55f)
+                : Mathf.Lerp(1f, 0.88f, (t - 0.25f) / 0.75f);
+
+            rt.localScale = new Vector3(scale, scale, 1f);
+            rt.anchoredPosition = Vector2.Lerp(startPos, endPos, 1f - Mathf.Pow(1f - t, 2f));
+
+            float alpha = t < 0.55f ? 1f : Mathf.Clamp01(1f - (t - 0.55f) / 0.45f);
+            popup.color = new Color(baseCol.r, baseCol.g, baseCol.b, alpha);
+            if (outline != null)
+            {
+                outline.effectColor = new Color(baseOutline.r, baseOutline.g, baseOutline.b, baseOutline.a * alpha);
+            }
+
+            yield return null;
+        }
+
+        if (popup != null)
+        {
+            Destroy(popup.gameObject);
+        }
+    }
+
+    private static float EaseOutBackHUD(float t, float overshoot = 1.35f)
+    {
+        float t1 = t - 1f;
+        return 1f + t1 * t1 * ((overshoot + 1f) * t1 + overshoot);
     }
 
     private void HandleCustomerServed(CupData cup, int basePrice, int tip, int quickdrawBonus, int totalEarned)
@@ -397,20 +636,83 @@ public class SaloonHUD : MonoBehaviour
 
         if (toastLabel != null)
         {
+            if (!toastBaseCaptured)
+            {
+                toastBaseAnchoredPos = toastLabel.rectTransform.anchoredPosition;
+                toastBaseCaptured = true;
+            }
+
             toastLabel.text = message;
             toastLabel.color = color;
             toastLabel.gameObject.SetActive(true);
 
             if (toastCoroutine != null) StopCoroutine(toastCoroutine);
-            toastCoroutine = StartCoroutine(HideToastRoutine(2.5f));
+            toastCoroutine = StartCoroutine(AnimateToastRoutine(color, 2.2f));
         }
     }
 
-    private IEnumerator HideToastRoutine(float delay)
+    private IEnumerator AnimateToastRoutine(Color baseColor, float holdDuration)
     {
-        yield return new WaitForSecondsRealtime(delay);
+        if (toastLabel == null) yield break;
+        RectTransform rt = toastLabel.rectTransform;
+        Outline outline = toastLabel.GetComponent<Outline>();
+        Color baseOutlineColor = outline != null ? new Color(0f, 0f, 0f, 0.95f) : Color.black;
+
+        // 1. Spring Pop-In (0.24s)
+        float popInTime = 0.24f;
+        float elapsed = 0f;
+        rt.anchoredPosition = toastBaseAnchoredPos;
+        while (elapsed < popInTime)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / popInTime);
+            float springScale = EaseOutBackHUD(t, 1.45f);
+            float squashX = springScale + Mathf.Sin(t * Mathf.PI) * 0.08f;
+            float stretchY = springScale - Mathf.Sin(t * Mathf.PI) * 0.06f;
+
+            rt.localScale = new Vector3(squashX, stretchY, 1f);
+            toastLabel.color = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(t * 2f));
+            if (outline != null) outline.effectColor = new Color(0f, 0f, 0f, 0.95f * Mathf.Clamp01(t * 2f));
+            yield return null;
+        }
+
+        rt.localScale = Vector3.one;
+        toastLabel.color = baseColor;
+        if (outline != null) outline.effectColor = baseOutlineColor;
+
+        // 2. Gentle Float Hold
+        elapsed = 0f;
+        while (elapsed < holdDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float bobY = Mathf.Sin(elapsed * 3.5f) * 2.5f;
+            rt.anchoredPosition = toastBaseAnchoredPos + new Vector2(0f, bobY);
+            yield return null;
+        }
+
+        // 3. Smooth Float Up & Fade Out (0.42s)
+        float fadeOutTime = 0.42f;
+        elapsed = 0f;
+        Vector2 fadeStartPos = rt.anchoredPosition;
+        Vector2 fadeEndPos = toastBaseAnchoredPos + new Vector2(0f, 26f);
+        while (elapsed < fadeOutTime)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / fadeOutTime);
+            float alpha = 1f - t * t;
+            float scale = Mathf.Lerp(1f, 0.92f, t);
+
+            rt.anchoredPosition = Vector2.Lerp(fadeStartPos, fadeEndPos, t);
+            rt.localScale = new Vector3(scale, scale, 1f);
+            toastLabel.color = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
+            if (outline != null) outline.effectColor = new Color(0f, 0f, 0f, 0.95f * alpha);
+            yield return null;
+        }
+
         if (toastLabel != null)
         {
+            rt.anchoredPosition = toastBaseAnchoredPos;
+            rt.localScale = Vector3.one;
             toastLabel.gameObject.SetActive(false);
         }
         toastCoroutine = null;
