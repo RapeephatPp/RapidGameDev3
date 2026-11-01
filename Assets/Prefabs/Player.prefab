@@ -535,7 +535,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.25, y: 0.1875}
+    oldSize: {x: 1.25, y: 0.125}
     newSize: {x: 1.1875, y: 0.125}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -698,6 +698,10 @@ PrefabInstance:
     - target: {fileID: 6123659921512036991, guid: d342ca1c767bbb043925b1e2d8cd9a46, type: 3}
       propertyPath: m_Name
       value: FloatingText
+      objectReference: {fileID: 0}
+    - target: {fileID: 6123659921512036991, guid: d342ca1c767bbb043925b1e2d8cd9a46, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6200371702426432415, guid: d342ca1c767bbb043925b1e2d8cd9a46, type: 3}
       propertyPath: m_LocalPosition.x
@@ -992,7 +996,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c303d404e505f6060102030405060708, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  startingCapacity: 1
   maxSlots: 3
+  tray1SlotSprite: {fileID: 8980759427521583420, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  tray2SlotSprite: {fileID: -6202463827790492090, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  tray3SlotSprite: {fileID: -8263632152065516229, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   trayTransform: {fileID: 8496685638320701335}
   trayRenderer: {fileID: 8183466814534104602}
   slotRenderers:
@@ -1005,7 +1013,17 @@ MonoBehaviour:
   cupCollisionSpacing: 0.21
   clinkCrackSpeedThreshold: 0.95
   maxTrayAngle: 34
+  maxTeeterDuration: 0.24
+  rimOverflySpeedThreshold: 0.72
+  criticalTiltAngle: 22
+  slopeSlideGravity: 5.4
+  inertiaSlideFactor: 0.125
+  baseTrayFriction: 1.15
+  centeringStrength: 0.3
+  cupWeightTorqueStrength: 125
+  handSelfLevelingSpring: 15
   pyramidPickupGraceDuration: 1
+  liquidFillAmount: 0.95
   maxWobble: 100
   audioSource: {fileID: 8224837516123783491}
   defaultBreakSfx: {fileID: 0}
@@ -1104,8 +1122,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlatformDropdown
   requireJumpWithDown: 0
-  dropDuration: 0.45
-  topSurfaceTolerance: 0.08
+  maxDropDuration: 0.65
   platformTag: OneWayPlatform
 --- !u!82 &8224837516123783491
 AudioSource:

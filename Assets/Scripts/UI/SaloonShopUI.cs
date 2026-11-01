@@ -1051,14 +1051,14 @@ public class SaloonShopUI : MonoBehaviour
                           ?? cGo.transform.Find("CardBG");
             Image bgImg = bgTr != null ? bgTr.GetComponent<Image>() : rootImg;
 
-            // If a redundant UICardInteractiveFeel is on the child ShopCardBG, disable it
-            // so that only the root ShopCard_0 handles the 3D tilt and tilts the whole card together
-            if (bgTr != null)
+            // If redundant UICardInteractiveFeel components are on child objects (e.g. ShopCardBG or ShopCardBGBG),
+            // disable them so only the root ShopCard_0 handles the 3D tilt and tilts the whole card together
+            UICardInteractiveFeel[] childFeels = cGo.GetComponentsInChildren<UICardInteractiveFeel>(true);
+            for (int i = 0; i < childFeels.Length; i++)
             {
-                UICardInteractiveFeel childFeel = bgTr.GetComponent<UICardInteractiveFeel>();
-                if (childFeel != null)
+                if (childFeels[i].gameObject != cGo)
                 {
-                    childFeel.enabled = false;
+                    childFeels[i].enabled = false;
                 }
             }
 

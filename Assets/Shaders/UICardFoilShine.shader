@@ -25,6 +25,7 @@ Shader "Custom/UICardFoilShine"
         _LayerDepthOffset ("Layer Depth / Phase Offset", Float) = 0.0
         _LayerShineSharpness ("Layer Shine Sharpness Mult", Float) = 1.0
         _FoilStrength ("Foil Sweep Strength", Range(0, 2)) = 1.0
+        _GlitterStrength ("Glitter Strength", Range(0, 1)) = 0.0
 
         [Header(Action Flash)]
         _FlashAmount ("Flash Amount", Range(0, 1)) = 0.0
@@ -134,6 +135,7 @@ Shader "Custom/UICardFoilShine"
             float _LayerDepthOffset;
             float _LayerShineSharpness;
             float _FoilStrength;
+            float _GlitterStrength;
 
             float Hash21(float2 p)
             {
@@ -274,7 +276,7 @@ Shader "Custom/UICardFoilShine"
                     }
 
                     // -------------------------------------------------------------
-                    // 3. Chiseled 3D Rim Bevel (Soft Warm Mahogany / Sunlit Highlight)
+                    // 3. Soft Diffused 3D Rim Bevel & Light (Soft Warm Mahogany / Sunlit Highlight)
                     // -------------------------------------------------------------
                     if (_BevelStrength > 0.01)
                     {
@@ -287,14 +289,18 @@ Shader "Custom/UICardFoilShine"
 
                         float2 bDist = abs(qUV - 0.5) * 2.0;
                         float distToBorder = saturate(1.0 - max(bDist.x, bDist.y));
-                        float bevelMask = smoothstep(_BevelWidth, 0.0, distToBorder);
 
-                        // Upper & Left rim catches subtle light; Lower & Right rim has gentle warm mahogany shade
+                        // Feathered soft falloff instead of hard step
+                        float width = max(0.01, _BevelWidth);
+                        float bevelMask = smoothstep(width * 2.5, 0.0, distToBorder);
+                        bevelMask = pow(bevelMask, 1.4);
+
+                        // Half-Lambert Light Wrapping: smooth non-banding illumination
                         float rimAlignment = dot(inwardNormal, lightDir);
-                        float rimLight = saturate(rimAlignment) * bevelMask * _BevelStrength * 0.35;
-                        float rimShadow = saturate(-rimAlignment) * bevelMask * _BevelStrength * 0.22;
+                        float rimLight = smoothstep(-0.15, 0.85, rimAlignment) * bevelMask * _BevelStrength * 0.38;
+                        float rimShadow = smoothstep(-0.15, 0.85, -rimAlignment) * bevelMask * _BevelStrength * 0.26;
 
-                        color.rgb = lerp(color.rgb, color.rgb + _BevelHighlightColor.rgb * 0.32, rimLight);
+                        color.rgb = lerp(color.rgb, color.rgb + _BevelHighlightColor.rgb * 0.35, rimLight);
                         color.rgb = lerp(color.rgb, color.rgb * _BevelShadowColor.rgb, rimShadow);
                     }
 
@@ -333,48 +339,48 @@ Shader "Custom/UICardFoilShine"
 
                         float shineStrength = (band1 * lerp(0.35, 1.0, _HoverAmount) + band2 + tiltLight) * _ShineColor.a * isCardSurface * layerSharpness * _FoilStrength;
                         color.rgb = lerp(color.rgb, color.rgb + _ShineColor.rgb, saturate(shineStrength));
+                    }
 
-                        // -------------------------------------------------------------
-                        // 5. Twinkling Sparkle Dots (Glitter Holofoil Scintillation)
-                        // -------------------------------------------------------------
-                        // Only active on illustration window and title plaque (_FoilStrength >= 0.8)
-                        if (_FoilStrength >= 0.8 && _HoverAmount > 0.05)
+                    // -------------------------------------------------------------
+                    // 5. Twinkling Sparkle Dots (Glitter Holofoil Scintillation)
+                    // -------------------------------------------------------------
+                    // Only active when _GlitterStrength > 0.01 (IconBG only! Excludes TitleBox & Leather)
+                    if (_GlitterStrength > 0.01 && _HoverAmount > 0.05)
+                    {
+                        // 56x56 Cellular Grid over card surface
+                        float2 glitterCell = floor(foilUV * 56.0);
+                        float cellHash = Hash21(glitterCell);
+
+                        // Only top ~18% cells are glitter points
+                        if (cellHash > 0.82)
                         {
-                            // 56x56 Cellular Grid over card surface
-                            float2 glitterCell = floor(foilUV * 56.0);
-                            float cellHash = Hash21(glitterCell);
+                            // Each glitter dot has a unique reflection normal
+                            float2 dotNormal = float2(
+                                Hash21(glitterCell + float2(1.23, 4.56)) * 2.0 - 1.0,
+                                Hash21(glitterCell + float2(7.89, 3.21)) * 2.0 - 1.0
+                            );
 
-                            // Only top ~18% cells are glitter points
-                            if (cellHash > 0.82)
+                            // Alignment with current card tilt
+                            float2 tiltVec = float2(_TiltX, _TiltY);
+                            float tiltLen = length(tiltVec);
+                            float alignment = dot(dotNormal, tiltVec / max(0.01, tiltLen));
+
+                            // Sharp glint when tilt aligns
+                            float glint = smoothstep(0.65, 0.96, alignment) * saturate(tiltLen * 1.8);
+
+                            // Shimmering twinkle animation
+                            float twinkle = sin(curTime * 14.0 + cellHash * 50.0) * 0.35 + 0.65;
+                            float sparkleIntensity = glint * twinkle * _HoverAmount * isCardSurface * _GlitterStrength;
+
+                            if (sparkleIntensity > 0.02)
                             {
-                                // Each glitter dot has a unique reflection normal
-                                float2 dotNormal = float2(
-                                    Hash21(glitterCell + float2(1.23, 4.56)) * 2.0 - 1.0,
-                                    Hash21(glitterCell + float2(7.89, 3.21)) * 2.0 - 1.0
+                                // Prismatic chromatic shift (Golden holographic rainbow)
+                                fixed3 holoTint = fixed3(
+                                    sin(cellHash * 6.28318 + 0.00) * 0.28 + 0.72,
+                                    sin(cellHash * 6.28318 + 2.09) * 0.28 + 0.72,
+                                    sin(cellHash * 6.28318 + 4.18) * 0.28 + 0.72
                                 );
-
-                                // Alignment with current card tilt
-                                float2 tiltVec = float2(_TiltX, _TiltY);
-                                float tiltLen = length(tiltVec);
-                                float alignment = dot(dotNormal, tiltVec / max(0.01, tiltLen));
-
-                                // Sharp glint when tilt aligns
-                                float glint = smoothstep(0.65, 0.96, alignment) * saturate(tiltLen * 1.8);
-
-                                // Shimmering twinkle animation
-                                float twinkle = sin(curTime * 14.0 + cellHash * 50.0) * 0.35 + 0.65;
-                                float sparkleIntensity = glint * twinkle * _HoverAmount * isCardSurface;
-
-                                if (sparkleIntensity > 0.02)
-                                {
-                                    // Prismatic chromatic shift (Golden holographic rainbow)
-                                    fixed3 holoTint = fixed3(
-                                        sin(cellHash * 6.28318 + 0.00) * 0.28 + 0.72,
-                                        sin(cellHash * 6.28318 + 2.09) * 0.28 + 0.72,
-                                        sin(cellHash * 6.28318 + 4.18) * 0.28 + 0.72
-                                    );
-                                    color.rgb += holoTint * sparkleIntensity * 0.95;
-                                }
+                                color.rgb += holoTint * sparkleIntensity * 0.95;
                             }
                         }
                     }

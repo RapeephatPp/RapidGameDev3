@@ -29,7 +29,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     [Header("3D Emboss & Bevel Settings")]
     [SerializeField, Range(0f, 1f)] private float embossStrength = 0.35f;
     [SerializeField, Range(0f, 1f)] private float bevelStrength = 0.40f;
-    [SerializeField, Range(0.005f, 0.12f)] private float bevelWidth = 0.025f;
+    [SerializeField, Range(0.005f, 0.15f)] private float bevelWidth = 0.065f;
 
     [Header("2.5D Parallax Floating")]
     [SerializeField] private bool enableParallax = true;
@@ -92,6 +92,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     private static readonly int LayerDepthOffsetId = Shader.PropertyToID("_LayerDepthOffset");
     private static readonly int LayerShineSharpnessId = Shader.PropertyToID("_LayerShineSharpness");
     private static readonly int FoilStrengthId = Shader.PropertyToID("_FoilStrength");
+    private static readonly int GlitterStrengthId = Shader.PropertyToID("_GlitterStrength");
     private static readonly int RealTimeId = Shader.PropertyToID("_RealTime");
 
     public void Initialize(Image cardBgImage, Vector3 restScale)
@@ -153,7 +154,8 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
             runtimeFoilMaterial.SetFloat(BevelWidthId, bevelWidth);
             runtimeFoilMaterial.SetFloat(LayerDepthOffsetId, 0.0f);
             runtimeFoilMaterial.SetFloat(LayerShineSharpnessId, 1.0f);
-            runtimeFoilMaterial.SetFloat(FoilStrengthId, 0.0f); // Matte leather frame has zero holographic foil sweep
+            runtimeFoilMaterial.SetFloat(FoilStrengthId, 0.28f); // Soft, subtle leather luster sweep on card base
+            runtimeFoilMaterial.SetFloat(GlitterStrengthId, 0.0f); // NO glitter on leather
 
             // Clean previous child materials
             for (int i = 0; i < childRuntimeMaterials.Count; i++)
@@ -177,18 +179,35 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
                 if (n.Contains("iconbg") || n.Contains("icon"))
                 {
                     childMat.SetFloat(FoilStrengthId, 1.0f); // Glossy glass reflection inside illustration window
+                    childMat.SetFloat(GlitterStrengthId, 1.0f); // Twinkling sparkle dots on illustration only!
                     childMat.SetFloat(LayerDepthOffsetId, 0.0f);
                     childMat.SetFloat(LayerShineSharpnessId, 1.35f);
                 }
                 else if (n.Contains("titlebox") || n.Contains("title border") || n.Contains("titleborder"))
                 {
-                    childMat.SetFloat(FoilStrengthId, 1.2f); // Sharp metallic gleam on gold title plate
+                    childMat.SetFloat(FoilStrengthId, 1.0f); // Sharp metallic gleam on gold title plate
+                    childMat.SetFloat(GlitterStrengthId, 0.0f); // NO GLITTER ON TITLEBOX
                     childMat.SetFloat(LayerDepthOffsetId, -0.05f);
                     childMat.SetFloat(LayerShineSharpnessId, 1.2f);
+                }
+                else if (n.Contains("shopcardbgbg") || n.Contains("bgbg") || n.Contains("back"))
+                {
+                    childMat.SetFloat(FoilStrengthId, 0.0f); // Solid matte safety backing
+                    childMat.SetFloat(GlitterStrengthId, 0.0f);
+                    childMat.SetFloat(LayerDepthOffsetId, 0.0f);
+                    childMat.SetFloat(LayerShineSharpnessId, 1.0f);
+                }
+                else if (n.Contains("shopcardbg") || n.Contains("cardbg") || n.Contains("cardframe") || n.Contains("frame"))
+                {
+                    childMat.SetFloat(FoilStrengthId, 0.28f); // Soft, subtle leather luster sweep requested by user
+                    childMat.SetFloat(GlitterStrengthId, 0.0f); // NO glitter on leather
+                    childMat.SetFloat(LayerDepthOffsetId, 0.0f);
+                    childMat.SetFloat(LayerShineSharpnessId, 0.85f);
                 }
                 else
                 {
                     childMat.SetFloat(FoilStrengthId, 0.0f);
+                    childMat.SetFloat(GlitterStrengthId, 0.0f);
                     childMat.SetFloat(LayerDepthOffsetId, 0.0f);
                     childMat.SetFloat(LayerShineSharpnessId, 1.0f);
                 }
@@ -220,6 +239,10 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
             if (n.Contains("iconbg") || n.Contains("icon"))
             {
                 depth = -0.5f; // Gentle window recess, safely within the 11px bleed margin!
+            }
+            else if (n.Contains("shopcardbgbg") || n.Contains("bgbg"))
+            {
+                depth = 0f; // Fixed safety backplate pinned firmly to card root
             }
             else if (n.Contains("shopcardbg") || n.Contains("cardbg") || n.Contains("cardframe") || n.Contains("frame"))
             {

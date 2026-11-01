@@ -37,7 +37,7 @@ Material:
     - _Angle: 45
     - _BandWidth: 0.16
     - _BevelStrength: 0.4
-    - _BevelWidth: 0.025
+    - _BevelWidth: 0.065
     - _BurnAmount: 0
     - _BurnCharWidth: 0.04
     - _BurnEdgeWidth: 0.05
@@ -46,7 +46,8 @@ Material:
     - _ColorMask: 15
     - _EmbossStrength: 0.35
     - _FlashAmount: 0
-    - _FoilStrength: 0
+    - _FoilStrength: 0.28
+    - _GlitterStrength: 0
     - _HoverAmount: 0
     - _Intensity: 0.45
     - _LayerDepthOffset: 0

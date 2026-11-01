@@ -4,6 +4,7 @@ Shader "Custom/SaloonPuddleRipple"
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Liquid Color", Color) = (1,1,1,1)
+        _SpriteRect ("Sprite UV Rect", Vector) = (0, 0, 1, 1)
         _RippleSpeed ("Ripple Speed", Float) = 3.5
         _RippleDensity ("Ripple Density", Float) = 18.0
         _SpecularStrength ("Wet Specular Sheen", Range(0, 1)) = 0.45
@@ -48,6 +49,7 @@ Shader "Custom/SaloonPuddleRipple"
             sampler2D _MainTex;
             float4 _MainTex_TexelSize;
             fixed4 _Color;
+            float4 _SpriteRect;
             float _RippleSpeed;
             float _RippleDensity;
             float _SpecularStrength;
@@ -63,24 +65,27 @@ Shader "Custom/SaloonPuddleRipple"
 
             fixed4 frag(v2f IN) : SV_Target
             {
-                // Quantize UVs to keep pixel-art crispness
+                // ล็อกพิกเซลให้คมชัดระดับ Pixel Art
                 float2 pixelUV = floor(IN.uv * _MainTex_TexelSize.zw) / _MainTex_TexelSize.zw;
                 fixed4 texCol = tex2D(_MainTex, IN.uv);
                 if (texCol.a < 0.05) discard;
 
                 fixed4 col = texCol * IN.color;
 
-                // Concentric pixel ripple rings from center
-                float2 centered = (pixelUV - float2(0.5, 0.5)) * float2(1.0, 2.0); // Flatten ellipse for floor perspective
+                // แปลง UV จากแผ่น Sprite Sheet รวม (Cups.aseprite) ให้เป็น UV 0..1 เฉพาะของคราบน้ำชิ้นนั้น
+                float2 localUV = (pixelUV - _SpriteRect.xy) / max(float2(0.0001, 0.0001), _SpriteRect.zw);
+
+                // สร้างวงคลื่นกระเพื่อมออกจากจุดกึ่งกลางคราบน้ำ
+                float2 centered = (localUV - float2(0.5, 0.5)) * float2(1.0, 1.6);
                 float dist = length(centered);
                 float rippleWave = sin(dist * _RippleDensity - _Time.y * _RippleSpeed);
-                float steppedRipple = step(0.78, rippleWave) * (1.0 - smoothstep(0.1, 0.5, dist));
+                float steppedRipple = step(0.75, rippleWave) * (1.0 - smoothstep(0.1, 0.5, dist));
 
-                // Diagonal wet specular glisten band
-                float sheenSweep = sin((pixelUV.x * 2.5 + pixelUV.y) * 4.0 - _Time.y * 2.2);
+                // แถบแสงสะท้อนความเปียกพาดผ่าน
+                float sheenSweep = sin((localUV.x * 2.5 + localUV.y) * 4.0 - _Time.y * 2.2);
                 float steppedSheen = step(0.85, sheenSweep) * _SpecularStrength;
 
-                // Darken outer rim slightly for liquid surface tension look
+                // กดสีขอบนอกให้เข้มขึ้นเล็กน้อยเหมือนแรงตึงผิวของน้ำ
                 float edgeDarken = smoothstep(0.32, 0.50, dist) * 0.18;
 
                 col.rgb = saturate(col.rgb - edgeDarken + (steppedRipple * 0.25) + steppedSheen);
