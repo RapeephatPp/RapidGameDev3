@@ -8,6 +8,19 @@ public class StairTeleportZone : MonoBehaviour
     [Tooltip("จุดหมายปลายทางที่ผู้เล่นจะไปโผล่ (ลากจุดบันไดอีกชั้นมาใส่ที่นี่)")]
     [SerializeField] private Transform destinationPoint;
 
+    [Header("Spawn & Offset Settings")]
+    [Tooltip("ถ้าติ๊กถูก: จุดวาร์ปจะยึดตามขอบล่างสุด (พื้น) ของกรอบ Collider อัตโนมัติ")]
+    [SerializeField] private bool alignToColliderBottom = true;
+
+    [Tooltip("ปรับเลื่อนจุดยืนของบันไดฝั่งนี้ (X, Y)")]
+    [SerializeField] private Vector2 landingOffset = Vector2.zero;
+
+    [Tooltip("ปรับเลื่อนจุดปลายทางเพิ่มเติม (X, Y)")]
+    [SerializeField] private Vector2 destinationOffset = Vector2.zero;
+
+    [Tooltip("ถ้าติ๊กถูก: จะวางตำแหน่ง 'ใต้เท้า' ของผู้เล่นให้เหยียบตรงจุดวงกลมสีเหลืองพอดี (ป้องกันตัวจมพื้น)")]
+    [SerializeField] private bool alignPlayerFeetToTarget = true;
+
     [Header("Interaction Settings")]
     [Tooltip("ถ้าติ๊กถูก: ต้องกดปุ่ม W / Arrow Up / E ก่อนถึงจะขึ้น-ลง ถ้าไม่ติ๊ก: ชนแล้ววาร์ปทันที")]
     [SerializeField] private bool requireInteractInput = true;
@@ -28,6 +41,52 @@ public class StairTeleportZone : MonoBehaviour
     private static float lastTeleportTime = -1f;
 
     /// <summary>
+    /// คำนวณจุดยืน (Landing Position) ของบันไดตัวนี้ (ขอบล่าง Collider + landingOffset)
+    /// </summary>
+    public Vector3 GetLandingWorldPosition()
+    {
+        Collider2D col = GetComponent<Collider2D>();
+        Vector3 basePos = transform.position;
+
+        if (col != null)
+        {
+            if (alignToColliderBottom)
+            {
+                basePos = new Vector3(col.bounds.center.x, col.bounds.min.y, transform.position.z);
+            }
+            else
+            {
+                basePos = new Vector3(col.bounds.center.x, col.bounds.center.y, transform.position.z);
+            }
+        }
+
+        return basePos + (Vector3)landingOffset;
+    }
+
+    /// <summary>
+    /// คำนวณตำแหน่งปลายทางที่จะวาร์ปผู้เล่นไปโผล่
+    /// </summary>
+    public Vector3 GetTargetDestinationWorldPosition()
+    {
+        if (destinationPoint == null) return GetLandingWorldPosition();
+
+        StairTeleportZone destStair = destinationPoint.GetComponent<StairTeleportZone>();
+        if (destStair != null)
+        {
+            return destStair.GetLandingWorldPosition() + (Vector3)destinationOffset;
+        }
+
+        Collider2D destCol = destinationPoint.GetComponent<Collider2D>();
+        if (destCol != null && alignToColliderBottom)
+        {
+            Vector3 bottomCenter = new Vector3(destCol.bounds.center.x, destCol.bounds.min.y, destinationPoint.position.z);
+            return bottomCenter + (Vector3)destinationOffset;
+        }
+
+        return destinationPoint.position + (Vector3)destinationOffset;
+    }
+
+    /// <summary>
     /// Finds the best staircase on the current floor that connects to the target floor,
     /// minimizing total walking distance.
     /// </summary>
@@ -41,15 +100,18 @@ public class StairTeleportZone : MonoBehaviour
         {
             if (stair == null || stair.destinationPoint == null) continue;
 
+            Vector3 stairStartPos = stair.GetLandingWorldPosition();
+            Vector3 stairDestPos = stair.GetTargetDestinationWorldPosition();
+
             // Stair must be on the current floor level (within 2.5m vertically)
-            if (Mathf.Abs(stair.transform.position.y - currentPos.y) > 2.5f) continue;
+            if (Mathf.Abs(stairStartPos.y - currentPos.y) > 2.5f) continue;
 
             // Stair destination must connect to the target floor level (within 2.5m vertically to target)
-            if (Mathf.Abs(stair.destinationPoint.position.y - targetPos.y) > 2.5f) continue;
+            if (Mathf.Abs(stairDestPos.y - targetPos.y) > 2.5f) continue;
 
             // Score by walking distance: distance to stair + distance from destination stair to target
-            float walkDistToStair = Mathf.Abs(stair.transform.position.x - currentPos.x);
-            float walkDistFromStairToTarget = Mathf.Abs(targetPos.x - stair.destinationPoint.position.x);
+            float walkDistToStair = Mathf.Abs(stairStartPos.x - currentPos.x);
+            float walkDistFromStairToTarget = Mathf.Abs(targetPos.x - stairDestPos.x);
             float totalScore = walkDistToStair + walkDistFromStairToTarget;
 
             if (totalScore < minScore)
@@ -65,6 +127,7 @@ public class StairTeleportZone : MonoBehaviour
     private bool isPlayerInside = false;
     private Transform playerTransform;
     private Rigidbody2D playerRb;
+    private Collider2D playerCollider;
     private PlayerMovement playerMovement;
     private PlayerController playerController;
     private PlayerTray playerTray;
@@ -78,7 +141,6 @@ public class StairTeleportZone : MonoBehaviour
         {
             interactPrompt.SetActive(false);
         }
-
     }
 
     private void Update()
@@ -88,7 +150,6 @@ public class StairTeleportZone : MonoBehaviour
 
         if (requireInteractInput)
         {
-            // เช็คการกดปุ่ม W, ลูกศรขึ้น หรือ E ด้วย New Input System
             bool inputPressed = false;
             if (Keyboard.current != null)
             {
@@ -113,6 +174,7 @@ public class StairTeleportZone : MonoBehaviour
         playerTray = other.GetComponent<PlayerTray>() ?? other.GetComponentInParent<PlayerTray>();
         playerTransform = playerMovement != null ? playerMovement.transform : other.transform;
         playerRb = other.GetComponent<Rigidbody2D>() ?? other.GetComponentInParent<Rigidbody2D>();
+        playerCollider = playerTransform.GetComponent<Collider2D>();
         isPlayerInside = true;
 
         if (playerMovement != null)
@@ -125,7 +187,6 @@ public class StairTeleportZone : MonoBehaviour
             interactPrompt.SetActive(true);
         }
 
-        // กรณีไม่ต้องกดปุ่ม เดินชนแล้วพาขึ้นทันที
         if (!requireInteractInput && Time.time >= lastTeleportTime + teleportCooldown)
         {
             TeleportPlayer();
@@ -148,6 +209,7 @@ public class StairTeleportZone : MonoBehaviour
 
             playerTransform = null;
             playerRb = null;
+            playerCollider = null;
             playerMovement = null;
             playerController = null;
             playerTray = null;
@@ -160,15 +222,22 @@ public class StairTeleportZone : MonoBehaviour
 
         lastTeleportTime = Time.time;
 
-        // 0. แจ้งระบบผู้เล่นและถาดก่อนวาร์ป เพื่อไม่ให้กด W แล้วกระโดดชนเพดานหรือเกิดแรงกระชากแก้วแตก
+        // 0. แจ้งระบบผู้เล่นและถาดก่อนวาร์ป
         if (playerController != null) playerController.NotifyStairTeleport();
         if (playerMovement != null) playerMovement.NotifyStairTeleport();
         if (playerTray != null) playerTray.NotifyStairTeleport();
 
-        // 1. ย้ายตำแหน่งตัวละครไปที่จุดปลายทาง
-        playerTransform.position = destinationPoint.position;
+        // 1. คำนวณจุดปลายทางและชดเชยความสูงจากใต้เท้าผู้เล่นให้ยืนบนพื้นพอดี
+        Vector3 targetPos = GetTargetDestinationWorldPosition();
+        if (alignPlayerFeetToTarget && playerCollider != null)
+        {
+            float pivotToFeetOffset = playerTransform.position.y - playerCollider.bounds.min.y;
+            targetPos.y += pivotToFeetOffset + 0.02f;
+        }
 
-        // 2. เคลียร์ความเร็วโมเมนตัมทั้งหมด ป้องกัน Hard Landing หรือแฉลบชนผนัง
+        playerTransform.position = targetPos;
+
+        // 2. เคลียร์ความเร็วโมเมนตัมทั้งหมด
         if (playerRb != null)
         {
             playerRb.linearVelocity = Vector2.zero;
@@ -177,32 +246,35 @@ public class StairTeleportZone : MonoBehaviour
         // 3. เล่นเสียงก้าวขึ้นบันได
         if (stairsSfx != null)
         {
-            AudioSource.PlayClipAtPoint(stairsSfx, destinationPoint.position);
+            AudioSource.PlayClipAtPoint(stairsSfx, targetPos);
         }
 
-        // ซ่อนไอคอนปุ่มกดทันที
         if (interactPrompt != null)
         {
             interactPrompt.SetActive(false);
         }
-
     }
 
-    // วาดเส้นเชื่อมโยงระหว่าง 2 ชั้นในหน้า Scene View
+    // วาดเส้นเชื่อมโยงและจุดวาร์ปในหน้า Scene View
     private void OnDrawGizmos()
     {
-        Gizmos.color = new Color(0f, 1f, 0.8f, 0.4f);
         Collider2D col = GetComponent<Collider2D>();
         if (col != null)
         {
-            Gizmos.DrawWireCube(transform.position, col.bounds.size);
+            Gizmos.color = new Color(0f, 1f, 0.8f, 0.4f);
+            Gizmos.DrawWireCube(col.bounds.center, col.bounds.size);
         }
+
+        Vector3 myLandingPos = GetLandingWorldPosition();
+        Gizmos.color = new Color(0.2f, 1f, 0.3f, 0.85f);
+        Gizmos.DrawWireSphere(myLandingPos, 0.18f);
 
         if (destinationPoint != null)
         {
+            Vector3 targetDestPos = GetTargetDestinationWorldPosition();
             Gizmos.color = Color.yellow;
-            Gizmos.DrawLine(transform.position, destinationPoint.position);
-            Gizmos.DrawWireSphere(destinationPoint.position, 0.25f);
+            Gizmos.DrawLine(myLandingPos, targetDestPos);
+            Gizmos.DrawWireSphere(targetDestPos, 0.25f);
         }
     }
 }
