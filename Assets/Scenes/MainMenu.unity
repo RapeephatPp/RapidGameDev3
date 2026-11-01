@@ -685,6 +685,7 @@ GameObject:
   - component: {fileID: 896775846}
   - component: {fileID: 896775845}
   - component: {fileID: 896775844}
+  - component: {fileID: 896775847}
   m_Layer: 5
   m_Name: Btn_Setting
   m_TagString: Untagged
@@ -806,6 +807,23 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 896775842}
   m_CullTransparentMesh: 1
+--- !u!114 &896775847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 896775842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2844d82cdd06bdd4187732152121e60f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIJuicyButton
+  hoverScale: 1.08
+  pressScale: 0.9
+  maxHoverTiltZ: 2.8
+  springStiffness: 320
+  springDamping: 18
 --- !u!1 &932746885
 GameObject:
   m_ObjectHideFlags: 0
@@ -2146,6 +2164,7 @@ GameObject:
   - component: {fileID: 1462159190}
   - component: {fileID: 1462159189}
   - component: {fileID: 1462159188}
+  - component: {fileID: 1462159191}
   m_Layer: 5
   m_Name: Btn_Quint
   m_TagString: Untagged
@@ -2267,6 +2286,23 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1462159186}
   m_CullTransparentMesh: 1
+--- !u!114 &1462159191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462159186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2844d82cdd06bdd4187732152121e60f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIJuicyButton
+  hoverScale: 1.08
+  pressScale: 0.9
+  maxHoverTiltZ: 2.8
+  springStiffness: 320
+  springDamping: 18
 --- !u!1 &1501689558
 GameObject:
   m_ObjectHideFlags: 0
@@ -2749,6 +2785,7 @@ GameObject:
   - component: {fileID: 1701334006}
   - component: {fileID: 1701334005}
   - component: {fileID: 1701334004}
+  - component: {fileID: 1701334007}
   m_Layer: 5
   m_Name: Btn_Close
   m_TagString: Untagged
@@ -2870,6 +2907,23 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1701334002}
   m_CullTransparentMesh: 1
+--- !u!114 &1701334007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1701334002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2844d82cdd06bdd4187732152121e60f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIJuicyButton
+  hoverScale: 1.08
+  pressScale: 0.9
+  maxHoverTiltZ: 2.8
+  springStiffness: 320
+  springDamping: 18
 --- !u!1 &1768701840
 GameObject:
   m_ObjectHideFlags: 0
@@ -2882,6 +2936,7 @@ GameObject:
   - component: {fileID: 1768701844}
   - component: {fileID: 1768701843}
   - component: {fileID: 1768701842}
+  - component: {fileID: 1768701845}
   m_Layer: 5
   m_Name: Btn_Play
   m_TagString: Untagged
@@ -3003,6 +3058,23 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1768701840}
   m_CullTransparentMesh: 1
+--- !u!114 &1768701845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1768701840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2844d82cdd06bdd4187732152121e60f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIJuicyButton
+  hoverScale: 1.08
+  pressScale: 0.9
+  maxHoverTiltZ: 2.8
+  springStiffness: 320
+  springDamping: 18
 --- !u!1 &1776160105
 GameObject:
   m_ObjectHideFlags: 0
@@ -3038,6 +3110,7 @@ MonoBehaviour:
   slideDuration: 0.35
   offScreenPos: {x: 0, y: -1000}
   onScreenPos: {x: 0, y: 0}
+  springOvershoot: 1.18
 --- !u!4 &1776160107
 Transform:
   m_ObjectHideFlags: 0

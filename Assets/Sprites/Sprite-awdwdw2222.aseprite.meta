@@ -161,7 +161,12 @@ ScriptedImporter:
       height: 48
     spriteID: 8742baf69c1248240a07d93626d381c5
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 24}
+      - {x: -8, y: 24}
+      - {x: -8, y: -24}
+      - {x: 8, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -182,7 +187,12 @@ ScriptedImporter:
       height: 48
     spriteID: 4fdee3cece5abff448c1bd42539afadc
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 24}
+      - {x: -8, y: 24}
+      - {x: -8, y: -24}
+      - {x: 8, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -203,7 +213,12 @@ ScriptedImporter:
       height: 48
     spriteID: ae81479f5dca884429f6cb8f8976a646
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 24}
+      - {x: -8, y: 24}
+      - {x: -8, y: -24}
+      - {x: 8, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -224,7 +239,12 @@ ScriptedImporter:
       height: 16
     spriteID: 88d3bbc76fabe8d499f6b56b1e117a6f
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 4, y: 8}
+      - {x: -4, y: 8}
+      - {x: -4, y: -8}
+      - {x: 4, y: -8}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -245,7 +265,13 @@ ScriptedImporter:
       height: 15
     spriteID: 4b702cba77ef5914f97e0892c5b43f9a
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 4.5, y: 6.5}
+      - {x: 3.5, y: 7.5}
+      - {x: -4.5, y: 7.5}
+      - {x: -4.5, y: -7.5}
+      - {x: 4.5, y: -7.5}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -266,7 +292,14 @@ ScriptedImporter:
       height: 17
     spriteID: 9038ff16916b33542bfbf674e6f21ad2
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 9.5, y: -7.5}
+      - {x: 9.5, y: 8.5}
+      - {x: -9.5, y: 8.5}
+      - {x: -9.5, y: -5.5}
+      - {x: -7.5, y: -8.5}
+      - {x: 6.5, y: -8.5}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -287,7 +320,12 @@ ScriptedImporter:
       height: 20
     spriteID: 5f9ea4313e8e55642b8bc76ebcfa67e8
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 10}
+      - {x: -8, y: 10}
+      - {x: -8, y: -10}
+      - {x: 8, y: -10}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -308,7 +346,12 @@ ScriptedImporter:
       height: 11
     spriteID: aee408e89dc0f4c47a11b426d039eb61
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 5.5}
+      - {x: -8, y: 5.5}
+      - {x: -8, y: -5.5}
+      - {x: 8, y: -5.5}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -329,7 +372,13 @@ ScriptedImporter:
       height: 52
     spriteID: 7901d0857fd8d404f9664152cd8a118b
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 64, y: -5}
+      - {x: 53, y: 26}
+      - {x: -64, y: 26}
+      - {x: -64, y: -26}
+      - {x: 64, y: -26}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -350,7 +399,12 @@ ScriptedImporter:
       height: 48
     spriteID: 570f0503f02503a4c94d638909320cb1
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 24, y: 24}
+      - {x: -24, y: 24}
+      - {x: -24, y: -24}
+      - {x: 24, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -371,7 +425,12 @@ ScriptedImporter:
       height: 48
     spriteID: 0605ce9b90e4f3f468f240e43a708b60
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 16, y: 24}
+      - {x: -16, y: 24}
+      - {x: -16, y: -24}
+      - {x: 16, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -392,7 +451,12 @@ ScriptedImporter:
       height: 48
     spriteID: 9b00ada472c2e3346af7114eeec81618
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 16, y: 24}
+      - {x: -16, y: 24}
+      - {x: -16, y: -24}
+      - {x: 16, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -413,7 +477,13 @@ ScriptedImporter:
       height: 12
     spriteID: 0caf6c924dcd07843b144e15b5399fa9
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 22, y: 6}
+      - {x: -22, y: 6}
+      - {x: -22, y: -3}
+      - {x: -11, y: -6}
+      - {x: 22, y: -6}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -434,7 +504,13 @@ ScriptedImporter:
       height: 21
     spriteID: 3fcbea09fe7836a49832fb091a8e7ae0
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 6.5, y: 10.5}
+      - {x: -0.5, y: 10.5}
+      - {x: -6.5, y: 3.5}
+      - {x: -6.5, y: -10.5}
+      - {x: 6.5, y: -10.5}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -455,7 +531,12 @@ ScriptedImporter:
       height: 20
     spriteID: 51a38a099daa4ba47b6a472d51a3aeba
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 7, y: 10}
+      - {x: -7, y: 10}
+      - {x: -7, y: -10}
+      - {x: 7, y: -10}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -476,7 +557,12 @@ ScriptedImporter:
       height: 9
     spriteID: cdc1655cd64207043bac449b4e0c44c9
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: -32, y: -4.5}
+      - {x: -32, y: 4.5}
+      - {x: 32, y: 4.5}
+      - {x: 32, y: -4.5}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -497,7 +583,12 @@ ScriptedImporter:
       height: 20
     spriteID: 5365ae6c9b4a3424bbb87218947c9232
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 10}
+      - {x: -8, y: 10}
+      - {x: -8, y: -10}
+      - {x: 8, y: -10}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -518,7 +609,12 @@ ScriptedImporter:
       height: 48
     spriteID: bd235c204b1e05447b19a3be7536e33f
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 16, y: 24}
+      - {x: -16, y: 24}
+      - {x: -16, y: -24}
+      - {x: 16, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 

@@ -1,11 +1,11 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// ระบบ Fade หน้าจอดำสำหรับเปลี่ยนฉากและวาร์ปตำแหน่ง
-/// มีระบบ Auto-Enable ป้องกันการลืมเปิดใช้งานใน Inspector ทั้งระดับ Component และ GameObject
+/// ระบบ Fade เปลี่ยนฉากและวาร์ปตำแหน่งด้วย Shader สไตล์ Pixel Art
+/// รองรับทั้ง Pixelated Circle Iris Wipe (ซูมเข้า-ออกหาตำแหน่งผู้เล่น) และ Retro Diamond Grid Wipe
 /// </summary>
 public class SceneFader : MonoBehaviour
 {
@@ -16,7 +16,6 @@ public class SceneFader : MonoBehaviour
         {
             if (_instance == null)
             {
-                // ค้นหา SceneFader ในฉาก แม้ว่า GameObject จะถูกปิด (Inactive) ไว้ก็ตาม
                 _instance = Object.FindAnyObjectByType<SceneFader>(FindObjectsInactive.Include);
                 if (_instance != null)
                 {
@@ -24,7 +23,6 @@ public class SceneFader : MonoBehaviour
                 }
                 else
                 {
-                    // หากไม่มีอยู่ในฉากเลย จะสร้างขึ้นมาให้อัตโนมัติทันที
                     _instance = CreateProceduralFader();
                 }
             }
@@ -35,16 +33,22 @@ public class SceneFader : MonoBehaviour
 
     [Header("Fade Settings")]
     [SerializeField] private CanvasGroup canvasGroup;
-    [SerializeField] private float defaultDuration = 0.4f;
+    [SerializeField] private float defaultDuration = 0.42f;
+
+    private Image fadeImage;
+    private Material runtimeTransitionMat;
+    private float currentProgress = 0f;
 
     private bool isFading = false;
     private Coroutine activeFadeRoutine;
 
     public bool IsFading => isFading;
 
-    /// <summary>
-    /// ทำงานอัตโนมัติทันทีที่เริ่มรันเกม ค้นหาและปลุก SceneFader ให้พร้อมใช้งานเสมอ
-    /// </summary>
+    private static readonly int ProgressPropId = Shader.PropertyToID("_Progress");
+    private static readonly int ModePropId = Shader.PropertyToID("_TransitionMode");
+    private static readonly int FocusCenterPropId = Shader.PropertyToID("_FocusCenter");
+    private static readonly int AspectRatioPropId = Shader.PropertyToID("_AspectRatio");
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoEnsureOnStart()
     {
@@ -80,6 +84,10 @@ public class SceneFader : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (runtimeTransitionMat != null)
+        {
+            Destroy(runtimeTransitionMat);
+        }
         if (_instance == this)
         {
             _instance = null;
@@ -88,19 +96,15 @@ public class SceneFader : MonoBehaviour
 
     private void Start()
     {
-        // หากเปิดเกมมาแล้วจอเป็นสีดำ ให้ค่อยๆ Fade สว่างขึ้นอัตโนมัติ
         if (canvasGroup != null && canvasGroup.alpha > 0f)
         {
+            currentProgress = 1f;
             StartCoroutine(FadeInOnStartRoutine());
         }
     }
 
-    /// <summary>
-    /// ปลุก GameObject, Component, และ Canvas ที่เกี่ยวข้องทั้งหมดให้ Active
-    /// </summary>
     public void ActivateAndEnable()
     {
-        // 1. ไล่เปิด GameObject ตั้งแต่ระดับแม่ลงมาถึงตัวเอง
         Transform curr = transform;
         while (curr != null)
         {
@@ -111,11 +115,9 @@ public class SceneFader : MonoBehaviour
             curr = curr.parent;
         }
 
-        // 2. บังคับเปิด Component ตัวเอง
         this.enabled = true;
-
-        // 3. ตรวจสอบและเปิด Canvas / CanvasGroup
         EnsureCanvasComponents();
+        EnsureTransitionMaterial();
     }
 
     private void EnsureCanvasComponents()
@@ -146,13 +148,76 @@ public class SceneFader : MonoBehaviour
                 canvas.enabled = true;
             }
         }
+
+        if (fadeImage == null)
+        {
+            fadeImage = GetComponentInChildren<Image>(true);
+        }
+    }
+
+    private void EnsureTransitionMaterial()
+    {
+        if (fadeImage == null) return;
+        if (runtimeTransitionMat == null)
+        {
+            Shader sh = Shader.Find("Custom/UIPixelTransition");
+            if (sh != null)
+            {
+                runtimeTransitionMat = new Material(sh);
+                runtimeTransitionMat.name = "UIPixelTransition_Runtime";
+                fadeImage.color = Color.white;
+                fadeImage.material = runtimeTransitionMat;
+                ApplyTransitionState(currentProgress, 0f, new Vector2(0.5f, 0.5f));
+            }
+        }
+    }
+
+    private Vector2 GetPlayerViewportCenter()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return new Vector2(0.5f, 0.5f);
+
+        PlayerMovement player = Object.FindAnyObjectByType<PlayerMovement>();
+        if (player != null)
+        {
+            Vector3 vp = cam.WorldToViewportPoint(player.transform.position + Vector3.up * 0.35f);
+            if (vp.z > 0f)
+            {
+                return new Vector2(Mathf.Clamp(vp.x, 0.1f, 0.9f), Mathf.Clamp(vp.y, 0.1f, 0.9f));
+            }
+        }
+        return new Vector2(0.5f, 0.5f);
+    }
+
+    private void ApplyTransitionState(float progress, float mode, Vector2 focusCenter)
+    {
+        currentProgress = Mathf.Clamp01(progress);
+
+        if (runtimeTransitionMat != null)
+        {
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = currentProgress > 0.001f ? 1f : 0f;
+                canvasGroup.blocksRaycasts = currentProgress > 0.01f;
+            }
+
+            float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 1.777f;
+            runtimeTransitionMat.SetFloat(ProgressPropId, currentProgress);
+            runtimeTransitionMat.SetFloat(ModePropId, mode);
+            runtimeTransitionMat.SetVector(FocusCenterPropId, new Vector4(focusCenter.x, focusCenter.y, 0f, 0f));
+            runtimeTransitionMat.SetFloat(AspectRatioPropId, aspect);
+        }
+        else if (canvasGroup != null)
+        {
+            canvasGroup.alpha = currentProgress;
+            canvasGroup.blocksRaycasts = currentProgress > 0.01f;
+        }
     }
 
     private IEnumerator FadeInOnStartRoutine()
     {
         isFading = true;
-        float startAlpha = canvasGroup != null ? canvasGroup.alpha : 1f;
-        yield return Fade(startAlpha, 0f, defaultDuration);
+        yield return Fade(1f, 0f, defaultDuration, 1f, new Vector2(0.5f, 0.5f));
         isFading = false;
         activeFadeRoutine = null;
     }
@@ -171,7 +236,7 @@ public class SceneFader : MonoBehaviour
         activeFadeRoutine = StartCoroutine(FadeToSceneRoutine(sceneName, duration));
     }
 
-    public void FadeAndExecute(System.Action midAction, float duration = 0.35f)
+    public void FadeAndExecute(System.Action midAction, float duration = 0.38f)
     {
         ActivateAndEnable();
         if (duration <= 0f) duration = defaultDuration;
@@ -188,8 +253,9 @@ public class SceneFader : MonoBehaviour
     private IEnumerator FadeAndExecuteRoutine(System.Action midAction, float duration)
     {
         isFading = true;
-        float startAlpha = canvasGroup != null ? canvasGroup.alpha : 0f;
-        yield return Fade(startAlpha, 1f, duration);
+        Vector2 startFocus = GetPlayerViewportCenter();
+        // Mode 0: Pixelated Iris Wipe focused on player
+        yield return Fade(currentProgress, 1f, duration, 0f, startFocus);
 
         try
         {
@@ -201,7 +267,8 @@ public class SceneFader : MonoBehaviour
         }
 
         yield return new WaitForSecondsRealtime(0.08f);
-        yield return Fade(1f, 0f, duration);
+        Vector2 endFocus = GetPlayerViewportCenter();
+        yield return Fade(1f, 0f, duration, 0f, endFocus);
         isFading = false;
         activeFadeRoutine = null;
     }
@@ -209,8 +276,8 @@ public class SceneFader : MonoBehaviour
     private IEnumerator FadeToSceneRoutine(string sceneName, float duration)
     {
         isFading = true;
-        float startAlpha = canvasGroup != null ? canvasGroup.alpha : 0f;
-        yield return Fade(startAlpha, 1f, duration);
+        // Mode 1: Retro Diamond Grid Wipe for full scene transitions
+        yield return Fade(currentProgress, 1f, duration, 1f, new Vector2(0.5f, 0.5f));
 
         Time.timeScale = 1f;
         AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
@@ -222,33 +289,31 @@ public class SceneFader : MonoBehaviour
         op.allowSceneActivation = true;
         yield return null;
 
-        yield return Fade(1f, 0f, duration);
+        yield return Fade(1f, 0f, duration, 1f, new Vector2(0.5f, 0.5f));
         isFading = false;
         activeFadeRoutine = null;
     }
 
-    private IEnumerator Fade(float from, float to, float duration)
+    private IEnumerator Fade(float from, float to, float duration, float mode = 0f, Vector2? focus = null)
     {
-        if (canvasGroup == null) yield break;
+        EnsureTransitionMaterial();
+        Vector2 center = focus ?? new Vector2(0.5f, 0.5f);
 
-        canvasGroup.blocksRaycasts = true;
         float t = 0f;
-        canvasGroup.alpha = from;
+        ApplyTransitionState(from, mode, center);
 
         while (t < duration)
         {
             t += Time.unscaledDeltaTime;
-            canvasGroup.alpha = Mathf.Lerp(from, to, t / duration);
+            float norm = Mathf.Clamp01(t / Mathf.Max(0.01f, duration));
+            float smooth = norm * norm * (3f - 2f * norm);
+            ApplyTransitionState(Mathf.Lerp(from, to, smooth), mode, center);
             yield return null;
         }
 
-        canvasGroup.alpha = to;
-        canvasGroup.blocksRaycasts = (to > 0.01f);
+        ApplyTransitionState(to, mode, center);
     }
 
-    /// <summary>
-    /// สร้าง UI Fader สำรองฉุกเฉินขึ้นมาอัตโนมัติหากในฉากไม่มี Prefab
-    /// </summary>
     private static SceneFader CreateProceduralFader()
     {
         GameObject faderObj = new GameObject("SceneFader_AutoGenerated");
@@ -270,11 +335,12 @@ public class SceneFader : MonoBehaviour
         rt.sizeDelta = Vector2.zero;
 
         Image img = blackPanel.GetComponent<Image>();
-        img.color = Color.black;
+        img.color = Color.white;
         img.raycastTarget = false;
 
         SceneFader fader = faderObj.AddComponent<SceneFader>();
         fader.canvasGroup = cg;
+        fader.fadeImage = img;
         fader.ActivateAndEnable();
         return fader;
     }

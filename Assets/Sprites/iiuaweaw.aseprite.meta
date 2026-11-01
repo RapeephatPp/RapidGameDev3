@@ -161,7 +161,12 @@ ScriptedImporter:
       height: 22
     spriteID: 7aacea74ae31cf74e9d22641026dda53
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 11}
+      - {x: -8, y: 11}
+      - {x: -8, y: -11}
+      - {x: 8, y: -11}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -182,7 +187,14 @@ ScriptedImporter:
       height: 15
     spriteID: be9ad12bda6797a4ebfd778977820278
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 23, y: -6.5}
+      - {x: 23, y: 7.5}
+      - {x: -23, y: 7.5}
+      - {x: -23, y: -3.5}
+      - {x: -11, y: -7.5}
+      - {x: 22, y: -7.5}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -203,7 +215,12 @@ ScriptedImporter:
       height: 22
     spriteID: 77254354d58bc7445bdea52c9404d4da
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 7, y: 11}
+      - {x: -7, y: 11}
+      - {x: -7, y: -11}
+      - {x: 7, y: -11}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -224,7 +241,12 @@ ScriptedImporter:
       height: 58
     spriteID: 07a89b534a49e5441a8a6cd771f00784
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 64, y: 29}
+      - {x: -64, y: 29}
+      - {x: -64, y: -29}
+      - {x: 64, y: -29}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -245,7 +267,25 @@ ScriptedImporter:
       height: 48
     spriteID: 1c7e97d0a7d8c0749bbf588bb9f82d67
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 24, y: 24}
+      - {x: -24, y: 24}
+      - {x: -24, y: -24}
+      - {x: 24, y: -24}
+    - outline:
+      - {x: 9, y: 2}
+      - {x: 6, y: 3}
+      - {x: -5, y: 3}
+      - {x: -8, y: 2}
+      - {x: -11, y: -1}
+      - {x: -14, y: 0}
+      - {x: -16, y: 0}
+      - {x: -16, y: 17}
+      - {x: 16, y: 17}
+      - {x: 16, y: 0}
+      - {x: 14, y: 0}
+      - {x: 12, y: -1}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -266,7 +306,12 @@ ScriptedImporter:
       height: 48
     spriteID: ec51f0410ed36be48884e790965f1900
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 24}
+      - {x: -8, y: 24}
+      - {x: -8, y: -24}
+      - {x: 8, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -287,7 +332,12 @@ ScriptedImporter:
       height: 36
     spriteID: d9932a942e25cb4458064bac4d020ff6
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 72, y: 18}
+      - {x: -72, y: 18}
+      - {x: -72, y: -18}
+      - {x: 72, y: -18}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -308,7 +358,13 @@ ScriptedImporter:
       height: 22
     spriteID: c9d8417558c9c134b9aa2ceb413b5253
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 6.5, y: 11}
+      - {x: -0.5, y: 11}
+      - {x: -6.5, y: 3}
+      - {x: -6.5, y: -11}
+      - {x: 6.5, y: -11}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -329,7 +385,12 @@ ScriptedImporter:
       height: 48
     spriteID: 8ef750117f7237d46bf1060ac31963c8
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 8, y: 24}
+      - {x: -8, y: 24}
+      - {x: -8, y: -24}
+      - {x: 8, y: -24}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -350,7 +411,12 @@ ScriptedImporter:
       height: 64
     spriteID: 427e07fb5e61d5d4898f9ce065d6c166
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 24, y: 32}
+      - {x: -24, y: 32}
+      - {x: -24, y: -32}
+      - {x: 24, y: -32}
     vertices: []
     spritePhysicsOutline: []
     indices: 
@@ -371,7 +437,12 @@ ScriptedImporter:
       height: 64
     spriteID: 5f6e282da3d76ce4198696eeddc7761f
     spriteBone: []
-    spriteOutline: []
+    spriteOutline:
+    - outline:
+      - {x: 16, y: 32}
+      - {x: -16, y: 32}
+      - {x: -16, y: -32}
+      - {x: 16, y: -32}
     vertices: []
     spritePhysicsOutline: []
     indices: 

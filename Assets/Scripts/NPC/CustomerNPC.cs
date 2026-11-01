@@ -603,6 +603,14 @@ public class CustomerNPC : MonoBehaviour, IShootable
             float patienceMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.CustomerPatienceMultiplier : 1f;
             patienceTimer -= Time.deltaTime / Mathf.Max(0.25f, patienceMult);
 
+            float maxPatience = Mathf.Max(1f, EffectivePatienceDuration);
+            float patienceRatio = Mathf.Clamp01(patienceTimer / maxPatience);
+            if (visuals != null)
+            {
+                float anger = patienceRatio < 0.32f ? Mathf.Clamp01((0.32f - patienceRatio) / 0.32f) : 0f;
+                visuals.SetAngerAmount(anger);
+            }
+
             // Visual feedback for Hothead when time is running low
             if (archetype == CustomerArchetype.Hothead && patienceTimer < 5f && visuals != null && !visuals.IsHitReacting)
             {
@@ -613,6 +621,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
         else
         {
+            if (visuals != null) visuals.SetAngerAmount(0f);
             HandlePatienceExpired();
         }
     }
@@ -1997,17 +2006,22 @@ public class CustomerNPC : MonoBehaviour, IShootable
         // Lie knocked out briefly before fading away
         yield return new WaitForSeconds(0.35f);
 
-        // Smooth fade out preserving archetype color tint
+        // Pixel Dissolve out via NPCSpriteJuice2D shader
         SpriteRenderer sr = visuals != null ? visuals.GetComponentInChildren<SpriteRenderer>() : GetComponentInChildren<SpriteRenderer>();
         float fadeDuration = 0.75f;
         float fadeElapsed = 0f;
         Color initCol = visuals != null ? visuals.CurrentTint : (sr != null ? sr.color : Color.white);
+        if (visuals != null) visuals.SetAngerAmount(0f);
 
         while (fadeElapsed < fadeDuration)
         {
             fadeElapsed += Time.deltaTime;
-            float ft = fadeElapsed / fadeDuration;
-            if (sr != null)
+            float ft = Mathf.Clamp01(fadeElapsed / fadeDuration);
+            if (visuals != null)
+            {
+                visuals.SetDissolveAmount(ft);
+            }
+            else if (sr != null)
             {
                 sr.color = new Color(initCol.r, initCol.g, initCol.b, Mathf.Lerp(initCol.a, 0f, ft));
             }

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -51,6 +51,8 @@ public class SaloonVolumeJuice : MonoBehaviour
         Instance = this;
 
         InitializeVolume();
+        // Per-window god rays + dust particles (replaces the old full-screen sunbeam overlay)
+        WindowLightRays.EnsureInstance();
     }
 
     private void OnDestroy()

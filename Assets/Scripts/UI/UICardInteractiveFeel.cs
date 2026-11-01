@@ -10,21 +10,41 @@ using UnityEngine.UI;
 public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler, IPointerDownHandler, IPointerUpHandler
 {
     [Header("Tilt & Scale Settings")]
-    [SerializeField] private float maxTiltPitch = 13f;
-    [SerializeField] private float maxTiltYaw = 15f;
-    [SerializeField] private float maxTiltRoll = 3.2f;
-    [SerializeField] private float hoverScaleMultiplier = 1.065f;
-    [SerializeField] private float pressScaleMultiplier = 0.94f;
+    [SerializeField] private float maxTiltPitch = 6.0f;
+    [SerializeField] private float maxTiltYaw = 7.0f;
+    [SerializeField] private float maxTiltRoll = 1.5f;
+    [SerializeField] private float hoverScaleMultiplier = 1.025f;
+    [SerializeField] private float pressScaleMultiplier = 0.96f;
 
     [Header("Idle Float Settings")]
-    [SerializeField] private float idleBobAmplitude = 4.5f;
-    [SerializeField] private float idleBobFrequency = 2.1f;
-    [SerializeField] private float idleSwayAngle = 1.25f;
+    [SerializeField] private float idleBobAmplitude = 0.8f;
+    [SerializeField] private float idleBobFrequency = 1.5f;
+    [SerializeField] private float idleSwayAngle = 0.35f;
 
     [Header("Spring Physics")]
     [SerializeField] private float scaleSpringStiffness = 260f;
     [SerializeField] private float scaleSpringDamping = 17f;
     [SerializeField] private float tiltSmoothSpeed = 14f;
+
+    [Header("3D Emboss & Bevel Settings")]
+    [SerializeField, Range(0f, 1f)] private float embossStrength = 0.35f;
+    [SerializeField, Range(0f, 1f)] private float bevelStrength = 0.40f;
+    [SerializeField, Range(0.005f, 0.12f)] private float bevelWidth = 0.025f;
+
+    [Header("2.5D Parallax Floating")]
+    [SerializeField] private bool enableParallax = true;
+    [SerializeField] private float midgroundParallaxMax = 0.6f;
+    [SerializeField] private float foregroundParallaxMax = 0.8f;
+
+    [System.Serializable]
+    private struct ParallaxLayer
+    {
+        public RectTransform rect;
+        public Vector2 basePos;
+        public float depthMultiplier;
+    }
+    private readonly System.Collections.Generic.List<ParallaxLayer> parallaxLayers = new System.Collections.Generic.List<ParallaxLayer>();
+    private readonly System.Collections.Generic.List<Material> childRuntimeMaterials = new System.Collections.Generic.List<Material>();
 
     private RectTransform rectTransform;
     private Image targetCardImage;
@@ -65,6 +85,14 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
     private static readonly int CardCenterSizeId = Shader.PropertyToID("_CardCenterSize");
     private static readonly int UseCardSpaceId = Shader.PropertyToID("_UseCardSpace");
+    private static readonly int BurnAmountId = Shader.PropertyToID("_BurnAmount");
+    private static readonly int EmbossStrengthId = Shader.PropertyToID("_EmbossStrength");
+    private static readonly int BevelStrengthId = Shader.PropertyToID("_BevelStrength");
+    private static readonly int BevelWidthId = Shader.PropertyToID("_BevelWidth");
+    private static readonly int LayerDepthOffsetId = Shader.PropertyToID("_LayerDepthOffset");
+    private static readonly int LayerShineSharpnessId = Shader.PropertyToID("_LayerShineSharpness");
+    private static readonly int FoilStrengthId = Shader.PropertyToID("_FoilStrength");
+    private static readonly int RealTimeId = Shader.PropertyToID("_RealTime");
 
     public void Initialize(Image cardBgImage, Vector3 restScale)
     {
@@ -82,7 +110,9 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         phaseOffset = Random.Range(0f, Mathf.PI * 2f);
 
         SetupFoilMaterial();
+        SetBurnAmount(0f);
         SetupDynamicShadow();
+        SetupParallaxLayers();
     }
 
     public void CaptureRestTransform(Vector3 restScale)
@@ -97,6 +127,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         currentScaleFactor = 1f;
         scaleVelocity = 0f;
         currentTiltEuler = Vector3.zero;
+        SetupParallaxLayers();
     }
 
     private void SetupFoilMaterial()
@@ -117,28 +148,123 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         {
             targetCardImage.material = runtimeFoilMaterial;
 
-            // Also apply the shared runtime foil material to child Images on the card (IconBG, Title Border, etc.)
+            runtimeFoilMaterial.SetFloat(EmbossStrengthId, embossStrength);
+            runtimeFoilMaterial.SetFloat(BevelStrengthId, bevelStrength);
+            runtimeFoilMaterial.SetFloat(BevelWidthId, bevelWidth);
+            runtimeFoilMaterial.SetFloat(LayerDepthOffsetId, 0.0f);
+            runtimeFoilMaterial.SetFloat(LayerShineSharpnessId, 1.0f);
+            runtimeFoilMaterial.SetFloat(FoilStrengthId, 0.0f); // Matte leather frame has zero holographic foil sweep
+
+            // Clean previous child materials
+            for (int i = 0; i < childRuntimeMaterials.Count; i++)
+            {
+                if (childRuntimeMaterials[i] != null) Destroy(childRuntimeMaterials[i]);
+            }
+            childRuntimeMaterials.Clear();
+
+            // Apply stepped multi-layer foil materials to child Images for asynchronous light sweeps
             Image[] childImages = GetComponentsInChildren<Image>(true);
             for (int i = 0; i < childImages.Length; i++)
             {
                 Image img = childImages[i];
                 if (img == null || img == targetCardImage) continue;
                 if (img.GetComponent<Button>() != null) continue;
-                img.material = runtimeFoilMaterial;
+                if (img.color.a < 0.01f) continue; // Skip fully transparent placeholder images
+
+                Material childMat = new Material(runtimeFoilMaterial);
+                childMat.name = "UICardFoil_" + img.name;
+                string n = img.name.ToLowerInvariant();
+                if (n.Contains("iconbg") || n.Contains("icon"))
+                {
+                    childMat.SetFloat(FoilStrengthId, 1.0f); // Glossy glass reflection inside illustration window
+                    childMat.SetFloat(LayerDepthOffsetId, 0.0f);
+                    childMat.SetFloat(LayerShineSharpnessId, 1.35f);
+                }
+                else if (n.Contains("titlebox") || n.Contains("title border") || n.Contains("titleborder"))
+                {
+                    childMat.SetFloat(FoilStrengthId, 1.2f); // Sharp metallic gleam on gold title plate
+                    childMat.SetFloat(LayerDepthOffsetId, -0.05f);
+                    childMat.SetFloat(LayerShineSharpnessId, 1.2f);
+                }
+                else
+                {
+                    childMat.SetFloat(FoilStrengthId, 0.0f);
+                    childMat.SetFloat(LayerDepthOffsetId, 0.0f);
+                    childMat.SetFloat(LayerShineSharpnessId, 1.0f);
+                }
+
+                img.material = childMat;
+                childRuntimeMaterials.Add(childMat);
+            }
+        }
+    }
+
+    public void SetupParallaxLayers()
+    {
+        parallaxLayers.Clear();
+        if (!enableParallax) return;
+
+        Transform[] allChildren = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < allChildren.Length; i++)
+        {
+            Transform child = allChildren[i];
+            if (child == transform) continue;
+            if (child.GetComponent<Button>() != null) continue;
+
+            RectTransform childRect = child.GetComponent<RectTransform>();
+            if (childRect == null) continue;
+
+            string n = child.name.ToLowerInvariant();
+            float depth = 0f;
+
+            if (n.Contains("iconbg") || n.Contains("icon"))
+            {
+                depth = -0.5f; // Gentle window recess, safely within the 11px bleed margin!
+            }
+            else if (n.Contains("shopcardbg") || n.Contains("cardbg") || n.Contains("cardframe") || n.Contains("frame"))
+            {
+                depth = 0f; // Base frame plane
+            }
+            else if (n.Contains("titlebox") || n.Contains("title border") || n.Contains("titleborder"))
+            {
+                depth = midgroundParallaxMax; // Snug brass plaque on divider
+            }
+            else if (n.Contains("title"))
+            {
+                // Pinned to TitleBox plaque, no separate parallax
+                depth = 0f;
+            }
+            else if (n.Contains("desc"))
+            {
+                depth = 0f; // Pinned firmly to leather, zero floating or sliding!
+            }
+            else if (n.Contains("badge"))
+            {
+                depth = foregroundParallaxMax * 0.5f;
+            }
+
+            if (Mathf.Abs(depth) > 0.01f)
+            {
+                parallaxLayers.Add(new ParallaxLayer
+                {
+                    rect = childRect,
+                    basePos = childRect.anchoredPosition,
+                    depthMultiplier = depth
+                });
             }
         }
     }
 
     private void SetupDynamicShadow()
     {
-        if (targetCardImage == null) return;
-        cardShadow = targetCardImage.GetComponent<Shadow>();
+        // Attach shadow to the root card object so the cast shadow is a clean solid card silhouette on the table
+        cardShadow = GetComponent<Shadow>();
         if (cardShadow == null)
         {
-            cardShadow = targetCardImage.gameObject.AddComponent<Shadow>();
+            cardShadow = gameObject.AddComponent<Shadow>();
         }
-        cardShadow.effectColor = new Color(0f, 0f, 0f, 0.58f);
-        cardShadow.effectDistance = new Vector2(6f, -8f);
+        cardShadow.effectColor = new Color(0.12f, 0.06f, 0.04f, 0.30f); // Soft warm mahogany wood shadow
+        cardShadow.effectDistance = new Vector2(2.5f, -3.5f);
     }
 
     private void OnDisable()
@@ -149,6 +275,15 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         hoverBlend = 0f;
         errorShakeTimer = 0f;
         flashTimer = 0f;
+
+        // Reset child parallax layers to base positions
+        for (int i = 0; i < parallaxLayers.Count; i++)
+        {
+            if (parallaxLayers[i].rect != null)
+            {
+                parallaxLayers[i].rect.anchoredPosition = parallaxLayers[i].basePos;
+            }
+        }
     }
 
     private void OnDestroy()
@@ -157,6 +292,11 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         {
             Destroy(runtimeFoilMaterial);
         }
+        for (int i = 0; i < childRuntimeMaterials.Count; i++)
+        {
+            if (childRuntimeMaterials[i] != null) Destroy(childRuntimeMaterials[i]);
+        }
+        childRuntimeMaterials.Clear();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -231,10 +371,35 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
 
     public void SetFlipShaderTilt(float normalizedFlipY)
     {
+        float val = Mathf.Clamp(normalizedFlipY, -1f, 1f);
         if (runtimeFoilMaterial != null)
         {
             runtimeFoilMaterial.SetFloat(HoverAmountId, 1f);
-            runtimeFoilMaterial.SetFloat(TiltYId, Mathf.Clamp(normalizedFlipY, -1f, 1f));
+            runtimeFoilMaterial.SetFloat(TiltYId, val);
+        }
+        for (int i = 0; i < childRuntimeMaterials.Count; i++)
+        {
+            if (childRuntimeMaterials[i] != null)
+            {
+                childRuntimeMaterials[i].SetFloat(HoverAmountId, 1f);
+                childRuntimeMaterials[i].SetFloat(TiltYId, val);
+            }
+        }
+    }
+
+    public void SetBurnAmount(float burnAmount)
+    {
+        float val = Mathf.Clamp01(burnAmount);
+        if (runtimeFoilMaterial != null)
+        {
+            runtimeFoilMaterial.SetFloat(BurnAmountId, val);
+        }
+        for (int i = 0; i < childRuntimeMaterials.Count; i++)
+        {
+            if (childRuntimeMaterials[i] != null)
+            {
+                childRuntimeMaterials[i].SetFloat(BurnAmountId, val);
+            }
         }
     }
 
@@ -319,17 +484,33 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
             );
         }
 
-        // 4. Update Dynamic Shadow based on tilt & lift
-        if (cardShadow != null)
+        // 4. Update 2.5D Parallax Floating Layers
+        if (enableParallax && parallaxLayers.Count > 0 && !ExternalAnimationLock)
         {
-            float liftFactor = Mathf.Lerp(1f, 1.45f, hoverBlend);
-            float sx = (6f - currentTiltEuler.y * 0.45f) * liftFactor;
-            float sy = (-8f - currentTiltEuler.x * 0.45f) * liftFactor;
-            cardShadow.effectDistance = new Vector2(sx, sy);
-            cardShadow.effectColor = new Color(0f, 0f, 0f, Mathf.Lerp(0.55f, 0.38f, hoverBlend));
+            Vector2 targetOffset = normalizedPointer * hoverBlend;
+            float lerpFactor = 1f - Mathf.Exp(-tiltSmoothSpeed * dt);
+            for (int i = 0; i < parallaxLayers.Count; i++)
+            {
+                ParallaxLayer layer = parallaxLayers[i];
+                if (layer.rect != null)
+                {
+                    Vector2 targetPos = layer.basePos + targetOffset * layer.depthMultiplier;
+                    layer.rect.anchoredPosition = Vector2.Lerp(layer.rect.anchoredPosition, targetPos, lerpFactor);
+                }
+            }
         }
 
-        // 5. Update Foil Shine Shader Properties
+        // 5. Update Dynamic Elevated Shadow based on tilt & lift (Soft warm wood counter shadow)
+        if (cardShadow != null)
+        {
+            float liftFactor = Mathf.Lerp(1f, 1.20f, hoverBlend);
+            float sx = (2.5f - currentTiltEuler.y * 0.25f) * liftFactor;
+            float sy = (-3.5f - currentTiltEuler.x * 0.25f) * liftFactor;
+            cardShadow.effectDistance = new Vector2(sx, sy);
+            cardShadow.effectColor = new Color(0.12f, 0.06f, 0.04f, Mathf.Lerp(0.30f, 0.22f, hoverBlend));
+        }
+
+        // 6. Update Foil Shine & 3D Emboss Shader Properties for card base and all child layers
         if (runtimeFoilMaterial != null)
         {
             float normTiltX = Mathf.Clamp(currentTiltEuler.x / Mathf.Max(1f, maxTiltPitch), -1f, 1f);
@@ -348,17 +529,37 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
             float cardW = Mathf.Max(32f, rectTransform.rect.width * scaleRatioX);
             float cardH = Mathf.Max(32f, rectTransform.rect.height * scaleRatioY);
 
-            runtimeFoilMaterial.SetVector(CardCenterSizeId, new Vector4(canvasLocalCenter.x, canvasLocalCenter.y, cardW, cardH));
-            runtimeFoilMaterial.SetFloat(UseCardSpaceId, 1f);
+            Vector4 cardCenterSize = new Vector4(canvasLocalCenter.x, canvasLocalCenter.y, cardW, cardH);
 
-            if (!ExternalAnimationLock)
+            UpdateMaterialParams(runtimeFoilMaterial, cardCenterSize, normTiltX, normTiltY, flashNorm);
+
+            for (int i = 0; i < childRuntimeMaterials.Count; i++)
             {
-                runtimeFoilMaterial.SetFloat(TiltXId, normTiltX);
-                runtimeFoilMaterial.SetFloat(TiltYId, normTiltY);
-                runtimeFoilMaterial.SetFloat(HoverAmountId, hoverBlend);
+                if (childRuntimeMaterials[i] != null)
+                {
+                    UpdateMaterialParams(childRuntimeMaterials[i], cardCenterSize, normTiltX, normTiltY, flashNorm);
+                }
             }
-            runtimeFoilMaterial.SetFloat(FlashAmountId, flashNorm);
-            runtimeFoilMaterial.SetColor(FlashColorId, currentFlashColor);
         }
+    }
+
+    private void UpdateMaterialParams(Material mat, Vector4 cardCenterSize, float normTiltX, float normTiltY, float flashNorm)
+    {
+        if (mat == null) return;
+        mat.SetVector(CardCenterSizeId, cardCenterSize);
+        mat.SetFloat(UseCardSpaceId, 1f);
+        mat.SetFloat(EmbossStrengthId, embossStrength);
+        mat.SetFloat(BevelStrengthId, bevelStrength);
+        mat.SetFloat(BevelWidthId, bevelWidth);
+        mat.SetFloat(RealTimeId, Time.unscaledTime);
+
+        if (!ExternalAnimationLock)
+        {
+            mat.SetFloat(TiltXId, normTiltX);
+            mat.SetFloat(TiltYId, normTiltY);
+            mat.SetFloat(HoverAmountId, hoverBlend);
+        }
+        mat.SetFloat(FlashAmountId, flashNorm);
+        mat.SetColor(FlashColorId, currentFlashColor);
     }
 }

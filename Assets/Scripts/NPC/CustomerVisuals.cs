@@ -100,6 +100,18 @@ public class CustomerVisuals : MonoBehaviour
     public int CurrentFrameIndex => currentFrameIndex;
     public Sprite CurrentSprite => spriteRenderer != null ? spriteRenderer.sprite : null;
 
+    private static Material sharedNpcJuiceMat;
+    private MaterialPropertyBlock mpb;
+    private float currentFlashAmount = 0f;
+    private Color currentFlashColor = Color.white;
+    private float currentAngerAmount = 0f;
+    private float currentDissolveAmount = 0f;
+
+    private static readonly int FlashAmountPropId = Shader.PropertyToID("_FlashAmount");
+    private static readonly int FlashColorPropId = Shader.PropertyToID("_FlashColor");
+    private static readonly int AngerAmountPropId = Shader.PropertyToID("_AngerAmount");
+    private static readonly int DissolveAmountPropId = Shader.PropertyToID("_DissolveAmount");
+
     private void Awake()
     {
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
@@ -112,6 +124,7 @@ public class CustomerVisuals : MonoBehaviour
                 baseColor = spriteRenderer.color;
             }
             currentTint = baseColor;
+            EnsureShaderMaterial();
         }
 
         if (animator == null) animator = GetComponent<Animator>();
@@ -123,6 +136,61 @@ public class CustomerVisuals : MonoBehaviour
 
         CheckAnimatorReadiness();
         SetState(CustomerVisualState.Idle);
+    }
+
+    private void EnsureShaderMaterial()
+    {
+        if (spriteRenderer == null) return;
+        if (sharedNpcJuiceMat == null)
+        {
+            Shader sh = Shader.Find("Custom/NPCSpriteJuice2D");
+            if (sh != null)
+            {
+                sharedNpcJuiceMat = new Material(sh);
+                sharedNpcJuiceMat.name = "M_NPCSpriteJuice2D_Shared";
+            }
+        }
+        if (sharedNpcJuiceMat != null)
+        {
+            spriteRenderer.sharedMaterial = sharedNpcJuiceMat;
+        }
+        if (mpb == null) mpb = new MaterialPropertyBlock();
+        ApplyShaderPropertyBlock();
+    }
+
+    private void ApplyShaderPropertyBlock()
+    {
+        if (spriteRenderer == null) return;
+        if (mpb == null) mpb = new MaterialPropertyBlock();
+        spriteRenderer.GetPropertyBlock(mpb);
+        mpb.SetFloat(FlashAmountPropId, currentFlashAmount);
+        mpb.SetColor(FlashColorPropId, currentFlashColor);
+        mpb.SetFloat(AngerAmountPropId, currentAngerAmount);
+        mpb.SetFloat(DissolveAmountPropId, currentDissolveAmount);
+        spriteRenderer.SetPropertyBlock(mpb);
+    }
+
+    public void SetShaderFlash(float amount, Color color)
+    {
+        currentFlashAmount = Mathf.Clamp01(amount);
+        currentFlashColor = color;
+        ApplyShaderPropertyBlock();
+    }
+
+    public void SetAngerAmount(float amount)
+    {
+        float clamped = Mathf.Clamp01(amount);
+        if (Mathf.Abs(currentAngerAmount - clamped) > 0.005f)
+        {
+            currentAngerAmount = clamped;
+            ApplyShaderPropertyBlock();
+        }
+    }
+
+    public void SetDissolveAmount(float amount)
+    {
+        currentDissolveAmount = Mathf.Clamp01(amount);
+        ApplyShaderPropertyBlock();
     }
 
     public Sprite DeadFrame => deadFrame;
@@ -228,6 +296,8 @@ public class CustomerVisuals : MonoBehaviour
     {
         if (hitReactionCoroutine != null) return;
         bounceTimer = 0.6f;
+        SetAngerAmount(0f);
+        SetShaderFlash(0.72f, new Color(1f, 0.90f, 0.38f, 1f));
     }
 
     public void SetCurrentColor(Color color)
@@ -248,6 +318,7 @@ public class CustomerVisuals : MonoBehaviour
         }
         transform.localScale = originalLocalScale;
         transform.localRotation = Quaternion.identity;
+        SetShaderFlash(0f, Color.white);
         if (spriteRenderer != null)
         {
             spriteRenderer.color = currentTint;
@@ -270,6 +341,7 @@ public class CustomerVisuals : MonoBehaviour
     private System.Collections.IEnumerator HitReactionRoutine(Vector2 hitDirection, float intensity)
     {
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        EnsureShaderMaterial();
         Color targetColor = currentTint;
         Quaternion originalRot = Quaternion.identity;
 
@@ -277,24 +349,25 @@ public class CustomerVisuals : MonoBehaviour
         float elapsed = 0f;
         float dirX = Mathf.Sign(hitDirection.x != 0 ? hitDirection.x : 1f);
         float tiltAngle = -dirX * 14f * intensity;
-        float flashDuration = 0.08f;
+        float flashDuration = 0.09f;
 
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
 
-            // Flash effect: rapid white/red burst during initial impact
+            // True Solid Shader Flash: crisp pure white/crimson impact flash
             if (spriteRenderer != null)
             {
                 if (elapsed < flashDuration)
                 {
-                    spriteRenderer.color = (Mathf.FloorToInt(elapsed * 45f) % 2 == 0) ? new Color(1f, 0.45f, 0.45f, 1f) : Color.white;
+                    bool crimsonPhase = (Mathf.FloorToInt(elapsed * 45f) % 2 != 0);
+                    SetShaderFlash(0.95f, crimsonPhase ? new Color(1f, 0.35f, 0.32f, 1f) : Color.white);
                 }
                 else
                 {
                     float blend = (elapsed - flashDuration) / (duration - flashDuration);
-                    spriteRenderer.color = Color.Lerp(Color.white, targetColor, blend);
+                    SetShaderFlash(Mathf.Lerp(0.75f, 0f, blend), Color.white);
                 }
             }
 
@@ -314,6 +387,7 @@ public class CustomerVisuals : MonoBehaviour
 
         transform.localScale = originalLocalScale;
         transform.localRotation = originalRot;
+        SetShaderFlash(0f, Color.white);
         if (spriteRenderer != null)
         {
             spriteRenderer.color = targetColor;
@@ -329,6 +403,11 @@ public class CustomerVisuals : MonoBehaviour
         {
             bounceTimer -= Time.deltaTime;
             float progress = 1f - Mathf.Clamp01(bounceTimer / 0.6f);
+            // Decay the golden cheer flash during the first 35% of the bounce
+            if (currentFlashAmount > 0.001f)
+            {
+                SetShaderFlash(Mathf.Max(0f, (0.35f - progress) / 0.35f * 0.72f), currentFlashColor);
+            }
             // Cute squash and stretch hop
             float bounceY = Mathf.Sin(progress * Mathf.PI * 2f) * 0.12f;
             float scaleY = 1f + Mathf.Sin(progress * Mathf.PI * 2f) * 0.08f;
@@ -338,6 +417,10 @@ public class CustomerVisuals : MonoBehaviour
         }
         else
         {
+            if (currentFlashAmount > 0.001f)
+            {
+                SetShaderFlash(0f, Color.white);
+            }
             transform.localScale = originalLocalScale;
         }
     }
