@@ -236,7 +236,7 @@ public class SceneFader : MonoBehaviour
         activeFadeRoutine = StartCoroutine(FadeToSceneRoutine(sceneName, duration));
     }
 
-    public void FadeAndExecute(System.Action midAction, float duration = 0.38f)
+    public void FadeAndExecute(System.Action midAction, float duration = 0.35f, float mode = 6f)
     {
         ActivateAndEnable();
         if (duration <= 0f) duration = defaultDuration;
@@ -247,15 +247,14 @@ public class SceneFader : MonoBehaviour
             activeFadeRoutine = null;
         }
 
-        activeFadeRoutine = StartCoroutine(FadeAndExecuteRoutine(midAction, duration));
+        activeFadeRoutine = StartCoroutine(FadeAndExecuteRoutine(midAction, duration, mode));
     }
 
-    private IEnumerator FadeAndExecuteRoutine(System.Action midAction, float duration)
+    private IEnumerator FadeAndExecuteRoutine(System.Action midAction, float duration, float mode)
     {
         isFading = true;
-        Vector2 startFocus = GetPlayerViewportCenter();
-        // Mode 0: Pixelated Iris Wipe focused on player
-        yield return Fade(currentProgress, 1f, duration, 0f, startFocus);
+        Vector2 startFocus = mode < 0.5f ? GetPlayerViewportCenter() : new Vector2(0.5f, 0.5f);
+        yield return Fade(currentProgress, 1f, duration, mode, startFocus);
 
         try
         {
@@ -267,8 +266,8 @@ public class SceneFader : MonoBehaviour
         }
 
         yield return new WaitForSecondsRealtime(0.08f);
-        Vector2 endFocus = GetPlayerViewportCenter();
-        yield return Fade(1f, 0f, duration, 0f, endFocus);
+        Vector2 endFocus = mode < 0.5f ? GetPlayerViewportCenter() : new Vector2(0.5f, 0.5f);
+        yield return Fade(1f, 0f, duration, mode, endFocus);
         isFading = false;
         activeFadeRoutine = null;
     }

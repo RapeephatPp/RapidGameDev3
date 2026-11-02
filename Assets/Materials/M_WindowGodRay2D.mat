@@ -31,7 +31,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BottomHalfWidthUV: 0.22
-    - _DustIntensity: 0.35
+    - _DustIntensity: 0.175
     - _DustSpeed: 1
     - _FloorHighlightWeight: 0.55
     - _GlassHalfWidthUV: 0.124

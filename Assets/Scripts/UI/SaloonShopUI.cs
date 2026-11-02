@@ -79,6 +79,30 @@ public class SaloonShopUI : MonoBehaviour
     [SerializeField] private Text rerollButtonText;
     [SerializeField] private ShopCardUIElement[] cardElements = new ShopCardUIElement[3];
 
+    [Header("Shop Vignette Settings (Adjust in Inspector)")]
+    [Tooltip("Enable or disable the dark vignette framing the contract card")]
+    [SerializeField] private bool enableShopVignette = true;
+    [Tooltip("Vignette tint color (usually black #000000)")]
+    [SerializeField] private Color shopVignetteColor = Color.black;
+    [Tooltip("Vignette darkness / opacity when browsing the contract (0 = invisible, 1 = solid black)")]
+    [Range(0f, 1f)]
+    [SerializeField] private float shopVignetteAlpha = 0.85f;
+    [Tooltip("Center clear area radius before darkness begins")]
+    [Range(0.05f, 0.8f)]
+    [SerializeField] private float shopVignetteClearRadius = 0.22f;
+    [Tooltip("Softness / spread of the vignette edge gradient")]
+    [Range(0.1f, 1.0f)]
+    [SerializeField] private float shopVignetteFeather = 0.48f;
+    [Tooltip("Vignette shape: 2.0 = ellipse, 2.4 - 3.5 = rounded rectangle fitting widescreen nicely")]
+    [Range(1.5f, 4.0f)]
+    [SerializeField] private float shopVignetteRoundness = 2.4f;
+    [Tooltip("If TRUE, renders the vignette behind the cards so cards remain 100% unshadowed")]
+    [SerializeField] private bool renderBehindCards = false;
+    [Tooltip("Toggle this ON in Editor to preview and tune the vignette in Scene/Game view immediately!")]
+    [SerializeField] private bool previewShopVignetteInEditor = false;
+    [SerializeField] private Image vignetteOverlayImage;
+    private static Sprite s_SharedShopVignetteSprite;
+
     [Header("Animation Containers & Settings")]
     [SerializeField] private RectTransform topContainer;    // สำหรับใส่ TopContainer
     [SerializeField] private RectTransform bottomContainer; // สำหรับใส่ BottomContainer
@@ -128,6 +152,7 @@ public class SaloonShopUI : MonoBehaviour
         ResolvePixelFonts();
         ResolveCardSprite();
         EnsureUIComponents();
+        SetupVignetteImage();
         ApplyFonts();
 
         if (shopPanel != null)
@@ -135,7 +160,6 @@ public class SaloonShopUI : MonoBehaviour
             shopPanel.SetActive(false);
         }
 
-        UISaloonSpotlight.Instance?.HideSpotlight(0.35f);
         CameraFollow2D.Instance?.SetFocusDolly(false);
     }
 
@@ -196,6 +220,179 @@ public class SaloonShopUI : MonoBehaviour
         }
     }
 
+    public void SetShopVignetteAlpha(float alpha)
+    {
+        if (vignetteOverlayImage == null) return;
+        if (!enableShopVignette)
+        {
+            vignetteOverlayImage.gameObject.SetActive(false);
+            return;
+        }
+        vignetteOverlayImage.gameObject.SetActive(true);
+        vignetteOverlayImage.color = new Color(shopVignetteColor.r, shopVignetteColor.g, shopVignetteColor.b, Mathf.Clamp01(alpha));
+    }
+
+    [ContextMenu("Refresh Shop Vignette")]
+    public void RefreshShopVignette(bool forceRecreate = false)
+    {
+        EnsureUIComponents();
+        SetupVignetteImage();
+        if (vignetteOverlayImage == null) return;
+
+        vignetteOverlayImage.gameObject.SetActive(enableShopVignette);
+        if (!enableShopVignette) return;
+
+        if (forceRecreate || vignetteOverlayImage.sprite == null)
+        {
+            vignetteOverlayImage.sprite = CreateVignetteSprite(512, true);
+        }
+
+        if (renderBehindCards && topContainer != null)
+        {
+            vignetteOverlayImage.transform.SetSiblingIndex(topContainer.GetSiblingIndex());
+        }
+        else
+        {
+            vignetteOverlayImage.transform.SetAsLastSibling();
+        }
+
+        if (Application.isPlaying)
+        {
+            if (isOpen)
+            {
+                SetShopVignetteAlpha(shopVignetteAlpha);
+            }
+        }
+        else
+        {
+#if UNITY_EDITOR
+            if (previewShopVignetteInEditor)
+            {
+                if (shopPanel != null && !shopPanel.activeSelf)
+                {
+                    shopPanel.SetActive(true);
+                }
+                vignetteOverlayImage.gameObject.SetActive(true);
+                vignetteOverlayImage.color = new Color(shopVignetteColor.r, shopVignetteColor.g, shopVignetteColor.b, shopVignetteAlpha);
+            }
+            else
+            {
+                vignetteOverlayImage.color = new Color(shopVignetteColor.r, shopVignetteColor.g, shopVignetteColor.b, 0f);
+            }
+#endif
+        }
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (!this || gameObject == null) return;
+        RefreshShopVignette(true);
+    }
+#endif
+
+    private void SetupVignetteImage()
+    {
+        if (shopPanel == null) return;
+
+        if (vignetteOverlayImage == null)
+        {
+            Transform vTr = shopPanel.transform.Find("ShopVignetteOverlay");
+            if (vTr != null)
+            {
+                vignetteOverlayImage = vTr.GetComponent<Image>();
+            }
+            else
+            {
+                GameObject vGo = new GameObject("ShopVignetteOverlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                vGo.layer = shopPanel.layer;
+                vGo.transform.SetParent(shopPanel.transform, false);
+                vignetteOverlayImage = vGo.GetComponent<Image>();
+            }
+        }
+
+        if (vignetteOverlayImage != null)
+        {
+            vignetteOverlayImage.gameObject.SetActive(enableShopVignette);
+            vignetteOverlayImage.raycastTarget = false;
+            RectTransform rt = vignetteOverlayImage.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = Vector2.zero;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.localScale = Vector3.one;
+
+            if (vignetteOverlayImage.sprite == null)
+            {
+                vignetteOverlayImage.sprite = CreateVignetteSprite(512, false);
+            }
+
+            if (renderBehindCards && topContainer != null)
+            {
+                vignetteOverlayImage.transform.SetSiblingIndex(topContainer.GetSiblingIndex());
+            }
+            else
+            {
+                vignetteOverlayImage.transform.SetAsLastSibling();
+            }
+        }
+    }
+
+    private Sprite CreateVignetteSprite(int size = 512, bool forceRecreate = false)
+    {
+        if (!forceRecreate && s_SharedShopVignetteSprite != null) return s_SharedShopVignetteSprite;
+
+        if (s_SharedShopVignetteSprite != null)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(s_SharedShopVignetteSprite.texture);
+                Destroy(s_SharedShopVignetteSprite);
+            }
+            else
+            {
+                DestroyImmediate(s_SharedShopVignetteSprite.texture);
+                DestroyImmediate(s_SharedShopVignetteSprite);
+            }
+            s_SharedShopVignetteSprite = null;
+        }
+
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.name = "Procedural_ShopVignette";
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        Color[] colors = new Color[size * size];
+        float power = Mathf.Clamp(shopVignetteRoundness, 1.2f, 5.0f);
+        float clearR = Mathf.Clamp(shopVignetteClearRadius, 0.01f, 0.95f);
+        float feather = Mathf.Max(0.01f, shopVignetteFeather);
+
+        for (int y = 0; y < size; y++)
+        {
+            float ny = (float)y / (size - 1) * 2f - 1f; // -1 to +1
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (float)x / (size - 1) * 2f - 1f; // -1 to +1
+
+                // Super-ellipse distance: frames the rectangular screen beautifully
+                float d = Mathf.Pow(Mathf.Pow(Mathf.Abs(nx), power) + Mathf.Pow(Mathf.Abs(ny), power), 1f / power);
+
+                float t = Mathf.Clamp01((d - clearR) / feather);
+                float smooth = t * t * (3f - 2f * t); // SmoothStep
+                float alpha = Mathf.Pow(smooth, 1.15f);
+
+                colors[y * size + x] = new Color(1f, 1f, 1f, alpha);
+            }
+        }
+        tex.SetPixels(colors);
+        tex.Apply();
+        s_SharedShopVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+        return s_SharedShopVignetteSprite;
+    }
+
     public void OpenForDay(int dayNumber)
     {
         currentDisplayDay = dayNumber;
@@ -209,6 +406,7 @@ public class SaloonShopUI : MonoBehaviour
         isTransitioning = true; // บล็อกปุ่มกดตอนกำลังสไลด์เข้า
 
         EnsureUIComponents();
+        SetupVignetteImage();
         ApplyFonts();
 
         if (DayManager.Instance != null && currentDisplayDay <= 1)
@@ -235,7 +433,6 @@ public class SaloonShopUI : MonoBehaviour
 
         if (UpgradeManager.Instance != null) UpgradeManager.Instance.ClearDailyContract();
 
-        UISaloonSpotlight.GetOrCreate()?.ShowSpotlight(0.4f, 1.0f);
         CameraFollow2D.Instance?.SetFocusDolly(true);
 
         RollCards();
@@ -304,6 +501,7 @@ public class SaloonShopUI : MonoBehaviour
             cardRt.localEulerAngles = new Vector3(0f, 0f, startTilt);
             cardRt.localScale = new Vector3(cardRestScale.x * 0.94f, cardRestScale.y * 1.05f, cardRestScale.z);
         }
+        SetShopVignetteAlpha(0f);
 
         PlayCardFlipSound();
         yield return new WaitForSecondsRealtime(0.35f);
@@ -341,6 +539,9 @@ public class SaloonShopUI : MonoBehaviour
                 bottomContainer.anchoredPosition = Vector2.LerpUnclamped(bottomOffScreen, bottomRestPos, botSpring);
             }
 
+            float vNorm = Mathf.Clamp01(elapsed / duration);
+            SetShopVignetteAlpha(Mathf.Lerp(0f, shopVignetteAlpha, vNorm));
+
             yield return null;
         }
 
@@ -356,6 +557,7 @@ public class SaloonShopUI : MonoBehaviour
             cardFeel.CaptureRestTransform(cardRestScale);
             cardFeel.ExternalAnimationLock = false;
         }
+        SetShopVignetteAlpha(shopVignetteAlpha);
         PlayCardThudSound();
 
         isTransitioning = false;
@@ -381,6 +583,7 @@ public class SaloonShopUI : MonoBehaviour
         if (cardFeel != null) cardFeel.ExternalAnimationLock = true;
 
         float exitTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * (cardDropTiltAngle * 0.7f);
+        float startVignetteA = vignetteOverlayImage != null ? vignetteOverlayImage.color.a : shopVignetteAlpha;
 
         while (elapsed < outDuration)
         {
@@ -391,12 +594,14 @@ public class SaloonShopUI : MonoBehaviour
             if (topContainer != null) topContainer.anchoredPosition = Vector2.LerpUnclamped(topStart, topTarget, easeT);
             if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.LerpUnclamped(bottomStart, bottomTarget, easeT);
             if (cardRt != null) cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, exitTilt, t));
+            SetShopVignetteAlpha(Mathf.Lerp(startVignetteA, 0f, t));
 
             yield return null;
         }
 
         if (cardRt != null) cardRt.localEulerAngles = Vector3.zero;
         if (cardFeel != null) cardFeel.ExternalAnimationLock = false;
+        SetShopVignetteAlpha(0f);
         onComplete?.Invoke();
     }
 
@@ -434,7 +639,8 @@ public class SaloonShopUI : MonoBehaviour
             shopPanel.SetActive(false);
         }
 
-        UISaloonSpotlight.Instance?.HideSpotlight(0.35f);
+        SetShopVignetteAlpha(0f);
+
         CameraFollow2D.Instance?.SetFocusDolly(false);
     }
 
@@ -659,8 +865,19 @@ public class SaloonShopUI : MonoBehaviour
 
         yield return StartCoroutine(SlideUIOutThenExecute(() =>
         {
-            Time.timeScale = 1f;
-            CloseShop();
+            if (SceneFader.Instance != null)
+            {
+                SceneFader.Instance.FadeAndExecute(() =>
+                {
+                    Time.timeScale = 1f;
+                    CloseShop();
+                }, 0.35f);
+            }
+            else
+            {
+                Time.timeScale = 1f;
+                CloseShop();
+            }
         }));
     }
 
@@ -735,8 +952,19 @@ public class SaloonShopUI : MonoBehaviour
         yield return StartCoroutine(SlideUIOutThenExecute(() =>
         {
             if (cardFeel != null) cardFeel.SetBurnAmount(0f);
-            Time.timeScale = 1f;
-            CloseShop();
+            if (SceneFader.Instance != null)
+            {
+                SceneFader.Instance.FadeAndExecute(() =>
+                {
+                    Time.timeScale = 1f;
+                    CloseShop();
+                }, 0.35f);
+            }
+            else
+            {
+                Time.timeScale = 1f;
+                CloseShop();
+            }
         }));
     }
 
@@ -802,7 +1030,6 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         // Swap card data at the 90-degree edge-on midpoint
-        UISaloonSpotlight.GetOrCreate()?.ShowSpotlight(0.4f, 1.0f);
         CameraFollow2D.Instance?.SetFocusDolly(true);
 
         RollCards();
@@ -1044,6 +1271,7 @@ public class SaloonShopUI : MonoBehaviour
 
         if (shopTr == null) return;
         shopPanel = shopTr.gameObject;
+        SetupVignetteImage();
 
         Transform titleTr = FindDeepChild(shopTr, "ShopTitle");
         if (titleTr != null) titleLabel = titleTr.GetComponent<Text>();

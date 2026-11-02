@@ -377,6 +377,21 @@ public class DayManager : MonoBehaviour
 
     private void CompleteShift()
     {
+        if (SceneFader.Instance != null)
+        {
+            SceneFader.Instance.FadeAndExecute(() =>
+            {
+                CompleteShiftInternal();
+            }, 0.35f);
+        }
+        else
+        {
+            CompleteShiftInternal();
+        }
+    }
+
+    private void CompleteShiftInternal()
+    {
         SetPhase(DayPhase.ShiftSummary);
 
         int cycleQuota = CurrentCycleQuota;

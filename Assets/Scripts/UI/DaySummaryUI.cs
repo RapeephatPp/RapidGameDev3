@@ -51,17 +51,36 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private Vector2 offScreenPos = new Vector2(0, -1000f);
     [SerializeField] private Vector2 onScreenPos = Vector2.zero;
 
-    [Header("Left-Page Zoom & Vignette")]
+    [Header("Left-Page Zoom Settings")]
     [Tooltip("Target zoom multiplier when focusing on the left notebook page")]
     [SerializeField] private float leftPageZoom = 1.82f;
     [Tooltip("Local X offset coordinate of the left notebook page center")]
     [SerializeField] private float leftPageLocalCenterX = -10.0f;
-    [Tooltip("Peak opacity of the vignette during left-page zoom (0..1)")]
+
+    [Header("Vignette Settings (Adjust in Inspector)")]
+    [Tooltip("Enable or disable the dark vignette framing the notebook")]
+    [SerializeField] private bool enableVignette = true;
+    [Tooltip("Vignette tint color (usually black #000000)")]
+    [SerializeField] private Color vignetteColor = Color.black;
+    [Tooltip("Vignette darkness / opacity when reading the notebook (0 = invisible, 1 = maximum black)")]
     [Range(0f, 1f)]
-    [SerializeField] private float peakVignetteAlpha = 0.92f;
-    [Tooltip("Soft ambient vignette opacity while reading the full two-page spread")]
+    [SerializeField] private float ambientVignetteAlpha = 0.85f;
+    [Tooltip("Peak darkness during stamp slam and zoom anticipation")]
     [Range(0f, 1f)]
-    [SerializeField] private float ambientVignetteAlpha = 0.32f;
+    [SerializeField] private float peakVignetteAlpha = 0.95f;
+    [Tooltip("Center clear area radius before darkness begins (0.1 = darkness creeps near center, 0.6 = wide clear center)")]
+    [Range(0.05f, 0.8f)]
+    [SerializeField] private float vignetteClearRadius = 0.22f;
+    [Tooltip("Softness / spread of the vignette edge gradient")]
+    [Range(0.1f, 1.0f)]
+    [SerializeField] private float vignetteFeather = 0.48f;
+    [Tooltip("Vignette shape: 2.0 = ellipse, 2.4 - 3.5 = rounded rectangle fitting 16:9 screen nicely")]
+    [Range(1.5f, 4.0f)]
+    [SerializeField] private float vignetteRoundness = 2.4f;
+    [Tooltip("If TRUE, renders the vignette behind the notebook so the book remains 100% unshadowed. If FALSE, frames over the entire screen.")]
+    [SerializeField] private bool renderBehindNotebook = false;
+    [Tooltip("Toggle this ON in Editor to preview and tune the vignette in Scene/Game view immediately!")]
+    [SerializeField] private bool previewVignetteInEditor = false;
     [SerializeField] private Image vignetteOverlayImage;
 
     private DaySummaryData lastSummary;
@@ -85,6 +104,7 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Awake()
     {
+
         ColorUtility.TryParseHtmlString("#6fc91b", out passStampColor);
         ColorUtility.TryParseHtmlString("#c91a1a", out failStampColor);
         ColorUtility.TryParseHtmlString("#ffe059", out shiftCompleteStampColor);
@@ -362,6 +382,77 @@ public class DaySummaryUI : MonoBehaviour
         }
     }
 
+    public void SetVignetteAlpha(float alpha)
+    {
+        if (vignetteOverlayImage == null) return;
+        if (!enableVignette)
+        {
+            vignetteOverlayImage.gameObject.SetActive(false);
+            return;
+        }
+        vignetteOverlayImage.gameObject.SetActive(true);
+        vignetteOverlayImage.color = new Color(vignetteColor.r, vignetteColor.g, vignetteColor.b, Mathf.Clamp01(alpha));
+    }
+
+    [ContextMenu("Refresh Vignette")]
+    public void RefreshVignette(bool forceRecreate = false)
+    {
+        if (summaryPanel == null) BindOrCreateSummaryDraft();
+        SetupVignetteImage();
+        if (vignetteOverlayImage == null) return;
+
+        vignetteOverlayImage.gameObject.SetActive(enableVignette);
+        if (!enableVignette) return;
+
+        if (forceRecreate || vignetteOverlayImage.sprite == null)
+        {
+            vignetteOverlayImage.sprite = CreateVignetteSprite(512, true);
+        }
+
+        if (renderBehindNotebook && notebookContainer != null)
+        {
+            vignetteOverlayImage.transform.SetSiblingIndex(notebookContainer.GetSiblingIndex());
+        }
+        else
+        {
+            vignetteOverlayImage.transform.SetAsLastSibling();
+        }
+
+        if (Application.isPlaying)
+        {
+            if (isShowingSummary)
+            {
+                SetVignetteAlpha(ambientVignetteAlpha);
+            }
+        }
+        else
+        {
+#if UNITY_EDITOR
+            if (previewVignetteInEditor)
+            {
+                if (summaryPanel != null && !summaryPanel.activeSelf)
+                {
+                    summaryPanel.SetActive(true);
+                }
+                vignetteOverlayImage.gameObject.SetActive(true);
+                vignetteOverlayImage.color = new Color(vignetteColor.r, vignetteColor.g, vignetteColor.b, ambientVignetteAlpha);
+            }
+            else
+            {
+                vignetteOverlayImage.color = new Color(vignetteColor.r, vignetteColor.g, vignetteColor.b, 0f);
+            }
+#endif
+        }
+    }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (!this || gameObject == null) return;
+        RefreshVignette(true);
+    }
+#endif
+
     private void SetupVignetteImage()
     {
         if (summaryPanel == null) return;
@@ -375,56 +466,95 @@ public class DaySummaryUI : MonoBehaviour
             }
             else
             {
-                GameObject vGo = new GameObject("SummaryVignetteOverlay");
+                GameObject vGo = new GameObject("SummaryVignetteOverlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                vGo.layer = summaryPanel.layer;
                 vGo.transform.SetParent(summaryPanel.transform, false);
-                vignetteOverlayImage = vGo.AddComponent<Image>();
+                vignetteOverlayImage = vGo.GetComponent<Image>();
             }
         }
 
         if (vignetteOverlayImage != null)
         {
+            vignetteOverlayImage.gameObject.SetActive(enableVignette);
+            vignetteOverlayImage.raycastTarget = false;
             RectTransform rt = vignetteOverlayImage.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
-            vignetteOverlayImage.raycastTarget = false;
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = Vector2.zero;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.localScale = Vector3.one;
 
             if (vignetteOverlayImage.sprite == null)
             {
-                vignetteOverlayImage.sprite = CreateVignetteSprite();
+                vignetteOverlayImage.sprite = CreateVignetteSprite(512, false);
             }
 
-            vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
-            vignetteOverlayImage.transform.SetAsLastSibling();
+            if (renderBehindNotebook && notebookContainer != null)
+            {
+                vignetteOverlayImage.transform.SetSiblingIndex(notebookContainer.GetSiblingIndex());
+            }
+            else
+            {
+                vignetteOverlayImage.transform.SetAsLastSibling();
+            }
         }
     }
 
-    private Sprite CreateVignetteSprite(int size = 512)
+    private static Sprite s_SharedSummaryVignetteSprite;
+
+    private Sprite CreateVignetteSprite(int size = 512, bool forceRecreate = false)
     {
+        if (!forceRecreate && s_SharedSummaryVignetteSprite != null) return s_SharedSummaryVignetteSprite;
+
+        if (s_SharedSummaryVignetteSprite != null)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(s_SharedSummaryVignetteSprite.texture);
+                Destroy(s_SharedSummaryVignetteSprite);
+            }
+            else
+            {
+                DestroyImmediate(s_SharedSummaryVignetteSprite.texture);
+                DestroyImmediate(s_SharedSummaryVignetteSprite);
+            }
+            s_SharedSummaryVignetteSprite = null;
+        }
+
         Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
         tex.name = "Procedural_Vignette";
         tex.filterMode = FilterMode.Bilinear;
         tex.wrapMode = TextureWrapMode.Clamp;
-        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
-        float maxDist = center.magnitude;
 
         Color[] colors = new Color[size * size];
+        float power = Mathf.Clamp(vignetteRoundness, 1.2f, 5.0f);
+        float clearR = Mathf.Clamp(vignetteClearRadius, 0.01f, 0.95f);
+        float feather = Mathf.Max(0.01f, vignetteFeather);
+
         for (int y = 0; y < size; y++)
         {
+            float ny = (float)y / (size - 1) * 2f - 1f; // -1 to +1
             for (int x = 0; x < size; x++)
             {
-                float dist = Vector2.Distance(new Vector2(x, y), center) / maxDist;
-                // Soft radial curve: clean center up to 0.26, rich dark dramatic vignette to 0.98
-                float t = Mathf.Clamp01((dist - 0.26f) / (0.98f - 0.26f));
+                float nx = (float)x / (size - 1) * 2f - 1f; // -1 to +1
+
+                // Super-ellipse distance: frames the rectangular screen beautifully
+                float d = Mathf.Pow(Mathf.Pow(Mathf.Abs(nx), power) + Mathf.Pow(Mathf.Abs(ny), power), 1f / power);
+
+                float t = Mathf.Clamp01((d - clearR) / feather);
                 float smooth = t * t * (3f - 2f * t); // SmoothStep
-                float alpha = Mathf.Pow(smooth, 1.35f); // Rich velvety curve
-                colors[y * size + x] = new Color(0.015f, 0.008f, 0.004f, alpha);
+                float alpha = Mathf.Pow(smooth, 1.15f);
+
+                colors[y * size + x] = new Color(1f, 1f, 1f, alpha);
             }
         }
         tex.SetPixels(colors);
         tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+        s_SharedSummaryVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+        return s_SharedSummaryVignetteSprite;
     }
 
     private Sprite CreateShockwaveRingSprite(int size = 128)
@@ -533,21 +663,8 @@ public class DaySummaryUI : MonoBehaviour
                 {
                     isShowingSummary = false;
                     if (summaryPanel != null) summaryPanel.SetActive(false);
-                    if (SceneFader.Instance != null)
-                    {
-                        SceneFader.Instance.FadeAndExecute(() =>
-                        {
-                            UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
-                            CameraFollow2D.Instance?.SetFocusDolly(false);
-                            if (DayManager.Instance != null) DayManager.Instance.RestartRun();
-                        });
-                    }
-                    else
-                    {
-                        UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
-                        CameraFollow2D.Instance?.SetFocusDolly(false);
-                        if (DayManager.Instance != null) DayManager.Instance.RestartRun();
-                    }
+                    CameraFollow2D.Instance?.SetFocusDolly(false);
+                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
                 }));
             }
         }
@@ -564,7 +681,8 @@ public class DaySummaryUI : MonoBehaviour
             {
                 StartCoroutine(HideNotebookThenExecute(() =>
                 {
-                    UISaloonSpotlight.Instance?.HideSpotlight(0.35f);
+                    isShowingSummary = false;
+                    if (summaryPanel != null) summaryPanel.SetActive(false);
                     CameraFollow2D.Instance?.SetFocusDolly(false);
                     if (DayManager.Instance != null) DayManager.Instance.RetryDay();
                 }));
@@ -575,21 +693,8 @@ public class DaySummaryUI : MonoBehaviour
                 {
                     isShowingSummary = false;
                     if (summaryPanel != null) summaryPanel.SetActive(false);
-                    if (SceneFader.Instance != null)
-                    {
-                        SceneFader.Instance.FadeAndExecute(() =>
-                        {
-                            UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
-                            CameraFollow2D.Instance?.SetFocusDolly(false);
-                            if (DayManager.Instance != null) DayManager.Instance.RestartRun();
-                        });
-                    }
-                    else
-                    {
-                        UISaloonSpotlight.Instance?.HideSpotlight(0.1f);
-                        CameraFollow2D.Instance?.SetFocusDolly(false);
-                        if (DayManager.Instance != null) DayManager.Instance.RestartRun();
-                    }
+                    CameraFollow2D.Instance?.SetFocusDolly(false);
+                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
                 }));
             }
         }
@@ -619,7 +724,6 @@ public class DaySummaryUI : MonoBehaviour
     private IEnumerator HideNotebookThenExecute(System.Action nextAction)
     {
         ResetPromptBreathing();
-        if (vignetteOverlayImage != null) vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
         SaloonVolumeJuice.Instance?.SetReceiptMode(false);
         if (notebookContainer != null)
         {
@@ -630,14 +734,22 @@ public class DaySummaryUI : MonoBehaviour
         }
 
         // เมื่อสมุดเลื่อนลงสุดแล้ว ค่อยสั่งเฟดจอมืดและโหลดวันถัดไป
-        SceneFader.Instance.FadeAndExecute(nextAction);
+        if (SceneFader.Instance != null)
+        {
+            SceneFader.Instance.FadeAndExecute(nextAction, 0.35f);
+        }
+        else
+        {
+            nextAction?.Invoke();
+        }
     }
 
     private void HandleDayCompleted(DaySummaryData summary)
     {
         lastSummary = summary;
         CaptureNotebookDefaults();
-        if (vignetteOverlayImage != null) vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+        SetupVignetteImage();
+        SetVignetteAlpha(0f);
         SaloonVolumeJuice.Instance?.SetReceiptMode(true);
 
         if (notebookContainer != null)
@@ -647,7 +759,6 @@ public class DaySummaryUI : MonoBehaviour
         }
 
         // à¸‰à¸²à¸¢ Warm Lamp Spotlight, à¸à¸¥à¹‰à¸­à¸‡à¸”à¸­à¸¥à¸¥à¸µà¹ˆà¹‚à¸Ÿà¸à¸±à¸ª 1.02x à¹à¸¥à¸°à¹€à¸¥à¹ˆà¸™à¹€à¸ªà¸µà¸¢à¸‡à¹€à¸›à¸´à¸”à¸ªà¸¡à¸¸à¸”à¸šà¸±à¸à¸Šà¸µ
-        UISaloonSpotlight.GetOrCreate()?.ShowSpotlight(0.45f, 1.0f);
         CameraFollow2D.Instance?.SetFocusDolly(true);
         AudioManager.Play(SoundId.Money);
 
@@ -1052,18 +1163,18 @@ public class DaySummaryUI : MonoBehaviour
                 notebookContainer.anchoredPosition = Vector2.Lerp(startPos, endPos, smooth);
                 notebookContainer.localScale = Vector3.Lerp(startScale, endScale, smooth);
 
-                if (vignetteOverlayImage != null && animateStamp && statusStampImage != null)
+                if (animateStamp && statusStampImage != null)
                 {
-                    vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(0f, peakVignetteAlpha, smooth));
+                    SetVignetteAlpha(Mathf.Lerp(0f, peakVignetteAlpha, smooth));
                 }
                 yield return null;
             }
 
             notebookContainer.anchoredPosition = endPos;
             notebookContainer.localScale = endScale;
-            if (vignetteOverlayImage != null && animateStamp && statusStampImage != null)
+            if (animateStamp && statusStampImage != null)
             {
-                vignetteOverlayImage.color = new Color(1f, 1f, 1f, peakVignetteAlpha);
+                SetVignetteAlpha(peakVignetteAlpha);
             }
         }
 
@@ -1105,10 +1216,7 @@ public class DaySummaryUI : MonoBehaviour
                     notebookContainer.localScale = Vector3.Lerp(currentZoomedScale, baseNotebookScale, smooth);
                     notebookContainer.anchoredPosition = Vector2.Lerp(currentZoomedPos, initialPos, smooth);
                 }
-                if (vignetteOverlayImage != null)
-                {
-                    vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(startVignetteAlpha, ambientVignetteAlpha, smooth));
-                }
+                SetVignetteAlpha(Mathf.Lerp(startVignetteAlpha, ambientVignetteAlpha, smooth));
                 yield return null;
             }
 
@@ -1117,13 +1225,11 @@ public class DaySummaryUI : MonoBehaviour
                 notebookContainer.localScale = baseNotebookScale;
                 notebookContainer.anchoredPosition = initialPos;
             }
-            if (vignetteOverlayImage != null)
-            {
-                vignetteOverlayImage.color = new Color(1f, 1f, 1f, ambientVignetteAlpha);
-            }
+            SetVignetteAlpha(ambientVignetteAlpha);
         }
         else
         {
+            SetVignetteAlpha(ambientVignetteAlpha);
             yield return new WaitForSecondsRealtime(0.1f);
         }
 
@@ -1183,10 +1289,7 @@ public class DaySummaryUI : MonoBehaviour
         {
             if (stampSparkleImages[i] != null) stampSparkleImages[i].gameObject.SetActive(false);
         }
-        if (vignetteOverlayImage != null)
-        {
-            vignetteOverlayImage.color = new Color(1f, 1f, 1f, ambientVignetteAlpha);
-        }
+        SetVignetteAlpha(ambientVignetteAlpha);
 
         isTextRevealing = false;
 
@@ -1246,10 +1349,7 @@ public class DaySummaryUI : MonoBehaviour
             SaloonVolumeJuice.Instance?.PulseGoldenGlow(0.75f);
         }
 
-        if (vignetteOverlayImage != null)
-        {
-            vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Min(1.0f, peakVignetteAlpha * 1.08f));
-        }
+        SetVignetteAlpha(Mathf.Min(1.0f, peakVignetteAlpha * 1.08f));
 
         // เริ่มแอนิเมชันคลื่น Shockwave ขยายตัว และละอองดาวกระจายตัวตามสีธีม
         StartCoroutine(PlayShockwaveBurstRoutine(stampTargetPos, themeColor));
@@ -1286,10 +1386,7 @@ public class DaySummaryUI : MonoBehaviour
             }
 
             // Settle vignette kick back to peakVignetteAlpha
-            if (vignetteOverlayImage != null)
-            {
-                vignetteOverlayImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(Mathf.Min(1f, peakVignetteAlpha * 1.08f), peakVignetteAlpha, rtNorm));
-            }
+            SetVignetteAlpha(Mathf.Lerp(Mathf.Min(1f, peakVignetteAlpha * 1.08f), peakVignetteAlpha, rtNorm));
             yield return null;
         }
 
@@ -1377,6 +1474,7 @@ public class DaySummaryUI : MonoBehaviour
     private IEnumerator SlideNotebook(Vector2 targetPos)
     {
         Vector2 startPos = notebookContainer.anchoredPosition;
+        float startVignetteA = vignetteOverlayImage != null ? vignetteOverlayImage.color.a : 0f;
         float elapsedTime = 0f;
 
         while (elapsedTime < slideDuration)
@@ -1386,9 +1484,17 @@ public class DaySummaryUI : MonoBehaviour
             float smoothT = 1f - Mathf.Pow(1f - t, 3f); // Ease-out
 
             notebookContainer.anchoredPosition = Vector2.Lerp(startPos, targetPos, smoothT);
+            if (targetPos == offScreenPos)
+            {
+                SetVignetteAlpha(Mathf.Lerp(startVignetteA, 0f, smoothT));
+            }
             yield return null;
         }
         notebookContainer.anchoredPosition = targetPos;
+        if (targetPos == offScreenPos)
+        {
+            SetVignetteAlpha(0f);
+        }
     }
 
     private void HandleDayStarted(int day)
@@ -1397,10 +1503,7 @@ public class DaySummaryUI : MonoBehaviour
         isTransitioning = false;
         isTextRevealing = false;
         isFastForwardRequested = false;
-        if (vignetteOverlayImage != null)
-        {
-            vignetteOverlayImage.color = new Color(1f, 1f, 1f, 0f);
-        }
+        SetVignetteAlpha(0f);
         if (notebookContainer != null && hasCapturedNotebookDefaults)
         {
             notebookContainer.localScale = baseNotebookScale;

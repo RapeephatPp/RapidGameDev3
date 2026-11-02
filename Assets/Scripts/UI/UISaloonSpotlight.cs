@@ -12,6 +12,8 @@ public class UISaloonSpotlight : MonoBehaviour
     public static UISaloonSpotlight Instance { get; private set; }
 
     [Header("Material & Settings")]
+    [Tooltip("Enable or disable the warm kerosene lamp spotlight on UI modals.")]
+    [SerializeField] private bool enableSpotlight = false;
     [Tooltip("Direct reference to M_UISaloonSpotlight.mat for build safety.")]
     [SerializeField] private Material spotlightMaterialTemplate;
     [SerializeField] private Image spotlightImage;
@@ -26,39 +28,7 @@ public class UISaloonSpotlight : MonoBehaviour
 
     public static UISaloonSpotlight GetOrCreate(Canvas targetCanvas = null)
     {
-        if (Instance != null) return Instance;
-
-        UISaloonSpotlight existing = Object.FindAnyObjectByType<UISaloonSpotlight>(FindObjectsInactive.Include);
-        if (existing != null)
-        {
-            existing.gameObject.SetActive(true);
-            Instance = existing;
-            return Instance;
-        }
-
-        Canvas canvas = targetCanvas != null ? targetCanvas : Object.FindAnyObjectByType<Canvas>();
-        if (canvas == null) return null;
-
-        GameObject go = new GameObject("UISaloonSpotlight_Overlay");
-        go.transform.SetParent(canvas.transform, false);
-
-        // Put behind modal UI windows but above general background
-        go.transform.SetAsFirstSibling();
-
-        RectTransform rt = go.AddComponent<RectTransform>();
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-
-        Image img = go.AddComponent<Image>();
-        img.color = Color.white;
-        img.raycastTarget = false; // Never block UI interaction
-
-        UISaloonSpotlight comp = go.AddComponent<UISaloonSpotlight>();
-        comp.spotlightImage = img;
-        Instance = comp;
-        return comp;
+        return null; // Disabled by default per user request to remove flashing light in UI
     }
 
     private void Awake()
@@ -124,6 +94,12 @@ public class UISaloonSpotlight : MonoBehaviour
 
     public void ShowSpotlight(float duration = -1f, float maxIntensity = 1.0f, Vector2? center = null)
     {
+        if (!enableSpotlight)
+        {
+            if (gameObject.activeSelf) gameObject.SetActive(false);
+            return;
+        }
+
         EnsureMaterial();
         gameObject.SetActive(true);
 
