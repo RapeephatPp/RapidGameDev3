@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -25,6 +25,13 @@ public class SaloonVolumeJuice : MonoBehaviour
     [SerializeField] private float baseContrast = 8f;
     [SerializeField] private float baseTemperature = 6f;
 
+    [Header("Time-of-Day Grading (Option A - Natural & Warm Saloon)")]
+    [SerializeField] private bool enableTimeOfDayGrading = true;
+    [SerializeField] private float morningTemperature = 6f;
+    [SerializeField] private float afternoonTemperature = 13f;
+    [SerializeField] private float lastCallTemperature = 20f;
+    [SerializeField] private float nightSummaryTemperature = 9f;
+
     // Active volume overrides
     private VolumeProfile activeProfile;
     private Bloom bloom;
@@ -40,6 +47,8 @@ public class SaloonVolumeJuice : MonoBehaviour
     private Coroutine receiptRoutine;
 
     private bool isReceiptModeActive = false;
+    private float currentDynamicTemp;
+    private float currentDynamicTint;
 
     private void Awake()
     {
@@ -50,9 +59,55 @@ public class SaloonVolumeJuice : MonoBehaviour
         }
         Instance = this;
 
+        currentDynamicTemp = baseTemperature;
+        currentDynamicTint = 0f;
         InitializeVolume();
-        // Per-window god rays + dust particles (replaces the old full-screen sunbeam overlay)
-        WindowLightRays.EnsureInstance();
+    }
+
+    private void Update()
+    {
+        if (!enableTimeOfDayGrading || DayManager.Instance == null || whiteBalance == null) return;
+
+        float targetTemp = morningTemperature;
+        float targetTint = 0f;
+
+        DayPhase phase = DayManager.Instance.CurrentPhase;
+        switch (phase)
+        {
+            case DayPhase.ActiveShift:
+                float total = Mathf.Max(0.01f, DayManager.Instance.TotalShiftDuration);
+                float remaining = Mathf.Clamp(DayManager.Instance.ShiftTimeRemaining, 0f, total);
+                float progress = Mathf.Clamp01(1f - (remaining / total));
+                float curved = 0.5f - 0.5f * Mathf.Cos(progress * Mathf.PI);
+
+                targetTemp = Mathf.Lerp(morningTemperature, afternoonTemperature, curved);
+                targetTint = Mathf.Lerp(0f, 2.5f, curved);
+                break;
+
+            case DayPhase.LastCall:
+                targetTemp = lastCallTemperature;
+                targetTint = 5.0f;
+                break;
+
+            case DayPhase.ShiftSummary:
+                targetTemp = nightSummaryTemperature;
+                targetTint = 1.5f;
+                break;
+
+            case DayPhase.Preparation:
+            default:
+                targetTemp = morningTemperature;
+                targetTint = 0f;
+                break;
+        }
+
+        float dt = Time.deltaTime;
+        currentDynamicTemp = Mathf.MoveTowards(currentDynamicTemp, targetTemp, dt * 3.5f);
+        currentDynamicTint = Mathf.MoveTowards(currentDynamicTint, targetTint, dt * 1.5f);
+
+        whiteBalance.temperature.value = currentDynamicTemp;
+        whiteBalance.tint.overrideState = true;
+        whiteBalance.tint.value = currentDynamicTint;
     }
 
     private void OnDestroy()

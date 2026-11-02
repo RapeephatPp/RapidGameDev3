@@ -8,7 +8,9 @@ Shader "Custom/WindowGodRay2D"
         _BottomHalfWidthUV ("Bottom Half Width (UV)", Float) = 0.32
         _SlantUV ("Slant (UV)", Float) = 0.20
         _WindowFraction ("Window Fraction (0-1)", Float) = 0.24
-        _PixelSize ("Quad Size In Pixels", Vector) = (32, 64, 0, 0)
+        _PixelSize ("Quad Size In Pixels", Vector) = (48, 64, 0, 0)
+        _DustIntensity ("Golden Dust Motes Intensity", Range(0.0, 1.0)) = 0.65
+        _DustSpeed ("Dust Drift Speed", Range(0.0, 3.0)) = 1.0
         _Seed ("Seed", Float) = 0.0
 
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
@@ -59,8 +61,17 @@ Shader "Custom/WindowGodRay2D"
                 float _SlantUV;
                 float _WindowFraction;
                 float4 _PixelSize;
+                float _DustIntensity;
+                float _DustSpeed;
                 float _Seed;
             CBUFFER_END
+
+            float Hash21(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
 
             Varyings RayVertex(Attributes input)
             {
@@ -73,7 +84,8 @@ Shader "Custom/WindowGodRay2D"
             {
                 // Snap UVs to the 16 PPU world pixel grid for crisp pixel art harmony
                 float2 px = max(_PixelSize.xy, float2(1.0, 1.0));
-                float2 uv = (floor(input.uv * px) + 0.5) / px;
+                float2 pixelCoord = floor(input.uv * px);
+                float2 uv = (pixelCoord + 0.5) / px;
 
                 // t: 0 at top of glass, 1 at the floor
                 float t = 1.0 - uv.y;
@@ -88,10 +100,8 @@ Shader "Custom/WindowGodRay2D"
                 if (t <= winFrac)
                 {
                     // Inside the 4-pane window opening:
-                    // Exactly centered, exact 17px width, sharp frame boundary (no slant inside the frame)
                     center = 0.5;
-                    halfW = _GlassHalfWidthUV;
-                    halfW = max(halfW, 0.0001);
+                    halfW = max(_GlassHalfWidthUV, 0.0001);
                     float sWin = (uv.x - center) / halfW;
                     edge = 1.0 - smoothstep(0.92, 1.0, abs(sWin));
                     fade = 1.0;
@@ -127,11 +137,37 @@ Shader "Custom/WindowGodRay2D"
                 // Gentle shimmer & subtle flicker
                 float flicker = 0.96 + 0.04 * sin(_Time.y * 1.1 + _Seed * 11.0);
 
-                // Fully smooth alpha (no posterize banding)
-                float a = edge * fade * streaks * flicker;
-                a *= _RayColor.a * input.color.a;
+                // Pixel-Art Golden Dust Motes drifting lazily inside the sunbeam shaft
+                float dustSparkle = 0.0;
+                if (t > winFrac && _DustIntensity > 0.001)
+                {
+                    float driftTime = _Time.y * _DustSpeed;
+                    float2 driftPx = pixelCoord + float2(-driftTime * 1.35, -driftTime * 0.75);
+                    float2 cellId = floor(driftPx / 8.0);
+                    float2 cellLocal = (frac(driftPx / 8.0) - 0.5) * 8.0; // -4 to +4 pixels
 
-                return half4(_RayColor.rgb * input.color.rgb, a);
+                    float h = Hash21(cellId + _Seed * 17.3);
+                    if (h > 0.58)
+                    {
+                        float phase = h * 6.28318;
+                        float2 motePos = float2(
+                            sin(driftTime * (0.9 + h * 0.6) + phase) * 2.2,
+                            cos(driftTime * (0.7 + h * 0.5) + phase * 1.3) * 2.2
+                        );
+                        float distPx = length(cellLocal - motePos);
+                        float moteMask = step(distPx, 0.85); // Crisp 1-pixel golden mote
+                        float twinkle = pow(0.5 + 0.5 * sin(_Time.y * (2.2 + h * 2.5) + phase), 2.0);
+                        dustSparkle = moteMask * twinkle * edge * fade * _DustIntensity * 1.65;
+                    }
+                }
+
+                // Fully smooth alpha + golden dust sparkle
+                float baseAlpha = edge * fade * streaks * flicker;
+                float totalAlpha = saturate((baseAlpha + dustSparkle) * _RayColor.a * input.color.a);
+
+                // Slightly brighten color toward pale gold on dust mote pixels
+                half3 finalRgb = lerp(_RayColor.rgb, half3(1.0, 0.98, 0.82), saturate(dustSparkle * 0.7));
+                return half4(finalRgb * input.color.rgb, totalAlpha);
             }
             ENDHLSL
         }
