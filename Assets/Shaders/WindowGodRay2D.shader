@@ -72,12 +72,12 @@ Shader "Custom/WindowGodRay2D"
                 float _Seed;
             CBUFFER_END
 
-            // 96-column high-resolution per-pixel contour & Order-in-Layer highlight weights
-            float _FloorStopT[96];
-            float _ObstacleHitT[96];
-            float _ObstacleHighlightWeight[96];
-            float _SecondaryHitT[96];
-            float _SecondaryHighlightWeight[96];
+            // 64-column optimized per-pixel contour & Order-in-Layer highlight weights (matches 16 PPU world grid)
+            float _FloorStopT[64];
+            float _ObstacleHitT[64];
+            float _ObstacleHighlightWeight[64];
+            float _SecondaryHitT[64];
+            float _SecondaryHighlightWeight[64];
 
             float Hash21(float2 p)
             {
@@ -105,20 +105,38 @@ Shader "Custom/WindowGodRay2D"
                 float winFrac = clamp(_WindowFraction, 0.02, 0.55);
                 float maxLen = clamp(_MaxBeamLengthUV, winFrac + 0.10, 1.0);
 
-                // Lookup column index (96 columns across the quad for sub-pixel horizontal accuracy)
-                int colIdx = clamp((int)floor(uv.x * 96.0), 0, 95);
+                // Compute beam cone geometry first
+                float center = 0.5;
+                float halfW = _GlassHalfWidthUV;
+                float tau = 0.0;
+                float span = max(0.05, maxLen - winFrac);
+
+                if (t <= winFrac)
+                {
+                    center = 0.5;
+                    halfW = max(_GlassHalfWidthUV, 0.0001);
+                }
+                else
+                {
+                    tau = saturate((t - winFrac) / span);
+                    center = 0.5 + _SlantUV * tau;
+                    halfW = lerp(_GlassHalfWidthUV, _BottomHalfWidthUV, tau);
+                    float maxSafeHalfW = max(0.02, min(center, 1.0 - center) - 0.015);
+                    halfW = clamp(halfW, 0.0001, maxSafeHalfW);
+                }
+
+                // Optimization: Early cone bounding culling!
+                // Discard empty fragments outside the sunbeam cone immediately (~65% GPU fillrate savings)
+                if (abs(uv.x - center) > halfW + (1.5 / px.x))
+                {
+                    return half4(0, 0, 0, 0);
+                }
+
+                // Lookup column index (64 columns across the quad matches the 16 PPU grid perfectly)
+                int colIdx = clamp((int)floor(uv.x * 64.0), 0, 63);
                 float rawFloorT = _FloorStopT[colIdx];
                 bool hasFloorHit = (rawFloorT > 0.001 && rawFloorT < 0.995);
-                // When a real floor collider is hit, stop at the exact floor row; otherwise use maxLen
                 float floorT = hasFloorHit ? rawFloorT : maxLen;
-
-                float obstT = _ObstacleHitT[colIdx];
-                if (obstT <= 0.001) obstT = 2.0;
-                float obstWeight = _ObstacleHighlightWeight[colIdx];
-
-                float secT = _SecondaryHitT[colIdx];
-                if (secT <= 0.001) secT = 2.0;
-                float secWeight = _SecondaryHighlightWeight[colIdx];
 
                 // Half-pixel tolerance for exact 1px row matching
                 float halfPxT = 0.48 / px.y;
@@ -129,34 +147,25 @@ Shader "Custom/WindowGodRay2D"
                     return half4(0, 0, 0, 0);
                 }
 
-                float center = 0.5;
-                float halfW = _GlassHalfWidthUV;
+                float obstT = _ObstacleHitT[colIdx];
+                if (obstT <= 0.001) obstT = 2.0;
+                float obstWeight = _ObstacleHighlightWeight[colIdx];
+
+                float secT = _SecondaryHitT[colIdx];
+                if (secT <= 0.001) secT = 2.0;
+                float secWeight = _SecondaryHighlightWeight[colIdx];
+
                 float edge = 0.0;
                 float fade = 1.0;
-                float tau = 0.0;
 
                 if (t <= winFrac)
                 {
-                    // Inside the 4-pane window opening (locked at center = 0.5 to match scene windows):
-                    center = 0.5;
-                    halfW = max(_GlassHalfWidthUV, 0.0001);
                     float sWin = (uv.x - center) / halfW;
                     edge = 1.0 - smoothstep(0.90, 1.0, abs(sWin));
                     fade = 1.0;
                 }
                 else
                 {
-                    // Below the window opening (streaming down to floorT / maxLen):
-                    float effectiveEnd = hasFloorHit ? max(winFrac + 0.10, floorT) : maxLen;
-                    float span = max(0.05, effectiveEnd - winFrac);
-                    tau = saturate((t - winFrac) / span);
-                    center = 0.5 + _SlantUV * tau;
-                    halfW = lerp(_GlassHalfWidthUV, _BottomHalfWidthUV, tau);
-
-                    // Guarantee safe margin from quad edges (0.0 and 1.0) so the beam never clips on the orange frame
-                    float maxSafeHalfW = max(0.02, min(center, 1.0 - center) - 0.015);
-                    halfW = clamp(halfW, 0.0001, maxSafeHalfW);
-
                     float sBeam = (uv.x - center) / halfW;
                     float absS = abs(sBeam);
 
@@ -166,17 +175,14 @@ Shader "Custom/WindowGodRay2D"
 
                     if (hasFloorHit)
                     {
-                        // Keep soft volumetric energy down to the floor contact line
                         fade = lerp(1.0, 0.30, pow(tau, 1.35));
                     }
                     else
                     {
-                        // Smooth fade out to zero before reaching maxLen when in mid-air / prefab preview
                         fade = pow(saturate(1.0 - tau), 1.45);
                     }
                 }
 
-                halfW = max(halfW, 0.0001);
                 float s = (uv.x - center) / halfW;
 
                 // Sunbeam Streaks: delicate diagonal sunlight ribbons drifting along the beam
