@@ -4,13 +4,16 @@ Shader "Custom/WindowGodRay2D"
     {
         _MainTex ("Sprite Texture", 2D) = "white" {}
         _RayColor ("Ray Color", Color) = (1.0, 0.90, 0.58, 0.16)
-        _GlassHalfWidthUV ("Glass Half Width (UV)", Float) = 0.15
-        _BottomHalfWidthUV ("Bottom Half Width (UV)", Float) = 0.32
-        _SlantUV ("Slant (UV)", Float) = 0.20
-        _WindowFraction ("Window Fraction (0-1)", Float) = 0.24
-        _PixelSize ("Quad Size In Pixels", Vector) = (48, 64, 0, 0)
-        _DustIntensity ("Golden Dust Motes Intensity", Range(0.0, 1.0)) = 0.65
+        _GlassHalfWidthUV ("Glass Half Width (UV)", Float) = 0.124
+        _BottomHalfWidthUV ("Bottom Half Width (UV)", Float) = 0.22
+        _SlantUV ("Slant (UV)", Float) = 0.18
+        _WindowFraction ("Window Fraction (0-1)", Float) = 0.22
+        _MaxBeamLengthUV ("Max Beam Length (0-1)", Float) = 0.78
+        _PixelSize ("Quad Size In Pixels", Vector) = (70, 72, 0, 0)
+        _DustIntensity ("Golden Dust Motes Intensity", Range(0.0, 1.0)) = 0.35
         _DustSpeed ("Dust Drift Speed", Range(0.0, 3.0)) = 1.0
+        _HighlightIntensity ("1px Surface Highlight Intensity", Range(0.0, 2.0)) = 0.85
+        _FloorHighlightWeight ("Floor Order-in-Layer Weight", Range(0.0, 2.0)) = 0.55
         _Seed ("Seed", Float) = 0.0
 
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
@@ -60,11 +63,21 @@ Shader "Custom/WindowGodRay2D"
                 float _BottomHalfWidthUV;
                 float _SlantUV;
                 float _WindowFraction;
+                float _MaxBeamLengthUV;
                 float4 _PixelSize;
                 float _DustIntensity;
                 float _DustSpeed;
+                float _HighlightIntensity;
+                float _FloorHighlightWeight;
                 float _Seed;
             CBUFFER_END
+
+            // 96-column high-resolution per-pixel contour & Order-in-Layer highlight weights
+            float _FloorStopT[96];
+            float _ObstacleHitT[96];
+            float _ObstacleHighlightWeight[96];
+            float _SecondaryHitT[96];
+            float _SecondaryHighlightWeight[96];
 
             float Hash21(float2 p)
             {
@@ -83,13 +96,38 @@ Shader "Custom/WindowGodRay2D"
             half4 RayFragment(Varyings input) : SV_Target
             {
                 // Snap UVs to the 16 PPU world pixel grid for crisp pixel art harmony
-                float2 px = max(_PixelSize.xy, float2(1.0, 1.0));
+                float2 px = max(_PixelSize.xy, float2(16.0, 16.0));
                 float2 pixelCoord = floor(input.uv * px);
                 float2 uv = (pixelCoord + 0.5) / px;
 
-                // t: 0 at top of glass, 1 at the floor
+                // t: 0 at top of glass, 1 at bottom of quad; on row r from top, t == (r + 0.5) / px.y
                 float t = 1.0 - uv.y;
-                float winFrac = max(0.01, _WindowFraction);
+                float winFrac = clamp(_WindowFraction, 0.02, 0.55);
+                float maxLen = clamp(_MaxBeamLengthUV, winFrac + 0.10, 1.0);
+
+                // Lookup column index (96 columns across the quad for sub-pixel horizontal accuracy)
+                int colIdx = clamp((int)floor(uv.x * 96.0), 0, 95);
+                float rawFloorT = _FloorStopT[colIdx];
+                bool hasFloorHit = (rawFloorT > 0.001 && rawFloorT < 0.995);
+                // When a real floor collider is hit, stop at the exact floor row; otherwise use maxLen
+                float floorT = hasFloorHit ? rawFloorT : maxLen;
+
+                float obstT = _ObstacleHitT[colIdx];
+                if (obstT <= 0.001) obstT = 2.0;
+                float obstWeight = _ObstacleHighlightWeight[colIdx];
+
+                float secT = _SecondaryHitT[colIdx];
+                if (secT <= 0.001) secT = 2.0;
+                float secWeight = _SecondaryHighlightWeight[colIdx];
+
+                // Half-pixel tolerance for exact 1px row matching
+                float halfPxT = 0.48 / px.y;
+
+                // Stop cleanly below the floor row (never bleed into the sub-floor block)
+                if (t > floorT + halfPxT)
+                {
+                    return half4(0, 0, 0, 0);
+                }
 
                 float center = 0.5;
                 float halfW = _GlassHalfWidthUV;
@@ -99,30 +137,43 @@ Shader "Custom/WindowGodRay2D"
 
                 if (t <= winFrac)
                 {
-                    // Inside the 4-pane window opening:
+                    // Inside the 4-pane window opening (locked at center = 0.5 to match scene windows):
                     center = 0.5;
                     halfW = max(_GlassHalfWidthUV, 0.0001);
                     float sWin = (uv.x - center) / halfW;
-                    edge = 1.0 - smoothstep(0.92, 1.0, abs(sWin));
+                    edge = 1.0 - smoothstep(0.90, 1.0, abs(sWin));
                     fade = 1.0;
                 }
                 else
                 {
-                    // Below the window opening (streaming down to the floor):
-                    tau = saturate((t - winFrac) / (1.0 - winFrac));
+                    // Below the window opening (streaming down to floorT / maxLen):
+                    float effectiveEnd = hasFloorHit ? max(winFrac + 0.10, floorT) : maxLen;
+                    float span = max(0.05, effectiveEnd - winFrac);
+                    tau = saturate((t - winFrac) / span);
                     center = 0.5 + _SlantUV * tau;
                     halfW = lerp(_GlassHalfWidthUV, _BottomHalfWidthUV, tau);
-                    halfW = max(halfW, 0.0001);
+
+                    // Guarantee safe margin from quad edges (0.0 and 1.0) so the beam never clips on the orange frame
+                    float maxSafeHalfW = max(0.02, min(center, 1.0 - center) - 0.015);
+                    halfW = clamp(halfW, 0.0001, maxSafeHalfW);
 
                     float sBeam = (uv.x - center) / halfW;
                     float absS = abs(sBeam);
 
                     // Soft Gaussian-like volumetric falloff at the beam edges
-                    float softStart = lerp(0.90, 0.20, saturate(tau * 2.2));
+                    float softStart = lerp(0.88, 0.22, saturate(tau * 2.0));
                     edge = 1.0 - smoothstep(softStart, 1.0, absS);
 
-                    // Smooth fade out before reaching the floor
-                    fade = pow(saturate(1.0 - tau), 1.25);
+                    if (hasFloorHit)
+                    {
+                        // Keep soft volumetric energy down to the floor contact line
+                        fade = lerp(1.0, 0.30, pow(tau, 1.35));
+                    }
+                    else
+                    {
+                        // Smooth fade out to zero before reaching maxLen when in mid-air / prefab preview
+                        fade = pow(saturate(1.0 - tau), 1.45);
+                    }
                 }
 
                 halfW = max(halfW, 0.0001);
@@ -161,12 +212,46 @@ Shader "Custom/WindowGodRay2D"
                     }
                 }
 
-                // Fully smooth alpha + golden dust sparkle
-                float baseAlpha = edge * fade * streaks * flicker;
-                float totalAlpha = saturate((baseAlpha + dustSparkle) * _RayColor.a * input.color.a);
+                // 1px Pixel-Perfect Sprite & Floor Contact Highlight (scaled by Order in Layer & beam profile)
+                float surfaceHighlight = 0.0;
+                float obstacleShadow = 1.0;
+                float beamProfile = pow(saturate(edge), 0.70) * streaks;
 
-                // Slightly brighten color toward pale gold on dust mote pixels
-                half3 finalRgb = lerp(_RayColor.rgb, half3(1.0, 0.98, 0.82), saturate(dustSparkle * 0.7));
+                // Crisp 1px highlight on the exact floor pixel row (only when _FloorHighlightWeight > 0 on background beam)
+                if (hasFloorHit && _FloorHighlightWeight > 0.001 && abs(t - floorT) <= halfPxT && edge > 0.05)
+                {
+                    surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * _FloorHighlightWeight);
+                }
+
+                // Primary frontmost obstacle in this layer pass
+                if (obstT < (floorT - halfPxT))
+                {
+                    if (abs(t - obstT) <= halfPxT && edge > 0.05)
+                    {
+                        surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * obstWeight);
+                    }
+                    else if (t > obstT + halfPxT)
+                    {
+                        obstacleShadow = lerp(0.84, 0.55, saturate(obstWeight * 0.85));
+                    }
+                }
+
+                // Secondary unoccluded deeper prop in this layer pass (e.g. chair backrest sticking up above a table)
+                if (secT < (floorT - halfPxT) && abs(t - secT) <= halfPxT && edge > 0.05)
+                {
+                    surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * secWeight);
+                }
+
+                // Combine smooth shaft alpha, dust motes, and 1px contact highlight
+                float baseAlpha = edge * fade * streaks * flicker * obstacleShadow;
+                dustSparkle *= obstacleShadow;
+                float highlightAlpha = saturate(surfaceHighlight * 0.48);
+                float totalAlpha = saturate((baseAlpha + dustSparkle) * _RayColor.a + highlightAlpha) * input.color.a;
+
+                // Warm golden tint on dust motes & 1px surface contact highlights
+                float goldBlend = saturate(max(dustSparkle * 0.65, surfaceHighlight * 0.60));
+                half3 highlightTint = lerp(_RayColor.rgb, half3(1.0, 0.95, 0.72), 0.65);
+                half3 finalRgb = lerp(_RayColor.rgb, highlightTint, goldBlend);
                 return half4(finalRgb * input.color.rgb, totalAlpha);
             }
             ENDHLSL

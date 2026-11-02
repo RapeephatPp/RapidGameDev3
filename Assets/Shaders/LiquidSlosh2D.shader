@@ -3,6 +3,8 @@ Shader "Custom/LiquidSlosh2D"
     Properties
     {
         _MainTex ("Sprite Texture", 2D) = "white" {}
+        _MaskTex ("Mask", 2D) = "white" {}
+        _NormalMap ("Normal Map", 2D) = "bump" {}
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0
 
         [Header(Liquid Surface)]
@@ -43,11 +45,19 @@ Shader "Custom/LiquidSlosh2D"
 
         Pass
         {
+            Tags { "LightMode" = "Universal2D" }
+
             HLSLPROGRAM
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
 
             #pragma vertex LiquidVertex
             #pragma fragment LiquidFragment
+
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
+
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ DEBUG_DISPLAY
+            #pragma multi_compile _ SKINNED_SPRITE
 
             struct Attributes
             {
@@ -58,15 +68,12 @@ Shader "Custom/LiquidSlosh2D"
 
             struct Varyings
             {
-                COMMON_2D_OUTPUTS
+                COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
-                float2 localPos : TEXCOORD1;
+                float2 localPos : TEXCOORD2;
             };
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/2DCommon.hlsl"
-
-            #pragma multi_compile_instancing
-            #pragma multi_compile _ DEBUG_DISPLAY SKINNED_SPRITE
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
@@ -87,7 +94,7 @@ Shader "Custom/LiquidSlosh2D"
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
 
-                Varyings o = CommonUnlitVertex(input);
+                Varyings o = CommonLitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor;
                 o.localPos = input.positionOS.xy;
                 return o;
@@ -132,17 +139,41 @@ Shader "Custom/LiquidSlosh2D"
                     discard;
                 }
 
+                half3 finalRgb;
+                float finalAlpha = texCol.a * input.color.a;
+
                 // Foam / Highlight Rim line directly below the surface
                 if (ySurface - yNorm <= _FoamHeight)
                 {
-                    half3 foamRgb = lerp(texCol.rgb * input.color.rgb, _FoamColor.rgb, 0.72);
-                    return half4(foamRgb, texCol.a * input.color.a);
+                    finalRgb = lerp(texCol.rgb * input.color.rgb, _FoamColor.rgb, 0.72);
+                }
+                else
+                {
+                    // Liquid body with subtle depth gradient
+                    float depthRatio = saturate((yNorm + 0.5) / max(0.01, _FillAmount));
+                    finalRgb = texCol.rgb * input.color.rgb * lerp(0.85, 1.05, depthRatio);
                 }
 
-                // Liquid body with subtle depth gradient
-                float depthRatio = saturate((yNorm + 0.5) / max(0.01, _FillAmount));
-                half3 bodyRgb = texCol.rgb * input.color.rgb * lerp(0.85, 1.05, depthRatio);
-                return half4(bodyRgb, texCol.a * input.color.a);
+                SurfaceData2D surfaceData;
+                InputData2D inputData;
+                InitializeSurfaceData(finalRgb, finalAlpha, half4(1, 1, 1, 1), half3(0, 0, 1), surfaceData);
+                InitializeInputData(input.uv, input.lightingUV, inputData);
+                half4 litCol = CombinedShapeLightShared(surfaceData, inputData);
+
+                // Crisp 1px top liquid surface specular highlight when hit by 2D lights
+                float onePx = 1.05 / max(16.0, _PixelGrid);
+                if (ySurface - yNorm <= onePx)
+                {
+                    float baseLuma = max(0.05, dot(finalRgb, half3(0.3, 0.59, 0.11)));
+                    float litLuma = dot(litCol.rgb, half3(0.3, 0.59, 0.11));
+                    float lightRatio = litLuma / baseLuma;
+                    if (lightRatio > 0.70)
+                    {
+                        litCol.rgb += half3(1.0, 0.96, 0.75) * saturate((lightRatio - 0.70) * 0.85);
+                    }
+                }
+
+                return litCol;
             }
             ENDHLSL
         }

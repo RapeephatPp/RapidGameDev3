@@ -3,6 +3,8 @@ Shader "Custom/NPCSpriteJuice2D"
     Properties
     {
         _MainTex ("Sprite Texture", 2D) = "white" {}
+        _MaskTex ("Mask", 2D) = "white" {}
+        _NormalMap ("Normal Map", 2D) = "bump" {}
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0
 
         [Header(True Hit Flash)]
@@ -40,11 +42,19 @@ Shader "Custom/NPCSpriteJuice2D"
 
         Pass
         {
+            Tags { "LightMode" = "Universal2D" }
+
             HLSLPROGRAM
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
 
             #pragma vertex NPCVertex
             #pragma fragment NPCFragment
+
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
+
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ DEBUG_DISPLAY
+            #pragma multi_compile _ SKINNED_SPRITE
 
             struct Attributes
             {
@@ -55,17 +65,15 @@ Shader "Custom/NPCSpriteJuice2D"
 
             struct Varyings
             {
-                COMMON_2D_OUTPUTS
+                COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
-                float2 localPos : TEXCOORD1;
+                float2 localPos : TEXCOORD2;
             };
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/2DCommon.hlsl"
-
-            #pragma multi_compile_instancing
-            #pragma multi_compile _ DEBUG_DISPLAY SKINNED_SPRITE
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
+                float4 _MainTex_TexelSize;
                 half4 _Color;
                 float _FlashAmount;
                 half4 _FlashColor;
@@ -91,7 +99,7 @@ Shader "Custom/NPCSpriteJuice2D"
                     input.positionOS.x += pixelStep;
                 }
 
-                Varyings o = CommonUnlitVertex(input);
+                Varyings o = CommonLitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor;
                 o.localPos = rawLocal;
                 return o;
@@ -136,13 +144,35 @@ Shader "Custom/NPCSpriteJuice2D"
                     col.rgb = lerp(col.rgb, _AngerColor.rgb, saturate(angerStrength));
                 }
 
-                // 3. True Solid Hit/Cheer Flash (overrides even dark/black pixels cleanly)
-                if (_FlashAmount > 0.001)
+                // Apply URP 2D Lighting (Global Light 2D + Spot/Point Light 2D)
+                SurfaceData2D surfaceData;
+                InputData2D inputData;
+                InitializeSurfaceData(col.rgb, col.a, half4(1, 1, 1, 1), half3(0, 0, 1), surfaceData);
+                InitializeInputData(input.uv, input.lightingUV, inputData);
+                half4 litCol = CombinedShapeLightShared(surfaceData, inputData);
+
+                // 3. 1px Top-Edge Rim Highlight when hit by 2D lights
+                float texelY = _MainTex_TexelSize.y > 0.0001 ? _MainTex_TexelSize.y : (1.0 / 32.0);
+                float alphaAbove = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(0.0, texelY)).a;
+                float isTopEdge = step(0.5, texCol.a) * step(alphaAbove, 0.15);
+                if (isTopEdge > 0.5)
                 {
-                    col.rgb = lerp(col.rgb, _FlashColor.rgb, saturate(_FlashAmount));
+                    float baseLuma = max(0.05, dot(col.rgb, half3(0.3, 0.59, 0.11)));
+                    float litLuma = dot(litCol.rgb, half3(0.3, 0.59, 0.11));
+                    float lightRatio = litLuma / baseLuma;
+                    if (lightRatio > 0.72)
+                    {
+                        litCol.rgb += half3(1.0, 0.92, 0.60) * saturate((lightRatio - 0.72) * 0.75);
+                    }
                 }
 
-                return col;
+                // 4. True Solid Hit/Cheer Flash (applied post-lighting so hit flashes always pop brightly)
+                if (_FlashAmount > 0.001)
+                {
+                    litCol.rgb = lerp(litCol.rgb, _FlashColor.rgb, saturate(_FlashAmount));
+                }
+
+                return litCol;
             }
             ENDHLSL
         }

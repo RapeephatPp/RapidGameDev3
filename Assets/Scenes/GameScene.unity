@@ -734,7 +734,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5462,6 +5462,7 @@ GameObject:
   m_Component:
   - component: {fileID: 298837836}
   - component: {fileID: 298837835}
+  - component: {fileID: 298837837}
   m_Layer: 0
   m_Name: Global Light 2D
   m_TagString: Untagged
@@ -5557,6 +5558,32 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &298837837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 298837834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 681d4b92e5f0492181739a401829b110, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaloonURPLight2D
+  targetLight: {fileID: 298837835}
+  enableTimeProgression: 1
+  morningGlobalColor: {r: 1, g: 0.97, b: 0.9, a: 1}
+  morningGlobalIntensity: 0.78
+  eveningGlobalColor: {r: 1, g: 0.88, b: 0.72, a: 1}
+  eveningGlobalIntensity: 0.67
+  lastCallGlobalColor: {r: 1, g: 0.72, b: 0.52, a: 1}
+  lastCallGlobalIntensity: 0.56
+  nightSummaryGlobalColor: {r: 0.78, g: 0.72, b: 0.85, a: 1}
+  nightSummaryGlobalIntensity: 0.42
+  enableLanternFlicker: 1
+  flickerStrength: 0.12
+  flickerSpeed: 1.5
+  boostPointLightAtDusk: 1
 --- !u!1 &306620456
 GameObject:
   m_ObjectHideFlags: 0

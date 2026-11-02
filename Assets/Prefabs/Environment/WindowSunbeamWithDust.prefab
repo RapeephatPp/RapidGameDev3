@@ -28,7 +28,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 3.2, y: 4.5, z: 1}
+  m_LocalScale: {x: 4.4, y: 4.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 400001}
@@ -108,18 +108,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   backgroundBeamRenderer: {fileID: 21200000}
   foregroundWashRenderer: {fileID: 21200001}
-  glassHalfWidthUV: 0.17
-  bottomHalfWidthUV: 0.483
+  glassHalfWidthUV: 0.124
+  bottomHalfWidthUV: 0.22
   windowFraction: 0.22
-  dustIntensity: 0.288
+  maxBeamLengthUV: 0.78
+  enableSurfaceRaycast: 1
+  surfaceHighlightIntensity: 0.85
+  minHighlightSortingOrder: -8
+  maxHighlightSortingOrder: 4
+  minSortingOrderHighlightScale: 0.28
+  maxSortingOrderHighlightScale: 1.15
+  spriteHighlightPixelOffsetY: 0
+  floorHighlightPixelOffsetY: 0
+  dustIntensity: 0.32
   dustSpeed: 1
   customSeed: 0
   enableForegroundWash: 1
   foregroundWashMultiplier: 0.25
   enableTimeProgression: 1
-  morningSlant: 0.22
-  eveningSlant: 0.38
-  lastCallSlant: 0.44
+  morningSlant: 0.14
+  eveningSlant: 0.22
+  lastCallSlant: 0.26
   morningColor: {r: 1, g: 0.92, b: 0.6, a: 0.16}
   eveningColor: {r: 1, g: 0.64, b: 0.28, a: 0.19}
   lastCallColor: {r: 1, g: 0.48, b: 0.2, a: 0.21}
