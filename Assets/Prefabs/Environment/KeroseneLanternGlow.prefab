@@ -113,8 +113,8 @@ MonoBehaviour:
     rid: -2
   m_SelectionSources:
     rid: 5599105780152271128
-  m_FalloffIntensity: 0.55
-  m_Color: {r: 1, g: 0.82, b: 0.52, a: 1}
+  m_FalloffIntensity: 0.5
+  m_Color: {r: 1, g: 0.76, b: 0.42, a: 1}
   m_Intensity: 1.1
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
@@ -128,8 +128,8 @@ MonoBehaviour:
   m_NormalMapQuality: 2
   m_UseNormalMap: 0
   m_ShadowsEnabled: 1
-  m_ShadowIntensity: 0.65
-  m_ShadowSoftness: 0.32
+  m_ShadowIntensity: 0.68
+  m_ShadowSoftness: 0.52
   m_ShadowSoftnessFalloffIntensity: 0.5
   m_ShadowVolumeIntensityEnabled: 0
   m_ShadowVolumeIntensity: 0.75
@@ -181,7 +181,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hazeRenderer: {fileID: 21200000}
   pointLight2D: {fileID: 11400001}
-  pointLightColor: {r: 1, g: 0.82, b: 0.52, a: 1}
+  pointLightColor: {r: 1, g: 0.76, b: 0.42, a: 1}
   pointLightIntensity: 1.1
   pointLightRadiusMultiplier: 1.15
   coreColor: {r: 1, g: 0.94, b: 0.72, a: 1}

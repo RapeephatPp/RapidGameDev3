@@ -18,11 +18,11 @@ public class SaloonURPLight2D : MonoBehaviour
     [SerializeField] private Color morningGlobalColor = new Color(1.0f, 0.96f, 0.88f, 1.0f);
     [SerializeField] private float morningGlobalIntensity = 0.70f;
     [SerializeField] private Color eveningGlobalColor = new Color(1.0f, 0.85f, 0.68f, 1.0f);
-    [SerializeField] private float eveningGlobalIntensity = 0.58f;
+    [SerializeField] private float eveningGlobalIntensity = 0.52f;
     [SerializeField] private Color lastCallGlobalColor = new Color(1.0f, 0.68f, 0.46f, 1.0f);
-    [SerializeField] private float lastCallGlobalIntensity = 0.48f;
+    [SerializeField] private float lastCallGlobalIntensity = 0.44f;
     [SerializeField] private Color nightSummaryGlobalColor = new Color(0.72f, 0.65f, 0.80f, 1.0f);
-    [SerializeField] private float nightSummaryGlobalIntensity = 0.38f;
+    [SerializeField] private float nightSummaryGlobalIntensity = 0.36f;
 
     [Header("Point / Spot Light 2D (Kerosene Flicker)")]
     [SerializeField] private bool enableLanternFlicker = true;
@@ -32,8 +32,16 @@ public class SaloonURPLight2D : MonoBehaviour
     [SerializeField] private float flickerSpeed = 1.5f;
     [SerializeField] private bool boostPointLightAtDusk = true;
 
+    [Header("Wavering Shadows & Flame Motion (Core Keeper Style)")]
+    [Tooltip("Slightly sways the lantern light origin so 2D shadows organically dance and waver on walls.")]
+    [SerializeField] private bool enableWaveringShadows = true;
+    [Range(0f, 0.08f)]
+    [Tooltip("Radius in world units the light flame source dances around (0.02 - 0.035 is optimal).")]
+    [SerializeField] private float wobbleRadius = 0.025f;
+
     private float basePointIntensity = 1f;
     private float baseOuterRadius = 3f;
+    private Vector3 baseLocalPosition;
     private float seed;
 
     private void Awake()
@@ -44,7 +52,16 @@ public class SaloonURPLight2D : MonoBehaviour
             basePointIntensity = targetLight.intensity;
             baseOuterRadius = targetLight.pointLightOuterRadius;
         }
+        baseLocalPosition = transform.localPosition;
         seed = Mathf.Abs(transform.position.x * 13.7f + transform.position.y * 29.3f);
+    }
+
+    private void OnDisable()
+    {
+        if (enableWaveringShadows)
+        {
+            transform.localPosition = baseLocalPosition;
+        }
     }
 
     private void Update()
@@ -97,19 +114,26 @@ public class SaloonURPLight2D : MonoBehaviour
     private void UpdatePointLightFlicker()
     {
         float t = Time.time * flickerSpeed + seed;
-        float wave = Mathf.Sin(t * 2.7f) * 0.5f
-                   + Mathf.Sin(t * 6.3f + 1.3f) * 0.3f
-                   + Mathf.Sin(t * 13.7f + 2.9f) * 0.2f;
+        float wave = Mathf.Sin(t * 2.7f) * 0.45f
+                   + Mathf.Sin(t * 6.3f + 1.3f) * 0.35f
+                   + Mathf.Sin(t * 13.7f + 2.9f) * 0.20f;
 
         float duskMult = 1f;
         if (boostPointLightAtDusk && DayManager.Instance != null)
         {
             DayPhase phase = DayManager.Instance.CurrentPhase;
-            if (phase == DayPhase.LastCall) duskMult = 1.22f;
-            else if (phase == DayPhase.ShiftSummary) duskMult = 1.30f;
+            if (phase == DayPhase.LastCall) duskMult = 1.25f;
+            else if (phase == DayPhase.ShiftSummary) duskMult = 1.35f;
         }
 
         targetLight.intensity = basePointIntensity * duskMult * (1f + wave * flickerStrength);
         targetLight.pointLightOuterRadius = baseOuterRadius * (1f + wave * flickerStrength * 0.15f);
+
+        if (enableWaveringShadows)
+        {
+            float offsetX = Mathf.Sin(t * 1.9f + 0.5f) * wobbleRadius;
+            float offsetY = Mathf.Cos(t * 2.7f + 1.2f) * (wobbleRadius * 0.55f);
+            transform.localPosition = baseLocalPosition + new Vector3(offsetX, offsetY, 0f);
+        }
     }
 }
