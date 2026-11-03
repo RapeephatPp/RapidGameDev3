@@ -332,13 +332,24 @@ public class SaloonShopUI : MonoBehaviour
                 vignetteOverlayImage.sprite = CreateVignetteSprite(512, false);
             }
 
-            if (renderBehindCards && topContainer != null)
+            if (Application.isPlaying && vignetteOverlayImage.transform.parent != null)
             {
-                vignetteOverlayImage.transform.SetSiblingIndex(topContainer.GetSiblingIndex());
-            }
-            else
-            {
-                vignetteOverlayImage.transform.SetAsLastSibling();
+                if (renderBehindCards && topContainer != null)
+                {
+                    int targetIndex = topContainer.GetSiblingIndex();
+                    if (vignetteOverlayImage.transform.GetSiblingIndex() != targetIndex)
+                    {
+                        vignetteOverlayImage.transform.SetSiblingIndex(targetIndex);
+                    }
+                }
+                else
+                {
+                    int lastIndex = vignetteOverlayImage.transform.parent.childCount - 1;
+                    if (vignetteOverlayImage.transform.GetSiblingIndex() != lastIndex)
+                    {
+                        vignetteOverlayImage.transform.SetAsLastSibling();
+                    }
+                }
             }
         }
     }

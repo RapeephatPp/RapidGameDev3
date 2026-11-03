@@ -494,13 +494,24 @@ public class DaySummaryUI : MonoBehaviour
                 vignetteOverlayImage.sprite = CreateVignetteSprite(512, false);
             }
 
-            if (renderBehindNotebook && notebookContainer != null)
+            if (Application.isPlaying && vignetteOverlayImage.transform.parent != null)
             {
-                vignetteOverlayImage.transform.SetSiblingIndex(notebookContainer.GetSiblingIndex());
-            }
-            else
-            {
-                vignetteOverlayImage.transform.SetAsLastSibling();
+                if (renderBehindNotebook && notebookContainer != null)
+                {
+                    int targetIndex = notebookContainer.GetSiblingIndex();
+                    if (vignetteOverlayImage.transform.GetSiblingIndex() != targetIndex)
+                    {
+                        vignetteOverlayImage.transform.SetSiblingIndex(targetIndex);
+                    }
+                }
+                else
+                {
+                    int lastIndex = vignetteOverlayImage.transform.parent.childCount - 1;
+                    if (vignetteOverlayImage.transform.GetSiblingIndex() != lastIndex)
+                    {
+                        vignetteOverlayImage.transform.SetAsLastSibling();
+                    }
+                }
             }
         }
     }
