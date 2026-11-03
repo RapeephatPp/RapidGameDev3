@@ -15,14 +15,14 @@ public class SaloonURPLight2D : MonoBehaviour
 
     [Header("Global Light 2D (Time-of-Day Progression)")]
     [SerializeField] private bool enableTimeProgression = true;
-    [SerializeField] private Color morningGlobalColor = new Color(1.0f, 0.97f, 0.90f, 1.0f);
-    [SerializeField] private float morningGlobalIntensity = 0.78f;
-    [SerializeField] private Color eveningGlobalColor = new Color(1.0f, 0.88f, 0.72f, 1.0f);
-    [SerializeField] private float eveningGlobalIntensity = 0.67f;
-    [SerializeField] private Color lastCallGlobalColor = new Color(1.0f, 0.72f, 0.52f, 1.0f);
-    [SerializeField] private float lastCallGlobalIntensity = 0.56f;
-    [SerializeField] private Color nightSummaryGlobalColor = new Color(0.78f, 0.72f, 0.85f, 1.0f);
-    [SerializeField] private float nightSummaryGlobalIntensity = 0.42f;
+    [SerializeField] private Color morningGlobalColor = new Color(1.0f, 0.96f, 0.88f, 1.0f);
+    [SerializeField] private float morningGlobalIntensity = 0.70f;
+    [SerializeField] private Color eveningGlobalColor = new Color(1.0f, 0.85f, 0.68f, 1.0f);
+    [SerializeField] private float eveningGlobalIntensity = 0.58f;
+    [SerializeField] private Color lastCallGlobalColor = new Color(1.0f, 0.68f, 0.46f, 1.0f);
+    [SerializeField] private float lastCallGlobalIntensity = 0.48f;
+    [SerializeField] private Color nightSummaryGlobalColor = new Color(0.72f, 0.65f, 0.80f, 1.0f);
+    [SerializeField] private float nightSummaryGlobalIntensity = 0.38f;
 
     [Header("Point / Spot Light 2D (Kerosene Flicker)")]
     [SerializeField] private bool enableLanternFlicker = true;

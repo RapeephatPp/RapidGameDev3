@@ -98,8 +98,10 @@ public class SaloonShopUI : MonoBehaviour
     [SerializeField] private float shopVignetteRoundness = 2.4f;
     [Tooltip("If TRUE, renders the vignette behind the cards so cards remain 100% unshadowed")]
     [SerializeField] private bool renderBehindCards = false;
+#pragma warning disable 0414
     [Tooltip("Toggle this ON in Editor to preview and tune the vignette in Scene/Game view immediately!")]
     [SerializeField] private bool previewShopVignetteInEditor = false;
+#pragma warning restore 0414
     [SerializeField] private Image vignetteOverlayImage;
     private static Sprite s_SharedShopVignetteSprite;
 

@@ -103,13 +103,14 @@ Shader "Custom/SaloonLanternGlow2D"
                 float radial = pow(saturate(1.0 - d), max(0.5, _FalloffPower));
                 radial *= 1.0 - smoothstep(0.84, 1.0, d);
 
-                // Bright warm wick core
+                // Bright warm wick core with subtle HDR boost for bloom aura
                 float core = pow(saturate(1.0 - d / max(0.01, _CoreRadius * 2.0)), 2.0);
 
                 // Gentle warm convection shimmer
                 float shimmer = 0.96 + 0.04 * sin(d * 9.0 - t * 1.4);
 
-                half3 lampColor = lerp(_GlowColor.rgb, _CoreColor.rgb, saturate(core * 0.85));
+                half3 hdrCoreBoost = _CoreColor.rgb * (1.0 + core * 0.38);
+                half3 lampColor = lerp(_GlowColor.rgb, hdrCoreBoost, saturate(core * 0.88));
                 float flickerMult = max(0.1, 1.0 + wave * _FlickerStrength);
 
                 float alpha = saturate(radial * shimmer * _Intensity * flickerMult * _GlowColor.a * input.color.a);

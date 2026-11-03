@@ -116,6 +116,14 @@ public class PlayerVisuals : MonoBehaviour
         SubscribeEvents();
     }
 
+#if UNITY_EDITOR
+    private void OnValidate()
+    {   
+        ResolveDependencies();
+        EnsureFramesLoaded();
+    }
+#endif
+
     private void OnDestroy()
     {
         UnsubscribeEvents();
@@ -880,12 +888,4 @@ public class PlayerVisuals : MonoBehaviour
         }
         return true;
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        ResolveDependencies();
-        EnsureFramesLoaded();
-    }
-#endif
 }

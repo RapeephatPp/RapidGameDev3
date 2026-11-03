@@ -16,14 +16,26 @@ public class SaloonVolumeJuice : MonoBehaviour
     [SerializeField] private Volume targetVolume;
 
     [Header("Base Settings")]
-    [SerializeField] private float baseBloomIntensity = 0.35f;
-    [SerializeField] private Color baseBloomTint = new Color(1f, 0.953f, 0.820f, 1f);
+    [SerializeField] private float baseBloomIntensity = 0.30f;
+    [SerializeField] private Color baseBloomTint = new Color(1f, 0.902f, 0.702f, 1f);
     [SerializeField] private float baseVignetteIntensity = 0.20f;
     [SerializeField] private Color baseVignetteColor = Color.black;
     [SerializeField] private float baseChromaticAberration = 0f;
-    [SerializeField] private float baseSaturation = 10f;
-    [SerializeField] private float baseContrast = 8f;
+    [SerializeField] private float baseSaturation = 12f;
+    [SerializeField] private float baseContrast = 12f;
     [SerializeField] private float baseTemperature = 6f;
+
+    [Header("Tonemapping & Western Cinematic Grading")]
+    [SerializeField] private TonemappingMode tonemappingMode = TonemappingMode.Neutral;
+    [Tooltip("Warm dark mahogany/espresso shadow tone")]
+    [SerializeField] private Vector4 shadowTint = new Vector4(1.05f, 0.96f, 0.90f, 0f);
+    [Tooltip("Cozy amber midtone")]
+    [SerializeField] private Vector4 midtoneTint = new Vector4(1.03f, 1.00f, 0.95f, 0f);
+    [Tooltip("Golden kerosene highlight filament")]
+    [SerializeField] private Vector4 highlightTint = new Vector4(1.06f, 1.02f, 0.92f, 0f);
+    [Range(0f, 0.3f)]
+    [Tooltip("Subtle vintage film texture that doesn't blur pixel art")]
+    [SerializeField] private float filmGrainIntensity = 0.08f;
 
     [Header("Time-of-Day Grading (Option A - Natural & Warm Saloon)")]
     [SerializeField] private bool enableTimeOfDayGrading = true;
@@ -39,6 +51,9 @@ public class SaloonVolumeJuice : MonoBehaviour
     private ChromaticAberration chromaticAberration;
     private ColorAdjustments colorAdjustments;
     private WhiteBalance whiteBalance;
+    private Tonemapping tonemapping;
+    private ShadowsMidtonesHighlights shadowsMidtonesHighlights;
+    private FilmGrain filmGrain;
 
     // Running routines for smooth overrides
     private Coroutine damageRoutine;
@@ -166,6 +181,18 @@ public class SaloonVolumeJuice : MonoBehaviour
         {
             whiteBalance = activeProfile.Add<WhiteBalance>(true);
         }
+        if (!activeProfile.TryGet(out tonemapping))
+        {
+            tonemapping = activeProfile.Add<Tonemapping>(true);
+        }
+        if (!activeProfile.TryGet(out shadowsMidtonesHighlights))
+        {
+            shadowsMidtonesHighlights = activeProfile.Add<ShadowsMidtonesHighlights>(true);
+        }
+        if (!activeProfile.TryGet(out filmGrain))
+        {
+            filmGrain = activeProfile.Add<FilmGrain>(true);
+        }
 
         ApplyBaselineSettings();
     }
@@ -176,11 +203,11 @@ public class SaloonVolumeJuice : MonoBehaviour
         {
             bloom.active = true;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 1.1f; // Essential for pixel art: normal sprites never bloom!
+            bloom.threshold.value = 1.15f; // Essential for pixel art: normal sprites never bloom!
             bloom.intensity.overrideState = true;
             bloom.intensity.value = baseBloomIntensity;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.45f;
+            bloom.scatter.value = 0.50f;
             bloom.tint.overrideState = true;
             bloom.tint.value = baseBloomTint;
         }
@@ -211,7 +238,7 @@ public class SaloonVolumeJuice : MonoBehaviour
             colorAdjustments.saturation.overrideState = true;
             colorAdjustments.saturation.value = baseSaturation;
             colorAdjustments.postExposure.overrideState = true;
-            colorAdjustments.postExposure.value = 0.05f;
+            colorAdjustments.postExposure.value = 0.06f;
         }
 
         if (whiteBalance != null)
@@ -220,7 +247,55 @@ public class SaloonVolumeJuice : MonoBehaviour
             whiteBalance.temperature.overrideState = true;
             whiteBalance.temperature.value = baseTemperature;
         }
+
+        if (tonemapping != null)
+        {
+            tonemapping.active = true;
+            tonemapping.mode.overrideState = true;
+            tonemapping.mode.value = tonemappingMode;
+        }
+
+        if (shadowsMidtonesHighlights != null)
+        {
+            shadowsMidtonesHighlights.active = true;
+            shadowsMidtonesHighlights.shadows.overrideState = true;
+            shadowsMidtonesHighlights.shadows.value = shadowTint;
+            shadowsMidtonesHighlights.midtones.overrideState = true;
+            shadowsMidtonesHighlights.midtones.value = midtoneTint;
+            shadowsMidtonesHighlights.highlights.overrideState = true;
+            shadowsMidtonesHighlights.highlights.value = highlightTint;
+        }
+
+        if (filmGrain != null)
+        {
+            filmGrain.active = true;
+            filmGrain.type.overrideState = true;
+            filmGrain.type.value = FilmGrainLookup.Thin1;
+            filmGrain.intensity.overrideState = true;
+            filmGrain.intensity.value = filmGrainIntensity;
+            filmGrain.response.overrideState = true;
+            filmGrain.response.value = 0.8f;
+        }
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (targetVolume != null && targetVolume.profile != null)
+        {
+            activeProfile = targetVolume.profile;
+            activeProfile.TryGet(out bloom);
+            activeProfile.TryGet(out vignette);
+            activeProfile.TryGet(out chromaticAberration);
+            activeProfile.TryGet(out colorAdjustments);
+            activeProfile.TryGet(out whiteBalance);
+            activeProfile.TryGet(out tonemapping);
+            activeProfile.TryGet(out shadowsMidtonesHighlights);
+            activeProfile.TryGet(out filmGrain);
+            ApplyBaselineSettings();
+        }
+    }
+#endif
 
     /// <summary>
     /// Triggers a snappy red vignette flash and subtle chromatic aberration kick for damage, fines, or customer brawls.

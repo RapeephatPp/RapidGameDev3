@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -4644812095982349366, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
+      propertyPath: m_ShapePathHash
+      value: 6087
+      objectReference: {fileID: 0}
     - target: {fileID: -3552772787481519703, guid: bdf652d996bc792469f8c180ac585a0f, type: 3}
       propertyPath: archetype
       value: 3

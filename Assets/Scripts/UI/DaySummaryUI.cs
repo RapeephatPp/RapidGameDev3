@@ -79,8 +79,10 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private float vignetteRoundness = 2.4f;
     [Tooltip("If TRUE, renders the vignette behind the notebook so the book remains 100% unshadowed. If FALSE, frames over the entire screen.")]
     [SerializeField] private bool renderBehindNotebook = false;
+#pragma warning disable 0414
     [Tooltip("Toggle this ON in Editor to preview and tune the vignette in Scene/Game view immediately!")]
     [SerializeField] private bool previewVignetteInEditor = false;
+#pragma warning restore 0414
     [SerializeField] private Image vignetteOverlayImage;
 
     private DaySummaryData lastSummary;

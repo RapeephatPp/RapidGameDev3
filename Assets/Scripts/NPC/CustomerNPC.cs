@@ -393,6 +393,8 @@ public class CustomerNPC : MonoBehaviour, IShootable
         acceptAnyDrink = false;
 
         if (visuals == null) visuals = GetComponent<CustomerVisuals>();
+        if (visuals == null) visuals = GetComponentInChildren<CustomerVisuals>();
+
         if (orderBubble == null) orderBubble = GetComponentInChildren<CustomerOrderBubble>();
 
         if (orderBubble == null)

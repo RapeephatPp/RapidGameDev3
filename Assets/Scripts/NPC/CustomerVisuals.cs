@@ -138,6 +138,13 @@ public class CustomerVisuals : MonoBehaviour
         SetState(CustomerVisualState.Idle);
     }
 
+#if UNITY_EDITOR
+    private void OnValidate()
+    {   
+        EnsureFramesLoaded();
+    }
+#endif
+
     private void EnsureShaderMaterial()
     {
         if (spriteRenderer == null) return;
@@ -228,13 +235,6 @@ public class CustomerVisuals : MonoBehaviour
         }
 #endif
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        EnsureFramesLoaded();
-    }
-#endif
 
     private void CheckAnimatorReadiness()
     {

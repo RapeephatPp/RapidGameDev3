@@ -151,18 +151,24 @@ Shader "Custom/NPCSpriteJuice2D"
                 InitializeInputData(input.uv, input.lightingUV, inputData);
                 half4 litCol = CombinedShapeLightShared(surfaceData, inputData);
 
-                // 3. 1px Top-Edge Rim Highlight when hit by 2D lights
+                // 3. 1px Silhouette Rim Highlight when hit by 2D lights
+                float texelX = _MainTex_TexelSize.x > 0.0001 ? _MainTex_TexelSize.x : (1.0 / 32.0);
                 float texelY = _MainTex_TexelSize.y > 0.0001 ? _MainTex_TexelSize.y : (1.0 / 32.0);
                 float alphaAbove = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(0.0, texelY)).a;
+                float alphaLeft = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(texelX, 0.0)).a;
+                float alphaRight = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(texelX, 0.0)).a;
                 float isTopEdge = step(0.5, texCol.a) * step(alphaAbove, 0.15);
-                if (isTopEdge > 0.5)
+                float isSideEdge = step(0.5, texCol.a) * saturate(step(alphaLeft, 0.15) + step(alphaRight, 0.15));
+
+                if (isTopEdge > 0.5 || isSideEdge > 0.5)
                 {
                     float baseLuma = max(0.05, dot(col.rgb, half3(0.3, 0.59, 0.11)));
                     float litLuma = dot(litCol.rgb, half3(0.3, 0.59, 0.11));
                     float lightRatio = litLuma / baseLuma;
                     if (lightRatio > 0.72)
                     {
-                        litCol.rgb += half3(1.0, 0.92, 0.60) * saturate((lightRatio - 0.72) * 0.75);
+                        float rimStrength = isTopEdge > 0.5 ? 0.75 : 0.40;
+                        litCol.rgb += half3(1.0, 0.90, 0.58) * saturate((lightRatio - 0.72) * rimStrength);
                     }
                 }
 
