@@ -76,6 +76,10 @@ public class SaloonVolumeJuice : MonoBehaviour
 
         currentDynamicTemp = baseTemperature;
         currentDynamicTint = 0f;
+    }
+
+    private void Start()
+    {
         InitializeVolume();
     }
 

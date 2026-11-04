@@ -99,6 +99,17 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     private static readonly int GlitterStrengthId = Shader.PropertyToID("_GlitterStrength");
     private static readonly int RealTimeId = Shader.PropertyToID("_RealTime");
 
+    private void Awake()
+    {
+        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+        if (rectTransform != null && !baseCaptured)
+        {
+            baseScale = rectTransform.localScale.sqrMagnitude > 0.01f ? rectTransform.localScale : Vector3.one;
+            baseAnchoredPos = rectTransform.anchoredPosition;
+            baseCaptured = true;
+        }
+    }
+
     public void Initialize(Image cardBgImage, Vector3 restScale)
     {
         rectTransform = GetComponent<RectTransform>();
@@ -123,12 +134,19 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     public void CaptureRestTransform(Vector3 restScale)
     {
         if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
-        if (rectTransform != null)
+        if (rectTransform != null && !baseCaptured)
         {
             baseAnchoredPos = rectTransform.anchoredPosition;
             baseCaptured = true;
         }
-        baseScale = restScale.sqrMagnitude > 0.01f ? restScale : Vector3.one;
+        if (restScale.sqrMagnitude > 0.01f)
+        {
+            baseScale = restScale;
+        }
+        else if (rectTransform != null && rectTransform.localScale.sqrMagnitude > 0.01f)
+        {
+            baseScale = rectTransform.localScale;
+        }
         currentScaleFactor = 1f;
         scaleVelocity = 0f;
         currentTiltEuler = Vector3.zero;

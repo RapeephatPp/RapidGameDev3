@@ -11,5 +11,4 @@ Found Player: Player
   -> Configured CupPickup components and synced per-cup crack sprites on CupData & prefabs.
   -> Configured CustomerNPC.prefab with CustomerVisuals, CustomerOrderBubble, CustomerNPC.
   -> Configured unified CustomerSpawner across 2 entrance doors.
-  -> Scene saved with all visual references connected!
 === SETUP COMPLETE ===

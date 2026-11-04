@@ -894,7 +894,19 @@ public class CustomerTable : MonoBehaviour
         }
 
         liqSr.enabled = true;
-        Vector3 actualScale = hasBase ? baseScale : (childLiquid.localScale != Vector3.zero ? childLiquid.localScale : Vector3.one);
+        Vector3 actualScale;
+        if (hasBase && baseScale != Vector3.one)
+        {
+            actualScale = baseScale;
+        }
+        else if (childLiquid.localScale != Vector3.zero && childLiquid.localScale != Vector3.one)
+        {
+            actualScale = childLiquid.localScale;
+        }
+        else
+        {
+            actualScale = baseScale;
+        }
         Vector3 actualPos = hasBase ? basePos : childLiquid.localPosition;
 
         // Keep liquid quad anchored at its original cup cavity position
@@ -1120,6 +1132,14 @@ public class CustomerTable : MonoBehaviour
                 {
                     liqSr.sortingOrder = sr.sortingOrder - 1;
                 }
+                int cupIdx = servedCupRenderers.IndexOf(sr);
+                if (cupIdx >= 0)
+                {
+                    while (servedLiquidBaseScales.Count <= cupIdx) servedLiquidBaseScales.Add(Vector3.one);
+                    while (servedLiquidBasePositions.Count <= cupIdx) servedLiquidBasePositions.Add(Vector3.zero);
+                    servedLiquidBaseScales[cupIdx] = childLiquid.localScale;
+                    servedLiquidBasePositions[cupIdx] = childLiquid.localPosition;
+                }
                 if (slot != null)
                 {
                     slot.liquidBaseScale = childLiquid.localScale;
@@ -1215,9 +1235,22 @@ public class CustomerTable : MonoBehaviour
             ? slot.servedDrinkRenderer
             : (servedCupRenderers.Count > 0 ? servedCupRenderers[0] : null);
 
-        bool hasBase = slot != null && slot.hasLiquidBase;
-        Vector3 baseScale = hasBase ? slot.liquidBaseScale : (servedLiquidBaseScales.Count > 0 ? servedLiquidBaseScales[0] : Vector3.one);
-        Vector3 basePos = hasBase ? slot.liquidBasePosition : (servedLiquidBasePositions.Count > 0 ? servedLiquidBasePositions[0] : Vector3.zero);
+        int cupIdx = (sr != null) ? servedCupRenderers.IndexOf(sr) : -1;
+        bool hasSlotBase = slot != null && slot.hasLiquidBase;
+        bool hasListBase = cupIdx >= 0 && cupIdx < servedLiquidBaseScales.Count && servedLiquidBaseScales[cupIdx] != Vector3.one;
+
+        bool hasBase = hasSlotBase || hasListBase;
+        Vector3 baseScale = hasSlotBase
+            ? slot.liquidBaseScale
+            : ((cupIdx >= 0 && cupIdx < servedLiquidBaseScales.Count)
+                ? servedLiquidBaseScales[cupIdx]
+                : (servedLiquidBaseScales.Count > 0 ? servedLiquidBaseScales[0] : Vector3.one));
+        Vector3 basePos = hasSlotBase
+            ? slot.liquidBasePosition
+            : ((cupIdx >= 0 && cupIdx < servedLiquidBasePositions.Count)
+                ? servedLiquidBasePositions[cupIdx]
+                : (servedLiquidBasePositions.Count > 0 ? servedLiquidBasePositions[0] : Vector3.zero));
+
         if (!hasBase && servedLiquidBaseScales.Count > 0) hasBase = true;
         ApplyLiquidRatioToRenderer(sr, baseScale, basePos, hasBase, Mathf.Clamp01(ratio));
     }

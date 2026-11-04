@@ -115,7 +115,7 @@ public class SaloonShopUI : MonoBehaviour
     private Coroutine slideRoutine;
     private Vector2 topRestPos = Vector2.zero;
     private Vector2 bottomRestPos = Vector2.zero;
-    private Vector3 cardRestScale = Vector3.one;
+    private Vector3 cardRestScale = new Vector3(1.82324f, 1.82324f, 0.91162f);
     private bool restPositionsCached = false;
 
     [Header("Card Layout Alignment (Optional Offsets)")]
@@ -154,6 +154,7 @@ public class SaloonShopUI : MonoBehaviour
         ResolvePixelFonts();
         ResolveCardSprite();
         EnsureUIComponents();
+        CacheRestPositionsIfNeeded();
         SetupVignetteImage();
         ApplyFonts();
 
@@ -163,6 +164,11 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         CameraFollow2D.Instance?.SetFocusDolly(false);
+    }
+
+    private void Start()
+    {
+        ApplyVignetteSiblingIndex();
     }
 
     private void OnDestroy()
@@ -249,14 +255,12 @@ public class SaloonShopUI : MonoBehaviour
             vignetteOverlayImage.sprite = CreateVignetteSprite(512, true);
         }
 
-        if (renderBehindCards && topContainer != null)
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.delayCall += () =>
         {
-            vignetteOverlayImage.transform.SetSiblingIndex(topContainer.GetSiblingIndex());
-        }
-        else
-        {
-            vignetteOverlayImage.transform.SetAsLastSibling();
-        }
+            if (this != null) ApplyVignetteSiblingIndex();
+        };
+#endif
 
         if (Application.isPlaying)
         {
@@ -292,6 +296,27 @@ public class SaloonShopUI : MonoBehaviour
         RefreshShopVignette(true);
     }
 #endif
+
+    public void ApplyVignetteSiblingIndex()
+    {
+        if (vignetteOverlayImage == null || vignetteOverlayImage.transform.parent == null) return;
+        if (renderBehindCards && topContainer != null)
+        {
+            int targetIndex = topContainer.GetSiblingIndex();
+            if (vignetteOverlayImage.transform.GetSiblingIndex() != targetIndex)
+            {
+                vignetteOverlayImage.transform.SetSiblingIndex(targetIndex);
+            }
+        }
+        else
+        {
+            int lastIndex = vignetteOverlayImage.transform.parent.childCount - 1;
+            if (vignetteOverlayImage.transform.GetSiblingIndex() != lastIndex)
+            {
+                vignetteOverlayImage.transform.SetAsLastSibling();
+            }
+        }
+    }
 
     private void SetupVignetteImage()
     {
@@ -330,26 +355,6 @@ public class SaloonShopUI : MonoBehaviour
             if (vignetteOverlayImage.sprite == null)
             {
                 vignetteOverlayImage.sprite = CreateVignetteSprite(512, false);
-            }
-
-            if (Application.isPlaying && vignetteOverlayImage.transform.parent != null)
-            {
-                if (renderBehindCards && topContainer != null)
-                {
-                    int targetIndex = topContainer.GetSiblingIndex();
-                    if (vignetteOverlayImage.transform.GetSiblingIndex() != targetIndex)
-                    {
-                        vignetteOverlayImage.transform.SetSiblingIndex(targetIndex);
-                    }
-                }
-                else
-                {
-                    int lastIndex = vignetteOverlayImage.transform.parent.childCount - 1;
-                    if (vignetteOverlayImage.transform.GetSiblingIndex() != lastIndex)
-                    {
-                        vignetteOverlayImage.transform.SetAsLastSibling();
-                    }
-                }
             }
         }
     }
@@ -419,7 +424,9 @@ public class SaloonShopUI : MonoBehaviour
         isTransitioning = true; // บล็อกปุ่มกดตอนกำลังสไลด์เข้า
 
         EnsureUIComponents();
+        CacheRestPositionsIfNeeded();
         SetupVignetteImage();
+        ApplyVignetteSiblingIndex();
         ApplyFonts();
 
         if (DayManager.Instance != null && currentDisplayDay <= 1)
@@ -463,8 +470,11 @@ public class SaloonShopUI : MonoBehaviour
         if (bottomContainer != null) bottomRestPos = bottomContainer.anchoredPosition;
         if (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
         {
-            cardRestScale = cardElements[0].cardRoot.transform.localScale;
-            if (cardRestScale.sqrMagnitude < 0.01f) cardRestScale = Vector3.one;
+            Vector3 sceneScale = cardElements[0].cardRoot.transform.localScale;
+            if (sceneScale.sqrMagnitude > 0.01f)
+            {
+                cardRestScale = sceneScale;
+            }
         }
         restPositionsCached = true;
     }
@@ -472,7 +482,16 @@ public class SaloonShopUI : MonoBehaviour
     private static void EnsureDropShadow(Component target, Vector2 distance, float alpha = 0.6f)
     {
         if (target == null) return;
-        Shadow shadow = target.GetComponent<Shadow>();
+        Shadow[] allShadows = target.GetComponents<Shadow>();
+        Shadow shadow = null;
+        for (int i = 0; i < allShadows.Length; i++)
+        {
+            if (!(allShadows[i] is Outline))
+            {
+                shadow = allShadows[i];
+                break;
+            }
+        }
         if (shadow == null)
         {
             shadow = target.gameObject.AddComponent<Shadow>();
@@ -492,12 +511,24 @@ public class SaloonShopUI : MonoBehaviour
         return t * t * ((overshoot + 1f) * t - overshoot);
     }
 
+    private float GetOffScreenSlideDistance(bool isTop)
+    {
+        float canvasH = 1080f;
+        Canvas rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas != null)
+        {
+            RectTransform canvasRt = rootCanvas.GetComponent<RectTransform>();
+            if (canvasRt != null && canvasRt.rect.height > 100f) canvasH = canvasRt.rect.height;
+        }
+        return isTop ? Mathf.Max(1600f, canvasH + 600f) : Mathf.Max(1000f, (canvasH * 0.5f) + 500f);
+    }
+
     private IEnumerator SlideUIIn()
     {
         CacheRestPositionsIfNeeded();
 
-        Vector2 topOffScreen = topRestPos + new Vector2(0f, 850f);
-        Vector2 bottomOffScreen = bottomRestPos + new Vector2(0f, -650f);
+        Vector2 topOffScreen = topRestPos + new Vector2(0f, GetOffScreenSlideDistance(true));
+        Vector2 bottomOffScreen = bottomRestPos + new Vector2(0f, -GetOffScreenSlideDistance(false));
 
         RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             ? cardElements[0].cardRoot.GetComponent<RectTransform>()
@@ -583,8 +614,8 @@ public class SaloonShopUI : MonoBehaviour
 
         float outDuration = Mathf.Max(0.22f, slideDuration * 0.72f);
         float elapsed = 0f;
-        Vector2 topTarget = topRestPos + new Vector2(0f, 850f);
-        Vector2 bottomTarget = bottomRestPos + new Vector2(0f, -650f);
+        Vector2 topTarget = topRestPos + new Vector2(0f, GetOffScreenSlideDistance(true));
+        Vector2 bottomTarget = bottomRestPos + new Vector2(0f, -GetOffScreenSlideDistance(false));
 
         Vector2 topStart = topContainer != null ? topContainer.anchoredPosition : topRestPos;
         Vector2 bottomStart = bottomContainer != null ? bottomContainer.anchoredPosition : bottomRestPos;
@@ -683,22 +714,53 @@ public class SaloonShopUI : MonoBehaviour
         elem.boundCard = card;
         elem.isPurchased = false;
 
-        if (elem.cardRoot != null) elem.cardRoot.SetActive(true);
+        if (elem.cardRoot != null)
+        {
+            elem.cardRoot.SetActive(true);
+            UICardInteractiveFeel cardFeel = elem.cardRoot.GetComponent<UICardInteractiveFeel>();
+            if (cardFeel != null)
+            {
+                cardFeel.SetBurnAmount(0f);
+                cardFeel.ExternalAnimationLock = false;
+            }
+            RectTransform cardRt = elem.cardRoot.GetComponent<RectTransform>();
+            if (cardRt != null)
+            {
+                cardRt.localEulerAngles = Vector3.zero;
+                if (cardRestScale.sqrMagnitude > 0.01f)
+                {
+                    cardRt.localScale = cardRestScale;
+                }
+            }
+        }
+        if (elem.cardBg != null)
+        {
+            elem.cardBg.gameObject.SetActive(true);
+            elem.cardBg.enabled = true;
+            elem.cardBg.color = Color.white;
+        }
         if (elem.titleText != null)
         {
+            elem.titleText.gameObject.SetActive(true);
+            elem.titleText.enabled = true;
+            CanvasGroup tcg = elem.titleText.GetComponent<CanvasGroup>();
+            if (tcg != null) tcg.alpha = 1f;
             elem.titleText.text = card.title;
-            Color tc = elem.titleText.color;
-            elem.titleText.color = new Color(tc.r, tc.g, tc.b, 1f);
+            elem.titleText.color = goldColor;
         }
 
         // Replace IconBG image directly with card's iconSprite
         if (elem.iconImage != null)
         {
+            elem.iconImage.gameObject.SetActive(true);
             if (card.iconSprite != null)
             {
                 elem.iconImage.sprite = card.iconSprite;
             }
             elem.iconImage.enabled = true;
+            CanvasGroup icg = elem.iconImage.GetComponent<CanvasGroup>();
+            if (icg != null) icg.alpha = 1f;
+            elem.iconImage.color = Color.white;
         }
 
         if (elem.iconText != null)
@@ -708,10 +770,33 @@ public class SaloonShopUI : MonoBehaviour
 
         if (elem.descText != null)
         {
+            elem.descText.gameObject.SetActive(true);
+            elem.descText.enabled = true;
+            CanvasGroup dcg = elem.descText.GetComponent<CanvasGroup>();
+            if (dcg != null) dcg.alpha = 1f;
             elem.descText.supportRichText = true;
             elem.descText.text = $"{card.GetConciseHazardText()}\n\n{card.GetConciseRewardText()}";
-            Color dc = elem.descText.color;
-            elem.descText.color = new Color(dc.r, dc.g, dc.b, 1f);
+            elem.descText.color = parchmentColor;
+        }
+        if (elem.buyButtonText != null)
+        {
+            elem.buyButtonText.gameObject.SetActive(true);
+            elem.buyButtonText.enabled = true;
+            CanvasGroup bcg = elem.buyButtonText.GetComponent<CanvasGroup>();
+            if (bcg != null) bcg.alpha = 1f;
+        }
+        if (elem.buyButton != null)
+        {
+            elem.buyButton.gameObject.SetActive(true);
+            elem.buyButton.enabled = true;
+            CanvasGroup bncg = elem.buyButton.GetComponent<CanvasGroup>();
+            if (bncg != null) bncg.alpha = 1f;
+            Image btnImg = elem.buyButton.GetComponent<Image>();
+            if (btnImg != null)
+            {
+                btnImg.enabled = true;
+                btnImg.color = Color.white;
+            }
         }
 
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
@@ -761,21 +846,16 @@ public class SaloonShopUI : MonoBehaviour
             cardFeel.Initialize(elem.cardBg, cardRestScale);
         }
 
-        EnsureDropShadow(elem.titleText, new Vector2(0.8f, -0.8f), 0.45f);
-        EnsureDropShadow(elem.descText, new Vector2(0.8f, -0.8f), 0.35f);
         if (elem.buyButton != null)
         {
-            EnsureDropShadow(elem.buyButton, new Vector2(4f, -5f), 0.5f);
             UIJuicyButton.AttachIfNeeded(elem.buyButton);
         }
         if (nextDayButton != null)
         {
-            EnsureDropShadow(nextDayButton, new Vector2(4f, -5f), 0.5f);
             UIJuicyButton.AttachIfNeeded(nextDayButton);
         }
         if (rerollButton != null)
         {
-            EnsureDropShadow(rerollButton, new Vector2(4f, -5f), 0.5f);
             UIJuicyButton.AttachIfNeeded(rerollButton);
         }
     }
@@ -905,6 +985,18 @@ public class SaloonShopUI : MonoBehaviour
         slideRoutine = StartCoroutine(BurnContractAndExitRoutine());
     }
 
+    private struct GraphicBurnEntry
+    {
+        public Graphic graphic;
+        public Color originalColor;
+        public float normY;
+        public CanvasGroup canvasGroup;
+        public Text textComponent;
+        public string originalText;
+        public bool originalSupportRichText;
+        public bool originalEnabled;
+    }
+
     private IEnumerator BurnContractAndExitRoutine()
     {
         isTransitioning = true;
@@ -924,10 +1016,83 @@ public class SaloonShopUI : MonoBehaviour
             if (juicySkip != null) juicySkip.TriggerSuccessPunch();
         }
 
-        float burnDuration = 0.44f;
+        // Collect all non-foil graphics on the contract and buy button to burn them in lockstep
+        List<GraphicBurnEntry> burnEntries = new List<GraphicBurnEntry>();
+        HashSet<Graphic> visitedGraphics = new HashSet<Graphic>();
+
+        Vector3[] cardCorners = new Vector3[4];
+        float cardMinY = 0f;
+        float cardMaxY = 1f;
+        if (cardRt != null)
+        {
+            cardRt.GetWorldCorners(cardCorners);
+            cardMinY = cardCorners[0].y;
+            cardMaxY = cardCorners[1].y;
+        }
+        float cardHeight = Mathf.Max(0.01f, cardMaxY - cardMinY);
+
+        void RegisterBurnGraphic(Graphic g, float explicitNormY = -1f)
+        {
+            if (g == null || !visitedGraphics.Add(g)) return;
+            // Skip images that are already handled by UICardInteractiveFeel / UICardFoilShine shader
+            if (g.material != null && g.material.shader != null && g.material.shader.name.Contains("UICardFoilShine")) return;
+            
+            float ny = explicitNormY >= 0f ? explicitNormY : Mathf.Clamp01((g.transform.position.y - cardMinY) / cardHeight);
+
+            CanvasGroup cg = g.GetComponent<CanvasGroup>();
+            if (cg == null)
+            {
+                cg = g.gameObject.AddComponent<CanvasGroup>();
+            }
+
+            Text txt = g as Text;
+            string origTxt = null;
+            bool origRich = true;
+            if (txt != null)
+            {
+                origTxt = txt.text;
+                origRich = txt.supportRichText;
+                // Strip all rich text color and formatting tags so that the entire text body
+                // responds 100% to vertex tinting (charring, ember sparks, and alpha decay).
+                if (!string.IsNullOrEmpty(txt.text))
+                {
+                    txt.text = System.Text.RegularExpressions.Regex.Replace(txt.text, "<.*?>", string.Empty);
+                }
+                txt.supportRichText = false;
+            }
+
+            burnEntries.Add(new GraphicBurnEntry
+            {
+                graphic = g,
+                originalColor = g.color,
+                normY = ny,
+                canvasGroup = cg,
+                textComponent = txt,
+                originalText = origTxt,
+                originalSupportRichText = origRich,
+                originalEnabled = g.enabled
+            });
+        }
+
+        if (cardRt != null)
+        {
+            Graphic[] childGraphics = cardRt.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < childGraphics.Length; i++)
+            {
+                RegisterBurnGraphic(childGraphics[i]);
+            }
+        }
+
+        if (elem != null)
+        {
+            if (elem.descText != null) RegisterBurnGraphic(elem.descText, 0.35f);
+            if (elem.titleText != null) RegisterBurnGraphic(elem.titleText, 0.78f);
+            if (elem.iconText != null) RegisterBurnGraphic(elem.iconText, 0.60f);
+            if (elem.priceText != null) RegisterBurnGraphic(elem.priceText, 0.18f);
+        }
+
+        float burnDuration = 0.50f;
         float elapsed = 0f;
-        Color titleBaseCol = (elem != null && elem.titleText != null) ? elem.titleText.color : Color.white;
-        Color descBaseCol = (elem != null && elem.descText != null) ? elem.descText.color : Color.white;
 
         while (elapsed < burnDuration)
         {
@@ -941,30 +1106,114 @@ public class SaloonShopUI : MonoBehaviour
             if (cardRt != null)
             {
                 // Subtle upward heat float & curl while burning
-                float curlZ = Mathf.Sin(t * Mathf.PI) * 2.5f;
-                float shrink = Mathf.Lerp(1f, 0.94f, t * t);
+                float curlZ = Mathf.Sin(t * Mathf.PI) * 2.8f;
+                float shrink = Mathf.Lerp(1f, 0.93f, t * t);
                 cardRt.localEulerAngles = new Vector3(0f, 0f, curlZ);
                 cardRt.localScale = cardRestScale * shrink;
             }
-            if (elem != null && elem.descText != null)
+
+            // Progressively extinguish and deactivate child elements as fire climbs
+            if (elem != null)
             {
-                // Bottom description burns away first
-                float descAlpha = Mathf.Clamp01(1f - (t / 0.55f));
-                elem.descText.color = new Color(descBaseCol.r, descBaseCol.g, descBaseCol.b, descAlpha);
+                if (t >= 0.35f && elem.descText != null && elem.descText.gameObject.activeSelf)
+                    elem.descText.gameObject.SetActive(false);
+                if (t >= 0.60f && elem.iconImage != null && elem.iconImage.gameObject.activeSelf)
+                    elem.iconImage.gameObject.SetActive(false);
+                if (t >= 0.75f && elem.titleText != null && elem.titleText.gameObject.activeSelf)
+                    elem.titleText.gameObject.SetActive(false);
             }
-            if (elem != null && elem.titleText != null)
+
+            // Upward burning flame wave matching shader's (t * 1.25)
+            float flameWave = t * 1.25f;
+            for (int i = 0; i < burnEntries.Count; i++)
             {
-                // Title burns away slightly after description
-                float titleAlpha = Mathf.Clamp01(1f - Mathf.Max(0f, t - 0.25f) / 0.50f);
-                elem.titleText.color = new Color(titleBaseCol.r, titleBaseCol.g, titleBaseCol.b, titleAlpha);
+                GraphicBurnEntry entry = burnEntries[i];
+                if (entry.graphic == null) continue;
+
+                float diff = flameWave - entry.normY;
+                Color baseCol = entry.originalColor;
+
+                if (diff < -0.10f)
+                {
+                    // Not reached yet by fire
+                    entry.graphic.enabled = true;
+                    entry.graphic.color = baseCol;
+                    if (entry.canvasGroup != null) entry.canvasGroup.alpha = 1f;
+                }
+                else if (diff < 0.02f)
+                {
+                    // Scorching / charring phase before combustion
+                    entry.graphic.enabled = true;
+                    float charT = Mathf.InverseLerp(-0.10f, 0.02f, diff);
+                    Color charredColor = new Color(0.12f, 0.04f, 0.01f, baseCol.a);
+                    entry.graphic.color = Color.Lerp(baseCol, charredColor, charT);
+                    if (entry.canvasGroup != null) entry.canvasGroup.alpha = 1f;
+                }
+                else if (diff < 0.16f)
+                {
+                    // Active combustion: fiery ember line with warm spark flicker
+                    entry.graphic.enabled = true;
+                    float emberT = Mathf.InverseLerp(0.02f, 0.16f, diff);
+                    float flicker = 0.85f + 0.15f * Mathf.Sin((Time.unscaledTime * 45f) + (entry.normY * 12f));
+                    Color emberColor = new Color(1.0f * flicker, 0.70f * flicker, 0.18f * flicker, baseCol.a);
+                    Color charredColor = new Color(0.12f, 0.04f, 0.01f, baseCol.a);
+                    Color flameCol = Color.Lerp(charredColor, emberColor, Mathf.Sin(emberT * Mathf.PI));
+
+                    float alphaFactor = Mathf.Clamp01(1f - (emberT * 1.25f));
+                    entry.graphic.color = new Color(flameCol.r, flameCol.g, flameCol.b, baseCol.a * alphaFactor);
+                    if (entry.canvasGroup != null) entry.canvasGroup.alpha = alphaFactor;
+                }
+                else
+                {
+                    // Consumed into ashes: immediately disable and zero alpha
+                    entry.graphic.color = new Color(0f, 0f, 0f, 0f);
+                    if (entry.canvasGroup != null) entry.canvasGroup.alpha = 0f;
+                    entry.graphic.enabled = false;
+                }
             }
 
             yield return null;
         }
 
+        // Entire card is consumed by ash: disable all child graphics and cardRoot
+        for (int i = 0; i < burnEntries.Count; i++)
+        {
+            if (burnEntries[i].graphic != null)
+            {
+                burnEntries[i].graphic.color = new Color(0f, 0f, 0f, 0f);
+                burnEntries[i].graphic.enabled = false;
+                if (burnEntries[i].canvasGroup != null) burnEntries[i].canvasGroup.alpha = 0f;
+            }
+        }
+        if (elem != null)
+        {
+            if (elem.descText != null) elem.descText.gameObject.SetActive(false);
+            if (elem.iconImage != null) elem.iconImage.gameObject.SetActive(false);
+            if (elem.titleText != null) elem.titleText.gameObject.SetActive(false);
+            if (elem.cardRoot != null) elem.cardRoot.SetActive(false);
+        }
+
+        // Restore graphic properties while hidden so nothing in the scene hierarchy is left permanently blackened or corrupted
+        for (int i = 0; i < burnEntries.Count; i++)
+        {
+            GraphicBurnEntry entry = burnEntries[i];
+            if (entry.graphic != null)
+            {
+                entry.graphic.color = entry.originalColor;
+                entry.graphic.enabled = entry.originalEnabled;
+                if (entry.canvasGroup != null) entry.canvasGroup.alpha = 1f;
+                if (entry.textComponent != null)
+                {
+                    if (entry.originalText != null) entry.textComponent.text = entry.originalText;
+                    entry.textComponent.supportRichText = entry.originalSupportRichText;
+                }
+            }
+        }
+
         yield return StartCoroutine(SlideUIOutThenExecute(() =>
         {
-            if (cardFeel != null) cardFeel.SetBurnAmount(0f);
+            // Do NOT un-burn or re-enable the card here while fading to black!
+            // The card stays fully hidden until BindContractToCenterCard generates the next day's card.
             if (SceneFader.Instance != null)
             {
                 SceneFader.Instance.FadeAndExecute(() =>

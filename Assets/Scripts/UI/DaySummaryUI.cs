@@ -132,6 +132,7 @@ public class DaySummaryUI : MonoBehaviour
         CapturePromptDefaults();
         ConfigureTitleLabel();
         ConfigureDetailsLabelBestFit();
+        ApplyVignetteSiblingIndex();
     }
 
     private void ConfigureTitleLabel()
@@ -411,14 +412,12 @@ public class DaySummaryUI : MonoBehaviour
             vignetteOverlayImage.sprite = CreateVignetteSprite(512, true);
         }
 
-        if (renderBehindNotebook && notebookContainer != null)
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.delayCall += () =>
         {
-            vignetteOverlayImage.transform.SetSiblingIndex(notebookContainer.GetSiblingIndex());
-        }
-        else
-        {
-            vignetteOverlayImage.transform.SetAsLastSibling();
-        }
+            if (this != null) ApplyVignetteSiblingIndex();
+        };
+#endif
 
         if (Application.isPlaying)
         {
@@ -454,6 +453,27 @@ public class DaySummaryUI : MonoBehaviour
         RefreshVignette(true);
     }
 #endif
+
+    public void ApplyVignetteSiblingIndex()
+    {
+        if (vignetteOverlayImage == null || vignetteOverlayImage.transform.parent == null) return;
+        if (renderBehindNotebook && notebookContainer != null)
+        {
+            int targetIndex = notebookContainer.GetSiblingIndex();
+            if (vignetteOverlayImage.transform.GetSiblingIndex() != targetIndex)
+            {
+                vignetteOverlayImage.transform.SetSiblingIndex(targetIndex);
+            }
+        }
+        else
+        {
+            int lastIndex = vignetteOverlayImage.transform.parent.childCount - 1;
+            if (vignetteOverlayImage.transform.GetSiblingIndex() != lastIndex)
+            {
+                vignetteOverlayImage.transform.SetAsLastSibling();
+            }
+        }
+    }
 
     private void SetupVignetteImage()
     {
@@ -492,26 +512,6 @@ public class DaySummaryUI : MonoBehaviour
             if (vignetteOverlayImage.sprite == null)
             {
                 vignetteOverlayImage.sprite = CreateVignetteSprite(512, false);
-            }
-
-            if (Application.isPlaying && vignetteOverlayImage.transform.parent != null)
-            {
-                if (renderBehindNotebook && notebookContainer != null)
-                {
-                    int targetIndex = notebookContainer.GetSiblingIndex();
-                    if (vignetteOverlayImage.transform.GetSiblingIndex() != targetIndex)
-                    {
-                        vignetteOverlayImage.transform.SetSiblingIndex(targetIndex);
-                    }
-                }
-                else
-                {
-                    int lastIndex = vignetteOverlayImage.transform.parent.childCount - 1;
-                    if (vignetteOverlayImage.transform.GetSiblingIndex() != lastIndex)
-                    {
-                        vignetteOverlayImage.transform.SetAsLastSibling();
-                    }
-                }
             }
         }
     }
@@ -762,6 +762,7 @@ public class DaySummaryUI : MonoBehaviour
         lastSummary = summary;
         CaptureNotebookDefaults();
         SetupVignetteImage();
+        ApplyVignetteSiblingIndex();
         SetVignetteAlpha(0f);
         SaloonVolumeJuice.Instance?.SetReceiptMode(true);
 
