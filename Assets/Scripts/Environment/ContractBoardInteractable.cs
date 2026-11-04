@@ -35,13 +35,26 @@ public class ContractBoardInteractable : MonoBehaviour
     [SerializeField] private float idleFloatAmplitude = 0.045f;
     [SerializeField] private float idleFloatSpeed = 2.4f;
 
+    [Header("Floating Text References (Assignable in Inspector)")]
+    [Tooltip("Root GameObject of the floating 3D text (e.g. FloatingText)")]
+    [SerializeField] private GameObject floatingTextRoot;
+    [Tooltip("Main prompt text mesh (e.g. MainText)")]
+    [SerializeField] private TextMesh mainTextMesh;
+    [Tooltip("Main prompt shadow text mesh (e.g. MainShadow)")]
+    [SerializeField] private TextMesh mainShadowMesh;
+    [Tooltip("Sub prompt text mesh (e.g. SubText)")]
+    [SerializeField] private TextMesh subTextMesh;
+    [Tooltip("Sub prompt shadow text mesh (e.g. SubShadow)")]
+    [SerializeField] private TextMesh subShadowMesh;
+
+    [Header("Floating Text Content")]
+    [SerializeField] private string activeContractPrefix = "CONTRACT: ";
+    [SerializeField] private string noContractString = "NO CONTRACT SIGNED TODAY";
+    [SerializeField] private string holdPromptString = "[HOLD E] Inspect Contract";
+    [SerializeField] private string inspectingPrefix = "INSPECTING";
+
     private SpriteRenderer spriteRenderer;
     private BoxCollider2D boxCollider;
-    private GameObject floatingTextRoot;
-    private TextMesh mainTextMesh;
-    private TextMesh mainShadowMesh;
-    private TextMesh subTextMesh;
-    private TextMesh subShadowMesh;
 
     private Vector3 baseScale = Vector3.one;
     private Vector3 floatingTextBaseLocalPos = Vector3.zero;
@@ -126,7 +139,8 @@ public class ContractBoardInteractable : MonoBehaviour
         }
     }
 
-    private void EnsureFloatingTextReferences()
+    [ContextMenu("Auto-Find References")]
+    public void AutoFindReferences()
     {
         if (floatingTextRoot == null)
         {
@@ -138,21 +152,52 @@ public class ContractBoardInteractable : MonoBehaviour
         {
             floatingTextBaseLocalPos = floatingTextRoot.transform.localPosition;
 
-            Transform mt = floatingTextRoot.transform.Find("MainText");
-            if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
+            if (mainTextMesh == null)
+            {
+                Transform mt = floatingTextRoot.transform.Find("MainText");
+                if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
+            }
 
-            Transform ms = floatingTextRoot.transform.Find("MainShadow");
-            if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
+            if (mainShadowMesh == null)
+            {
+                Transform ms = floatingTextRoot.transform.Find("MainShadow");
+                if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
+            }
 
-            Transform st = floatingTextRoot.transform.Find("SubText");
-            if (st != null) subTextMesh = st.GetComponent<TextMesh>();
+            if (subTextMesh == null)
+            {
+                Transform st = floatingTextRoot.transform.Find("SubText");
+                if (st != null) subTextMesh = st.GetComponent<TextMesh>();
+            }
 
-            Transform ss = floatingTextRoot.transform.Find("SubShadow");
-            if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
+            if (subShadowMesh == null)
+            {
+                Transform ss = floatingTextRoot.transform.Find("SubShadow");
+                if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
+            }
         }
+    }
 
+    private void EnsureFloatingTextReferences()
+    {
+        AutoFindReferences();
         SetTextAlpha(0f);
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        EnsureContractSprite();
+        AutoFindReferences();
+        if (mainTextMesh != null && (string.IsNullOrEmpty(mainTextMesh.text) || mainTextMesh.text.Contains("awww")))
+        {
+            mainTextMesh.text = !string.IsNullOrEmpty(noContractString) ? noContractString : "NO CONTRACT SIGNED TODAY";
+            if (mainShadowMesh != null) mainShadowMesh.text = mainTextMesh.text;
+            if (subTextMesh != null) subTextMesh.text = ". . .";
+            if (subShadowMesh != null) subShadowMesh.text = ". . .";
+        }
+    }
+#endif
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -332,12 +377,12 @@ public class ContractBoardInteractable : MonoBehaviour
 
         if (contract != null)
         {
-            mainStr = $"CONTRACT: {contract.title.ToUpperInvariant()}";
+            mainStr = $"{activeContractPrefix}{contract.title.ToUpperInvariant()}";
             mainCol = activeContractGold;
         }
         else
         {
-            mainStr = "NO CONTRACT SIGNED TODAY";
+            mainStr = !string.IsNullOrEmpty(noContractString) ? noContractString : "NO CONTRACT SIGNED TODAY";
             mainCol = noContractSilver;
         }
 
@@ -352,12 +397,12 @@ public class ContractBoardInteractable : MonoBehaviour
                 int totalBars = 5;
                 int filled = Mathf.Clamp(Mathf.RoundToInt(holdProgress * totalBars), 1, totalBars);
                 string bars = new string('■', filled) + new string('□', totalBars - filled);
-                subStr = $"INSPECTING [{bars}]";
+                subStr = $"{inspectingPrefix} [{bars}]";
                 subCol = holdChargeGreen;
             }
             else
             {
-                subStr = "[HOLD E] Inspect Contract";
+                subStr = !string.IsNullOrEmpty(holdPromptString) ? holdPromptString : "[HOLD E] Inspect Contract";
                 subCol = subPromptWhite;
             }
         }

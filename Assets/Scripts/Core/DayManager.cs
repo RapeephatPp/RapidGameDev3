@@ -299,10 +299,6 @@ public class DayManager : MonoBehaviour
                 }
             }
         }
-        else if (preparationDuration > 0f)
-        {
-            yield return new WaitForSeconds(preparationDuration);
-        }
 
         // On Day 1: Run the interactive Bartender floating tutorial
         if (currentDay == 1)
@@ -312,6 +308,21 @@ public class DayManager : MonoBehaviour
             {
                 yield return StartCoroutine(tutorial.RunTutorialRoutine());
             }
+        }
+
+        // Wait for player to ring the Start Bell to open the saloon!
+        StartBellInteractable bell = StartBellInteractable.Instance ?? UnityEngine.Object.FindAnyObjectByType<StartBellInteractable>(FindObjectsInactive.Include);
+        if (bell != null)
+        {
+            bell.ResetForNewDay();
+            while (!bell.HasRungForShift)
+            {
+                yield return null;
+            }
+        }
+        else if (preparationDuration > 0f)
+        {
+            yield return new WaitForSeconds(preparationDuration);
         }
 
         // 2. Active Shift Phase
