@@ -129,6 +129,8 @@ public class SaloonShopUI : MonoBehaviour
 
     private bool isOpen = false;
     private const int REROLL_COST = 20;
+    private const string REROLL_HINT = "Press [R] or Swipe the card to reroll ($20)";
+    private float noticeAlertTimer = 0f;
     private UpgradeCardData currentDrawnContract;
     private int currentDisplayDay = 2;
 
@@ -138,6 +140,12 @@ public class SaloonShopUI : MonoBehaviour
     private readonly Color failRed = new Color(0.96f, 0.28f, 0.24f, 1f);
 
     public bool IsOpen => isOpen;
+
+    public bool CanAffordReroll()
+    {
+        int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+        return currentBank >= REROLL_COST;
+    }
 
     private void Awake()
     {
@@ -437,7 +445,13 @@ public class SaloonShopUI : MonoBehaviour
         if (titleLabel != null) titleLabel.text = $"DAY {currentDisplayDay} CONTRACT";
         if (nextDayButtonText != null) nextDayButtonText.text = "SKIP";
         if (rerollButtonText != null) rerollButtonText.text = $"REROLL (${REROLL_COST})";
-        if (noticeLabel != null) noticeLabel.gameObject.SetActive(false);
+        if (noticeLabel != null)
+        {
+            noticeLabel.gameObject.SetActive(true);
+            noticeLabel.text = REROLL_HINT;
+            noticeLabel.color = parchmentColor;
+        }
+        noticeAlertTimer = 0f;
 
         if (nextDayButton != null)
         {
@@ -681,6 +695,11 @@ public class SaloonShopUI : MonoBehaviour
         if (shopPanel != null)
         {
             shopPanel.SetActive(false);
+        }
+
+        if (noticeLabel != null)
+        {
+            noticeLabel.gameObject.SetActive(false);
         }
 
         SetShopVignetteAlpha(0f);
@@ -1242,7 +1261,8 @@ public class SaloonShopUI : MonoBehaviour
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (currentBank < REROLL_COST)
         {
-            TriggerInsufficientCashFeedback(rerollButton, rerollButtonText, false);
+            TriggerInsufficientCashFeedback(rerollButton, rerollButtonText, true);
+            ShowNotice($"NOT ENOUGH CASH! (${REROLL_COST} REQUIRED)", failRed);
             return;
         }
 
@@ -1340,7 +1360,7 @@ public class SaloonShopUI : MonoBehaviour
         isTransitioning = false;
     }
 
-    private void TriggerInsufficientCashFeedback(Button targetBtn, Text targetBtnText, bool shakeCardToo)
+    public void TriggerInsufficientCashFeedback(Button targetBtn, Text targetBtnText, bool shakeCardToo)
     {
         if (shakeCardToo && cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
         {
@@ -1412,7 +1432,11 @@ public class SaloonShopUI : MonoBehaviour
 
     public void ShowNotice(string msg, Color col)
     {
-        if (noticeLabel != null) noticeLabel.gameObject.SetActive(false);
+        if (noticeLabel == null) return;
+        noticeLabel.gameObject.SetActive(true);
+        noticeLabel.text = msg;
+        noticeLabel.color = col;
+        noticeAlertTimer = 2.0f;
     }
 
     private void UpdateVaultDisplay(bool punchOnSpend = false)
@@ -1445,8 +1469,28 @@ public class SaloonShopUI : MonoBehaviour
 
     private void Update()
     {
+        if (!isOpen) return;
+
+        // Breathing pulse & alert timer for noticeLabel
+        if (noticeLabel != null && noticeLabel.gameObject.activeInHierarchy)
+        {
+            if (noticeAlertTimer > 0f)
+            {
+                noticeAlertTimer -= Time.unscaledDeltaTime;
+                if (noticeAlertTimer <= 0f)
+                {
+                    noticeLabel.text = REROLL_HINT;
+                }
+            }
+            else
+            {
+                float breath = Mathf.Lerp(0.55f, 1.0f, (Mathf.Sin(Time.unscaledTime * 3.2f) + 1f) * 0.5f);
+                noticeLabel.color = new Color(parchmentColor.r, parchmentColor.g, parchmentColor.b, breath);
+            }
+        }
+
         // บล็อกปุ่มถ้ากำลังสไลด์จออยู่
-        if (!isOpen || isTransitioning) return;
+        if (isTransitioning) return;
 
         if (Input.GetKeyDown(KeyCode.R))
         {

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// and foil shine shader controller for Saloon Contract Cards.
 /// Uses unscaled time so it works seamlessly while the game is paused in SaloonShopUI.
 /// </summary>
-public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler, IPointerDownHandler, IPointerUpHandler
+public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler, IPointerDownHandler, IPointerUpHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [Header("Tilt & Scale Settings")]
     [SerializeField] private float maxTiltPitch = 6.0f;
@@ -75,6 +75,11 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     private Color currentFlashColor = Color.white;
     private float errorShakeTimer = 0f;
     private float phaseOffset = 0f;
+
+    // Swipe & Drag state (in-place 3D tilt gesture)
+    private bool isDragging = false;
+    private float dragDistanceX = 0f;
+    private const float SWIPE_REROLL_THRESHOLD = 75f;
 
     /// <summary>
     /// When true, external coroutines (e.g. SlideIn, Reroll 3D Flip, Sign Stamp) control transform rotation/scale.
@@ -150,6 +155,8 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         currentScaleFactor = 1f;
         scaleVelocity = 0f;
         currentTiltEuler = Vector3.zero;
+        isDragging = false;
+        dragDistanceX = 0f;
         SetupParallaxLayers();
     }
 
@@ -362,6 +369,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        if (isDragging) return;
         isHovered = false;
         isPressed = false;
         normalizedPointer = Vector2.zero;
@@ -387,6 +395,41 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         if (isHovered)
         {
             scaleVelocity += 0.5f;
+        }
+    }
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        if (ExternalAnimationLock) return;
+        isDragging = true;
+        scaleVelocity += 0.35f;
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (!isDragging || ExternalAnimationLock) return;
+
+        float canvasScale = (parentCanvas != null && parentCanvas.scaleFactor > 0.01f) ? parentCanvas.scaleFactor : 1f;
+        float deltaX = eventData.delta.x / canvasScale;
+
+        dragDistanceX += deltaX;
+        dragDistanceX = Mathf.Clamp(dragDistanceX, -160f, 160f);
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (!isDragging) return;
+        isDragging = false;
+
+        if (ExternalAnimationLock) return;
+
+        if (Mathf.Abs(dragDistanceX) >= SWIPE_REROLL_THRESHOLD)
+        {
+            dragDistanceX = 0f;
+            if (SaloonShopUI.Instance != null)
+            {
+                SaloonShopUI.Instance.RerollCards();
+            }
         }
     }
 
@@ -479,8 +522,13 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         // 3. If not locked by an external transition coroutine, drive idle float + 3D tilt + spring scale
         if (!ExternalAnimationLock)
         {
-            // Target scale with damped spring
-            float targetScale = isPressed ? pressScaleMultiplier : (isHovered ? hoverScaleMultiplier : 1f);
+            if (!isDragging)
+            {
+                dragDistanceX = Mathf.Lerp(dragDistanceX, 0f, 1f - Mathf.Exp(-20f * dt));
+            }
+
+            // Target scale with damped spring (pops slightly when dragging)
+            float targetScale = isDragging ? 1.03f : (isPressed ? pressScaleMultiplier : (isHovered ? hoverScaleMultiplier : 1f));
             float force = (targetScale - currentScaleFactor) * scaleSpringStiffness;
             scaleVelocity = (scaleVelocity + force * dt) * Mathf.Exp(-scaleSpringDamping * dt);
             currentScaleFactor += scaleVelocity * dt;
@@ -514,18 +562,23 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
                 shakeRoll = Mathf.Cos(errorShakeTimer * 48f) * 6.5f * damper;
             }
 
+            // In-place 3D perspective tilt from horizontal swipe gesture
+            float dragYaw = Mathf.Clamp(dragDistanceX * 0.12f, -18f, 18f);
+            float dragRoll = Mathf.Clamp(-dragDistanceX * 0.05f, -6f, 6f);
+
             // Idle vertical float
             float bobY = Mathf.Sin(t * idleBobFrequency) * idleBobAmplitude * (1f - hoverBlend * 0.4f);
 
             if (baseCaptured)
             {
+                // Card stays strictly pinned at base center position - no displacement from swipe
                 rectTransform.anchoredPosition = baseAnchoredPos + new Vector2(shakeOffsetX, bobY);
             }
 
             rectTransform.localEulerAngles = new Vector3(
                 currentTiltEuler.x,
-                currentTiltEuler.y,
-                currentTiltEuler.z + shakeRoll
+                currentTiltEuler.y + dragYaw,
+                currentTiltEuler.z + shakeRoll + dragRoll
             );
 
             // Subtle squash/stretch coupling from velocity
