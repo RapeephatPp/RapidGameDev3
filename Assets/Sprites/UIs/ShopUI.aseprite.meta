@@ -442,6 +442,27 @@ ScriptedImporter:
     edges: []
     tessellationDetail: 0
     uvTransform: {x: 4, y: 192}
+  - name: Frame_5
+    originalName: 
+    pivot: {x: 5.16129, y: 0.5}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 332
+      y: 192
+      width: 31
+      height: 180
+    spriteID: dd02efb2bc2f9fa478b57b0de66336a3
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 332, y: 192}
   asepriteLayers:
   - layerIndex: 0
     uuid:
@@ -500,6 +521,15 @@ ScriptedImporter:
         width: 320
         height: 180
       spriteId: 56890b5b4fab3f84a926ac3449b97c7d
+    - name: Frame_5
+      frameIndex: 5
+      additiveSortOrder: 0
+      cellRect:
+        x: 0
+        y: 0
+        width: 31
+        height: 180
+      spriteId: dd02efb2bc2f9fa478b57b0de66336a3
     linkedCells: []
     tileCells: []
     tileSetIndex: 0
