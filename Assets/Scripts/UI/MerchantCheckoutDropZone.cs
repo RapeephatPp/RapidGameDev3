@@ -6,7 +6,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Drop target located on the left side of the Merchant Shop UI.
-/// Players drag dangling items here to purchase them using bank funds.
+/// Features an animated dashed outline, real-time purchase affordability preview,
+/// juicy punch animations, and seamless drag-and-drop checkout mechanics.
 /// </summary>
 public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnterHandler, IPointerExitHandler
 {
@@ -15,21 +16,33 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
     [Header("Visual References")]
     [SerializeField] private RectTransform rectTransform;
-    [SerializeField] private Image zoneBackground;
-    [SerializeField] private Image outlineBorder;
+    [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private Image dashedOutlineImage;
+    [SerializeField] private Material dashedOutlineMaterial;
+    [SerializeField] private RectTransform contentRoot;
     [SerializeField] private TextMeshProUGUI headerText;
     [SerializeField] private TextMeshProUGUI subHeaderText;
     [SerializeField] private TextMeshProUGUI feedbackText;
 
     [Header("Color Schemes")]
-    [SerializeField] private Color normalBgColor = new Color(0.12f, 0.08f, 0.05f, 0.72f);
-    [SerializeField] private Color highlightBgColor = new Color(0.24f, 0.16f, 0.08f, 0.88f);
-    [SerializeField] private Color hoverBgColor = new Color(0.35f, 0.25f, 0.10f, 0.95f);
-    [SerializeField] private Color normalBorderColor = new Color(0.65f, 0.50f, 0.30f, 0.45f);
-    [SerializeField] private Color highlightBorderColor = new Color(1.0f, 0.85f, 0.35f, 0.95f);
+    [SerializeField] private Color normalOutlineColor = new Color(1.0f, 0.86f, 0.32f, 1.0f);
+    [SerializeField] private Color normalGlowColor = new Color(1.0f, 0.82f, 0.25f, 0.28f);
+    [SerializeField] private Color affordableOutlineColor = new Color(0.20f, 1.0f, 0.45f, 1.0f);
+    [SerializeField] private Color affordableGlowColor = new Color(0.20f, 1.0f, 0.45f, 0.35f);
+    [SerializeField] private Color unaffordableOutlineColor = new Color(1.0f, 0.22f, 0.20f, 1.0f);
+    [SerializeField] private Color unaffordableGlowColor = new Color(1.0f, 0.22f, 0.20f, 0.35f);
+    [SerializeField] private Color normalBgColor = new Color(0.05f, 0.025f, 0.01f, 0.68f);
 
-    private Coroutine pulseRoutine = null;
+    private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
+    private static readonly int PropGlowColor = Shader.PropertyToID("_GlowColor");
+    private static readonly int PropBgColor = Shader.PropertyToID("_BgColor");
+    private static readonly int PropRectSize = Shader.PropertyToID("_RectSize");
+    private static readonly int PropRealTime = Shader.PropertyToID("_RealTime");
+
+    private Material activeMaterial = null;
+    private Coroutine fadeRoutine = null;
     private Coroutine feedbackRoutine = null;
+    private Coroutine punchRoutine = null;
     private bool isPointerOver = false;
     private bool isItemDragging = false;
     private Vector3 baseScale = Vector3.one;
@@ -37,67 +50,232 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private void Awake()
     {
         _instance = this;
-        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
-        baseScale = transform.localScale;
+        AutoFindReferences();
 
-        ResetVisuals();
+        if (rectTransform != null)
+        {
+            baseScale = rectTransform.localScale;
+        }
+
+        // Initialize dashed outline material & clear any atlas sprite
+        if (dashedOutlineImage != null)
+        {
+            dashedOutlineImage.sprite = null;
+
+            if (dashedOutlineMaterial != null)
+            {
+                activeMaterial = Instantiate(dashedOutlineMaterial);
+                dashedOutlineImage.material = activeMaterial;
+            }
+            else if (dashedOutlineImage.material != null && dashedOutlineImage.material.shader != null && dashedOutlineImage.material.shader.name == "Custom/UIDashedOutline")
+            {
+                activeMaterial = Instantiate(dashedOutlineImage.material);
+                dashedOutlineImage.material = activeMaterial;
+            }
+        }
+
+        // Start hidden by default
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
 
         if (feedbackText != null)
         {
             feedbackText.gameObject.SetActive(false);
         }
+
+        ResetVisuals();
     }
 
     private void OnDestroy()
     {
         if (_instance == this) _instance = null;
+        if (activeMaterial != null)
+        {
+            Destroy(activeMaterial);
+            activeMaterial = null;
+        }
+        ResetVisuals();
+    }
+
+    private void OnValidate()
+    {
+        if (dashedOutlineImage != null && dashedOutlineImage.sprite != null)
+        {
+            dashedOutlineImage.sprite = null;
+        }
+    }
+
+    private void OnDisable()
+    {
+        ResetVisuals();
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.blocksRaycasts = false;
+        }
+    }
+
+    private void Update()
+    {
+        // Update marching time and rect dimensions in shader
+        if (activeMaterial != null && isItemDragging)
+        {
+            activeMaterial.SetFloat(PropRealTime, Time.unscaledTime);
+            if (rectTransform != null)
+            {
+                activeMaterial.SetVector(PropRectSize, new Vector4(rectTransform.rect.width, rectTransform.rect.height, 0, 0));
+            }
+        }
+    }
+
+    private void AutoFindReferences()
+    {
+        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (dashedOutlineImage == null) dashedOutlineImage = GetComponent<Image>();
+
+        if (contentRoot == null)
+        {
+            Transform cr = transform.Find("ContentRoot");
+            if (cr != null) contentRoot = cr as RectTransform;
+        }
+
+        if (headerText == null)
+        {
+            Transform ht = transform.Find("ContentRoot/HeaderText");
+            if (ht == null) ht = transform.Find("HeaderText");
+            if (ht != null) headerText = ht.GetComponent<TextMeshProUGUI>();
+        }
+
+        if (subHeaderText == null)
+        {
+            Transform st = transform.Find("ContentRoot/SubHeaderText");
+            if (st == null) st = transform.Find("SubHeaderText");
+            if (st != null) subHeaderText = st.GetComponent<TextMeshProUGUI>();
+        }
+
+        if (feedbackText == null)
+        {
+            Transform ft = transform.Find("FeedbackText");
+            if (ft != null) feedbackText = ft.GetComponent<TextMeshProUGUI>();
+        }
     }
 
     /// <summary>
     /// Notified when any shop item begins or ends dragging.
-    /// Highlights the zone with a rhythmic pulse and gold border.
+    /// Smoothly fades in the drop zone and begins the dashed outline animation.
     /// </summary>
     public void OnItemDragStateChanged(bool dragging, MerchantHangingItemUI item)
     {
         isItemDragging = dragging;
+        isPointerOver = false;
 
         if (dragging)
         {
-            if (pulseRoutine != null) StopCoroutine(pulseRoutine);
-            pulseRoutine = StartCoroutine(PulseHighlightRoutine());
+            ResetVisuals();
+            if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+            fadeRoutine = StartCoroutine(FadeRoutine(1.0f, 0.18f));
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.blocksRaycasts = true;
+                canvasGroup.interactable = true;
+            }
         }
         else
         {
-            if (pulseRoutine != null)
+            if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+            fadeRoutine = StartCoroutine(FadeRoutine(0.0f, 0.22f));
+
+            if (canvasGroup != null)
             {
-                StopCoroutine(pulseRoutine);
-                pulseRoutine = null;
+                canvasGroup.blocksRaycasts = false;
+                canvasGroup.interactable = false;
             }
+        }
+    }
+
+    /// <summary>
+    /// Called when an item is hovered over or leaves the drop zone during a drag operation.
+    /// Dynamically switches between gold idle, green affordable, and red warning states.
+    /// </summary>
+    public void OnItemDragHover(bool isOver, MerchantHangingItemUI item)
+    {
+        isPointerOver = isOver;
+
+        if (!isItemDragging) return;
+
+        if (isOver && item != null && !item.IsSoldOut && item.BoundData != null)
+        {
+            int targetLevel = item.TargetLevel;
+            int cost = item.BoundData.GetCostForLevel(targetLevel);
+            int currentBank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 0;
+            bool canAfford = currentBank >= cost;
+
+            if (canAfford)
+            {
+                // Emerald green ready-to-buy state
+                SetShaderColors(affordableOutlineColor, affordableGlowColor);
+                if (headerText != null)
+                {
+                    headerText.text = "RELEASE TO BUY";
+                    headerText.color = affordableOutlineColor;
+                }
+                if (subHeaderText != null)
+                {
+                    subHeaderText.text = $"<color=#55FF77>${cost}</color>  (Bank: ${currentBank})";
+                }
+                if (contentRoot != null)
+                {
+                    contentRoot.localScale = Vector3.one * 1.05f;
+                }
+            }
+            else
+            {
+                // Crimson red warning state
+                SetShaderColors(unaffordableOutlineColor, unaffordableGlowColor);
+                if (headerText != null)
+                {
+                    headerText.text = "NOT ENOUGH CASH!";
+                    headerText.color = unaffordableOutlineColor;
+                }
+                if (subHeaderText != null)
+                {
+                    subHeaderText.text = $"<color=#FF5555>Needs: ${cost} (Have: ${currentBank})</color>";
+                }
+                if (contentRoot != null)
+                {
+                    contentRoot.localScale = Vector3.one * 0.98f;
+                }
+            }
+        }
+        else
+        {
             ResetVisuals();
         }
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        isPointerOver = true;
-        if (isItemDragging && zoneBackground != null)
+        if (eventData.pointerDrag != null)
         {
-            zoneBackground.color = hoverBgColor;
+            MerchantHangingItemUI item = eventData.pointerDrag.GetComponent<MerchantHangingItemUI>();
+            if (item != null)
+            {
+                OnItemDragHover(true, item);
+            }
         }
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        isPointerOver = false;
-        if (isItemDragging && zoneBackground != null)
-        {
-            zoneBackground.color = highlightBgColor;
-        }
+        OnItemDragHover(false, null);
     }
 
-    /// <summary>
-    /// Handles drop event from Unity EventSystem.
-    /// </summary>
     public void OnDrop(PointerEventData eventData)
     {
         if (eventData.pointerDrag == null) return;
@@ -110,7 +288,8 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     }
 
     /// <summary>
-    /// Processes purchase verification, bank deduction, audio, and visual juice.
+    /// Validates and executes an upgrade purchase.
+    /// Handles money deduction, audio, feedback messages, punch juice, and the item suck-in animation.
     /// </summary>
     public bool TryPurchase(MerchantHangingItemUI item)
     {
@@ -130,19 +309,20 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         }
 
         int cost = item.BoundData.GetCostForLevel(targetLevel);
-        int currentBank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 9999;
+        int currentBank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 0;
 
         if (currentBank < cost)
         {
-            // Not enough money!
+            // Insufficient funds rejection
             AudioManager.Play(SoundId.UiError);
             item.PlayRejectFeedback();
-            ShowFeedback("<color=#FF4444>NOT ENOUGH CASH!</color>", 1.5f);
-            StartCoroutine(ShakePunchRoutine(0.08f, 0.16f));
+            ShowFeedback($"<color=#FF4444>NOT ENOUGH CASH! (${cost})</color>", 1.5f);
+            if (punchRoutine != null) StopCoroutine(punchRoutine);
+            punchRoutine = StartCoroutine(ShakePunchRoutine(0.06f, 0.16f));
             return false;
         }
 
-        // Successfully purchased!
+        // Successful purchase!
         if (DayManager.Instance != null)
         {
             DayManager.Instance.SpendFromBank(cost);
@@ -155,16 +335,19 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         }
 
         AudioManager.Play(SoundId.Money);
-        ShowFeedback($"<color=#55FF77>+ PURCHASED {item.BoundData.title.ToUpper()}!</color>", 2.0f);
-        StartCoroutine(ScalePunchRoutine(1.08f, 0.20f));
+        ShowFeedback($"<color=#55FF77>+ PURCHASED {item.BoundData.title.ToUpper()}!</color>", 1.8f);
 
+        if (punchRoutine != null) StopCoroutine(punchRoutine);
+        punchRoutine = StartCoroutine(ScalePunchRoutine(1.08f, 0.22f));
+
+        // Trigger visual suck-in animation into the shadow
+        Vector3 targetDropPos = rectTransform != null ? (Vector3)rectTransform.position : transform.position;
+        item.PlayPurchaseSuccessAnimation(targetDropPos);
         item.SetSoldOut(true);
+
         return true;
     }
 
-    /// <summary>
-    /// Displays floating feedback label above checkout zone.
-    /// </summary>
     public void ShowFeedback(string message, float duration)
     {
         if (feedbackText == null) return;
@@ -186,8 +369,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         {
             elapsed += Time.unscaledDeltaTime;
             float t = elapsed / duration;
-            // Float upward slightly
-            feedbackText.transform.localPosition = startPos + new Vector3(0f, t * 25f, 0f);
+            feedbackText.transform.localPosition = startPos + new Vector3(0f, t * 20f, 0f);
             yield return null;
         }
 
@@ -196,39 +378,35 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         feedbackRoutine = null;
     }
 
-    private IEnumerator PulseHighlightRoutine()
+    private IEnumerator FadeRoutine(float targetAlpha, float duration)
     {
-        float timer = 0f;
-        while (true)
+        if (canvasGroup == null) yield break;
+
+        float startAlpha = canvasGroup.alpha;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
         {
-            timer += Time.unscaledDeltaTime * 4.5f;
-            float wave = (Mathf.Sin(timer) + 1f) * 0.5f;
-
-            if (!isPointerOver && zoneBackground != null)
-            {
-                zoneBackground.color = Color.Lerp(highlightBgColor, hoverBgColor, wave);
-            }
-            if (outlineBorder != null)
-            {
-                outlineBorder.color = Color.Lerp(highlightBorderColor, Color.white, wave * 0.5f);
-            }
-
-            float scaleMult = 1f + wave * 0.035f;
-            transform.localScale = baseScale * scaleMult;
-
+            elapsed += Time.unscaledDeltaTime;
+            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, elapsed / duration);
             yield return null;
         }
+
+        canvasGroup.alpha = targetAlpha;
+        fadeRoutine = null;
     }
 
     private IEnumerator ScalePunchRoutine(float targetScale, float duration)
     {
+        if (contentRoot == null) yield break;
+
         float half = duration * 0.5f;
         float elapsed = 0f;
 
         while (elapsed < half)
         {
             elapsed += Time.unscaledDeltaTime;
-            transform.localScale = Vector3.Lerp(baseScale, baseScale * targetScale, elapsed / half);
+            contentRoot.localScale = Vector3.Lerp(Vector3.one, Vector3.one * targetScale, elapsed / half);
             yield return null;
         }
 
@@ -236,47 +414,83 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         while (elapsed < half)
         {
             elapsed += Time.unscaledDeltaTime;
-            transform.localScale = Vector3.Lerp(baseScale * targetScale, baseScale, elapsed / half);
+            contentRoot.localScale = Vector3.Lerp(Vector3.one * targetScale, Vector3.one, elapsed / half);
             yield return null;
         }
 
-        transform.localScale = baseScale;
+        contentRoot.localScale = Vector3.one;
+        punchRoutine = null;
     }
 
     private IEnumerator ShakePunchRoutine(float magnitude, float duration)
     {
-        Vector3 origPos = transform.localPosition;
+        if (contentRoot == null) yield break;
+
+        Vector3 origPos = contentRoot.localPosition;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float offsetX = Random.Range(-1f, 1f) * magnitude * 100f;
-            transform.localPosition = origPos + new Vector3(offsetX, 0f, 0f);
+            float offsetX = Random.Range(-1f, 1f) * magnitude * 120f;
+            contentRoot.localPosition = origPos + new Vector3(offsetX, 0f, 0f);
             yield return null;
         }
 
-        transform.localPosition = origPos;
+        contentRoot.localPosition = origPos;
+        punchRoutine = null;
+    }
+
+    private void SetShaderColors(Color outline, Color glow)
+    {
+        if (activeMaterial != null)
+        {
+            activeMaterial.SetColor(PropOutlineColor, outline);
+            activeMaterial.SetColor(PropGlowColor, glow);
+            if (dashedOutlineImage != null)
+            {
+                dashedOutlineImage.SetMaterialDirty();
+            }
+        }
     }
 
     private void ResetVisuals()
     {
-        transform.localScale = baseScale;
-        if (zoneBackground != null) zoneBackground.color = normalBgColor;
-        if (outlineBorder != null) outlineBorder.color = normalBorderColor;
+        SetShaderColors(normalOutlineColor, normalGlowColor);
+
+        if (headerText != null)
+        {
+            headerText.text = "DRAG HERE TO BUY";
+            headerText.color = normalOutlineColor;
+        }
+
+        if (subHeaderText != null)
+        {
+            subHeaderText.text = "Drop item to purchase";
+            subHeaderText.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
+        }
+
+        if (contentRoot != null)
+        {
+            contentRoot.localScale = Vector3.one;
+        }
     }
 
     public void SetupReferences(
         RectTransform rt,
-        Image bg,
-        Image border,
+        CanvasGroup cg,
+        Image outlineImg,
+        Material outlineMat,
+        RectTransform cr,
         TextMeshProUGUI header,
         TextMeshProUGUI subHeader,
         TextMeshProUGUI feedback)
     {
         rectTransform = rt;
-        zoneBackground = bg;
-        outlineBorder = border;
+        canvasGroup = cg;
+        dashedOutlineImage = outlineImg;
+        dashedOutlineMaterial = outlineMat;
+        contentRoot = cr;
         headerText = header;
         subHeaderText = subHeader;
         feedbackText = feedback;

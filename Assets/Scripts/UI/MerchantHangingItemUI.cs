@@ -113,6 +113,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private float currentFlashAmount = 0f;
     private Coroutine hoverScaleRoutine = null;
     private Coroutine flashRoutine = null;
+    private Coroutine springBackRoutine = null;
 
     private static readonly int PropOutlineAmount = Shader.PropertyToID("_OutlineAmount");
     private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
@@ -175,6 +176,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (soldOutStamp != null)
         {
+            soldOutStamp.transform.SetAsLastSibling();
             soldOutStamp.SetActive(false);
         }
     }
@@ -260,6 +262,12 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (priceTagText == null && priceTagRootRect != null)
         {
             priceTagText = priceTagRootRect.GetComponentInChildren<TextMeshProUGUI>(true);
+        }
+
+        if (soldOutStamp == null && ropeBone2 != null)
+        {
+            Transform stamp = ropeBone2.Find("SoldOutStamp");
+            if (stamp != null) soldOutStamp = stamp.gameObject;
         }
     }
 
@@ -559,6 +567,18 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (itemIconImage != null)
         {
             Sprite icon = data.GetIconForLevel(currentLevel + 1);
+            if (icon == null || icon.rect.width <= 1 || icon.rect.height <= 1)
+            {
+                if (data.defaultIcon != null && data.defaultIcon.rect.width > 1 && data.defaultIcon.rect.height > 1)
+                {
+                    icon = data.defaultIcon;
+                }
+                else if (MerchantShopManager.Instance != null && MerchantShopManager.Instance.FallbackItemSprite != null)
+                {
+                    icon = MerchantShopManager.Instance.FallbackItemSprite;
+                }
+            }
+
             if (icon != null)
             {
                 itemIconImage.sprite = icon;
@@ -607,24 +627,41 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
     /// <summary>
     /// Updates the sold out visual status.
+    /// When sold out, the item remains visible as a dark shadow silhouette,
+    /// with the UIElements_29 "SOLD OUT!" stamp overlaid on top and price tag hidden.
     /// </summary>
     public void SetSoldOut(bool sold)
     {
         isSoldOut = sold;
 
-        if (soldOutStamp != null)
-        {
-            soldOutStamp.SetActive(sold);
-        }
-
         if (itemIconImage != null)
         {
-            itemIconImage.color = sold ? new Color(0.45f, 0.45f, 0.45f, 0.70f) : Color.white;
+            itemIconImage.gameObject.SetActive(true);
+            if (sold)
+            {
+                itemIconImage.color = new Color(0.12f, 0.08f, 0.05f, 0.78f);
+                itemIconImage.raycastTarget = false;
+            }
+            else
+            {
+                itemIconImage.color = Color.white;
+                itemIconImage.raycastTarget = true;
+            }
         }
 
         if (priceTagRoot != null)
         {
             priceTagRoot.SetActive(!sold);
+        }
+
+        if (soldOutStamp != null)
+        {
+            soldOutStamp.SetActive(sold);
+            if (sold)
+            {
+                soldOutStamp.transform.SetAsLastSibling();
+                soldOutStamp.transform.localScale = Vector3.one;
+            }
         }
     }
 
@@ -640,11 +677,74 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     }
 
     /// <summary>
-    /// Triggers golden flash when purchase succeeds.
+    /// Plays juicy suck-in animation towards the checkout drop zone.
+    /// Item shrinks and spirals smoothly into the shadow pocket, while the rope recoils and stamps SOLD OUT.
     /// </summary>
-    public void PlayPurchaseSuccessFeedback()
+    public void PlayPurchaseSuccessAnimation(Vector3 targetDropPos)
     {
-        TriggerShaderFlash(new Color(1f, 0.88f, 0.30f, 1f), 0.95f, 0.38f);
+        isSpringingBack = true;
+        if (springBackRoutine != null) StopCoroutine(springBackRoutine);
+        StartCoroutine(PurchaseSuccessSuckInRoutine(targetDropPos));
+    }
+
+    private IEnumerator PurchaseSuccessSuckInRoutine(Vector3 targetDropPos)
+    {
+        Transform dragTarget = (itemHook != null) ? (Transform)itemHook : transform;
+        Vector3 startWorldPos = dragTarget.position;
+        Vector3 startScale = dragTarget.localScale;
+        Quaternion startRot = dragTarget.localRotation;
+
+        // Pluck the rope left on the peg
+        float pluckDir = (slotIndex % 2 == 0) ? -1f : 1f;
+        velBone1 += pluckDir * 35f;
+        velBone2 += pluckDir * 55f;
+
+        float duration = 0.35f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            // Ease-in cubic curve for smooth suck-in acceleration into the shadow
+            float easeT = t * t * t;
+            dragTarget.position = Vector3.Lerp(startWorldPos, targetDropPos, easeT);
+            dragTarget.localScale = Vector3.Lerp(startScale, Vector3.zero, easeT);
+            dragTarget.localRotation = startRot * Quaternion.Euler(0f, 0f, t * 160f);
+
+            yield return null;
+        }
+
+        // Return to peg hierarchy in sold out silhouette state
+        ReturnToOriginalPegInstant();
+        SetSoldOut(true);
+
+        // Show the SoldOut stamp on the item silhouette with a juicy punch!
+        if (soldOutStamp != null)
+        {
+            soldOutStamp.transform.SetAsLastSibling();
+            soldOutStamp.transform.localScale = Vector3.zero;
+            StartCoroutine(StampPunchRoutine(soldOutStamp.transform));
+        }
+
+        isSpringingBack = false;
+    }
+
+    private IEnumerator StampPunchRoutine(Transform stampTr)
+    {
+        float duration = 0.28f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float s = Mathf.Sin(t * Mathf.PI * 0.75f) * 1.35f;
+            if (t > 0.8f) s = Mathf.Lerp(s, 1f, (t - 0.8f) / 0.2f);
+            stampTr.localScale = Vector3.one * s;
+            yield return null;
+        }
+        stampTr.localScale = Vector3.one;
     }
 
     private void TriggerShaderFlash(Color flashColor, float peakAmount, float duration)
@@ -828,6 +928,17 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         dragTargetTilt = Mathf.Clamp(-eventData.delta.x * dragTiltSensitivity, -maxDragTilt, maxDragTilt);
         dragTargetTagTilt = Mathf.Clamp((-eventData.delta.x * 0.55f) - (eventData.delta.y * 0.25f), -18f, 18f);
         dragTargetBadgeTilt = Mathf.Clamp((-eventData.delta.x * 0.85f) - (eventData.delta.y * 0.40f), -22f, 22f);
+
+        // Check hover over checkout drop zone
+        if (MerchantCheckoutDropZone.Instance != null)
+        {
+            RectTransform zoneRect = MerchantCheckoutDropZone.Instance.GetComponent<RectTransform>();
+            bool isOverZone = (zoneRect != null) && RectTransformUtility.RectangleContainsScreenPoint(
+                zoneRect,
+                eventData.position,
+                rootCanvas != null ? rootCanvas.worldCamera : null);
+            MerchantCheckoutDropZone.Instance.OnItemDragHover(isOverZone, this);
+        }
     }
 
     public void OnEndDrag(PointerEventData eventData)
@@ -859,14 +970,14 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             bool success = MerchantCheckoutDropZone.Instance.TryPurchase(this);
             if (success)
             {
-                PlayPurchaseSuccessFeedback();
-                ReturnToOriginalPegInstant();
+                // Animation and ReturnToOriginalPeg are handled by PlayPurchaseSuccessAnimation
                 return;
             }
         }
 
         // If not purchased or dropped outside, spring item back to the rope tip!
-        StartCoroutine(SpringBackRoutine());
+        if (springBackRoutine != null) StopCoroutine(springBackRoutine);
+        springBackRoutine = StartCoroutine(SpringBackRoutine());
     }
 
     private void ReturnToOriginalPegInstant()
@@ -934,6 +1045,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         velTag -= reboundDir * 70f;
 
         isSpringingBack = false;
+        springBackRoutine = null;
     }
 
     public void BindHierarchyReferences(
@@ -947,7 +1059,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         RectTransform tagRootRt,
         RectTransform tagBadgeRt,
         TextMeshProUGUI tagText,
-        Material slotMat = null)
+        Material slotMat = null,
+        GameObject soldStamp = null)
     {
         slotIndex = slot;
         rectTransform = rt;
@@ -962,6 +1075,10 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (slotMat != null)
         {
             itemSlotMaterial = slotMat;
+        }
+        if (soldStamp != null)
+        {
+            soldOutStamp = soldStamp;
         }
 
         if (itemJuiceShader == null)

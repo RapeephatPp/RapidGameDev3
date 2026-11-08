@@ -37,7 +37,7 @@ Material:
     - _GleamWidth: 0.12
     - _OutlineAmount: 0
     - _OutlineThickness: 1.25
-    - _RealTime: 0
+    - _RealTime: 139.04121
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
@@ -46,9 +46,9 @@ Material:
     - _UseUIAlphaClip: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _FlashColor: {r: 1, g: 0.85, b: 0.25, a: 1}
+    - _FlashColor: {r: 1, g: 0.22, b: 0.22, a: 1}
     - _GleamColor: {r: 1, g: 0.95, b: 0.78, a: 0.35}
     - _OutlineColor: {r: 1, g: 0.9, b: 0.42, a: 1}
-    - _SpriteUVRect: {r: 0, g: 0, b: 1, a: 1}
+    - _SpriteUVRect: {r: 0.015625, g: 0.6816406, b: 0.25, a: 0.80078125}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

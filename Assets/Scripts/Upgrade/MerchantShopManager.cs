@@ -87,11 +87,13 @@ public class MerchantShopManager : MonoBehaviour
     }
     public float TrayBalanceMultiplier => 1.0f + 0.20f * GetUpgradeLevel("bigger_tray");
 
+    public Sprite FallbackItemSprite => (itemSprites != null && itemSprites.Length > 0 && itemSprites[0] != null) ? itemSprites[0] : null;
+
     private void Awake()
     {
         if (_instance != null && _instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
         _instance = this;

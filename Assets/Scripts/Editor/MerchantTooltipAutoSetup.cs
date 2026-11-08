@@ -35,7 +35,7 @@ public static class MerchantTooltipAutoSetup
         var activeScene = EditorSceneManager.GetActiveScene();
         if (activeScene.path != SCENE_PATH)
         {
-            return;
+            activeScene = EditorSceneManager.OpenScene(SCENE_PATH);
         }
 
         Object[] allAssets = AssetDatabase.LoadAllAssetsAtPath(UI_ELEMENTS_PATH);
@@ -63,12 +63,16 @@ public static class MerchantTooltipAutoSetup
                 EditorUtility.SetDirty(npcGo);
                 sceneModified = true;
             }
-            var shopMgr = npcGo.GetComponent<MerchantShopManager>();
-            if (shopMgr == null)
+            var allShopManagers = Object.FindObjectsByType<MerchantShopManager>(FindObjectsInactive.Include);
+            if (allShopManagers.Length > 1)
             {
-                shopMgr = Undo.AddComponent<MerchantShopManager>(npcGo);
-                EditorUtility.SetDirty(npcGo);
-                sceneModified = true;
+                var npcShopMgr = npcGo.GetComponent<MerchantShopManager>();
+                if (npcShopMgr != null)
+                {
+                    Undo.DestroyObjectImmediate(npcShopMgr);
+                    EditorUtility.SetDirty(npcGo);
+                    sceneModified = true;
+                }
             }
         }
 
@@ -103,19 +107,16 @@ public static class MerchantTooltipAutoSetup
                     }
                 }
 
-                if (npcGo != null)
+                MerchantShopManager activeShopMgr = Object.FindAnyObjectByType<MerchantShopManager>(FindObjectsInactive.Include);
+                if (activeShopMgr != null)
                 {
-                    var shopMgr = npcGo.GetComponent<MerchantShopManager>();
-                    if (shopMgr != null)
+                    var so = new SerializedObject(activeShopMgr);
+                    var coatMatProp = so.FindProperty("coatSpotlightMaterial");
+                    if (coatMatProp != null && coatMatProp.objectReferenceValue != coatSpotlightMat)
                     {
-                        var so = new SerializedObject(shopMgr);
-                        var coatMatProp = so.FindProperty("coatSpotlightMaterial");
-                        if (coatMatProp != null && coatMatProp.objectReferenceValue != coatSpotlightMat)
-                        {
-                            coatMatProp.objectReferenceValue = coatSpotlightMat;
-                            so.ApplyModifiedProperties();
-                            sceneModified = true;
-                        }
+                        coatMatProp.objectReferenceValue = coatSpotlightMat;
+                        so.ApplyModifiedProperties();
+                        sceneModified = true;
                     }
                 }
             }
@@ -190,15 +191,189 @@ public static class MerchantTooltipAutoSetup
             sceneModified = true;
         }
 
+        if (sharedPixelFont == null)
+        {
+            sharedPixelFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Abaddon Bold SDF.asset");
+        }
+
+        // 1b. Setup MerchantCheckoutDropZone on the left of ShopPanel
+        MerchantCheckoutDropZone dropZone = Object.FindAnyObjectByType<MerchantCheckoutDropZone>(FindObjectsInactive.Include);
+        if (dropZone == null && shopPanel != null)
+        {
+            Transform existingDz = shopPanel.transform.Find("CheckOutDropZone");
+            if (existingDz != null) dropZone = existingDz.GetComponent<MerchantCheckoutDropZone>();
+        }
+
+        if (dropZone != null)
+        {
+            dropZone.gameObject.SetActive(true);
+            RectTransform dzRt = dropZone.GetComponent<RectTransform>();
+            if (dzRt != null)
+            {
+                dzRt.anchorMin = new Vector2(0f, 0.5f);
+                dzRt.anchorMax = new Vector2(0f, 0.5f);
+                dzRt.pivot = new Vector2(0f, 0.5f);
+                dzRt.anchoredPosition = new Vector2(40f, 0f);
+                dzRt.sizeDelta = new Vector2(340f, 760f);
+                EditorUtility.SetDirty(dzRt);
+            }
+
+            CanvasGroup dzCg = dropZone.GetComponent<CanvasGroup>();
+            if (dzCg == null)
+            {
+                dzCg = Undo.AddComponent<CanvasGroup>(dropZone.gameObject);
+                sceneModified = true;
+            }
+            if (dzCg != null)
+            {
+                dzCg.alpha = 0f;
+                dzCg.blocksRaycasts = false;
+                dzCg.interactable = false;
+                EditorUtility.SetDirty(dzCg);
+            }
+
+            Material dashedOutlineMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_ShopCheckoutDashedOutline.mat");
+            Image dzImg = dropZone.GetComponent<Image>();
+            if (dzImg != null)
+            {
+                if (dzImg.sprite != null)
+                {
+                    dzImg.sprite = null;
+                    EditorUtility.SetDirty(dzImg);
+                    sceneModified = true;
+                }
+                if (dashedOutlineMat != null && dzImg.material != dashedOutlineMat)
+                {
+                    dzImg.material = dashedOutlineMat;
+                    dzImg.color = Color.white;
+                    EditorUtility.SetDirty(dzImg);
+                    sceneModified = true;
+                }
+                dzImg.raycastTarget = true;
+            }
+
+            // Ensure ContentRoot
+            Transform contentTr = dropZone.transform.Find("ContentRoot");
+            RectTransform contentRt = contentTr as RectTransform;
+            if (contentRt == null)
+            {
+                GameObject crObj = new GameObject("ContentRoot", typeof(RectTransform));
+                crObj.layer = 5;
+                contentRt = crObj.GetComponent<RectTransform>();
+                contentRt.SetParent(dropZone.transform, false);
+                sceneModified = true;
+            }
+            contentRt.anchorMin = new Vector2(0.5f, 0.5f);
+            contentRt.anchorMax = new Vector2(0.5f, 0.5f);
+            contentRt.pivot = new Vector2(0.5f, 0.5f);
+            contentRt.anchoredPosition = Vector2.zero;
+            contentRt.sizeDelta = new Vector2(300f, 200f);
+
+            // Ensure HeaderText
+            Transform headTr = contentRt.Find("HeaderText");
+            TextMeshProUGUI headTmp = headTr != null ? headTr.GetComponent<TextMeshProUGUI>() : null;
+            if (headTmp == null)
+            {
+                GameObject headObj = new GameObject("HeaderText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                headObj.layer = 5;
+                RectTransform headRt = headObj.GetComponent<RectTransform>();
+                headRt.SetParent(contentRt, false);
+                headTmp = headObj.GetComponent<TextMeshProUGUI>();
+                sceneModified = true;
+            }
+            RectTransform headRect = headTmp.rectTransform;
+            headRect.anchorMin = new Vector2(0.5f, 0.5f);
+            headRect.anchorMax = new Vector2(0.5f, 0.5f);
+            headRect.pivot = new Vector2(0.5f, 0.5f);
+            headRect.anchoredPosition = new Vector2(0f, 25f);
+            headRect.sizeDelta = new Vector2(280f, 40f);
+            if (sharedPixelFont != null) headTmp.font = sharedPixelFont;
+            headTmp.text = "DRAG HERE TO BUY";
+            headTmp.fontSize = 24f;
+            headTmp.alignment = TextAlignmentOptions.Center;
+            headTmp.color = new Color(1.0f, 0.85f, 0.35f, 1f);
+            headTmp.raycastTarget = false;
+
+            // Ensure SubHeaderText
+            Transform subTr = contentRt.Find("SubHeaderText");
+            TextMeshProUGUI subTmp = subTr != null ? subTr.GetComponent<TextMeshProUGUI>() : null;
+            if (subTmp == null)
+            {
+                GameObject subObj = new GameObject("SubHeaderText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                subObj.layer = 5;
+                RectTransform subRt = subObj.GetComponent<RectTransform>();
+                subRt.SetParent(contentRt, false);
+                subTmp = subObj.GetComponent<TextMeshProUGUI>();
+                sceneModified = true;
+            }
+            RectTransform subRect = subTmp.rectTransform;
+            subRect.anchorMin = new Vector2(0.5f, 0.5f);
+            subRect.anchorMax = new Vector2(0.5f, 0.5f);
+            subRect.pivot = new Vector2(0.5f, 0.5f);
+            subRect.anchoredPosition = new Vector2(0f, -20f);
+            subRect.sizeDelta = new Vector2(280f, 32f);
+            if (sharedPixelFont != null) subTmp.font = sharedPixelFont;
+            subTmp.text = "Drop item to purchase";
+            subTmp.fontSize = 16f;
+            subTmp.alignment = TextAlignmentOptions.Center;
+            subTmp.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
+            subTmp.raycastTarget = false;
+
+            // Ensure FeedbackText
+            Transform fbTr = dropZone.transform.Find("FeedbackText");
+            TextMeshProUGUI fbTmp = fbTr != null ? fbTr.GetComponent<TextMeshProUGUI>() : null;
+            if (fbTmp == null)
+            {
+                GameObject fbObj = new GameObject("FeedbackText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                fbObj.layer = 5;
+                RectTransform fbRt = fbObj.GetComponent<RectTransform>();
+                fbRt.SetParent(dropZone.transform, false);
+                fbTmp = fbObj.GetComponent<TextMeshProUGUI>();
+                sceneModified = true;
+            }
+            RectTransform fbRect = fbTmp.rectTransform;
+            fbRect.anchorMin = new Vector2(0.5f, 0.5f);
+            fbRect.anchorMax = new Vector2(0.5f, 0.5f);
+            fbRect.pivot = new Vector2(0.5f, 0.5f);
+            fbRect.anchoredPosition = new Vector2(0f, 100f);
+            fbRect.sizeDelta = new Vector2(300f, 36f);
+            if (sharedPixelFont != null) fbTmp.font = sharedPixelFont;
+            fbTmp.text = "+ PURCHASED!";
+            fbTmp.fontSize = 20f;
+            fbTmp.alignment = TextAlignmentOptions.Center;
+            fbTmp.color = new Color(0.35f, 1.0f, 0.45f, 1f);
+            fbTmp.raycastTarget = false;
+            fbTmp.gameObject.SetActive(false);
+
+            dropZone.SetupReferences(dzRt, dzCg, dzImg, dashedOutlineMat, contentRt, headTmp, subTmp, fbTmp);
+            EditorUtility.SetDirty(dropZone);
+            sceneModified = true;
+
+            // Bind to MerchantShopManager
+            MerchantShopManager shopManager = Object.FindAnyObjectByType<MerchantShopManager>(FindObjectsInactive.Include);
+            if (shopManager != null)
+            {
+                var so = new SerializedObject(shopManager);
+                var dzProp = so.FindProperty("checkoutDropZone");
+                if (dzProp != null && dzProp.objectReferenceValue != dropZone)
+                {
+                    dzProp.objectReferenceValue = dropZone;
+                    so.ApplyModifiedProperties();
+                    sceneModified = true;
+                }
+            }
+        }
+
         // 2. Setup Hanging Items (RopeBone_1 -> RopeBone_2 -> ItemImage -> PriceTag_Root)
         Sprite ropeSprite = spriteMap.TryGetValue("UIElements_17", out var s17) ? s17 : null;
         Sprite tagBadgeSprite = spriteMap.TryGetValue("UIElements_30", out var s30) ? s30 : null;
+        Sprite soldOutSprite = spriteMap.TryGetValue("UIElements_29", out var s29) ? s29 : null;
 
         MerchantHangingItemUI[] hangingItems = Object.FindObjectsByType<MerchantHangingItemUI>(FindObjectsInactive.Include);
         foreach (var slotUI in hangingItems)
         {
             if (slotUI == null) continue;
-            if (SetupSingleHangingSlot(slotUI, ropeSprite, tagBadgeSprite, sharedPixelFont, forceRebuildHangingLayout))
+            if (SetupSingleHangingSlot(slotUI, ropeSprite, tagBadgeSprite, soldOutSprite, sharedPixelFont, forceRebuildHangingLayout))
             {
                 sceneModified = true;
             }
@@ -216,6 +391,7 @@ public static class MerchantTooltipAutoSetup
         MerchantHangingItemUI slotUI,
         Sprite ropeSprite,
         Sprite tagBadgeSprite,
+        Sprite soldOutSprite,
         TMP_FontAsset pixelFont,
         bool forceResetLayout)
     {
@@ -611,6 +787,84 @@ public static class MerchantTooltipAutoSetup
             }
         }
 
+        // Ensure SoldOutStamp under itemRt (always rendered strictly in front of item silhouette/shadow)
+        GameObject soldStampObj = null;
+        Transform stampParent = (itemRt != null) ? (Transform)itemRt : bone2Rt;
+        if (stampParent != null)
+        {
+            Transform existingStamp = (itemRt != null) ? itemRt.Find("SoldOutStamp") : null;
+            if (existingStamp == null && bone2Rt != null)
+            {
+                existingStamp = bone2Rt.Find("SoldOutStamp");
+            }
+
+            RectTransform stampRt = existingStamp as RectTransform;
+            if (stampRt == null)
+            {
+                GameObject stObj = new GameObject("SoldOutStamp", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                stObj.layer = 5;
+                stampRt = stObj.GetComponent<RectTransform>();
+                stampRt.SetParent(stampParent, false);
+                changed = true;
+            }
+            else if (stampRt.parent != stampParent)
+            {
+                stampRt.SetParent(stampParent, false);
+                changed = true;
+            }
+
+            // Remove legacy TextMeshProUGUI if present
+            TextMeshProUGUI oldTmp = stampRt.GetComponent<TextMeshProUGUI>();
+            if (oldTmp != null)
+            {
+                Undo.DestroyObjectImmediate(oldTmp);
+                changed = true;
+            }
+
+            Image stampImg = stampRt.GetComponent<Image>();
+            if (stampImg == null)
+            {
+                stampImg = Undo.AddComponent<Image>(stampRt.gameObject);
+                changed = true;
+            }
+
+            if (stampImg != null)
+            {
+                if (soldOutSprite != null && stampImg.sprite != soldOutSprite)
+                {
+                    stampImg.sprite = soldOutSprite;
+                    changed = true;
+                }
+                stampImg.preserveAspect = true;
+                stampImg.raycastTarget = false;
+                stampImg.color = Color.white;
+            }
+
+            stampRt.anchorMin = new Vector2(0.5f, 0.5f);
+            stampRt.anchorMax = new Vector2(0.5f, 0.5f);
+            stampRt.pivot = new Vector2(0.5f, 0.5f);
+            stampRt.anchoredPosition = Vector2.zero;
+            stampRt.sizeDelta = new Vector2(56f, 56f);
+            stampRt.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            stampRt.localScale = Vector3.one;
+            stampRt.SetAsLastSibling();
+
+            Shadow stampSh = stampRt.GetComponent<Shadow>();
+            if (stampSh == null)
+            {
+                stampSh = Undo.AddComponent<Shadow>(stampRt.gameObject);
+                changed = true;
+            }
+            if (stampSh != null)
+            {
+                stampSh.effectDistance = new Vector2(2f, -3f);
+                stampSh.effectColor = new Color(0.08f, 0.04f, 0.01f, 0.7f);
+            }
+
+            soldStampObj = stampRt.gameObject;
+            soldStampObj.SetActive(slotUI.IsSoldOut);
+        }
+
         slotUI.BindHierarchyReferences(
             slotIdx,
             pegRt,
@@ -622,7 +876,8 @@ public static class MerchantTooltipAutoSetup
             tagRootRt,
             tagBadgeRt,
             tagPriceTmp,
-            slotMat);
+            slotMat,
+            soldStampObj);
 
         if (pegVisRt != null)
         {
