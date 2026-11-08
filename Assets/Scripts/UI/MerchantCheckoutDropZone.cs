@@ -136,6 +136,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         {
             // Not enough money!
             AudioManager.Play(SoundId.UiError);
+            item.PlayRejectFeedback();
             ShowFeedback("<color=#FF4444>NOT ENOUGH CASH!</color>", 1.5f);
             StartCoroutine(ShakePunchRoutine(0.08f, 0.16f));
             return false;
@@ -150,6 +151,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (MerchantShopManager.Instance != null)
         {
             MerchantShopManager.Instance.ApplyPurchase(item.BoundData);
+            MerchantShopManager.Instance.TriggerPurchaseImpact(item.SlotIndex);
         }
 
         AudioManager.Play(SoundId.Money);

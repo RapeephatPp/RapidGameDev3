@@ -119,13 +119,16 @@ Shader "Custom/UISaloonSpotlight"
                 float clipAlpha = 1.0;
                 #endif
 
+                float2 uv = IN.texcoord;
+                fixed4 texCol = (tex2D(_MainTex, uv) + _TextureSampleAdd) * IN.color;
+
                 if (_Intensity <= 0.001)
                 {
-                    return fixed4(0, 0, 0, 0);
+                    texCol.a *= clipAlpha;
+                    return texCol;
                 }
 
                 // Aspect-adjusted radial distance from center
-                float2 uv = IN.texcoord;
                 float2 delta = uv - _Center.xy;
                 // Standard 16:9 widescreen correction
                 delta.x *= 1.35;
@@ -144,10 +147,14 @@ Shader "Custom/UISaloonSpotlight"
                 // Center warm hearth glow
                 float centerGlowFactor = (1.0 - smoothstep(0.0, dynamicInner * 1.5, dist)) * _WarmGlowColor.a;
 
-                // Composite final pixel
+                // Composite warm lantern light + edge vignette onto the opaque sprite texture
+                fixed3 litRgb = texCol.rgb + (_WarmGlowColor.rgb * (centerGlowFactor * _Intensity));
+                fixed3 shadowTarget = (litRgb * _VignetteColor.rgb * 1.25) + (_VignetteColor.rgb * 0.12);
+                litRgb = lerp(litRgb, shadowTarget, saturate(vignetteFactor * _VignetteColor.a * _Intensity));
+
                 fixed4 finalColor;
-                finalColor.rgb = lerp(_WarmGlowColor.rgb, _VignetteColor.rgb, vignetteFactor);
-                finalColor.a = lerp(centerGlowFactor, _VignetteColor.a, vignetteFactor) * _Intensity * IN.color.a * clipAlpha;
+                finalColor.rgb = saturate(litRgb);
+                finalColor.a = texCol.a * clipAlpha;
 
                 #ifdef UNITY_UI_ALPHACLIP
                 clip (finalColor.a - 0.001);

@@ -40,11 +40,22 @@ public class MerchantShopManager : MonoBehaviour
     [SerializeField] private MerchantTooltipUI tooltipUI;
     [Tooltip("The 3 hanging item slot UIs placed under ItemPivot/1, ItemPivot/2, ItemPivot/3")]
     [SerializeField] private MerchantHangingItemUI[] hangingItemSlots = new MerchantHangingItemUI[3];
+    [Tooltip("Serialized reference to Custom/UISaloonSpotlight so Unity includes it in player builds")]
+    [SerializeField] private Shader coatSpotlightShader;
+    [Tooltip("Pre-authored material asset for coat spotlight (Custom/UISaloonSpotlight)")]
+    [SerializeField] private Material coatSpotlightMaterial;
 
     // Daily offering state
     private readonly MerchantUpgradeData[] dailyOfferings = new MerchantUpgradeData[3];
     private readonly bool[] dailySoldStatus = new bool[3];
     private int lastRolledDay = -1;
+
+    // Coat breathing & shake state
+    private RectTransform shopAnimRect = null;
+    private RectTransform itemPivotRect = null;
+    private Coroutine coatBreathingRoutine = null;
+    private Coroutine coatShakeRoutine = null;
+    private Vector2 coatShakeOffset = Vector2.zero;
 
     // Level storage
     private readonly Dictionary<string, int> upgradeLevels = new Dictionary<string, int>();
@@ -376,6 +387,109 @@ public class MerchantShopManager : MonoBehaviour
                 hangingItemSlots[i].TriggerInitialImpulse(kick);
             }
         }
+
+        // Start subtle coat breathing & sway while ShopPanel is open
+        if (shopPanelRoot != null)
+        {
+            if (coatBreathingRoutine != null) StopCoroutine(coatBreathingRoutine);
+            coatBreathingRoutine = StartCoroutine(CoatBreathingRoutine(shopPanelRoot));
+        }
+    }
+
+    /// <summary>
+    /// Triggers coat shake and sympathetic rope impulses when an item is purchased.
+    /// Also refreshes price tag colors across remaining items.
+    /// </summary>
+    public void TriggerPurchaseImpact(int purchasedSlotIndex)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            if (hangingItemSlots[i] != null)
+            {
+                hangingItemSlots[i].RefreshPriceTagTextAndColor();
+                if (i != purchasedSlotIndex)
+                {
+                    float dir = (i < purchasedSlotIndex) ? -1f : 1f;
+                    hangingItemSlots[i].TriggerInitialImpulse(dir * 11f);
+                }
+            }
+        }
+
+        if (coatShakeRoutine != null) StopCoroutine(coatShakeRoutine);
+        coatShakeRoutine = StartCoroutine(CoatPurchaseShakeRoutine());
+    }
+
+    private IEnumerator CoatBreathingRoutine(GameObject shopPanelRoot)
+    {
+        if (shopAnimRect == null && shopPanelRoot != null)
+        {
+            Transform sa = shopPanelRoot.transform.Find("ShopAnim");
+            if (sa != null) shopAnimRect = sa as RectTransform;
+        }
+        if (itemPivotRect == null && shopPanelRoot != null)
+        {
+            Transform ip = shopPanelRoot.transform.Find("ItemPivot");
+            if (ip != null) itemPivotRect = ip as RectTransform;
+        }
+
+        Vector2 baseAnimPos = shopAnimRect != null ? shopAnimRect.anchoredPosition : Vector2.zero;
+        Vector2 basePivotPos = itemPivotRect != null ? itemPivotRect.anchoredPosition : Vector2.zero;
+        float timer = 0f;
+
+        while (shopPanelRoot != null && shopPanelRoot.activeInHierarchy)
+        {
+            timer += Time.unscaledDeltaTime;
+            float breath = Mathf.Sin(timer * 1.6f);
+            float slowSway = Mathf.Sin(timer * 0.85f);
+
+            if (shopAnimRect != null)
+            {
+                // Maintain 1.035x overscan base scale (>= 1.029x) and zero rotation so edges never pull inside the screen
+                float s = 1.035f + (breath * 0.006f);
+                shopAnimRect.localScale = new Vector3(s, s, 1f);
+                shopAnimRect.localRotation = Quaternion.identity;
+                Vector2 clampedOffset = Vector2.ClampMagnitude(new Vector2(slowSway * 2.0f, breath * 2.5f) + coatShakeOffset, 12f);
+                shopAnimRect.anchoredPosition = baseAnimPos + clampedOffset;
+            }
+
+            if (itemPivotRect != null)
+            {
+                itemPivotRect.anchoredPosition = basePivotPos + new Vector2(slowSway * 2.0f, breath * 2.5f) + (coatShakeOffset * 0.85f);
+            }
+
+            yield return null;
+        }
+
+        if (shopAnimRect != null)
+        {
+            shopAnimRect.localScale = Vector3.one;
+            shopAnimRect.localRotation = Quaternion.identity;
+            shopAnimRect.anchoredPosition = baseAnimPos;
+        }
+        if (itemPivotRect != null)
+        {
+            itemPivotRect.anchoredPosition = basePivotPos;
+        }
+        coatBreathingRoutine = null;
+    }
+
+    private IEnumerator CoatPurchaseShakeRoutine()
+    {
+        float duration = 0.24f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float damp = 1f - Mathf.Clamp01(elapsed / duration);
+            float ox = UnityEngine.Random.Range(-1f, 1f) * 8f * damp;
+            float oy = UnityEngine.Random.Range(-1f, 1f) * 6f * damp;
+            coatShakeOffset = new Vector2(ox, oy);
+            yield return null;
+        }
+
+        coatShakeOffset = Vector2.zero;
+        coatShakeRoutine = null;
     }
 
     /// <summary>
@@ -430,6 +544,24 @@ public class MerchantShopManager : MonoBehaviour
                 if (hangingItemSlots[i] == null)
                 {
                     Debug.LogWarning($"[MerchantShopManager] HangingItem slot {i + 1} is missing under ItemPivot/{pegNames[i]}! Please add a child GameObject with MerchantHangingItemUI component.");
+                }
+            }
+        }
+
+        // 4. Ensure Coat Spotlight Material is bound
+        Transform shopAnim = shopPanelRoot.transform.Find("ShopAnim");
+        if (shopAnim != null)
+        {
+            Transform coatEnd = shopAnim.Find("ShopAnim5(End)");
+            if (coatEnd != null)
+            {
+                Image coatImg = coatEnd.GetComponent<Image>();
+                if (coatImg != null)
+                {
+                    if (coatSpotlightMaterial != null && coatImg.material != coatSpotlightMaterial)
+                    {
+                        coatImg.material = coatSpotlightMaterial;
+                    }
                 }
             }
         }

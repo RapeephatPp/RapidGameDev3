@@ -59,7 +59,13 @@ public class MerchantTooltipUI : MonoBehaviour
         if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
         if (rectTransform != null) rectTransform.pivot = new Vector2(0f, 1f);
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
-        if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        Shadow tooltipShadow = GetComponent<Shadow>();
+        if (tooltipShadow != null)
+        {
+            tooltipShadow.effectDistance = new Vector2(6f, -8f);
+            tooltipShadow.effectColor = new Color(0.06f, 0.03f, 0.01f, 0.55f);
+        }
 
         AutoFindChildren();
 
@@ -399,16 +405,40 @@ public class MerchantTooltipUI : MonoBehaviour
         if (canvasGroup == null) yield break;
 
         float startAlpha = canvasGroup.alpha;
+        bool showing = targetAlpha > 0.5f;
+        Vector3 startScale = showing ? new Vector3(0.88f, 0.88f, 1f) : (rectTransform != null ? rectTransform.localScale : Vector3.one);
+        Vector3 endScale = showing ? Vector3.one : new Vector3(0.94f, 0.94f, 1f);
         float elapsed = 0f;
 
         while (elapsed < fadeDuration)
         {
             elapsed += Time.unscaledDeltaTime;
-            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, elapsed / fadeDuration);
+            float t = Mathf.Clamp01(elapsed / fadeDuration);
+            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, t);
+
+            if (rectTransform != null)
+            {
+                if (showing)
+                {
+                    float easeOut = 1f - Mathf.Pow(1f - t, 3f);
+                    float overshoot = Mathf.Sin(t * Mathf.PI) * 0.035f;
+                    float s = Mathf.Lerp(0.88f, 1f, easeOut) + overshoot;
+                    rectTransform.localScale = new Vector3(s, s, 1f);
+                }
+                else
+                {
+                    rectTransform.localScale = Vector3.Lerp(startScale, endScale, t);
+                }
+            }
+
             yield return null;
         }
 
         canvasGroup.alpha = targetAlpha;
+        if (rectTransform != null)
+        {
+            rectTransform.localScale = Vector3.one;
+        }
         if (targetAlpha <= 0f)
         {
             canvasGroup.blocksRaycasts = false;

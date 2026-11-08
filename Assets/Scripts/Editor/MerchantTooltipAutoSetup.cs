@@ -52,12 +52,103 @@ public static class MerchantTooltipAutoSetup
 
         bool sceneModified = false;
 
+        // 0. Ensure MerchantNPCInteractable & MerchantShopManager on MerchantNpc
+        GameObject npcGo = GameObject.Find("MerchantNpc");
+        if (npcGo != null)
+        {
+            var interactable = npcGo.GetComponent<MerchantNPCInteractable>();
+            if (interactable == null)
+            {
+                interactable = Undo.AddComponent<MerchantNPCInteractable>(npcGo);
+                EditorUtility.SetDirty(npcGo);
+                sceneModified = true;
+            }
+            var shopMgr = npcGo.GetComponent<MerchantShopManager>();
+            if (shopMgr == null)
+            {
+                shopMgr = Undo.AddComponent<MerchantShopManager>(npcGo);
+                EditorUtility.SetDirty(npcGo);
+                sceneModified = true;
+            }
+        }
+
+        // 0b. Ensure ShopPanel CanvasGroup & Coat Spotlight Material
+        GameObject shopPanel = GameObject.Find("ShopPanel");
+        Material coatSpotlightMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_ShopCoatLanternSpotlight.mat");
+        if (shopPanel != null)
+        {
+            CanvasGroup panelCg = shopPanel.GetComponent<CanvasGroup>();
+            if (panelCg == null)
+            {
+                panelCg = Undo.AddComponent<CanvasGroup>(shopPanel);
+                EditorUtility.SetDirty(shopPanel);
+                sceneModified = true;
+            }
+
+            if (coatSpotlightMat != null)
+            {
+                Transform shopAnim = shopPanel.transform.Find("ShopAnim");
+                if (shopAnim != null)
+                {
+                    Transform coatEnd = shopAnim.Find("ShopAnim5(End)");
+                    if (coatEnd != null)
+                    {
+                        Image coatImg = coatEnd.GetComponent<Image>();
+                        if (coatImg != null && coatImg.material != coatSpotlightMat)
+                        {
+                            coatImg.material = coatSpotlightMat;
+                            EditorUtility.SetDirty(coatImg);
+                            sceneModified = true;
+                        }
+                    }
+                }
+
+                if (npcGo != null)
+                {
+                    var shopMgr = npcGo.GetComponent<MerchantShopManager>();
+                    if (shopMgr != null)
+                    {
+                        var so = new SerializedObject(shopMgr);
+                        var coatMatProp = so.FindProperty("coatSpotlightMaterial");
+                        if (coatMatProp != null && coatMatProp.objectReferenceValue != coatSpotlightMat)
+                        {
+                            coatMatProp.objectReferenceValue = coatSpotlightMat;
+                            so.ApplyModifiedProperties();
+                            sceneModified = true;
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Setup MerchantTooltipUI
         MerchantTooltipUI tooltip = Object.FindAnyObjectByType<MerchantTooltipUI>(FindObjectsInactive.Include);
         TMP_FontAsset sharedPixelFont = null;
 
         if (tooltip != null)
         {
+            CanvasGroup tooltipCg = tooltip.GetComponent<CanvasGroup>();
+            if (tooltipCg == null)
+            {
+                tooltipCg = Undo.AddComponent<CanvasGroup>(tooltip.gameObject);
+                EditorUtility.SetDirty(tooltip.gameObject);
+                sceneModified = true;
+            }
+
+            Shadow tooltipShadow = tooltip.GetComponent<Shadow>();
+            if (tooltipShadow == null)
+            {
+                tooltipShadow = Undo.AddComponent<Shadow>(tooltip.gameObject);
+                EditorUtility.SetDirty(tooltip.gameObject);
+                sceneModified = true;
+            }
+            if (tooltipShadow != null)
+            {
+                tooltipShadow.effectDistance = new Vector2(6f, -8f);
+                tooltipShadow.effectColor = new Color(0.06f, 0.03f, 0.01f, 0.55f);
+                EditorUtility.SetDirty(tooltipShadow);
+            }
+
             Transform priceTr = tooltip.transform.Find("ItemPrice");
             if (priceTr != null)
             {
@@ -328,9 +419,9 @@ public static class MerchantTooltipAutoSetup
                 tagRootRt.anchorMin = new Vector2(0.5f, 0.5f);
                 tagRootRt.anchorMax = new Vector2(0.5f, 0.5f);
                 tagRootRt.pivot = new Vector2(0f, 0.5f);
-                tagRootRt.anchoredPosition = new Vector2(46f, -46f);
-                tagRootRt.sizeDelta = new Vector2(24f, 10f);
-                tagRootRt.localRotation = Quaternion.Euler(0f, 0f, -16f);
+                tagRootRt.anchoredPosition = new Vector2(64f, -64f);
+                tagRootRt.sizeDelta = new Vector2(20f, 8f);
+                tagRootRt.localRotation = Quaternion.Euler(0f, 0f, -24f);
                 tagRootRt.localScale = Vector3.one;
             }
 
@@ -348,15 +439,16 @@ public static class MerchantTooltipAutoSetup
                 changed = true;
             }
 
-            if (createdTagString || forceResetLayout)
+            if (createdTagString || forceResetLayout || tagStrRt.sizeDelta.x < 18f || tagStrRt.sizeDelta.x > 24f)
             {
                 tagStrRt.anchorMin = new Vector2(0f, 0.5f);
                 tagStrRt.anchorMax = new Vector2(0f, 0.5f);
                 tagStrRt.pivot = new Vector2(0f, 0.5f);
                 tagStrRt.anchoredPosition = Vector2.zero;
-                tagStrRt.sizeDelta = new Vector2(18f, 5f);
+                tagStrRt.sizeDelta = new Vector2(22f, 4f);
                 tagStrRt.localRotation = Quaternion.identity;
                 tagStrRt.localScale = Vector3.one;
+                changed = true;
             }
 
             Image tagStrImg = tagStrRt.GetComponent<Image>();
@@ -384,15 +476,18 @@ public static class MerchantTooltipAutoSetup
                 changed = true;
             }
 
-            if (createdBadge || forceResetLayout)
+            if (createdBadge || forceResetLayout || tagBadgeRt.sizeDelta.x > 100f || Mathf.Abs(tagBadgeRt.anchoredPosition.x - 19f) > 1f)
             {
                 tagBadgeRt.anchorMin = new Vector2(0f, 0.5f);
                 tagBadgeRt.anchorMax = new Vector2(0f, 0.5f);
-                tagBadgeRt.pivot = new Vector2(0.10f, 0.5f);
-                tagBadgeRt.anchoredPosition = new Vector2(16f, 0f);
-                tagBadgeRt.sizeDelta = new Vector2(96f, 30f);
-                tagBadgeRt.localRotation = Quaternion.identity;
+                tagBadgeRt.pivot = new Vector2(0.08f, 0.5f);
+                tagBadgeRt.anchoredPosition = new Vector2(19f, 0f);
+                tagBadgeRt.sizeDelta = new Vector2(88f, 28f);
+                tagBadgeRt.localRotation = Quaternion.Euler(0f, 0f, -28f);
                 tagBadgeRt.localScale = Vector3.one;
+                tagRootRt.anchoredPosition = new Vector2(64f, -64f);
+                tagRootRt.localRotation = Quaternion.Euler(0f, 0f, -24f);
+                changed = true;
             }
 
             Image badgeImg = tagBadgeRt.GetComponent<Image>();
@@ -459,6 +554,63 @@ public static class MerchantTooltipAutoSetup
         else if (slotUI.gameObject.name == "2") slotIdx = 1;
         else if (slotUI.gameObject.name == "3") slotIdx = 2;
 
+        Material slotMat = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/M_ShopItemJuice_Slot{slotIdx}.mat");
+        if (itemImg != null && slotMat != null && itemImg.material != slotMat)
+        {
+            itemImg.material = slotMat;
+            EditorUtility.SetDirty(itemImg);
+            changed = true;
+        }
+
+        // Ensure Shadows on item, tagBadge, pegVis in Edit Mode
+        if (itemImg != null)
+        {
+            Shadow itemSh = itemImg.GetComponent<Shadow>();
+            if (itemSh == null)
+            {
+                itemSh = Undo.AddComponent<Shadow>(itemImg.gameObject);
+                changed = true;
+            }
+            if (itemSh != null)
+            {
+                itemSh.effectDistance = new Vector2(5f, -7f);
+                itemSh.effectColor = new Color(0.08f, 0.04f, 0.01f, 0.50f);
+                EditorUtility.SetDirty(itemSh);
+            }
+        }
+
+        if (tagBadgeRt != null)
+        {
+            Shadow badgeSh = tagBadgeRt.GetComponent<Shadow>();
+            if (badgeSh == null)
+            {
+                badgeSh = Undo.AddComponent<Shadow>(tagBadgeRt.gameObject);
+                changed = true;
+            }
+            if (badgeSh != null)
+            {
+                badgeSh.effectDistance = new Vector2(3f, -4f);
+                badgeSh.effectColor = new Color(0.08f, 0.04f, 0.01f, 0.42f);
+                EditorUtility.SetDirty(badgeSh);
+            }
+        }
+
+        if (pegVisRt != null)
+        {
+            Shadow pegSh = pegVisRt.GetComponent<Shadow>();
+            if (pegSh == null)
+            {
+                pegSh = Undo.AddComponent<Shadow>(pegVisRt.gameObject);
+                changed = true;
+            }
+            if (pegSh != null)
+            {
+                pegSh.effectDistance = new Vector2(3f, -5f);
+                pegSh.effectColor = new Color(0.08f, 0.04f, 0.01f, 0.45f);
+                EditorUtility.SetDirty(pegSh);
+            }
+        }
+
         slotUI.BindHierarchyReferences(
             slotIdx,
             pegRt,
@@ -469,7 +621,8 @@ public static class MerchantTooltipAutoSetup
             tagRootRt != null ? tagRootRt.gameObject : null,
             tagRootRt,
             tagBadgeRt,
-            tagPriceTmp);
+            tagPriceTmp,
+            slotMat);
 
         if (pegVisRt != null)
         {

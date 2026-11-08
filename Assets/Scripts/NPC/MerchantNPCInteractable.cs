@@ -101,36 +101,6 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     public bool IsShopOpen => isShopOpen;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void AutoEnsureOnStart()
-    {
-        if (_instance == null)
-        {
-            MerchantNPCInteractable found = UnityEngine.Object.FindAnyObjectByType<MerchantNPCInteractable>(FindObjectsInactive.Include);
-            if (found == null)
-            {
-                GameObject npcGo = GameObject.Find("MerchantNpc");
-                if (npcGo == null)
-                {
-                    GameObject[] allGos = Resources.FindObjectsOfTypeAll<GameObject>();
-                    for (int i = 0; i < allGos.Length; i++)
-                    {
-                        if (allGos[i] != null && allGos[i].name == "MerchantNpc" && allGos[i].scene.isLoaded)
-                        {
-                            npcGo = allGos[i];
-                            break;
-                        }
-                    }
-                }
-
-                if (npcGo != null)
-                {
-                    npcGo.AddComponent<MerchantNPCInteractable>();
-                }
-            }
-        }
-    }
-
     private void Awake()
     {
         if (_instance == null) _instance = this;
@@ -139,18 +109,14 @@ public class MerchantNPCInteractable : MonoBehaviour
         EnsureFloatingText();
         EnsureFocusAnchor();
 
-        if (MerchantShopManager.Instance == null)
-        {
-            MerchantShopManager mgr = GetComponent<MerchantShopManager>();
-            if (mgr == null) mgr = gameObject.AddComponent<MerchantShopManager>();
-        }
-
         // Ensure ShopPanel has CanvasGroup for smooth fade transition and starts closed
         if (shopPanel != null)
         {
             shopCanvasGroup = shopPanel.GetComponent<CanvasGroup>();
-            if (shopCanvasGroup == null) shopCanvasGroup = shopPanel.AddComponent<CanvasGroup>();
-            shopCanvasGroup.alpha = 0f;
+            if (shopCanvasGroup != null)
+            {
+                shopCanvasGroup.alpha = 0f;
+            }
             shopPanel.SetActive(false);
         }
     }
@@ -513,8 +479,8 @@ public class MerchantNPCInteractable : MonoBehaviour
     private IEnumerator SpringScalePunch(Transform targetTrans, float punchFactor, float duration)
     {
         if (targetTrans == null) yield break;
-        Vector3 baseScale = Vector3.one;
-        Vector3 punchScale = baseScale * punchFactor;
+        Vector3 baseScale = Vector3.one * 1.035f;
+        Vector3 punchScale = Vector3.one * Mathf.Max(punchFactor, 1.055f);
         float half = duration * 0.5f;
         float elapsed = 0f;
 
