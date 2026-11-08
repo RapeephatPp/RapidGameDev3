@@ -32,6 +32,11 @@ public class MerchantTooltipUI : MonoBehaviour
     [Header("Teir Roman Numeral Sprites (UIElements 18 to 24)")]
     [SerializeField] private Sprite[] teirSprites = new Sprite[7];
 
+    [Header("Category Title Colors")]
+    [SerializeField] private Color playerTitleColor = new Color(0.85f, 0.40f, 0.12f, 1f);   // #D9661F (Warm Amber/Orange)
+    [SerializeField] private Color bartenderTitleColor = new Color(0.14f, 0.41f, 0.80f, 1f); // #2468CC (Gentleman Royal Blue)
+    [SerializeField] private Color saloonTitleColor = new Color(0.12f, 0.51f, 0.30f, 1f);    // #1E824C (Saloon Forest Green)
+
     [Header("Layout & Spacing")]
     [SerializeField] private float horizontalPadding = 16f;
     [SerializeField] private float topPadding = 12f;
@@ -88,6 +93,10 @@ public class MerchantTooltipUI : MonoBehaviour
             Transform t = transform.Find("ItemPrice");
             if (t != null) itemPriceText = t.GetComponent<TextMeshProUGUI>();
         }
+        if (itemPriceText != null)
+        {
+            itemPriceText.margin = Vector4.zero;
+        }
         if (itemTeirImage == null)
         {
             Transform t = transform.Find("ItemTeir");
@@ -125,10 +134,12 @@ public class MerchantTooltipUI : MonoBehaviour
         int cost = isMax ? 0 : data.GetCostForLevel(targetLevel);
         bool canAfford = currentBank >= cost;
 
-        // 1. Item Name (Underlined cyan/blue style)
+        // 1. Item Name (Colored by category)
         if (itemNameText != null)
         {
-            itemNameText.text = $"<color=#3ea6ff><u>{data.title}</u></color>";
+            Color catColor = GetCategoryTitleColor(data.category);
+            string hexColor = ColorUtility.ToHtmlStringRGB(catColor);
+            itemNameText.text = $"<color=#{hexColor}><u>{data.title}</u></color>";
         }
 
         // 2. Item Type (Player = 25, Bartender = 26, Saloon = 27)
@@ -185,7 +196,7 @@ public class MerchantTooltipUI : MonoBehaviour
             else
             {
                 string colorHex = canAfford ? "#1b7a2b" : "#b82020";
-                itemPriceText.text = $"<i><color={colorHex}>${cost}</color></i>";
+                itemPriceText.text = $"<i><b><color={colorHex}>${cost}</color></b></i>";
             }
         }
 
@@ -299,21 +310,43 @@ public class MerchantTooltipUI : MonoBehaviour
             rt.sizeDelta = new Vector2(descAvailableWidth, descHeight);
         }
 
-        // Position Bottom Price
+        // Position Bottom Price (Pinned cleanly to bottom-right corner)
         if (itemPriceText != null)
         {
+            itemPriceText.margin = Vector4.zero;
+            itemPriceText.alignment = TextAlignmentOptions.BottomRight;
+            itemPriceText.textWrappingMode = TextWrappingModes.NoWrap;
+
             RectTransform rt = itemPriceText.rectTransform;
-            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMin = new Vector2(1f, 0f);
             rt.anchorMax = new Vector2(1f, 0f);
             rt.pivot = new Vector2(1f, 0f);
             rt.anchoredPosition = new Vector2(-horizontalPadding, bottomPadding);
-            rt.sizeDelta = new Vector2(width - (horizontalPadding * 2f), priceHeight);
+            rt.sizeDelta = new Vector2(120f, priceHeight);
         }
 
         // Total calculated height
         float totalHeight = topPadding + headerHeight + 6f + descHeight + 10f + priceHeight + bottomPadding;
         totalHeight = Mathf.Max(minTooltipHeight, totalHeight);
         rectTransform.sizeDelta = new Vector2(width, totalHeight);
+    }
+
+    /// <summary>
+    /// Returns theme-appropriate title color for each upgrade category.
+    /// </summary>
+    public Color GetCategoryTitleColor(MerchantUpgradeCategory category)
+    {
+        switch (category)
+        {
+            case MerchantUpgradeCategory.Player:
+                return playerTitleColor;
+            case MerchantUpgradeCategory.Bartender:
+                return bartenderTitleColor;
+            case MerchantUpgradeCategory.Saloon:
+                return saloonTitleColor;
+            default:
+                return new Color(0.24f, 0.65f, 1f, 1f);
+        }
     }
 
     private void UpdatePositionToPointer()

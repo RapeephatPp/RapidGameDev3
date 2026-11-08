@@ -62,7 +62,25 @@ public static class MerchantTooltipAutoSetup
             if (priceTr != null)
             {
                 TextMeshProUGUI tmp = priceTr.GetComponent<TextMeshProUGUI>();
-                if (tmp != null) sharedPixelFont = tmp.font;
+                if (tmp != null)
+                {
+                    sharedPixelFont = tmp.font;
+                    tmp.margin = Vector4.zero;
+                    tmp.alignment = TextAlignmentOptions.BottomRight;
+                    tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                    EditorUtility.SetDirty(tmp);
+                }
+
+                RectTransform priceRt = priceTr as RectTransform;
+                if (priceRt != null)
+                {
+                    priceRt.anchorMin = new Vector2(1f, 0f);
+                    priceRt.anchorMax = new Vector2(1f, 0f);
+                    priceRt.pivot = new Vector2(1f, 0f);
+                    priceRt.anchoredPosition = new Vector2(-16f, 12f);
+                    priceRt.sizeDelta = new Vector2(120f, 24f);
+                    EditorUtility.SetDirty(priceRt);
+                }
             }
 
             Sprite player = spriteMap.TryGetValue("UIElements_25", out var s25) ? s25 : null;
@@ -78,6 +96,7 @@ public static class MerchantTooltipAutoSetup
 
             tooltip.SetupSprites(player, bartender, saloon, teirs);
             EditorUtility.SetDirty(tooltip);
+            sceneModified = true;
         }
 
         // 2. Setup Hanging Items (RopeBone_1 -> RopeBone_2 -> ItemImage -> PriceTag_Root)
@@ -118,6 +137,56 @@ public static class MerchantTooltipAutoSetup
             changed = true;
         }
 
+        // 0. Ensure PegVisual (Renders round peg on top of RopeBone_1)
+        Transform existingPegVis = slotUI.transform.Find("PegVisual");
+        RectTransform pegVisRt = existingPegVis as RectTransform;
+        Image slotRootImg = slotUI.GetComponent<Image>();
+        Sprite pegSprite = slotRootImg != null ? slotRootImg.sprite : null;
+
+        bool createdPegVis = false;
+        if (pegVisRt == null)
+        {
+            GameObject pegObj = new GameObject("PegVisual", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            pegObj.layer = 5;
+            pegVisRt = pegObj.GetComponent<RectTransform>();
+            pegVisRt.SetParent(slotUI.transform, false);
+            createdPegVis = true;
+            changed = true;
+        }
+
+        Image pegVisImg = pegVisRt.GetComponent<Image>();
+        if (pegVisImg != null)
+        {
+            if (pegSprite != null && pegVisImg.sprite != pegSprite)
+            {
+                pegVisImg.sprite = pegSprite;
+                changed = true;
+            }
+            if (pegVisImg.raycastTarget)
+            {
+                pegVisImg.raycastTarget = false;
+                changed = true;
+            }
+        }
+
+        if (createdPegVis || forceResetLayout)
+        {
+            pegVisRt.anchorMin = new Vector2(0.5f, 0.5f);
+            pegVisRt.anchorMax = new Vector2(0.5f, 0.5f);
+            pegVisRt.pivot = new Vector2(0.5f, 0.5f);
+            pegVisRt.anchoredPosition = Vector2.zero;
+            pegVisRt.sizeDelta = new Vector2(68.5525f, 68.5525f);
+            pegVisRt.localRotation = Quaternion.identity;
+            pegVisRt.localScale = Vector3.one;
+        }
+
+        // Disable slotRootImg so it doesn't double-render behind the rope
+        if (slotRootImg != null && slotRootImg.enabled)
+        {
+            slotRootImg.enabled = false;
+            changed = true;
+        }
+
         // Find existing ItemImage (either still direct child of peg, or already under RopeBone_2)
         RectTransform itemRt = null;
         Transform existingBone1 = slotUI.transform.Find("RopeBone_1");
@@ -149,7 +218,7 @@ public static class MerchantTooltipAutoSetup
             }
         }
 
-        // 1. RopeBone_1
+        // 1. RopeBone_1 (Pivots from behind center of Peg)
         bool createdBone1 = false;
         RectTransform bone1Rt = existingBone1 as RectTransform;
         if (bone1Rt == null)
@@ -162,15 +231,16 @@ public static class MerchantTooltipAutoSetup
             changed = true;
         }
 
-        if (createdBone1 || forceResetLayout)
+        if (createdBone1 || forceResetLayout || bone1Rt.anchoredPosition.y != 0f)
         {
             bone1Rt.anchorMin = new Vector2(0.5f, 0.5f);
             bone1Rt.anchorMax = new Vector2(0.5f, 0.5f);
             bone1Rt.pivot = new Vector2(0.5f, 1f);
-            bone1Rt.anchoredPosition = new Vector2(0f, -18f);
+            bone1Rt.anchoredPosition = new Vector2(0f, 0f);
             bone1Rt.sizeDelta = new Vector2(10f, 52f);
             bone1Rt.localRotation = Quaternion.identity;
             bone1Rt.localScale = Vector3.one;
+            changed = true;
         }
 
         EnsureRopeVisual(bone1Rt, "RopeVisual_1", ropeSprite, createdBone1 || forceResetLayout, ref changed);
@@ -400,6 +470,11 @@ public static class MerchantTooltipAutoSetup
             tagRootRt,
             tagBadgeRt,
             tagPriceTmp);
+
+        if (pegVisRt != null)
+        {
+            pegVisRt.SetAsLastSibling();
+        }
 
         if (changed)
         {

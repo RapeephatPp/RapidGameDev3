@@ -42,6 +42,10 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     [Tooltip("Resting tilt angle of the price tag hanging from bottom-right of item")]
     [SerializeField] private float priceTagRestAngle = -16f;
 
+    [Header("Item Attachment Offset")]
+    [Tooltip("Offset item position relative to rope end (e.g. to align sprite rope holes or eliminate gaps)")]
+    [SerializeField] private Vector2 itemHangingOffset = Vector2.zero;
+
     [Header("Drag Juice")]
     [SerializeField] private float dragScaleMultiplier = 1.14f;
     [SerializeField] private float dragTiltSensitivity = 0.45f;
@@ -82,6 +86,19 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     public MerchantUpgradeData BoundData => boundData;
     public int TargetLevel => currentUpgradeLevel + 1;
     public bool IsSoldOut => isSoldOut;
+    public Vector2 ItemHangingOffset
+    {
+        get => itemHangingOffset;
+        set
+        {
+            itemHangingOffset = value;
+            if (itemHook != null && !isDragging)
+            {
+                itemHook.anchoredPosition = itemHangingOffset;
+                itemOriginalLocalPos = itemHook.localPosition;
+            }
+        }
+    }
 
     private void Awake()
     {
@@ -90,6 +107,10 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (itemHook != null)
         {
             itemOriginalParent = itemHook.parent;
+            if (itemHangingOffset != Vector2.zero)
+            {
+                itemHook.anchoredPosition = itemHangingOffset;
+            }
             itemOriginalLocalPos = itemHook.localPosition;
             itemOriginalLocalRot = itemHook.localRotation;
             itemOriginalLocalScale = itemHook.localScale;
@@ -629,6 +650,18 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         priceTagRootRect = tagRootRt;
         priceTagBadgeRect = tagBadgeRt;
         priceTagText = tagText;
+
+        if (itemHook != null)
+        {
+            itemOriginalParent = itemHook.parent;
+            if (itemHangingOffset != Vector2.zero)
+            {
+                itemHook.anchoredPosition = itemHangingOffset;
+            }
+            itemOriginalLocalPos = itemHook.localPosition;
+            itemOriginalLocalRot = itemHook.localRotation;
+            itemOriginalLocalScale = itemHook.localScale;
+        }
     }
 
     public void SetupReferences(
