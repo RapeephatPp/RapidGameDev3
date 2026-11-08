@@ -33,10 +33,10 @@ ScriptedImporter:
     sRGBTexture: 1
     spriteMode: 2
     spriteExtrude: 1
-    spriteMeshType: 1
+    spriteMeshType: 0
     alignment: 0
     spritePivot: {x: 0.5, y: 0.5}
-    spritePixelsToUnits: 100
+    spritePixelsToUnits: 4
     spriteBorder: {x: 0, y: 0, z: 0, w: 0}
     spriteGenerateFallbackPhysicsShape: 0
     generateCubemap: 6
@@ -101,7 +101,7 @@ ScriptedImporter:
     addShadowCasters: 0
     generateIndividualEvents: 1
     generateSpriteAtlas: 1
-  platformSettingsDirtyTick: 639294624670703145
+  platformSettingsDirtyTick: 639297337247737508
   singleSpriteImportData:
   - name: 
     originalName: 
@@ -241,7 +241,7 @@ ScriptedImporter:
       serializedVersion: 2
       x: 16
       y: 68
-      width: 296
+      width: 199
       height: 55
     spriteID: e80f3e34ff58ef84bb0b0999e7e68c9f
     spriteBone: []
@@ -262,9 +262,51 @@ ScriptedImporter:
       serializedVersion: 2
       x: 16
       y: 4
-      width: 296
+      width: 199
       height: 55
     spriteID: 7e2756cec2d37854f9d4e6bd5f7c9203
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: DialogueBar_6
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 5, y: 5, z: 5, w: 5}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 227
+      y: 88
+      width: 80
+      height: 30
+    spriteID: 2b6d9f478663a394a9a8dc7b69b37941
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: DialogueBar_7
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 5, y: 5, z: 5, w: 5}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 227
+      y: 56
+      width: 80
+      height: 30
+    spriteID: 3a8decc211cf07e47bb4d90156b4e6e4
     spriteBone: []
     spriteOutline: []
     vertices: []
@@ -293,7 +335,7 @@ ScriptedImporter:
       cellRect:
         x: 1
         y: 1
-        width: 308
+        width: 303
         height: 178
       spriteId: b481599ec3d1e694790284cd848ebabc
     linkedCells: []
