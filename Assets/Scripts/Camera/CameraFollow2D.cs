@@ -38,6 +38,7 @@ public class CameraFollow2D : MonoBehaviour
     [Header("Cinematic Focus")]
     [Tooltip("Smoothing time when panning or zooming to a focus target")]
     [SerializeField] private float focusSmoothTime = 0.35f;
+    private float defaultFocusSmoothTime = 0.35f;
 
     [Header("Screen Shake Tuning")]
     [Tooltip("Global multiplier to scale all screen shakes across the game")]
@@ -69,10 +70,11 @@ public class CameraFollow2D : MonoBehaviour
         isFocusDollyActive = active;
     }
 
-    public void FocusOn(Transform focusTarget, float overrideOrtho = -1f)
+    public void FocusOn(Transform focusTarget, float overrideOrtho = -1f, float customSmoothTime = -1f)
     {
         customFocusTarget = focusTarget;
         customFocusOrtho = overrideOrtho;
+        if (customSmoothTime > 0f) focusSmoothTime = customSmoothTime;
         isFocusing = (focusTarget != null);
     }
 
@@ -81,6 +83,7 @@ public class CameraFollow2D : MonoBehaviour
         isFocusing = false;
         customFocusTarget = null;
         customFocusOrtho = -1f;
+        focusSmoothTime = defaultFocusSmoothTime;
     }
 
     public Transform Target
@@ -103,6 +106,7 @@ public class CameraFollow2D : MonoBehaviour
             return;
         }
         Instance = this;
+        defaultFocusSmoothTime = focusSmoothTime;
 
         cam = GetComponent<Camera>();
         pixelPerfectCam = GetComponent<PixelPerfectCamera>();
@@ -167,7 +171,8 @@ public class CameraFollow2D : MonoBehaviour
             cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, targetOrtho, ref currentOrthoVelocity, currentZoomSmooth);
         }
 
-        Vector3 targetPosition = activeTarget.position + offset;
+        Vector3 currentOffset = isFocusing ? new Vector3(0f, 0f, offset.z) : offset;
+        Vector3 targetPosition = activeTarget.position + currentOffset;
 
         // 2. Aim Lookahead with New Input System (disabled during cinematic focus to keep camera steady)
         if (!isFocusing && useAimLookahead && cam != null)

@@ -1,0 +1,393 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Displays crisp, detailed pixel-art information for merchant upgrades when hovered.
+/// Supports 3 ItemTypes (Player, Bartender, Saloon), dynamic Roman numeral Teir (I to VII),
+/// 9-slice background scaling, and auto-adjusting height based on inner element dimensions.
+/// </summary>
+public class MerchantTooltipUI : MonoBehaviour
+{
+    private static MerchantTooltipUI _instance;
+    public static MerchantTooltipUI Instance => _instance;
+
+    [Header("Core References")]
+    [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private RectTransform rectTransform;
+
+    [Header("UI Element References (From Hierarchy)")]
+    [SerializeField] private TextMeshProUGUI itemNameText;
+    [SerializeField] private TextMeshProUGUI itemDescText;
+    [SerializeField] private TextMeshProUGUI itemPriceText;
+    [SerializeField] private Image itemTeirImage;
+    [SerializeField] private Image itemTypeImage;
+
+    [Header("Item Type Sprites (UIElements 25, 26, 27)")]
+    [SerializeField] private Sprite playerTypeSprite;
+    [SerializeField] private Sprite bartenderTypeSprite;
+    [SerializeField] private Sprite saloonTypeSprite;
+
+    [Header("Teir Roman Numeral Sprites (UIElements 18 to 24)")]
+    [SerializeField] private Sprite[] teirSprites = new Sprite[7];
+
+    [Header("Layout & Spacing")]
+    [SerializeField] private float horizontalPadding = 16f;
+    [SerializeField] private float topPadding = 12f;
+    [SerializeField] private float headerHeight = 32f;
+    [SerializeField] private float bottomPadding = 12f;
+    [SerializeField] private float priceHeight = 24f;
+    [SerializeField] private float minTooltipHeight = 105f;
+
+    [Header("Motion & Positioning")]
+    [SerializeField] private Vector2 offsetFromPointer = new Vector2(16f, -16f);
+    [SerializeField] private float fadeDuration = 0.12f;
+
+    private Coroutine activeFadeRoutine = null;
+    private bool isVisible = false;
+    private Canvas parentCanvas = null;
+
+    private void Awake()
+    {
+        _instance = this;
+        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+        if (rectTransform != null) rectTransform.pivot = new Vector2(0f, 1f);
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        AutoFindChildren();
+
+        parentCanvas = GetComponentInParent<Canvas>();
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
+    }
+
+    private void AutoFindChildren()
+    {
+        if (itemNameText == null)
+        {
+            Transform t = transform.Find("ItemName");
+            if (t != null) itemNameText = t.GetComponent<TextMeshProUGUI>();
+        }
+        if (itemDescText == null)
+        {
+            Transform t = transform.Find("ItemDesc");
+            if (t != null) itemDescText = t.GetComponent<TextMeshProUGUI>();
+        }
+        if (itemPriceText == null)
+        {
+            Transform t = transform.Find("ItemPrice");
+            if (t != null) itemPriceText = t.GetComponent<TextMeshProUGUI>();
+        }
+        if (itemTeirImage == null)
+        {
+            Transform t = transform.Find("ItemTeir");
+            if (t != null) itemTeirImage = t.GetComponent<Image>();
+        }
+        if (itemTypeImage == null)
+        {
+            Transform t = transform.Find("ItemType");
+            if (t != null) itemTypeImage = t.GetComponent<Image>();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance == this) _instance = null;
+    }
+
+    private void Update()
+    {
+        if (!isVisible) return;
+        UpdatePositionToPointer();
+    }
+
+    /// <summary>
+    /// Displays tooltip with the given upgrade details.
+    /// </summary>
+    public void Show(MerchantUpgradeData data, int currentLevel, int currentBank)
+    {
+        if (data == null) return;
+
+        AutoFindChildren();
+
+        int targetLevel = currentLevel + 1;
+        bool isMax = targetLevel > data.maxLevel;
+        int cost = isMax ? 0 : data.GetCostForLevel(targetLevel);
+        bool canAfford = currentBank >= cost;
+
+        // 1. Item Name (Underlined cyan/blue style)
+        if (itemNameText != null)
+        {
+            itemNameText.text = $"<color=#3ea6ff><u>{data.title}</u></color>";
+        }
+
+        // 2. Item Type (Player = 25, Bartender = 26, Saloon = 27)
+        if (itemTypeImage != null)
+        {
+            Sprite typeSprite = null;
+            switch (data.category)
+            {
+                case MerchantUpgradeCategory.Player:
+                    typeSprite = playerTypeSprite;
+                    break;
+                case MerchantUpgradeCategory.Bartender:
+                    typeSprite = bartenderTypeSprite;
+                    break;
+                case MerchantUpgradeCategory.Saloon:
+                    typeSprite = saloonTypeSprite;
+                    break;
+            }
+
+            if (typeSprite != null)
+            {
+                itemTypeImage.sprite = typeSprite;
+                itemTypeImage.enabled = true;
+            }
+        }
+
+        // 3. Item Teir (Roman numerals I to VII)
+        if (itemTeirImage != null)
+        {
+            int teirLevel = isMax ? data.maxLevel : targetLevel;
+            int teirIdx = Mathf.Clamp(teirLevel - 1, 0, teirSprites != null && teirSprites.Length > 0 ? teirSprites.Length - 1 : 6);
+            if (teirSprites != null && teirIdx < teirSprites.Length && teirSprites[teirIdx] != null)
+            {
+                itemTeirImage.sprite = teirSprites[teirIdx];
+                itemTeirImage.enabled = true;
+            }
+        }
+
+        // 4. Item Description
+        if (itemDescText != null)
+        {
+            itemDescText.text = isMax
+                ? "This upgrade is fully mastered!"
+                : data.GetDescriptionForLevel(targetLevel);
+        }
+
+        // 5. Item Price
+        if (itemPriceText != null)
+        {
+            if (isMax)
+            {
+                itemPriceText.text = "<i><color=#888888>SOLD OUT</color></i>";
+            }
+            else
+            {
+                string colorHex = canAfford ? "#1b7a2b" : "#b82020";
+                itemPriceText.text = $"<i><color={colorHex}>${cost}</color></i>";
+            }
+        }
+
+        // 6. Dynamic Auto-Resize to fit inner elements
+        AdjustLayoutHeight();
+
+        UpdatePositionToPointer();
+
+        isVisible = true;
+        if (canvasGroup != null)
+        {
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
+            if (activeFadeRoutine != null) StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = StartCoroutine(FadeRoutine(1f));
+        }
+        else
+        {
+            gameObject.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// Smoothly hides the tooltip.
+    /// </summary>
+    public void Hide()
+    {
+        if (!isVisible) return;
+        isVisible = false;
+        if (activeFadeRoutine != null) StopCoroutine(activeFadeRoutine);
+        if (canvasGroup != null)
+        {
+            activeFadeRoutine = StartCoroutine(FadeRoutine(0f));
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Dynamically scales tooltip height based on inner element dimensions and text height.
+    /// </summary>
+    public void AdjustLayoutHeight()
+    {
+        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+        if (rectTransform == null) return;
+
+        rectTransform.pivot = new Vector2(0f, 1f);
+
+        float width = rectTransform.rect.width;
+        if (width <= 0f) width = 297f;
+
+        // Position Top Header elements
+        float spriteW = 32f;
+        float spriteH = 24f;
+
+        if (itemTypeImage != null)
+        {
+            itemTypeImage.preserveAspect = true;
+            RectTransform rt = itemTypeImage.rectTransform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 0.5f);
+
+            if (itemTypeImage.sprite != null)
+            {
+                Rect sr = itemTypeImage.sprite.rect;
+                spriteW = Mathf.Round(sr.width * 2f);
+                spriteH = Mathf.Round(sr.height * 2f);
+            }
+
+            rt.sizeDelta = new Vector2(spriteW, spriteH);
+            rt.anchoredPosition = new Vector2(horizontalPadding, -(topPadding + (headerHeight * 0.5f)));
+        }
+
+        if (itemNameText != null)
+        {
+            RectTransform rt = itemNameText.rectTransform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            float nameStartX = horizontalPadding + spriteW + 10f;
+            rt.anchoredPosition = new Vector2(nameStartX, -topPadding - 2f);
+            rt.sizeDelta = new Vector2(width - (nameStartX + horizontalPadding + 32f), headerHeight);
+        }
+
+        if (itemTeirImage != null)
+        {
+            RectTransform rt = itemTeirImage.rectTransform;
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-horizontalPadding, -topPadding);
+        }
+
+        // Position & Calculate Description Height
+        float descHeight = 24f;
+        if (itemDescText != null)
+        {
+            RectTransform rt = itemDescText.rectTransform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            float descStartY = -(topPadding + headerHeight + 6f);
+            rt.anchoredPosition = new Vector2(horizontalPadding, descStartY);
+
+            float descAvailableWidth = width - (horizontalPadding * 2f);
+            itemDescText.textWrappingMode = TextWrappingModes.Normal;
+            Vector2 preferred = itemDescText.GetPreferredValues(itemDescText.text, descAvailableWidth, 0f);
+            descHeight = Mathf.Max(24f, preferred.y);
+            rt.sizeDelta = new Vector2(descAvailableWidth, descHeight);
+        }
+
+        // Position Bottom Price
+        if (itemPriceText != null)
+        {
+            RectTransform rt = itemPriceText.rectTransform;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+            rt.anchoredPosition = new Vector2(-horizontalPadding, bottomPadding);
+            rt.sizeDelta = new Vector2(width - (horizontalPadding * 2f), priceHeight);
+        }
+
+        // Total calculated height
+        float totalHeight = topPadding + headerHeight + 6f + descHeight + 10f + priceHeight + bottomPadding;
+        totalHeight = Mathf.Max(minTooltipHeight, totalHeight);
+        rectTransform.sizeDelta = new Vector2(width, totalHeight);
+    }
+
+    private void UpdatePositionToPointer()
+    {
+        if (rectTransform == null) return;
+
+        Vector2 mousePos = Input.mousePosition;
+
+        if (parentCanvas != null && parentCanvas.renderMode != RenderMode.WorldSpace)
+        {
+            RectTransform canvasRect = parentCanvas.transform as RectTransform;
+            if (canvasRect != null)
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mousePos, parentCanvas.worldCamera, out Vector2 mouseLocal);
+
+                Vector2 size = rectTransform.rect.size;
+                float halfW = canvasRect.rect.width * 0.5f;
+                float halfH = canvasRect.rect.height * 0.5f;
+
+                // Default: Tooltip top-left sits at the bottom-right of cursor
+                float posX = mouseLocal.x + offsetFromPointer.x;
+                float posY = mouseLocal.y + offsetFromPointer.y;
+
+                // Smart Screen Flip: If overflowing right canvas edge, flip to left of mouse
+                if (posX + size.x > halfW - 10f)
+                {
+                    posX = mouseLocal.x - size.x - 14f;
+                }
+
+                // Smart Screen Flip: If overflowing bottom canvas edge, flip to above mouse
+                if (posY - size.y < -halfH + 10f)
+                {
+                    posY = mouseLocal.y + size.y + 14f;
+                }
+
+                // Final clamp so it never clips off-screen in any resolution
+                posX = Mathf.Clamp(posX, -halfW + 10f, halfW - size.x - 10f);
+                posY = Mathf.Clamp(posY, -halfH + size.y + 10f, halfH - 10f);
+
+                rectTransform.localPosition = new Vector3(posX, posY, 0f);
+                return;
+            }
+        }
+
+        rectTransform.position = mousePos + offsetFromPointer;
+    }
+
+    private IEnumerator FadeRoutine(float targetAlpha)
+    {
+        if (canvasGroup == null) yield break;
+
+        float startAlpha = canvasGroup.alpha;
+        float elapsed = 0f;
+
+        while (elapsed < fadeDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, elapsed / fadeDuration);
+            yield return null;
+        }
+
+        canvasGroup.alpha = targetAlpha;
+        if (targetAlpha <= 0f)
+        {
+            canvasGroup.blocksRaycasts = false;
+        }
+        activeFadeRoutine = null;
+    }
+
+    public void SetupSprites(Sprite player, Sprite bartender, Sprite saloon, Sprite[] teirs)
+    {
+        playerTypeSprite = player;
+        bartenderTypeSprite = bartender;
+        saloonTypeSprite = saloon;
+        if (teirs != null) teirSprites = teirs;
+    }
+}

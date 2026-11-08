@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_SteadyHands
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: steady_hands
+  title: Steady Hands
+  category: 0
+  baseDescription: Tack grip gloves reduce tray wobble and inertia.
+  maxLevel: 3
+  levelCosts: 2d0000005f000000a0000000
+  levelDescriptions:
+  - Grippy gloves reduce tray wobble and inertia (-20% Wobble Rate).
+  - Firm balance reduces glass tremors (-40% Wobble Rate).
+  - Iron-still posture withstands chaotic bumps (-60% Wobble Rate).
+  defaultIcon: {fileID: -9090303533232742282, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  levelIcons: []

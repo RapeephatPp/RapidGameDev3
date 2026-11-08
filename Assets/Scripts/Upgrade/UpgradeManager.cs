@@ -78,18 +78,18 @@ public class UpgradeManager : MonoBehaviour
         HasUpgrade(UpgradeCardType.OutlawRaid) ? 3.0f :
         (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.6f : 1.0f));
     public int OutlawBountyMultiplier => activeContract != null ? activeContract.outlawBountyMultiplier : (HasUpgrade(UpgradeCardType.OutlawRaid) ? 2 : 1);
-    public float CustomerPatienceMultiplier => activeContract != null ? activeContract.customerPatienceMultiplier : (
+    public float CustomerPatienceMultiplier => (activeContract != null ? activeContract.customerPatienceMultiplier : (
         HasUpgrade(UpgradeCardType.ThirstyRush) ? 0.65f :
         (HasUpgrade(UpgradeCardType.HotheadRiot) ? 0.70f :
-        (HasUpgrade(UpgradeCardType.SmokySaloon) ? 0.75f : 1.0f)));
+        (HasUpgrade(UpgradeCardType.SmokySaloon) ? 0.75f : 1.0f)))) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.CustomerPatienceMultiplier : 1.0f);
 
     // --- Shared & Card-Specific Multipliers ---
-    public float WobbleRateMultiplier => activeContract != null ? activeContract.wobbleRateMultiplier : (
+    public float WobbleRateMultiplier => (activeContract != null ? activeContract.wobbleRateMultiplier : (
         HasUpgrade(UpgradeCardType.HeavyPour) ? 1.70f :
         (HasUpgrade(UpgradeCardType.CursedGoblets) ? 1.30f :
-        (HasUpgrade(UpgradeCardType.PartyNight) ? 1.25f : 1.0f)));
+        (HasUpgrade(UpgradeCardType.PartyNight) ? 1.25f : 1.0f)))) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.TrayWobbleMultiplier : 1.0f);
     public int BonusTraySlots => 0;
-    public float MoveSpeedMultiplier => HasUpgrade(UpgradeCardType.StickyBoots) ? 0.75f : 1.0f;
+    public float MoveSpeedMultiplier => (HasUpgrade(UpgradeCardType.StickyBoots) ? 0.75f : 1.0f) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.BootSpeedMultiplier : 1.0f);
     public float JumpForceMultiplier => HasUpgrade(UpgradeCardType.StickyBoots) ? 0.82f : 1.0f;
     public float GunKnockbackMultiplier => HasUpgrade(UpgradeCardType.HighProofRecoil) ? 3.2f : 1.0f;
 
@@ -98,10 +98,10 @@ public class UpgradeManager : MonoBehaviour
     public int ExtraSmokerBounty => HasUpgrade(UpgradeCardType.SmokySaloon) ? 20 : 0;
     public int ExtraThiefBounty => HasUpgrade(UpgradeCardType.DineAndDashSpree) ? 25 : 0;
 
-    public float TipMultiplier => activeContract != null ? activeContract.tipMultiplier : (
+    public float TipMultiplier => (activeContract != null ? activeContract.tipMultiplier : (
         HasUpgrade(UpgradeCardType.HotheadRiot) || HasUpgrade(UpgradeCardType.TrainTremors) ? 1.45f :
         (HasUpgrade(UpgradeCardType.SlipperyVarnish) || HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.35f :
-        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 1.20f : 1.0f)));
+        (HasUpgrade(UpgradeCardType.ThirstyRush) ? 1.20f : 1.0f)))) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.DecorTipMultiplier : 1.0f);
     public float BartenderPrepMultiplier => 1.0f;
     public float RecoilPenaltyMultiplier => activeContract != null ? activeContract.recoilPenaltyMultiplier : (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.8f : 1.0f);
     public float EnemySlowDurationMultiplier => 1.0f;

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_UprightPiano
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: upright_piano
+  title: Upright Piano
+  category: 2
+  baseDescription: Lively piano tunes keep patrons relaxed and patient.
+  maxLevel: 3
+  levelCosts: 410000008c000000f0000000
+  levelDescriptions:
+  - Lively honky-tonk tunes soothe customers (+15% Customer Patience).
+  - Upbeat melodies keep the saloon calm (+30% Customer Patience).
+  - Masterful ragtime harmonies (+50% Customer Patience).
+  defaultIcon: {fileID: -5083674845990350414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  levelIcons: []

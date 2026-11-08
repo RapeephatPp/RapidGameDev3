@@ -42,12 +42,17 @@ Material:
     m_Ints: []
     m_Floats:
     - _EnableExternalAlpha: 0
+    - _GlintSparkle: 2
+    - _MirrorDistortion: 0.02
+    - _MirrorReflection: 0.35
+    - _ParallaxShift: 0.85
     - _RippleDensity: 18
-    - _RippleSpeed: 2.5
+    - _RippleSpeed: 1.5
     - _SpecularStrength: 0.45
     - _ZWrite: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _LightColor: {r: 1, g: 0.92, b: 0.72, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
     - _SpriteRect: {r: 0, g: 0, b: 1, a: 1}
   m_BuildTextureStacks: []
