@@ -30,6 +30,8 @@ public class AudioAutoTriggers : MonoBehaviour
         public SoundId sound;
         [Tooltip("Ignore repeats within this many seconds")]
         public float cooldown = 0.3f;
+        [Tooltip("Wait this many seconds before playing (e.g. the stamp slams a moment after the notebook opens)")]
+        public float delay = 0f;
         [NonSerialized] public float lastFired = -999f;
     }
 
@@ -172,7 +174,9 @@ public class AudioAutoTriggers : MonoBehaviour
             new Rule { nameContains = "Customer", trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.DoorSwing, cooldown = 0.4f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.RestartMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
-            new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.DayEnd, cooldown = 0.5f },
+            new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.Win, cooldown = 0.5f },
+            // stamp slam: set nameContains to the real stamp object name. If the stamp is never enabled/disabled, use nameContains = DaySummaryPanel with a delay instead
+            new Rule { nameContains = "Stamp", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.Stamp, cooldown = 0.5f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.CardFlip, cooldown = 0.5f },
             new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.PauseOpen, cooldown = 0.3f },
             new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.PauseClose, cooldown = 0.3f },
@@ -388,15 +392,8 @@ public class AudioAutoTriggers : MonoBehaviour
             if (Time.unscaledTime - r.lastFired < r.cooldown) continue;
 
             r.lastFired = Time.unscaledTime;
-            switch (r.action)
-            {
-                case Action.Play: AudioManager.Play(r.sound); break;
-                case Action.PlayMusic: AudioManager.PlayMusic(r.sound); break;
-                case Action.StopMusic: AudioManager.StopMusic(); break;
-                case Action.PlayLoop: AudioManager.PlayLoop(r.sound); break;
-                case Action.StopLoop: AudioManager.StopLoop(r.sound); break;
-                case Action.RestartMusic: AudioManager.RestartMusic(r.sound); break;
-            }
+            if (r.delay > 0f) StartCoroutine(RunLater(r.action, r.sound, r.delay));
+            else RunAction(r.action, r.sound);
         }
     }
 

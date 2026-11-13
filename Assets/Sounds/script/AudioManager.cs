@@ -26,7 +26,7 @@ public enum SoundId
     PickUpWood, PickUpCeramic, BreakWood, BreakCeramic, ClinkWood, ClinkCeramic,
     PlayerHurt, NpcStun, CardFlip, CardSelect, Pour,
     BreakOdd,
-    PauseOpen, PauseClose
+    PauseOpen, PauseClose,Stamp
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }
