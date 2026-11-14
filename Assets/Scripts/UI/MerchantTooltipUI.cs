@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -16,6 +17,9 @@ public class MerchantTooltipUI : MonoBehaviour
     [Header("Core References")]
     [SerializeField] private CanvasGroup canvasGroup;
     [SerializeField] private RectTransform rectTransform;
+    [SerializeField] private Shadow tooltipShadow;
+    [SerializeField] private Canvas parentCanvas;
+    [SerializeField] private RectTransform parentCanvasRect;
 
     [Header("UI Element References (From Hierarchy)")]
     [SerializeField] private TextMeshProUGUI itemNameText;
@@ -51,7 +55,6 @@ public class MerchantTooltipUI : MonoBehaviour
 
     private Coroutine activeFadeRoutine = null;
     private bool isVisible = false;
-    private Canvas parentCanvas = null;
 
     private void Awake()
     {
@@ -59,17 +62,25 @@ public class MerchantTooltipUI : MonoBehaviour
         if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
         if (rectTransform != null) rectTransform.pivot = new Vector2(0f, 1f);
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (tooltipShadow == null) tooltipShadow = GetComponent<Shadow>();
 
-        Shadow tooltipShadow = GetComponent<Shadow>();
         if (tooltipShadow != null)
         {
             tooltipShadow.effectDistance = new Vector2(6f, -8f);
             tooltipShadow.effectColor = new Color(0.06f, 0.03f, 0.01f, 0.55f);
         }
 
-        AutoFindChildren();
+        if (parentCanvas == null) parentCanvas = GetComponentInParent<Canvas>();
+        if (parentCanvasRect == null && parentCanvas != null)
+        {
+            parentCanvasRect = parentCanvas.transform as RectTransform;
+        }
 
-        parentCanvas = GetComponentInParent<Canvas>();
+        if (itemPriceText != null)
+        {
+            itemPriceText.margin = Vector4.zero;
+        }
+
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;
@@ -79,39 +90,6 @@ public class MerchantTooltipUI : MonoBehaviour
         else
         {
             gameObject.SetActive(false);
-        }
-    }
-
-    private void AutoFindChildren()
-    {
-        if (itemNameText == null)
-        {
-            Transform t = transform.Find("ItemName");
-            if (t != null) itemNameText = t.GetComponent<TextMeshProUGUI>();
-        }
-        if (itemDescText == null)
-        {
-            Transform t = transform.Find("ItemDesc");
-            if (t != null) itemDescText = t.GetComponent<TextMeshProUGUI>();
-        }
-        if (itemPriceText == null)
-        {
-            Transform t = transform.Find("ItemPrice");
-            if (t != null) itemPriceText = t.GetComponent<TextMeshProUGUI>();
-        }
-        if (itemPriceText != null)
-        {
-            itemPriceText.margin = Vector4.zero;
-        }
-        if (itemTeirImage == null)
-        {
-            Transform t = transform.Find("ItemTeir");
-            if (t != null) itemTeirImage = t.GetComponent<Image>();
-        }
-        if (itemTypeImage == null)
-        {
-            Transform t = transform.Find("ItemType");
-            if (t != null) itemTypeImage = t.GetComponent<Image>();
         }
     }
 
@@ -132,8 +110,6 @@ public class MerchantTooltipUI : MonoBehaviour
     public void Show(MerchantUpgradeData data, int currentLevel, int currentBank)
     {
         if (data == null) return;
-
-        AutoFindChildren();
 
         int targetLevel = currentLevel + 1;
         bool isMax = targetLevel > data.maxLevel;
@@ -359,11 +335,11 @@ public class MerchantTooltipUI : MonoBehaviour
     {
         if (rectTransform == null) return;
 
-        Vector2 mousePos = Input.mousePosition;
+        Vector2 mousePos = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 
         if (parentCanvas != null && parentCanvas.renderMode != RenderMode.WorldSpace)
         {
-            RectTransform canvasRect = parentCanvas.transform as RectTransform;
+            RectTransform canvasRect = parentCanvasRect != null ? parentCanvasRect : parentCanvas.transform as RectTransform;
             if (canvasRect != null)
             {
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mousePos, parentCanvas.worldCamera, out Vector2 mouseLocal);
@@ -453,4 +429,49 @@ public class MerchantTooltipUI : MonoBehaviour
         saloonTypeSprite = saloon;
         if (teirs != null) teirSprites = teirs;
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Auto-Find Children (Editor Only)")]
+    public void AutoFindChildren()
+    {
+        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (tooltipShadow == null) tooltipShadow = GetComponent<Shadow>();
+        if (parentCanvas == null) parentCanvas = GetComponentInParent<Canvas>();
+        if (parentCanvas != null && parentCanvasRect == null)
+        {
+            parentCanvasRect = parentCanvas.transform as RectTransform;
+        }
+
+        if (itemNameText == null)
+        {
+            Transform t = transform.Find("ItemName");
+            if (t != null) itemNameText = t.GetComponent<TextMeshProUGUI>();
+        }
+        if (itemDescText == null)
+        {
+            Transform t = transform.Find("ItemDesc");
+            if (t != null) itemDescText = t.GetComponent<TextMeshProUGUI>();
+        }
+        if (itemPriceText == null)
+        {
+            Transform t = transform.Find("ItemPrice");
+            if (t != null) itemPriceText = t.GetComponent<TextMeshProUGUI>();
+        }
+        if (itemPriceText != null)
+        {
+            itemPriceText.margin = Vector4.zero;
+        }
+        if (itemTeirImage == null)
+        {
+            Transform t = transform.Find("ItemTeir");
+            if (t != null) itemTeirImage = t.GetComponent<Image>();
+        }
+        if (itemTypeImage == null)
+        {
+            Transform t = transform.Find("ItemType");
+            if (t != null) itemTypeImage = t.GetComponent<Image>();
+        }
+    }
+#endif
 }

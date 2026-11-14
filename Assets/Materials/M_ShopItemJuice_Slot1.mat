@@ -32,12 +32,12 @@ Material:
     m_Floats:
     - _ColorMask: 15
     - _FlashAmount: 0
-    - _GleamIntensity: 0
+    - _GleamIntensity: 4.2139906e-27
     - _GleamSpeed: 2.6
     - _GleamWidth: 0.12
-    - _OutlineAmount: 0
+    - _OutlineAmount: 4.7776924e-31
     - _OutlineThickness: 1.25
-    - _RealTime: 139.04121
+    - _RealTime: 28.503115
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
@@ -49,6 +49,6 @@ Material:
     - _FlashColor: {r: 1, g: 0.22, b: 0.22, a: 1}
     - _GleamColor: {r: 1, g: 0.95, b: 0.78, a: 0.35}
     - _OutlineColor: {r: 1, g: 0.9, b: 0.42, a: 1}
-    - _SpriteUVRect: {r: 0.015625, g: 0.6816406, b: 0.25, a: 0.80078125}
+    - _SpriteUVRect: {r: 0.28515625, g: 0.0078125, b: 0.51953125, a: 0.12695312}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

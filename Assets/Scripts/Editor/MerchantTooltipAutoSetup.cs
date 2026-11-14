@@ -187,8 +187,16 @@ public static class MerchantTooltipAutoSetup
             }
 
             tooltip.SetupSprites(player, bartender, saloon, teirs);
+            tooltip.AutoFindChildren();
             EditorUtility.SetDirty(tooltip);
             sceneModified = true;
+        }
+
+        MerchantNPCInteractable merchantNpc = Object.FindAnyObjectByType<MerchantNPCInteractable>(FindObjectsInactive.Include);
+        if (merchantNpc != null)
+        {
+            merchantNpc.AutoFindReferences();
+            EditorUtility.SetDirty(merchantNpc);
         }
 
         if (sharedPixelFont == null)
@@ -252,6 +260,164 @@ public static class MerchantTooltipAutoSetup
                 dzImg.raycastTarget = true;
             }
 
+            // 1. Ensure PocketRoot
+            Transform pocketTr = dropZone.transform.Find("PocketRoot");
+            RectTransform pocketRt = pocketTr as RectTransform;
+            if (pocketRt == null)
+            {
+                GameObject pObj = new GameObject("PocketRoot", typeof(RectTransform));
+                pObj.layer = 5;
+                pocketRt = pObj.GetComponent<RectTransform>();
+                pocketRt.SetParent(dropZone.transform, false);
+                sceneModified = true;
+            }
+            pocketRt.anchorMin = new Vector2(0.5f, 0.5f);
+            pocketRt.anchorMax = new Vector2(0.5f, 0.5f);
+            pocketRt.pivot = new Vector2(0.5f, 0.5f);
+            pocketRt.anchoredPosition = new Vector2(0f, 60f);
+            pocketRt.sizeDelta = new Vector2(270f, 360f);
+
+            // 2. Ensure PocketBackdrop (Dark leather/velvet cavity)
+            Transform backTr = pocketRt.Find("PocketBackdrop");
+            Image backImg = backTr != null ? backTr.GetComponent<Image>() : null;
+            if (backImg == null)
+            {
+                GameObject bObj = new GameObject("PocketBackdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                bObj.layer = 5;
+                RectTransform bRt = bObj.GetComponent<RectTransform>();
+                bRt.SetParent(pocketRt, false);
+                backImg = bObj.GetComponent<Image>();
+                sceneModified = true;
+            }
+            RectTransform backRt = backImg.rectTransform;
+            backRt.anchorMin = Vector2.zero;
+            backRt.anchorMax = Vector2.one;
+            backRt.sizeDelta = Vector2.zero;
+            backRt.anchoredPosition = Vector2.zero;
+            Sprite backSprite = spriteMap.TryGetValue("UIElements_15", out var s15) ? s15 : null;
+            if (backSprite != null)
+            {
+                backImg.sprite = backSprite;
+                backImg.type = Image.Type.Sliced;
+            }
+            backImg.color = new Color(0.10f, 0.06f, 0.035f, 0.94f);
+            backImg.raycastTarget = false;
+
+            // 3. Ensure PocketMouth (Entry slot with RectMask2D where items slide in)
+            Transform mouthTr = pocketRt.Find("PocketMouth");
+            RectTransform mouthRt = mouthTr as RectTransform;
+            if (mouthRt == null)
+            {
+                GameObject mObj = new GameObject("PocketMouth", typeof(RectTransform), typeof(RectMask2D));
+                mObj.layer = 5;
+                mouthRt = mObj.GetComponent<RectTransform>();
+                mouthRt.SetParent(pocketRt, false);
+                sceneModified = true;
+            }
+            mouthRt.anchorMin = new Vector2(0.5f, 0.5f);
+            mouthRt.anchorMax = new Vector2(0.5f, 0.5f);
+            mouthRt.pivot = new Vector2(0.5f, 0.5f);
+            mouthRt.anchoredPosition = new Vector2(0f, 40f);
+            mouthRt.sizeDelta = new Vector2(230f, 260f);
+
+            // 4. Ensure PocketFrontFlap (Stitched leather front rim covering the lower half)
+            Transform flapTr = pocketRt.Find("PocketFrontFlap");
+            Image flapImg = flapTr != null ? flapTr.GetComponent<Image>() : null;
+            if (flapImg == null)
+            {
+                GameObject fObj = new GameObject("PocketFrontFlap", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                fObj.layer = 5;
+                RectTransform fRt = fObj.GetComponent<RectTransform>();
+                fRt.SetParent(pocketRt, false);
+                flapImg = fObj.GetComponent<Image>();
+                sceneModified = true;
+            }
+            RectTransform flapRt = flapImg.rectTransform;
+            flapRt.anchorMin = new Vector2(0.5f, 0.5f);
+            flapRt.anchorMax = new Vector2(0.5f, 0.5f);
+            flapRt.pivot = new Vector2(0.5f, 0.5f);
+            flapRt.anchoredPosition = new Vector2(0f, -55f);
+            flapRt.sizeDelta = new Vector2(266f, 230f);
+            if (backSprite != null)
+            {
+                flapImg.sprite = backSprite;
+                flapImg.type = Image.Type.Sliced;
+            }
+            flapImg.color = new Color(0.26f, 0.16f, 0.10f, 1f); // Rich warm leather
+            flapImg.raycastTarget = false;
+
+            // 5. Ensure PocketStitchRim across the front flap lip
+            Transform stitchTr = flapRt.Find("PocketStitchRim");
+            Image stitchImg = stitchTr != null ? stitchTr.GetComponent<Image>() : null;
+            if (stitchImg == null)
+            {
+                GameObject sObj = new GameObject("PocketStitchRim", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                sObj.layer = 5;
+                RectTransform sRt = sObj.GetComponent<RectTransform>();
+                sRt.SetParent(flapRt, false);
+                stitchImg = sObj.GetComponent<Image>();
+                sceneModified = true;
+            }
+            RectTransform stitchRt = stitchImg.rectTransform;
+            stitchRt.anchorMin = new Vector2(0.5f, 1f);
+            stitchRt.anchorMax = new Vector2(0.5f, 1f);
+            stitchRt.pivot = new Vector2(0.5f, 0.5f);
+            stitchRt.anchoredPosition = new Vector2(0f, -4f);
+            stitchRt.sizeDelta = new Vector2(258f, 14f);
+            Sprite stitchSprite = spriteMap.TryGetValue("UIElements_9", out var s9) ? s9 : null;
+            if (stitchSprite != null)
+            {
+                stitchImg.sprite = stitchSprite;
+                stitchImg.type = Image.Type.Sliced;
+            }
+            stitchImg.color = new Color(0.85f, 0.72f, 0.45f, 0.90f);
+            stitchImg.raycastTarget = false;
+
+            // 6. Ensure Left and Right Rivets on the flap rim
+            Sprite rivetSprite = spriteMap.TryGetValue("UIElements_5", out var s5) ? s5 : null;
+
+            Transform rLTr = flapRt.Find("Rivet_L");
+            Image rLImg = rLTr != null ? rLTr.GetComponent<Image>() : null;
+            if (rLImg == null)
+            {
+                GameObject rlObj = new GameObject("Rivet_L", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                rlObj.layer = 5;
+                RectTransform rlRt = rlObj.GetComponent<RectTransform>();
+                rlRt.SetParent(flapRt, false);
+                rLImg = rlObj.GetComponent<Image>();
+                sceneModified = true;
+            }
+            RectTransform rlRect = rLImg.rectTransform;
+            rlRect.anchorMin = new Vector2(0f, 1f);
+            rlRect.anchorMax = new Vector2(0f, 1f);
+            rlRect.pivot = new Vector2(0.5f, 0.5f);
+            rlRect.anchoredPosition = new Vector2(14f, -4f);
+            rlRect.sizeDelta = new Vector2(10f, 10f);
+            if (rivetSprite != null) rLImg.sprite = rivetSprite;
+            rLImg.color = new Color(1.0f, 0.88f, 0.42f, 1f);
+            rLImg.raycastTarget = false;
+
+            Transform rRTr = flapRt.Find("Rivet_R");
+            Image rRImg = rRTr != null ? rRTr.GetComponent<Image>() : null;
+            if (rRImg == null)
+            {
+                GameObject rrObj = new GameObject("Rivet_R", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                rrObj.layer = 5;
+                RectTransform rrRt = rrObj.GetComponent<RectTransform>();
+                rrRt.SetParent(flapRt, false);
+                rRImg = rrObj.GetComponent<Image>();
+                sceneModified = true;
+            }
+            RectTransform rrRect = rRImg.rectTransform;
+            rrRect.anchorMin = new Vector2(1f, 1f);
+            rrRect.anchorMax = new Vector2(1f, 1f);
+            rrRect.pivot = new Vector2(0.5f, 0.5f);
+            rrRect.anchoredPosition = new Vector2(-14f, -4f);
+            rrRect.sizeDelta = new Vector2(10f, 10f);
+            if (rivetSprite != null) rRImg.sprite = rivetSprite;
+            rRImg.color = new Color(1.0f, 0.88f, 0.42f, 1f);
+            rRImg.raycastTarget = false;
+
             // Ensure ContentRoot
             Transform contentTr = dropZone.transform.Find("ContentRoot");
             RectTransform contentRt = contentTr as RectTransform;
@@ -266,8 +432,8 @@ public static class MerchantTooltipAutoSetup
             contentRt.anchorMin = new Vector2(0.5f, 0.5f);
             contentRt.anchorMax = new Vector2(0.5f, 0.5f);
             contentRt.pivot = new Vector2(0.5f, 0.5f);
-            contentRt.anchoredPosition = Vector2.zero;
-            contentRt.sizeDelta = new Vector2(300f, 200f);
+            contentRt.anchoredPosition = new Vector2(0f, -200f);
+            contentRt.sizeDelta = new Vector2(300f, 120f);
 
             // Ensure HeaderText
             Transform headTr = contentRt.Find("HeaderText");
@@ -285,11 +451,11 @@ public static class MerchantTooltipAutoSetup
             headRect.anchorMin = new Vector2(0.5f, 0.5f);
             headRect.anchorMax = new Vector2(0.5f, 0.5f);
             headRect.pivot = new Vector2(0.5f, 0.5f);
-            headRect.anchoredPosition = new Vector2(0f, 25f);
-            headRect.sizeDelta = new Vector2(280f, 40f);
+            headRect.anchoredPosition = new Vector2(0f, 18f);
+            headRect.sizeDelta = new Vector2(280f, 36f);
             if (sharedPixelFont != null) headTmp.font = sharedPixelFont;
-            headTmp.text = "DRAG HERE TO BUY";
-            headTmp.fontSize = 24f;
+            headTmp.text = "DROP IN POCKET TO BUY";
+            headTmp.fontSize = 20f;
             headTmp.alignment = TextAlignmentOptions.Center;
             headTmp.color = new Color(1.0f, 0.85f, 0.35f, 1f);
             headTmp.raycastTarget = false;
@@ -310,11 +476,11 @@ public static class MerchantTooltipAutoSetup
             subRect.anchorMin = new Vector2(0.5f, 0.5f);
             subRect.anchorMax = new Vector2(0.5f, 0.5f);
             subRect.pivot = new Vector2(0.5f, 0.5f);
-            subRect.anchoredPosition = new Vector2(0f, -20f);
-            subRect.sizeDelta = new Vector2(280f, 32f);
+            subRect.anchoredPosition = new Vector2(0f, -18f);
+            subRect.sizeDelta = new Vector2(280f, 28f);
             if (sharedPixelFont != null) subTmp.font = sharedPixelFont;
             subTmp.text = "Drop item to purchase";
-            subTmp.fontSize = 16f;
+            subTmp.fontSize = 15f;
             subTmp.alignment = TextAlignmentOptions.Center;
             subTmp.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
             subTmp.raycastTarget = false;
@@ -335,7 +501,7 @@ public static class MerchantTooltipAutoSetup
             fbRect.anchorMin = new Vector2(0.5f, 0.5f);
             fbRect.anchorMax = new Vector2(0.5f, 0.5f);
             fbRect.pivot = new Vector2(0.5f, 0.5f);
-            fbRect.anchoredPosition = new Vector2(0f, 100f);
+            fbRect.anchoredPosition = new Vector2(0f, 150f);
             fbRect.sizeDelta = new Vector2(300f, 36f);
             if (sharedPixelFont != null) fbTmp.font = sharedPixelFont;
             fbTmp.text = "+ PURCHASED!";
@@ -345,7 +511,22 @@ public static class MerchantTooltipAutoSetup
             fbTmp.raycastTarget = false;
             fbTmp.gameObject.SetActive(false);
 
-            dropZone.SetupReferences(dzRt, dzCg, dzImg, dashedOutlineMat, contentRt, headTmp, subTmp, fbTmp);
+            dropZone.SetupReferences(
+                dzRt,
+                dzCg,
+                dzImg,
+                dashedOutlineMat,
+                contentRt,
+                headTmp,
+                subTmp,
+                fbTmp,
+                pocketRt,
+                mouthRt,
+                backImg,
+                flapImg,
+                stitchImg,
+                rLImg,
+                rRImg);
             EditorUtility.SetDirty(dropZone);
             sceneModified = true;
 
@@ -353,14 +534,16 @@ public static class MerchantTooltipAutoSetup
             MerchantShopManager shopManager = Object.FindAnyObjectByType<MerchantShopManager>(FindObjectsInactive.Include);
             if (shopManager != null)
             {
+                shopManager.EnsureUIElements(shopPanel);
                 var so = new SerializedObject(shopManager);
                 var dzProp = so.FindProperty("checkoutDropZone");
                 if (dzProp != null && dzProp.objectReferenceValue != dropZone)
                 {
                     dzProp.objectReferenceValue = dropZone;
                     so.ApplyModifiedProperties();
-                    sceneModified = true;
                 }
+                EditorUtility.SetDirty(shopManager);
+                sceneModified = true;
             }
         }
 
@@ -739,9 +922,10 @@ public static class MerchantTooltipAutoSetup
         }
 
         // Ensure Shadows on item, tagBadge, pegVis in Edit Mode
+        Shadow itemSh = null;
         if (itemImg != null)
         {
-            Shadow itemSh = itemImg.GetComponent<Shadow>();
+            itemSh = itemImg.GetComponent<Shadow>();
             if (itemSh == null)
             {
                 itemSh = Undo.AddComponent<Shadow>(itemImg.gameObject);
@@ -755,9 +939,10 @@ public static class MerchantTooltipAutoSetup
             }
         }
 
+        Shadow badgeSh = null;
         if (tagBadgeRt != null)
         {
-            Shadow badgeSh = tagBadgeRt.GetComponent<Shadow>();
+            badgeSh = tagBadgeRt.GetComponent<Shadow>();
             if (badgeSh == null)
             {
                 badgeSh = Undo.AddComponent<Shadow>(tagBadgeRt.gameObject);
@@ -771,9 +956,10 @@ public static class MerchantTooltipAutoSetup
             }
         }
 
+        Shadow pegSh = null;
         if (pegVisRt != null)
         {
-            Shadow pegSh = pegVisRt.GetComponent<Shadow>();
+            pegSh = pegVisRt.GetComponent<Shadow>();
             if (pegSh == null)
             {
                 pegSh = Undo.AddComponent<Shadow>(pegVisRt.gameObject);
@@ -865,6 +1051,9 @@ public static class MerchantTooltipAutoSetup
             soldStampObj.SetActive(slotUI.IsSoldOut);
         }
 
+        Canvas rootCanvas = slotUI.GetComponentInParent<Canvas>();
+        RectTransform canvasRt = rootCanvas != null ? rootCanvas.transform as RectTransform : null;
+
         slotUI.BindHierarchyReferences(
             slotIdx,
             pegRt,
@@ -877,7 +1066,12 @@ public static class MerchantTooltipAutoSetup
             tagBadgeRt,
             tagPriceTmp,
             slotMat,
-            soldStampObj);
+            soldStampObj,
+            itemSh,
+            badgeSh,
+            pegSh,
+            rootCanvas,
+            canvasRt);
 
         if (pegVisRt != null)
         {

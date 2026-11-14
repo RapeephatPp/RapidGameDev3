@@ -101,12 +101,15 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private Vector3 itemOriginalLocalPos = Vector3.zero;
     private Quaternion itemOriginalLocalRot = Quaternion.identity;
     private Vector3 itemOriginalLocalScale = Vector3.one;
-    private Canvas rootCanvas = null;
-    private RectTransform canvasRectTransform = null;
 
-    // Dynamic Shadow & Shader Material Instances
-    private Shadow itemShadow = null;
-    private Shadow badgeShadow = null;
+    [Header("Canvas & Shadow References (Assign in Inspector)")]
+    [SerializeField] private Canvas rootCanvas = null;
+    [SerializeField] private RectTransform canvasRectTransform = null;
+    [SerializeField] private Shadow itemShadow = null;
+    [SerializeField] private Shadow badgeShadow = null;
+    [SerializeField] private Shadow pegShadow = null;
+
+    // Dynamic Shader Material Instance (points to pre-saved asset)
     private Material itemJuiceMaterial = null;
     private float currentOutlineAmount = 0f;
     private float currentGleamAmount = 0f;
@@ -143,7 +146,6 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
     private void Awake()
     {
-        AutoFindReferences();
         EnsureShadowsAndShaderMaterial();
 
         // Migrate legacy -16 or -40 rest angle to 2-joint articulated (-24 string + -28 badge)
@@ -168,8 +170,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         angleTag = priceTagRestAngle;
         angleTagBadge = priceTagBadgeRestAngle;
 
-        rootCanvas = GetComponentInParent<Canvas>();
-        if (rootCanvas != null)
+        if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas != null && canvasRectTransform == null)
         {
             canvasRectTransform = rootCanvas.transform as RectTransform;
         }
@@ -186,97 +188,12 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         itemJuiceMaterial = null;
     }
 
-    private void AutoFindReferences()
-    {
-        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
-        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
-
-        if (ropeBone1 == null)
-        {
-            Transform b1 = transform.Find("RopeBone_1");
-            if (b1 != null) ropeBone1 = b1 as RectTransform;
-        }
-
-        if (ropeBone2 == null && ropeBone1 != null)
-        {
-            Transform b2 = ropeBone1.Find("RopeBone_2");
-            if (b2 != null) ropeBone2 = b2 as RectTransform;
-        }
-
-        if (itemHook == null)
-        {
-            if (ropeBone2 != null)
-            {
-                Transform ih = ropeBone2.Find("ItemImage");
-                if (ih == null && ropeBone2.childCount > 0)
-                {
-                    for (int i = 0; i < ropeBone2.childCount; i++)
-                    {
-                        Transform c = ropeBone2.GetChild(i);
-                        if (c.name.StartsWith("Item"))
-                        {
-                            ih = c;
-                            break;
-                        }
-                    }
-                }
-                if (ih != null) itemHook = ih as RectTransform;
-            }
-
-            if (itemHook == null)
-            {
-                for (int i = 0; i < transform.childCount; i++)
-                {
-                    Transform c = transform.GetChild(i);
-                    if (c.name.StartsWith("Item"))
-                    {
-                        itemHook = c as RectTransform;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (itemIconImage == null && itemHook != null)
-        {
-            itemIconImage = itemHook.GetComponent<Image>();
-        }
-
-        if (priceTagRootRect == null && itemHook != null)
-        {
-            Transform pt = itemHook.Find("PriceTag_Root");
-            if (pt != null) priceTagRootRect = pt as RectTransform;
-        }
-
-        if (priceTagRoot == null && priceTagRootRect != null)
-        {
-            priceTagRoot = priceTagRootRect.gameObject;
-        }
-
-        if (priceTagBadgeRect == null && priceTagRootRect != null)
-        {
-            Transform badge = priceTagRootRect.Find("TagBadge");
-            if (badge != null) priceTagBadgeRect = badge as RectTransform;
-        }
-
-        if (priceTagText == null && priceTagRootRect != null)
-        {
-            priceTagText = priceTagRootRect.GetComponentInChildren<TextMeshProUGUI>(true);
-        }
-
-        if (soldOutStamp == null && ropeBone2 != null)
-        {
-            Transform stamp = ropeBone2.Find("SoldOutStamp");
-            if (stamp != null) soldOutStamp = stamp.gameObject;
-        }
-    }
-
     private void EnsureShadowsAndShaderMaterial()
     {
         // 1. Item Drop Shadow
         if (itemIconImage != null)
         {
-            itemShadow = itemIconImage.GetComponent<Shadow>();
+            if (itemShadow == null) itemShadow = itemIconImage.GetComponent<Shadow>();
             if (itemShadow != null)
             {
                 itemShadow.effectDistance = restingShadowOffset;
@@ -313,7 +230,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         // 2. Price Tag Badge Drop Shadow
         if (priceTagBadgeRect != null)
         {
-            badgeShadow = priceTagBadgeRect.GetComponent<Shadow>();
+            if (badgeShadow == null) badgeShadow = priceTagBadgeRect.GetComponent<Shadow>();
             if (badgeShadow != null)
             {
                 badgeShadow.effectDistance = new Vector2(3f, -4f);
@@ -321,16 +238,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             }
         }
 
-        // 3. Peg & Rope Shadows
-        Transform pegVis = transform.Find("PegVisual");
-        if (pegVis != null)
+        // 3. Peg Drop Shadow
+        if (pegShadow != null)
         {
-            Shadow pegSh = pegVis.GetComponent<Shadow>();
-            if (pegSh != null)
-            {
-                pegSh.effectDistance = new Vector2(3f, -5f);
-                pegSh.effectColor = new Color(0.08f, 0.04f, 0.01f, 0.45f);
-            }
+            pegShadow.effectDistance = new Vector2(3f, -5f);
+            pegShadow.effectColor = new Color(0.08f, 0.04f, 0.01f, 0.45f);
         }
     }
 
@@ -699,19 +611,52 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         velBone1 += pluckDir * 35f;
         velBone2 += pluckDir * 55f;
 
-        float duration = 0.35f;
+        // If checkout drop zone has pocket mouth, reparent into pocket mouth container
+        // so the item renders behind PocketFrontFlap as it slides down into the pocket!
+        if (MerchantCheckoutDropZone.Instance != null && MerchantCheckoutDropZone.Instance.PocketMouth != null)
+        {
+            dragTarget.SetParent(MerchantCheckoutDropZone.Instance.PocketMouth, true);
+        }
+
+        float duration = 0.38f;
         float elapsed = 0f;
+        bool triggeredGulp = false;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
 
-            // Ease-in cubic curve for smooth suck-in acceleration into the shadow
-            float easeT = t * t * t;
-            dragTarget.position = Vector3.Lerp(startWorldPos, targetDropPos, easeT);
-            dragTarget.localScale = Vector3.Lerp(startScale, Vector3.zero, easeT);
-            dragTarget.localRotation = startRot * Quaternion.Euler(0f, 0f, t * 160f);
+            // Phase 1 (0 -> 0.55): Arcs smoothly to pocket mouth slit, tilting to align with pocket angle (-14°)
+            // Phase 2 (0.55 -> 1.0): Slides downward into the pocket slit behind the front leather flap
+            if (t < 0.55f)
+            {
+                float t1 = t / 0.55f;
+                float ease1 = Mathf.SmoothStep(0f, 1f, t1);
+                dragTarget.position = Vector3.Lerp(startWorldPos, targetDropPos + new Vector3(0f, 15f, 0f), ease1);
+                dragTarget.localRotation = Quaternion.Slerp(startRot, Quaternion.Euler(0f, 0f, -14f), ease1);
+                dragTarget.localScale = Vector3.Lerp(startScale, Vector3.one * 0.90f, ease1);
+            }
+            else
+            {
+                float t2 = (t - 0.55f) / 0.45f;
+                float ease2 = t2 * t2; // accelerating slide into pouch
+                Vector3 mouthPos = targetDropPos + new Vector3(0f, 15f, 0f);
+                Vector3 deepPocketPos = targetDropPos - new Vector3(0f, 75f, 0f); // slides 75px down into pocket!
+
+                dragTarget.position = Vector3.Lerp(mouthPos, deepPocketPos, ease2);
+                dragTarget.localRotation = Quaternion.Euler(0f, 0f, -14f - t2 * 6f);
+                dragTarget.localScale = Vector3.Lerp(Vector3.one * 0.90f, Vector3.zero, ease2);
+
+                if (!triggeredGulp && t > 0.65f)
+                {
+                    triggeredGulp = true;
+                    if (MerchantCheckoutDropZone.Instance != null)
+                    {
+                        MerchantCheckoutDropZone.Instance.PlayPocketGulpAnimation();
+                    }
+                }
+            }
 
             yield return null;
         }
@@ -1060,7 +1005,12 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         RectTransform tagBadgeRt,
         TextMeshProUGUI tagText,
         Material slotMat = null,
-        GameObject soldStamp = null)
+        GameObject soldStamp = null,
+        Shadow itemShad = null,
+        Shadow badgeShad = null,
+        Shadow pegShad = null,
+        Canvas canvas = null,
+        RectTransform canvasRt = null)
     {
         slotIndex = slot;
         rectTransform = rt;
@@ -1072,19 +1022,20 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         priceTagRootRect = tagRootRt;
         priceTagBadgeRect = tagBadgeRt;
         priceTagText = tagText;
-        if (slotMat != null)
-        {
-            itemSlotMaterial = slotMat;
-        }
-        if (soldStamp != null)
-        {
-            soldOutStamp = soldStamp;
-        }
+        if (slotMat != null) itemSlotMaterial = slotMat;
+        if (soldStamp != null) soldOutStamp = soldStamp;
+        if (itemShad != null) itemShadow = itemShad;
+        if (badgeShad != null) badgeShadow = badgeShad;
+        if (pegShad != null) pegShadow = pegShad;
+        if (canvas != null) rootCanvas = canvas;
+        if (canvasRt != null) canvasRectTransform = canvasRt;
 
+#if UNITY_EDITOR
         if (itemJuiceShader == null)
         {
             itemJuiceShader = Shader.Find("Custom/UIShopItemJuice");
         }
+#endif
 
         if (itemHook != null)
         {
@@ -1118,4 +1069,91 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         soldOutStamp = soldStamp;
         canvasGroup = cg;
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("Auto-Find References (Editor Only)")]
+    public void AutoFindReferences()
+    {
+        if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas != null && canvasRectTransform == null)
+        {
+            canvasRectTransform = rootCanvas.transform as RectTransform;
+        }
+
+        if (ropeBone1 == null)
+        {
+            Transform b1 = transform.Find("RopeBone1");
+            if (b1 != null) ropeBone1 = b1 as RectTransform;
+        }
+
+        if (ropeBone2 == null && ropeBone1 != null)
+        {
+            Transform b2 = ropeBone1.Find("RopeBone2");
+            if (b2 != null) ropeBone2 = b2 as RectTransform;
+        }
+
+        if (itemHook == null && ropeBone2 != null)
+        {
+            Transform hook = ropeBone2.Find("ItemImage");
+            if (hook != null) itemHook = hook as RectTransform;
+        }
+
+        if (itemIconImage == null && itemHook != null)
+        {
+            itemIconImage = itemHook.GetComponent<Image>();
+        }
+
+        if (itemShadow == null && itemIconImage != null)
+        {
+            itemShadow = itemIconImage.GetComponent<Shadow>();
+        }
+
+        if (priceTagRootRect == null && itemHook != null)
+        {
+            Transform tagRoot = itemHook.Find("PriceTagRoot");
+            if (tagRoot != null)
+            {
+                priceTagRoot = tagRoot.gameObject;
+                priceTagRootRect = tagRoot as RectTransform;
+            }
+        }
+
+        if (priceTagBadgeRect == null && priceTagRootRect != null)
+        {
+            Transform badge = priceTagRootRect.Find("PriceBadge");
+            if (badge != null) priceTagBadgeRect = badge as RectTransform;
+        }
+
+        if (badgeShadow == null && priceTagBadgeRect != null)
+        {
+            badgeShadow = priceTagBadgeRect.GetComponent<Shadow>();
+        }
+
+        if (priceTagText == null && priceTagBadgeRect != null)
+        {
+            Transform txt = priceTagBadgeRect.Find("PriceText");
+            if (txt != null) priceTagText = txt.GetComponent<TextMeshProUGUI>();
+        }
+
+        if (soldOutStamp == null)
+        {
+            Transform sold = itemHook != null ? itemHook.Find("SoldOutStamp") : null;
+            if (sold == null) sold = transform.Find("SoldOutStamp");
+            if (sold != null) soldOutStamp = sold.gameObject;
+        }
+
+        if (pegShadow == null)
+        {
+            Transform pegVis = transform.Find("PegVisual");
+            if (pegVis != null) pegShadow = pegVis.GetComponent<Shadow>();
+        }
+
+        if (itemJuiceShader == null)
+        {
+            itemJuiceShader = Shader.Find("Custom/UIShopItemJuice");
+        }
+    }
+#endif
 }

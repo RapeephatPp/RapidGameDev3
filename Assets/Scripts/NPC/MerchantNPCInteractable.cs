@@ -1,19 +1,14 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Controls interaction with the Merchant NPC (MerchantNpc).
-/// When approached by the player during the morning Preparation phase (Day 2+ or test mode),
-/// displays a floating prompt [E] TALK / Merchant.
-/// When interacted with:
-/// 1. Smoothly focuses & zooms the camera on the Merchant.
-/// 2. Plays the "OpenCoat" animation on the Merchant's Animator.
-/// 3. Opens ShopPanel in the Canvas and sequentially plays the ShopAnim frames
-///    (ShopAnim1(Start) -> ShopAnim2 -> ShopAnim3 -> ShopAnim4 -> ShopAnim5(End)).
-/// 4. ShopAnim5(End) remains displayed as the active shop background.
-/// 5. Pressing [E] or [ESC] closes the shop, returns camera focus, and idles the Merchant.
+/// Strictly follows Inspector-first workflow and Unity 6 InputSystem standards:
+/// - No runtime GameObject.Find, FindFirstObjectByType, or AddComponent.
+/// - All references are assigned via Inspector and cached in Awake().
+/// - Uses UnityEngine.InputSystem (InputActionReference / Keyboard.current).
 /// </summary>
 public class MerchantNPCInteractable : MonoBehaviour
 {
@@ -25,12 +20,23 @@ public class MerchantNPCInteractable : MonoBehaviour
     [SerializeField] private float interactionRadius = 2.4f;
     [Tooltip("Local offset for interaction trigger center")]
     [SerializeField] private Vector2 triggerOffset = Vector2.zero;
-    [Tooltip("Key to talk / open / close the shop")]
-    [SerializeField] private KeyCode interactKey = KeyCode.E;
-    [Tooltip("Key to close the shop (e.g. Escape)")]
-    [SerializeField] private KeyCode closeKey = KeyCode.Escape;
     [Tooltip("Allow interacting on Day 1 for testing without waiting for Day 2")]
     [SerializeField] private bool testInDayOne = true;
+
+    [Header("Input Settings (Unity InputSystem)")]
+    [Tooltip("Optional InputActionReference for interacting/talking with the Merchant")]
+    [SerializeField] private InputActionReference interactAction;
+    [Tooltip("Optional InputActionReference for closing the Merchant Shop")]
+    [SerializeField] private InputActionReference closeAction;
+    [Tooltip("Keyboard key to talk / open / close the shop")]
+    [SerializeField] private Key interactKey = Key.E;
+    [Tooltip("Keyboard key to close the shop")]
+    [SerializeField] private Key closeKey = Key.Escape;
+
+    [Header("Player References (Assign in Inspector)")]
+    [SerializeField] private Transform playerTransform;
+    [SerializeField] private PlayerMovement playerMovement;
+    [SerializeField] private Rigidbody2D playerRigidbody;
 
     [Header("Camera Zoom Settings")]
     [Tooltip("Target orthographic size when zooming deep into the Merchant's sprite center")]
@@ -39,9 +45,11 @@ public class MerchantNPCInteractable : MonoBehaviour
     [SerializeField] private float zoomSmoothTime = 0.22f;
     [Tooltip("Fallback focus target offset if SpriteRenderer center is unavailable")]
     [SerializeField] private Vector3 cameraFocusOffset = new Vector3(0f, 0.45f, 0f);
+    [SerializeField] private Transform focusTargetAnchor;
 
     [Header("Merchant Animation & Juice")]
     [SerializeField] private Animator merchantAnimator;
+    [SerializeField] private SpriteRenderer merchantSpriteRenderer;
     [SerializeField] private string openCoatAnimState = "OpenCoat";
     [SerializeField] private string idleAnimState = "Idle";
     [Tooltip("Delay in seconds for coat opening before fading in the Shop UI")]
@@ -51,9 +59,11 @@ public class MerchantNPCInteractable : MonoBehaviour
     [SerializeField] private float coatApexShakeMagnitude = 0.06f;
     [SerializeField] private float coatApexShakeDuration = 0.10f;
 
-    [Header("Shop UI & Animation References")]
+    [Header("Shop UI & Animation References (Assign in Inspector)")]
     [Tooltip("The main ShopPanel GameObject in the Canvas")]
     [SerializeField] private GameObject shopPanel;
+    [Tooltip("CanvasGroup on ShopPanel for smooth alpha fade transitions")]
+    [SerializeField] private CanvasGroup shopCanvasGroup;
     [Tooltip("Root Transform containing the frame-by-frame animation GameObjects")]
     [SerializeField] private Transform shopAnimRoot;
     [Tooltip("Ordered frame GameObjects (ShopAnim1 through ShopAnim5)")]
@@ -65,7 +75,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     [Tooltip("Fade-out duration of the ShopPanel CanvasGroup")]
     [SerializeField] private float shopFadeOutDuration = 0.18f;
 
-    [Header("Floating Text References (Assignable in Inspector)")]
+    [Header("Floating Text References (Assign in Inspector)")]
     [SerializeField] private GameObject floatingTextRoot;
     [SerializeField] private TextMesh mainTextMesh;
     [SerializeField] private TextMesh mainShadowMesh;
@@ -92,12 +102,8 @@ public class MerchantNPCInteractable : MonoBehaviour
     private Color subShadowBaseColor = new Color(0.08f, 0.05f, 0.03f, 0.92f);
     private bool baseColorsCaptured = false;
 
-    private Transform cachedPlayerTransform = null;
-    private PlayerMovement cachedPlayerMovement = null;
-    private Transform focusTargetAnchor = null;
     private Coroutine activeOpenRoutine = null;
     private Coroutine activeCloseRoutine = null;
-    private CanvasGroup shopCanvasGroup = null;
 
     public bool IsShopOpen => isShopOpen;
 
@@ -105,20 +111,38 @@ public class MerchantNPCInteractable : MonoBehaviour
     {
         if (_instance == null) _instance = this;
 
-        AutoFindReferences();
-        EnsureFloatingText();
-        EnsureFocusAnchor();
+        // Migrate legacy KeyCode values (101 = E, 27 = Escape) if loaded from older scene data
+        if ((int)interactKey == 101) interactKey = Key.E;
+        if ((int)closeKey == 27) closeKey = Key.Escape;
 
-        // Ensure ShopPanel has CanvasGroup for smooth fade transition and starts closed
+        // Cache local components once in Awake if not explicitly assigned
+        if (merchantAnimator == null) merchantAnimator = GetComponent<Animator>();
+        if (merchantSpriteRenderer == null) merchantSpriteRenderer = GetComponent<SpriteRenderer>();
+        if (focusTargetAnchor == null) focusTargetAnchor = transform;
+
+        if (playerTransform != null)
+        {
+            if (playerMovement == null) playerMovement = playerTransform.GetComponent<PlayerMovement>();
+            if (playerRigidbody == null) playerRigidbody = playerTransform.GetComponent<Rigidbody2D>();
+        }
+        else if (playerMovement != null)
+        {
+            playerTransform = playerMovement.transform;
+            if (playerRigidbody == null) playerRigidbody = playerMovement.GetComponent<Rigidbody2D>();
+        }
+
         if (shopPanel != null)
         {
-            shopCanvasGroup = shopPanel.GetComponent<CanvasGroup>();
+            if (shopCanvasGroup == null) shopCanvasGroup = shopPanel.GetComponent<CanvasGroup>();
             if (shopCanvasGroup != null)
             {
                 shopCanvasGroup.alpha = 0f;
             }
             shopPanel.SetActive(false);
         }
+
+        InitializeFloatingText();
+        AlignFocusAnchor();
     }
 
     private void OnEnable()
@@ -131,15 +155,18 @@ public class MerchantNPCInteractable : MonoBehaviour
         StartBellInteractable.OnBellRungEvent -= HandleSaloonStartBellRung;
     }
 
+    private void OnDestroy()
+    {
+        if (_instance == this) _instance = null;
+    }
+
     private void Start()
     {
-        // Double-check closed state on Start
         if (shopPanel != null && shopPanel.activeSelf)
         {
             shopPanel.SetActive(false);
         }
 
-        // Return animator to Idle on scene load
         PlayIdleAnimation();
     }
 
@@ -152,35 +179,16 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     /// <summary>
     /// Detects if player is within interaction radius during the Preparation phase.
+    /// Uses cached playerTransform reference (zero scene searches in Update).
     /// </summary>
     private void UpdatePlayerProximity()
     {
-        if (cachedPlayerTransform == null)
-        {
-            PlayerMovement pm = FindAnyObjectByType<PlayerMovement>();
-            if (pm != null)
-            {
-                cachedPlayerMovement = pm;
-                cachedPlayerTransform = pm.transform;
-            }
-            else
-            {
-                GameObject playerGo = GameObject.FindWithTag("Player");
-                if (playerGo != null)
-                {
-                    cachedPlayerTransform = playerGo.transform;
-                    cachedPlayerMovement = playerGo.GetComponent<PlayerMovement>();
-                }
-            }
-        }
-
-        if (cachedPlayerTransform == null)
+        if (playerTransform == null)
         {
             isPlayerNearby = false;
             return;
         }
 
-        // Check if DayManager allows merchant (Preparation phase and Day 2+ or test mode)
         bool isAllowedPhase = true;
         if (DayManager.Instance != null)
         {
@@ -196,7 +204,7 @@ public class MerchantNPCInteractable : MonoBehaviour
         }
 
         Vector3 triggerCenter = transform.position + (Vector3)triggerOffset;
-        float distance = Vector2.Distance(cachedPlayerTransform.position, triggerCenter);
+        float distance = Vector2.Distance(playerTransform.position, triggerCenter);
         isPlayerNearby = (distance <= interactionRadius);
     }
 
@@ -211,7 +219,6 @@ public class MerchantNPCInteractable : MonoBehaviour
 
         SetTextAlpha(currentPromptAlpha);
 
-        // Subtle idle bob motion while visible
         if (floatingTextRoot != null && currentPromptAlpha > 0.01f)
         {
             float bob = Mathf.Sin(Time.time * 2.8f) * 0.04f;
@@ -221,24 +228,28 @@ public class MerchantNPCInteractable : MonoBehaviour
     }
 
     /// <summary>
-    /// Checks for input to open or close the Merchant Shop.
+    /// Checks for input using UnityEngine.InputSystem to open or close the Merchant Shop.
     /// </summary>
     private void HandleInteractionInput()
     {
         if (isTransitioning) return;
 
+        bool interactPressed = (interactAction != null && interactAction.action != null && interactAction.action.WasPressedThisFrame())
+            || (Keyboard.current != null && interactKey != Key.None && Keyboard.current[interactKey].wasPressedThisFrame);
+
+        bool closePressed = (closeAction != null && closeAction.action != null && closeAction.action.WasPressedThisFrame())
+            || (Keyboard.current != null && closeKey != Key.None && Keyboard.current[closeKey].wasPressedThisFrame);
+
         if (isShopOpen)
         {
-            // Press E or ESC to close
-            if (Input.GetKeyDown(interactKey) || Input.GetKeyDown(closeKey))
+            if (interactPressed || closePressed)
             {
                 CloseShop();
             }
         }
         else
         {
-            // Press E while nearby to open
-            if (isPlayerNearby && Input.GetKeyDown(interactKey))
+            if (isPlayerNearby && interactPressed)
             {
                 OpenShopSequence();
             }
@@ -264,16 +275,18 @@ public class MerchantNPCInteractable : MonoBehaviour
         isTransitioning = true;
         isShopOpen = true;
 
-        // 1. Temporarily freeze player movement so they don't wander off during the cinematic
-        if (cachedPlayerMovement != null)
+        // 1. Freeze player movement using cached references
+        if (playerMovement != null)
         {
-            cachedPlayerMovement.enabled = false;
-            Rigidbody2D rb = cachedPlayerMovement.GetComponent<Rigidbody2D>();
-            if (rb != null) rb.linearVelocity = Vector2.zero;
+            playerMovement.enabled = false;
+        }
+        if (playerRigidbody != null)
+        {
+            playerRigidbody.linearVelocity = Vector2.zero;
         }
 
-        // 2. Camera focus and deep zoom into exact center of Merchant sprite
-        EnsureFocusAnchor();
+        // 2. Camera focus and deep zoom into Merchant
+        AlignFocusAnchor();
         if (CameraFollow2D.Instance != null)
         {
             Transform targetFocus = (focusTargetAnchor != null) ? focusTargetAnchor : transform;
@@ -295,19 +308,22 @@ public class MerchantNPCInteractable : MonoBehaviour
             CameraFollow2D.Instance.Shake(coatApexShakeMagnitude, coatApexShakeDuration);
         }
 
-        // Wait remaining coat delay before opening Shop UI
         float remainingCoatDelay = Mathf.Max(0.02f, coatOpenDelay - coatApexShakeDelay);
         yield return new WaitForSeconds(remainingCoatDelay);
 
-        // 4. Smooth Fade-in ShopPanel via CanvasGroup
+        // 4. Smooth Fade-in ShopPanel via pre-assigned CanvasGroup
         if (shopPanel != null)
         {
-            if (shopCanvasGroup == null) shopCanvasGroup = shopPanel.GetComponent<CanvasGroup>();
-            if (shopCanvasGroup == null) shopCanvasGroup = shopPanel.AddComponent<CanvasGroup>();
-            shopCanvasGroup.alpha = 0f;
+            if (shopCanvasGroup != null)
+            {
+                shopCanvasGroup.alpha = 0f;
+            }
             shopPanel.SetActive(true);
 
-            StartCoroutine(FadeCanvasGroup(shopCanvasGroup, 0f, 1f, shopFadeInDuration));
+            if (shopCanvasGroup != null)
+            {
+                StartCoroutine(FadeCanvasGroup(shopCanvasGroup, 0f, 1f, shopFadeInDuration));
+            }
         }
 
         if (shopOpenClip != null)
@@ -315,26 +331,17 @@ public class MerchantNPCInteractable : MonoBehaviour
             AudioSource.PlayClipAtPoint(shopOpenClip, transform.position, 0.85f);
         }
 
-        // 5. Play ShopAnim frame-by-frame sequentially with tactile feedback
+        // 5. Play ShopAnim frame-by-frame sequentially
         yield return StartCoroutine(PlayShopAnimRoutine());
 
         isTransitioning = false;
         activeOpenRoutine = null;
     }
 
-    /// <summary>
-    /// Plays through ShopAnim frames sequentially, ending with ShopAnim5(End) active and punchy.
-    /// </summary>
     private IEnumerator PlayShopAnimRoutine()
     {
-        if (shopAnimFrames == null || shopAnimFrames.Count == 0)
-        {
-            AutoFindShopAnimFrames();
-        }
-
         if (shopAnimFrames != null && shopAnimFrames.Count > 0)
         {
-            // Hide all frames initially
             for (int i = 0; i < shopAnimFrames.Count; i++)
             {
                 if (shopAnimFrames[i] != null)
@@ -343,34 +350,30 @@ public class MerchantNPCInteractable : MonoBehaviour
                 }
             }
 
-            // Play each frame sequentially
             for (int i = 0; i < shopAnimFrames.Count; i++)
             {
-                // Disable previous frame
                 if (i > 0 && shopAnimFrames[i - 1] != null)
                 {
                     shopAnimFrames[i - 1].SetActive(false);
                 }
 
-                // Enable current frame
                 if (shopAnimFrames[i] != null)
                 {
                     shopAnimFrames[i].SetActive(true);
                 }
 
-                // If not the final frame, wait for duration
                 if (i < shopAnimFrames.Count - 1)
                 {
                     yield return new WaitForSeconds(shopAnimFrameDuration);
                 }
             }
 
-            // Ensure final frame remains active and plays scale spring punch
-            if (shopAnimFrames.Count > 0 && shopAnimFrames[shopAnimFrames.Count - 1] != null)
+            int lastIdx = shopAnimFrames.Count - 1;
+            if (shopAnimFrames[lastIdx] != null)
             {
-                shopAnimFrames[shopAnimFrames.Count - 1].SetActive(true);
+                shopAnimFrames[lastIdx].SetActive(true);
 
-                Transform finalFrameTrans = (shopAnimRoot != null) ? shopAnimRoot : shopAnimFrames[shopAnimFrames.Count - 1].transform;
+                Transform finalFrameTrans = (shopAnimRoot != null) ? shopAnimRoot : shopAnimFrames[lastIdx].transform;
                 StartCoroutine(SpringScalePunch(finalFrameTrans, 1.035f, 0.14f));
 
                 if (MerchantShopManager.Instance != null && shopPanel != null)
@@ -415,7 +418,6 @@ public class MerchantNPCInteractable : MonoBehaviour
             MerchantTooltipUI.Instance.Hide();
         }
 
-        // 1. Smooth Fade-out ShopPanel
         if (shopPanel != null && shopCanvasGroup != null)
         {
             yield return StartCoroutine(FadeCanvasGroup(shopCanvasGroup, 1f, 0f, shopFadeOutDuration));
@@ -426,7 +428,6 @@ public class MerchantNPCInteractable : MonoBehaviour
             shopPanel.SetActive(false);
         }
 
-        // Reset animation frames
         if (shopAnimFrames != null)
         {
             for (int i = 0; i < shopAnimFrames.Count; i++)
@@ -438,19 +439,16 @@ public class MerchantNPCInteractable : MonoBehaviour
             }
         }
 
-        // 2. Play Idle animation on Merchant
         PlayIdleAnimation();
 
-        // 3. Release camera focus back to player
         if (CameraFollow2D.Instance != null)
         {
             CameraFollow2D.Instance.ReleaseFocus();
         }
 
-        // 4. Restore player movement
-        if (cachedPlayerMovement != null)
+        if (playerMovement != null)
         {
-            cachedPlayerMovement.enabled = true;
+            playerMovement.enabled = true;
         }
 
         isShopOpen = false;
@@ -526,29 +524,13 @@ public class MerchantNPCInteractable : MonoBehaviour
         }
     }
 
-    private void EnsureFocusAnchor()
+    private void AlignFocusAnchor()
     {
-        if (focusTargetAnchor == null)
-        {
-            Transform existing = transform.Find("CameraFocusAnchor");
-            if (existing != null)
-            {
-                focusTargetAnchor = existing;
-            }
-            else
-            {
-                focusTargetAnchor = transform;
-            }
-        }
-
-        // Align anchor precisely with the visual center of the Merchant sprite
         if (focusTargetAnchor != null && focusTargetAnchor != transform)
         {
-            SpriteRenderer sr = GetComponent<SpriteRenderer>();
-            if (sr == null) sr = GetComponentInChildren<SpriteRenderer>();
-            if (sr != null && sr.sprite != null)
+            if (merchantSpriteRenderer != null && merchantSpriteRenderer.sprite != null)
             {
-                focusTargetAnchor.position = sr.bounds.center;
+                focusTargetAnchor.position = merchantSpriteRenderer.bounds.center;
             }
             else
             {
@@ -557,113 +539,11 @@ public class MerchantNPCInteractable : MonoBehaviour
         }
     }
 
-    [ContextMenu("Auto-Find References")]
-    public void AutoFindReferences()
+    private void InitializeFloatingText()
     {
-        // 1. Animator
-        if (merchantAnimator == null)
-        {
-            merchantAnimator = GetComponent<Animator>();
-            if (merchantAnimator == null) merchantAnimator = GetComponentInChildren<Animator>();
-        }
-
-        // 2. ShopPanel
-        if (shopPanel == null)
-        {
-            GameObject sp = GameObject.Find("ShopPanel");
-            if (sp != null)
-            {
-                shopPanel = sp;
-            }
-            else
-            {
-                // Search under Canvases
-                Canvas[] canvases = Resources.FindObjectsOfTypeAll<Canvas>();
-                for (int i = 0; i < canvases.Length; i++)
-                {
-                    if (canvases[i] != null && canvases[i].gameObject.scene.isLoaded)
-                    {
-                        Transform found = canvases[i].transform.Find("ShopPanel");
-                        if (found != null)
-                        {
-                            shopPanel = found.gameObject;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. ShopAnim Root & Frames
-        if (shopPanel != null)
-        {
-            if (shopAnimRoot == null)
-            {
-                shopAnimRoot = shopPanel.transform.Find("ShopAnim");
-            }
-        }
-
-        AutoFindShopAnimFrames();
-        AutoFindFloatingText();
-        ApplyTextStrings();
-    }
-
-    private void AutoFindShopAnimFrames()
-    {
-        if (shopAnimRoot == null && shopPanel != null)
-        {
-            shopAnimRoot = shopPanel.transform.Find("ShopAnim");
-        }
-
-        if (shopAnimRoot != null)
-        {
-            shopAnimFrames.Clear();
-            for (int i = 0; i < shopAnimRoot.childCount; i++)
-            {
-                Transform child = shopAnimRoot.GetChild(i);
-                if (child != null)
-                {
-                    shopAnimFrames.Add(child.gameObject);
-                }
-            }
-        }
-    }
-
-    private void AutoFindFloatingText()
-    {
-        if (floatingTextRoot == null)
-        {
-            Transform existing = transform.Find("FloatingText");
-            if (existing != null)
-            {
-                floatingTextRoot = existing.gameObject;
-            }
-        }
-
         if (floatingTextRoot != null)
         {
             floatingTextBaseLocalPos = floatingTextRoot.transform.localPosition;
-
-            if (mainTextMesh == null)
-            {
-                Transform mt = floatingTextRoot.transform.Find("MainText");
-                if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
-            }
-            if (mainShadowMesh == null)
-            {
-                Transform ms = floatingTextRoot.transform.Find("MainShadow");
-                if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
-            }
-            if (subTextMesh == null)
-            {
-                Transform st = floatingTextRoot.transform.Find("SubText");
-                if (st != null) subTextMesh = st.GetComponent<TextMesh>();
-            }
-            if (subShadowMesh == null)
-            {
-                Transform ss = floatingTextRoot.transform.Find("SubShadow");
-                if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
-            }
 
             if (!baseColorsCaptured)
             {
@@ -673,17 +553,6 @@ public class MerchantNPCInteractable : MonoBehaviour
                 if (subShadowMesh != null && subShadowMesh.color.a > 0.05f) subShadowBaseColor = subShadowMesh.color;
                 baseColorsCaptured = true;
             }
-        }
-    }
-
-    private void EnsureFloatingText()
-    {
-        AutoFindFloatingText();
-
-        if (floatingTextRoot == null)
-        {
-            Debug.LogWarning("[MerchantNPCInteractable] FloatingText root not found under MerchantNpc. Please assign or ensure FloatingText child exists in the hierarchy.");
-            return;
         }
 
         ApplyTextStrings();
@@ -725,8 +594,104 @@ public class MerchantNPCInteractable : MonoBehaviour
 #if UNITY_EDITOR
     private void OnValidate()
     {
-        AutoFindReferences();
+        if ((int)interactKey == 101) interactKey = Key.E;
+        if ((int)closeKey == 27) closeKey = Key.Escape;
         ApplyTextStrings();
+    }
+
+    [ContextMenu("Auto-Find References (Editor Only)")]
+    public void AutoFindReferences()
+    {
+        if (merchantAnimator == null)
+        {
+            merchantAnimator = GetComponent<Animator>();
+            if (merchantAnimator == null) merchantAnimator = GetComponentInChildren<Animator>();
+        }
+        if (merchantSpriteRenderer == null)
+        {
+            merchantSpriteRenderer = GetComponent<SpriteRenderer>();
+            if (merchantSpriteRenderer == null) merchantSpriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        }
+        if (focusTargetAnchor == null)
+        {
+            Transform existingAnchor = transform.Find("CameraFocusAnchor");
+            focusTargetAnchor = existingAnchor != null ? existingAnchor : transform;
+        }
+
+        if (playerMovement == null)
+        {
+            playerMovement = FindAnyObjectByType<PlayerMovement>(FindObjectsInactive.Include);
+        }
+        if (playerMovement != null)
+        {
+            playerTransform = playerMovement.transform;
+            playerRigidbody = playerMovement.GetComponent<Rigidbody2D>();
+        }
+
+        if (shopPanel == null)
+        {
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                if (canvases[i] != null && canvases[i].gameObject.scene.isLoaded)
+                {
+                    Transform found = canvases[i].transform.Find("ShopPanel");
+                    if (found != null)
+                    {
+                        shopPanel = found.gameObject;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (shopPanel != null)
+        {
+            if (shopCanvasGroup == null) shopCanvasGroup = shopPanel.GetComponent<CanvasGroup>();
+            if (shopAnimRoot == null) shopAnimRoot = shopPanel.transform.Find("ShopAnim");
+        }
+
+        if (shopAnimRoot != null && (shopAnimFrames == null || shopAnimFrames.Count == 0))
+        {
+            shopAnimFrames = new List<GameObject>();
+            for (int i = 0; i < shopAnimRoot.childCount; i++)
+            {
+                Transform child = shopAnimRoot.GetChild(i);
+                if (child != null) shopAnimFrames.Add(child.gameObject);
+            }
+        }
+
+        if (floatingTextRoot == null)
+        {
+            Transform ft = transform.Find("FloatingText");
+            if (ft != null) floatingTextRoot = ft.gameObject;
+        }
+        if (floatingTextRoot != null)
+        {
+            if (mainTextMesh == null)
+            {
+                Transform mt = floatingTextRoot.transform.Find("MainText");
+                if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
+            }
+            if (mainShadowMesh == null)
+            {
+                Transform ms = floatingTextRoot.transform.Find("MainShadow");
+                if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
+            }
+            if (subTextMesh == null)
+            {
+                Transform st = floatingTextRoot.transform.Find("SubText");
+                if (st != null) subTextMesh = st.GetComponent<TextMesh>();
+            }
+            if (subShadowMesh == null)
+            {
+                Transform ss = floatingTextRoot.transform.Find("SubShadow");
+                if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
+            }
+        }
+
+        ApplyTextStrings();
+        UnityEditor.EditorUtility.SetDirty(this);
     }
 #endif
 

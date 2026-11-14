@@ -36,7 +36,7 @@ Material:
     - _DashGap: 12
     - _DashLength: 20
     - _DashSpeed: 36
-    - _RealTime: 0
+    - _RealTime: 27.645456
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
