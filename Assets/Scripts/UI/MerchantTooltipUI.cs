@@ -107,12 +107,13 @@ public class MerchantTooltipUI : MonoBehaviour
     /// <summary>
     /// Displays tooltip with the given upgrade details.
     /// </summary>
-    public void Show(MerchantUpgradeData data, int currentLevel, int currentBank)
+    public void Show(MerchantUpgradeData data, int currentLevel, int currentBank, bool isSoldOutToday = false)
     {
         if (data == null) return;
 
         int targetLevel = currentLevel + 1;
         bool isMax = targetLevel > data.maxLevel;
+        bool showSoldOut = isMax || isSoldOutToday;
         int cost = isMax ? 0 : data.GetCostForLevel(targetLevel);
         bool canAfford = currentBank >= cost;
 
@@ -171,7 +172,7 @@ public class MerchantTooltipUI : MonoBehaviour
         // 5. Item Price
         if (itemPriceText != null)
         {
-            if (isMax)
+            if (showSoldOut)
             {
                 itemPriceText.text = "<i><color=#888888>SOLD OUT</color></i>";
             }

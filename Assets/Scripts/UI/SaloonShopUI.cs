@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [System.Serializable]
@@ -689,7 +690,14 @@ public class SaloonShopUI : MonoBehaviour
 
     public void CloseShop()
     {
+        if (slideRoutine != null)
+        {
+            StopCoroutine(slideRoutine);
+            slideRoutine = null;
+        }
+        isTransitioning = false;
         isOpen = false;
+        noticeAlertTimer = 0f;
         Time.timeScale = 1f;
 
         if (shopPanel != null)
@@ -1492,17 +1500,20 @@ public class SaloonShopUI : MonoBehaviour
         // บล็อกปุ่มถ้ากำลังสไลด์จออยู่
         if (isTransitioning) return;
 
-        if (Input.GetKeyDown(KeyCode.R))
+        if (Keyboard.current != null)
         {
-            RerollCards();
-        }
-        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-        {
-            BuyCurrentContract();
-        }
-        else if (Input.GetKeyDown(KeyCode.Space))
-        {
-            StartWithoutContract();
+            if (Keyboard.current.rKey.wasPressedThisFrame)
+            {
+                RerollCards();
+            }
+            else if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame)
+            {
+                BuyCurrentContract();
+            }
+            else if (Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                StartWithoutContract();
+            }
         }
     }
 

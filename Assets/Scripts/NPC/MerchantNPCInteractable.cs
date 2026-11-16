@@ -50,6 +50,8 @@ public class MerchantNPCInteractable : MonoBehaviour
     [Header("Merchant Animation & Juice")]
     [SerializeField] private Animator merchantAnimator;
     [SerializeField] private SpriteRenderer merchantSpriteRenderer;
+    [SerializeField] private Collider2D merchantCollider;
+    [SerializeField] private float merchantFadeDuration = 0.35f;
     [SerializeField] private string openCoatAnimState = "OpenCoat";
     [SerializeField] private string idleAnimState = "Idle";
     [Tooltip("Delay in seconds for coat opening before fading in the Shop UI")]
@@ -93,6 +95,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     private bool isPlayerNearby = false;
     private bool isShopOpen = false;
     private bool isTransitioning = false;
+    private bool isMerchantVisible = true;
     private float currentPromptAlpha = 0f;
     private Vector3 floatingTextBaseLocalPos = Vector3.zero;
 
@@ -104,6 +107,9 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     private Coroutine activeOpenRoutine = null;
     private Coroutine activeCloseRoutine = null;
+    private Coroutine activeFadeRoutine = null;
+    private Coroutine activeAnimRoutine = null;
+    private Coroutine merchantVisibilityFadeRoutine = null;
 
     public bool IsShopOpen => isShopOpen;
 
@@ -118,6 +124,7 @@ public class MerchantNPCInteractable : MonoBehaviour
         // Cache local components once in Awake if not explicitly assigned
         if (merchantAnimator == null) merchantAnimator = GetComponent<Animator>();
         if (merchantSpriteRenderer == null) merchantSpriteRenderer = GetComponent<SpriteRenderer>();
+        if (merchantCollider == null) merchantCollider = GetComponent<Collider2D>();
         if (focusTargetAnchor == null) focusTargetAnchor = transform;
 
         if (playerTransform != null)
@@ -148,11 +155,15 @@ public class MerchantNPCInteractable : MonoBehaviour
     private void OnEnable()
     {
         StartBellInteractable.OnBellRungEvent += HandleSaloonStartBellRung;
+        DayManager.OnPhaseChanged += HandleDayPhaseChanged;
+        BartenderTutorialManager.OnTutorialStateChanged += RefreshMerchantVisibility;
     }
 
     private void OnDisable()
     {
         StartBellInteractable.OnBellRungEvent -= HandleSaloonStartBellRung;
+        DayManager.OnPhaseChanged -= HandleDayPhaseChanged;
+        BartenderTutorialManager.OnTutorialStateChanged -= RefreshMerchantVisibility;
     }
 
     private void OnDestroy()
@@ -168,6 +179,7 @@ public class MerchantNPCInteractable : MonoBehaviour
         }
 
         PlayIdleAnimation();
+        ApplyMerchantVisibility(ShouldMerchantBeVisible(), instant: true);
     }
 
     private void Update()
@@ -183,21 +195,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     /// </summary>
     private void UpdatePlayerProximity()
     {
-        if (playerTransform == null)
-        {
-            isPlayerNearby = false;
-            return;
-        }
-
-        bool isAllowedPhase = true;
-        if (DayManager.Instance != null)
-        {
-            bool isPrep = DayManager.Instance.CurrentPhase == DayPhase.Preparation;
-            bool isDayValid = testInDayOne || DayManager.Instance.CurrentDay >= 2;
-            isAllowedPhase = isPrep && isDayValid;
-        }
-
-        if (!isAllowedPhase || isShopOpen)
+        if (!isMerchantVisible || playerTransform == null || isShopOpen || !ShouldMerchantBeVisible())
         {
             isPlayerNearby = false;
             return;
@@ -312,17 +310,25 @@ public class MerchantNPCInteractable : MonoBehaviour
         yield return new WaitForSeconds(remainingCoatDelay);
 
         // 4. Smooth Fade-in ShopPanel via pre-assigned CanvasGroup
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.PrepareShopBeforeAnim();
+        }
+
         if (shopPanel != null)
         {
             if (shopCanvasGroup != null)
             {
                 shopCanvasGroup.alpha = 0f;
+                shopCanvasGroup.blocksRaycasts = true;
+                shopCanvasGroup.interactable = true;
             }
             shopPanel.SetActive(true);
 
             if (shopCanvasGroup != null)
             {
-                StartCoroutine(FadeCanvasGroup(shopCanvasGroup, 0f, 1f, shopFadeInDuration));
+                if (activeFadeRoutine != null) StopCoroutine(activeFadeRoutine);
+                activeFadeRoutine = StartCoroutine(FadeCanvasGroup(shopCanvasGroup, 0f, 1f, shopFadeInDuration));
             }
         }
 
@@ -332,7 +338,9 @@ public class MerchantNPCInteractable : MonoBehaviour
         }
 
         // 5. Play ShopAnim frame-by-frame sequentially
-        yield return StartCoroutine(PlayShopAnimRoutine());
+        activeAnimRoutine = StartCoroutine(PlayShopAnimRoutine());
+        yield return activeAnimRoutine;
+        activeAnimRoutine = null;
 
         isTransitioning = false;
         activeOpenRoutine = null;
@@ -401,6 +409,16 @@ public class MerchantNPCInteractable : MonoBehaviour
             StopCoroutine(activeOpenRoutine);
             activeOpenRoutine = null;
         }
+        if (activeAnimRoutine != null)
+        {
+            StopCoroutine(activeAnimRoutine);
+            activeAnimRoutine = null;
+        }
+        if (activeFadeRoutine != null)
+        {
+            StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = null;
+        }
 
         if (activeCloseRoutine != null)
         {
@@ -420,7 +438,11 @@ public class MerchantNPCInteractable : MonoBehaviour
 
         if (shopPanel != null && shopCanvasGroup != null)
         {
-            yield return StartCoroutine(FadeCanvasGroup(shopCanvasGroup, 1f, 0f, shopFadeOutDuration));
+            shopCanvasGroup.blocksRaycasts = false;
+            shopCanvasGroup.interactable = false;
+            activeFadeRoutine = StartCoroutine(FadeCanvasGroup(shopCanvasGroup, shopCanvasGroup.alpha, 0f, shopFadeOutDuration));
+            yield return activeFadeRoutine;
+            activeFadeRoutine = null;
             shopPanel.SetActive(false);
         }
         else if (shopPanel != null)
@@ -522,6 +544,110 @@ public class MerchantNPCInteractable : MonoBehaviour
         {
             CloseShop();
         }
+        RefreshMerchantVisibility();
+    }
+
+    private void HandleDayPhaseChanged(DayPhase newPhase)
+    {
+        if (newPhase != DayPhase.Preparation && isShopOpen)
+        {
+            CloseShop();
+        }
+        ApplyMerchantVisibility(ShouldMerchantBeVisible(), instant: false);
+    }
+
+    private void RefreshMerchantVisibility()
+    {
+        ApplyMerchantVisibility(ShouldMerchantBeVisible(), instant: false);
+    }
+
+    private bool ShouldMerchantBeVisible()
+    {
+        if (DayManager.Instance != null)
+        {
+            if (DayManager.Instance.CurrentPhase != DayPhase.Preparation) return false;
+            if (!testInDayOne && DayManager.Instance.CurrentDay < 2) return false;
+        }
+
+        if (BartenderTutorialManager.Instance != null)
+        {
+            if (BartenderTutorialManager.Instance.IsTutorialRunning) return false;
+
+            if (DayManager.Instance != null &&
+                DayManager.Instance.CurrentDay == 1 &&
+                BartenderTutorialManager.Instance.ShouldRunTutorial)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void ApplyMerchantVisibility(bool visible, bool instant)
+    {
+        isMerchantVisible = visible;
+        if (!visible)
+        {
+            isPlayerNearby = false;
+        }
+
+        if (merchantCollider != null)
+        {
+            merchantCollider.enabled = visible;
+        }
+
+        if (merchantVisibilityFadeRoutine != null)
+        {
+            StopCoroutine(merchantVisibilityFadeRoutine);
+            merchantVisibilityFadeRoutine = null;
+        }
+
+        if (merchantSpriteRenderer == null) return;
+
+        float targetAlpha = visible ? 1f : 0f;
+        if (instant || merchantFadeDuration <= 0.01f)
+        {
+            merchantSpriteRenderer.enabled = visible;
+            Color c = merchantSpriteRenderer.color;
+            c.a = targetAlpha;
+            merchantSpriteRenderer.color = c;
+            return;
+        }
+
+        merchantVisibilityFadeRoutine = StartCoroutine(FadeMerchantSpriteRoutine(visible, targetAlpha));
+    }
+
+    private IEnumerator FadeMerchantSpriteRoutine(bool show, float targetAlpha)
+    {
+        if (merchantSpriteRenderer == null) yield break;
+
+        if (show)
+        {
+            merchantSpriteRenderer.enabled = true;
+        }
+
+        Color c = merchantSpriteRenderer.color;
+        float startAlpha = c.a;
+        float elapsed = 0f;
+
+        while (elapsed < merchantFadeDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / merchantFadeDuration);
+            c.a = Mathf.Lerp(startAlpha, targetAlpha, Mathf.SmoothStep(0f, 1f, t));
+            merchantSpriteRenderer.color = c;
+            yield return null;
+        }
+
+        c.a = targetAlpha;
+        merchantSpriteRenderer.color = c;
+        if (!show)
+        {
+            merchantSpriteRenderer.enabled = false;
+        }
+
+        merchantVisibilityFadeRoutine = null;
     }
 
     private void AlignFocusAnchor()

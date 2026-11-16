@@ -254,7 +254,27 @@ public class MerchantShopManager : MonoBehaviour
             }
             else
             {
-                dailyOfferings[slot] = (upgradeDatabase.Count > slot) ? upgradeDatabase[slot] : null;
+                MerchantUpgradeData fallback = null;
+                for (int d = 0; d < upgradeDatabase.Count; d++)
+                {
+                    MerchantUpgradeData candidate = upgradeDatabase[d];
+                    if (candidate == null) continue;
+                    bool alreadyUsed = false;
+                    for (int prev = 0; prev < slot; prev++)
+                    {
+                        if (dailyOfferings[prev] == candidate)
+                        {
+                            alreadyUsed = true;
+                            break;
+                        }
+                    }
+                    if (!alreadyUsed)
+                    {
+                        fallback = candidate;
+                        break;
+                    }
+                }
+                dailyOfferings[slot] = fallback;
             }
             slot++;
         }
@@ -298,9 +318,20 @@ public class MerchantShopManager : MonoBehaviour
                 dailySoldStatus[i] = true;
                 if (hangingItemSlots != null && i < hangingItemSlots.Length && hangingItemSlots[i] != null)
                 {
-                    hangingItemSlots[i].SetSoldOut(true);
+                    hangingItemSlots[i].MarkSoldOutPending();
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Hides the hanging items before ShopAnim1..4 finishes so stale items do not float mid-air.
+    /// </summary>
+    public void PrepareShopBeforeAnim()
+    {
+        if (itemPivotRect != null)
+        {
+            itemPivotRect.gameObject.SetActive(false);
         }
     }
 
@@ -315,6 +346,11 @@ public class MerchantShopManager : MonoBehaviour
         if (coatEndImage != null && coatSpotlightMaterial != null && coatEndImage.material != coatSpotlightMaterial)
         {
             coatEndImage.material = coatSpotlightMaterial;
+        }
+
+        if (itemPivotRect != null)
+        {
+            itemPivotRect.gameObject.SetActive(true);
         }
 
         if (hangingItemSlots != null)

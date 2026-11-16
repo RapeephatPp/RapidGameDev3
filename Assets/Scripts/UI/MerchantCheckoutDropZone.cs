@@ -25,15 +25,6 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     [SerializeField] private TextMeshProUGUI subHeaderText;
     [SerializeField] private TextMeshProUGUI feedbackText;
 
-    [Header("Coat Pocket References (Assign in Inspector)")]
-    [SerializeField] private RectTransform pocketRoot;
-    [SerializeField] private RectTransform pocketMouth;
-    [SerializeField] private Image pocketBackLiner;
-    [SerializeField] private Image pocketFrontFlap;
-    [SerializeField] private Image pocketStitchRim;
-    [SerializeField] private Image rivetLeft;
-    [SerializeField] private Image rivetRight;
-
     [Header("Color Schemes")]
     [SerializeField] private Color normalOutlineColor = new Color(1.0f, 0.86f, 0.32f, 1.0f);
     [SerializeField] private Color normalGlowColor = new Color(1.0f, 0.82f, 0.25f, 0.28f);
@@ -54,15 +45,11 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private Coroutine fadeRoutine = null;
     private Coroutine feedbackRoutine = null;
     private Coroutine punchRoutine = null;
-    private Coroutine pocketGulpRoutine = null;
     private bool isPointerOver = false;
     private bool isItemDragging = false;
     private Vector3 baseScale = Vector3.one;
-    private Vector3 targetPocketScale = Vector3.one;
 
-    public RectTransform PocketRoot => pocketRoot;
-    public RectTransform PocketMouth => pocketMouth;
-    public Vector3 PocketMouthWorldPosition => (pocketMouth != null) ? pocketMouth.position : ((rectTransform != null) ? rectTransform.position : transform.position);
+    public Vector3 DropTargetWorldPosition => (rectTransform != null) ? rectTransform.position : transform.position;
 
     private void Awake()
     {
@@ -116,11 +103,25 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
     private void OnDisable()
     {
+        StopAllCoroutines();
+        fadeRoutine = null;
+        feedbackRoutine = null;
+        punchRoutine = null;
+        isItemDragging = false;
+        currentDraggedItem = null;
+        isPointerOver = false;
+
+        if (feedbackText != null)
+        {
+            feedbackText.gameObject.SetActive(false);
+        }
+
         ResetVisuals();
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;
             canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
         }
     }
 
@@ -133,11 +134,6 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             {
                 activeMaterial.SetVector(PropRectSize, new Vector4(rectTransform.rect.width, rectTransform.rect.height, 0, 0));
             }
-        }
-
-        if (pocketGulpRoutine == null && pocketRoot != null)
-        {
-            pocketRoot.localScale = Vector3.Lerp(pocketRoot.localScale, targetPocketScale, Time.unscaledDeltaTime * 12f);
         }
     }
 
@@ -196,10 +192,9 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             if (canAfford)
             {
                 SetShaderColors(affordableOutlineColor, affordableGlowColor);
-                targetPocketScale = new Vector3(1.04f, 1.08f, 1f);
                 if (headerText != null)
                 {
-                    headerText.text = "DROP IN POCKET TO BUY";
+                    headerText.text = "DROP HERE TO BUY";
                     headerText.color = affordableOutlineColor;
                 }
                 if (subHeaderText != null)
@@ -214,7 +209,6 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             else
             {
                 SetShaderColors(unaffordableOutlineColor, unaffordableGlowColor);
-                targetPocketScale = new Vector3(0.97f, 0.97f, 1f);
                 if (headerText != null)
                 {
                     headerText.text = "NOT ENOUGH CASH!";
@@ -251,10 +245,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
     public void OnDrop(PointerEventData eventData)
     {
-        if (currentDraggedItem != null)
-        {
-            TryPurchase(currentDraggedItem);
-        }
+        // Purchase execution is handled cleanly in MerchantHangingItemUI.OnEndDrag to avoid double-triggers.
     }
 
     /// <summary>
@@ -307,35 +298,11 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (punchRoutine != null) StopCoroutine(punchRoutine);
         punchRoutine = StartCoroutine(ScalePunchRoutine(1.08f, 0.22f));
 
-        Vector3 targetDropPos = PocketMouthWorldPosition;
+        Vector3 targetDropPos = DropTargetWorldPosition;
+        item.MarkSoldOutPending();
         item.PlayPurchaseSuccessAnimation(targetDropPos);
-        item.SetSoldOut(true);
 
         return true;
-    }
-
-    public void PlayPocketGulpAnimation()
-    {
-        if (pocketRoot == null) return;
-        if (pocketGulpRoutine != null) StopCoroutine(pocketGulpRoutine);
-        pocketGulpRoutine = StartCoroutine(PocketGulpRoutine());
-    }
-
-    private IEnumerator PocketGulpRoutine()
-    {
-        float duration = 0.34f;
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            float sY = 1.0f - Mathf.Sin(t * Mathf.PI) * 0.14f + Mathf.Sin(t * Mathf.PI * 2f) * 0.05f;
-            float sX = 1.0f + Mathf.Sin(t * Mathf.PI) * 0.10f - Mathf.Sin(t * Mathf.PI * 2f) * 0.04f;
-            pocketRoot.localScale = new Vector3(sX, sY, 1f);
-            yield return null;
-        }
-        pocketRoot.localScale = Vector3.one;
-        pocketGulpRoutine = null;
     }
 
     public void ShowFeedback(string message, float duration)
@@ -448,11 +415,10 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private void ResetVisuals()
     {
         SetShaderColors(normalOutlineColor, normalGlowColor);
-        targetPocketScale = Vector3.one;
 
         if (headerText != null)
         {
-            headerText.text = "DROP IN POCKET TO BUY";
+            headerText.text = "DROP HERE TO BUY";
             headerText.color = normalOutlineColor;
         }
 
@@ -476,14 +442,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         RectTransform cr,
         TextMeshProUGUI header,
         TextMeshProUGUI subHeader,
-        TextMeshProUGUI feedback,
-        RectTransform pRoot = null,
-        RectTransform pMouth = null,
-        Image pBack = null,
-        Image pFlap = null,
-        Image pStitch = null,
-        Image rLeft = null,
-        Image rRight = null)
+        TextMeshProUGUI feedback)
     {
         rectTransform = rt;
         canvasGroup = cg;
@@ -493,13 +452,6 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         headerText = header;
         subHeaderText = subHeader;
         feedbackText = feedback;
-        pocketRoot = pRoot;
-        pocketMouth = pMouth;
-        pocketBackLiner = pBack;
-        pocketFrontFlap = pFlap;
-        pocketStitchRim = pStitch;
-        rivetLeft = rLeft;
-        rivetRight = rRight;
     }
 
 #if UNITY_EDITOR
@@ -518,41 +470,6 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
         if (dashedOutlineImage == null) dashedOutlineImage = GetComponent<Image>();
 
-        if (pocketRoot == null)
-        {
-            Transform pr = transform.Find("PocketRoot");
-            if (pr != null) pocketRoot = pr as RectTransform;
-        }
-        if (pocketMouth == null)
-        {
-            Transform pm = transform.Find("PocketRoot/PocketMouth");
-            if (pm != null) pocketMouth = pm as RectTransform;
-        }
-        if (pocketBackLiner == null)
-        {
-            Transform pb = transform.Find("PocketRoot/PocketBackdrop");
-            if (pb != null) pocketBackLiner = pb.GetComponent<Image>();
-        }
-        if (pocketFrontFlap == null)
-        {
-            Transform pf = transform.Find("PocketRoot/PocketFrontFlap");
-            if (pf != null) pocketFrontFlap = pf.GetComponent<Image>();
-        }
-        if (pocketStitchRim == null)
-        {
-            Transform ps = transform.Find("PocketRoot/PocketFrontFlap/PocketStitchRim");
-            if (ps != null) pocketStitchRim = ps.GetComponent<Image>();
-        }
-        if (rivetLeft == null)
-        {
-            Transform rl = transform.Find("PocketRoot/PocketFrontFlap/Rivet_L");
-            if (rl != null) rivetLeft = rl.GetComponent<Image>();
-        }
-        if (rivetRight == null)
-        {
-            Transform rr = transform.Find("PocketRoot/PocketFrontFlap/Rivet_R");
-            if (rr != null) rivetRight = rr.GetComponent<Image>();
-        }
         if (contentRoot == null)
         {
             Transform cr = transform.Find("ContentRoot");

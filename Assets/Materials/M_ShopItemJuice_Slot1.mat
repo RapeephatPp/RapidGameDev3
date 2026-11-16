@@ -32,12 +32,12 @@ Material:
     m_Floats:
     - _ColorMask: 15
     - _FlashAmount: 0
-    - _GleamIntensity: 4.2139906e-27
+    - _GleamIntensity: 0
     - _GleamSpeed: 2.6
     - _GleamWidth: 0.12
-    - _OutlineAmount: 4.7776924e-31
+    - _OutlineAmount: 0
     - _OutlineThickness: 1.25
-    - _RealTime: 28.503115
+    - _RealTime: 37.763763
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0

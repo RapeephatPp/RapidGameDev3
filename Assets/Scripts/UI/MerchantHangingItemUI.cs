@@ -249,12 +249,35 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private void OnDisable()
     {
         isHovered = false;
+        StopAllCoroutines();
+        hoverScaleRoutine = null;
+        flashRoutine = null;
+        springBackRoutine = null;
+
         if (isDragging || isSpringingBack)
         {
-            StopAllCoroutines();
             isDragging = false;
             isSpringingBack = false;
             ReturnToOriginalPegInstant();
+            if (isSoldOut)
+            {
+                SetSoldOut(true);
+            }
+        }
+
+        if (itemIconImage != null)
+        {
+            itemIconImage.raycastTarget = !isSoldOut;
+        }
+
+        if (itemJuiceMaterial != null)
+        {
+            currentOutlineAmount = 0f;
+            currentGleamAmount = 0f;
+            currentFlashAmount = 0f;
+            itemJuiceMaterial.SetFloat(PropOutlineAmount, 0f);
+            itemJuiceMaterial.SetFloat(PropGleamIntensity, 0f);
+            itemJuiceMaterial.SetFloat(PropFlashAmount, 0f);
         }
     }
 
@@ -460,7 +483,6 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     /// </summary>
     public void BindUpgrade(MerchantUpgradeData data, int currentLevel, bool sold)
     {
-        AutoFindReferences();
         EnsureShadowsAndShaderMaterial();
 
         boundData = data;
@@ -538,6 +560,23 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
 
     /// <summary>
+    /// Marks this slot as sold immediately to prevent double-purchases while keeping
+    /// the dragged icon visible until the pocket suck-in animation completes.
+    /// </summary>
+    public void MarkSoldOutPending()
+    {
+        isSoldOut = true;
+        if (itemIconImage != null)
+        {
+            itemIconImage.raycastTarget = false;
+        }
+        if (priceTagRoot != null)
+        {
+            priceTagRoot.SetActive(false);
+        }
+    }
+
+    /// <summary>
     /// Updates the sold out visual status.
     /// When sold out, the item remains visible as a dark shadow silhouette,
     /// with the UIElements_29 "SOLD OUT!" stamp overlaid on top and price tag hidden.
@@ -596,7 +635,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     {
         isSpringingBack = true;
         if (springBackRoutine != null) StopCoroutine(springBackRoutine);
-        StartCoroutine(PurchaseSuccessSuckInRoutine(targetDropPos));
+        springBackRoutine = StartCoroutine(PurchaseSuccessSuckInRoutine(targetDropPos));
     }
 
     private IEnumerator PurchaseSuccessSuckInRoutine(Vector3 targetDropPos)
@@ -611,52 +650,18 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         velBone1 += pluckDir * 35f;
         velBone2 += pluckDir * 55f;
 
-        // If checkout drop zone has pocket mouth, reparent into pocket mouth container
-        // so the item renders behind PocketFrontFlap as it slides down into the pocket!
-        if (MerchantCheckoutDropZone.Instance != null && MerchantCheckoutDropZone.Instance.PocketMouth != null)
-        {
-            dragTarget.SetParent(MerchantCheckoutDropZone.Instance.PocketMouth, true);
-        }
-
-        float duration = 0.38f;
+        float duration = 0.28f;
         float elapsed = 0f;
-        bool triggeredGulp = false;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
+            float ease = t * t;
 
-            // Phase 1 (0 -> 0.55): Arcs smoothly to pocket mouth slit, tilting to align with pocket angle (-14°)
-            // Phase 2 (0.55 -> 1.0): Slides downward into the pocket slit behind the front leather flap
-            if (t < 0.55f)
-            {
-                float t1 = t / 0.55f;
-                float ease1 = Mathf.SmoothStep(0f, 1f, t1);
-                dragTarget.position = Vector3.Lerp(startWorldPos, targetDropPos + new Vector3(0f, 15f, 0f), ease1);
-                dragTarget.localRotation = Quaternion.Slerp(startRot, Quaternion.Euler(0f, 0f, -14f), ease1);
-                dragTarget.localScale = Vector3.Lerp(startScale, Vector3.one * 0.90f, ease1);
-            }
-            else
-            {
-                float t2 = (t - 0.55f) / 0.45f;
-                float ease2 = t2 * t2; // accelerating slide into pouch
-                Vector3 mouthPos = targetDropPos + new Vector3(0f, 15f, 0f);
-                Vector3 deepPocketPos = targetDropPos - new Vector3(0f, 75f, 0f); // slides 75px down into pocket!
-
-                dragTarget.position = Vector3.Lerp(mouthPos, deepPocketPos, ease2);
-                dragTarget.localRotation = Quaternion.Euler(0f, 0f, -14f - t2 * 6f);
-                dragTarget.localScale = Vector3.Lerp(Vector3.one * 0.90f, Vector3.zero, ease2);
-
-                if (!triggeredGulp && t > 0.65f)
-                {
-                    triggeredGulp = true;
-                    if (MerchantCheckoutDropZone.Instance != null)
-                    {
-                        MerchantCheckoutDropZone.Instance.PlayPocketGulpAnimation();
-                    }
-                }
-            }
+            dragTarget.position = Vector3.Lerp(startWorldPos, targetDropPos, ease);
+            dragTarget.localRotation = Quaternion.Lerp(startRot, Quaternion.Euler(0f, 0f, -18f), ease);
+            dragTarget.localScale = Vector3.Lerp(startScale, Vector3.zero, ease);
 
             yield return null;
         }
@@ -674,6 +679,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         }
 
         isSpringingBack = false;
+        springBackRoutine = null;
     }
 
     private IEnumerator StampPunchRoutine(Transform stampTr)
@@ -741,7 +747,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (boundData != null && MerchantTooltipUI.Instance != null)
         {
             int bank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 0;
-            MerchantTooltipUI.Instance.Show(boundData, currentUpgradeLevel, bank);
+            MerchantTooltipUI.Instance.Show(boundData, currentUpgradeLevel, bank, isSoldOut);
         }
     }
 
@@ -802,8 +808,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     {
         if (isSoldOut || boundData == null || isSpringingBack) return;
 
-        AutoFindReferences();
         isDragging = true;
+        if (itemIconImage != null)
+        {
+            itemIconImage.raycastTarget = false;
+        }
 
         if (hoverScaleRoutine != null)
         {
@@ -910,7 +919,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             }
         }
 
-        if (droppedOnZone)
+        if (droppedOnZone && MerchantCheckoutDropZone.Instance != null)
         {
             bool success = MerchantCheckoutDropZone.Instance.TryPurchase(this);
             if (success)
@@ -918,6 +927,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
                 // Animation and ReturnToOriginalPeg are handled by PlayPurchaseSuccessAnimation
                 return;
             }
+        }
+
+        if (itemIconImage != null && !isSoldOut)
+        {
+            itemIconImage.raycastTarget = true;
         }
 
         // If not purchased or dropped outside, spring item back to the rope tip!

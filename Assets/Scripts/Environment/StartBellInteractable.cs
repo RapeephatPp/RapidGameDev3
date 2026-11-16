@@ -461,8 +461,10 @@ public class StartBellInteractable : MonoBehaviour
             if (dist <= interactionRadius) isNearby = true;
         }
 
-        // Show prompt only during Preparation (before shift begins)
-        bool shouldShowPrompt = isNearby && !hasRungForShift && (DayManager.Instance == null || DayManager.Instance.CurrentPhase == DayPhase.Preparation);
+        bool isLockedByTutorial = BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning;
+
+        // Show prompt only during Preparation (after tutorial finishes, before shift begins)
+        bool shouldShowPrompt = !isLockedByTutorial && isNearby && !hasRungForShift && (DayManager.Instance == null || DayManager.Instance.CurrentPhase == DayPhase.Preparation);
 
         float targetAlpha = shouldShowPrompt ? 1f : 0f;
         currentAlpha = Mathf.Lerp(currentAlpha, targetAlpha, Time.deltaTime * 8.5f);
@@ -478,7 +480,7 @@ public class StartBellInteractable : MonoBehaviour
         }
 
         // 3. Player Press [E]
-        if (isNearby && Input.GetKeyDown(KeyCode.E))
+        if (!isLockedByTutorial && !hasRungForShift && isNearby && Input.GetKeyDown(KeyCode.E))
         {
             RingBell(fromGun: false);
         }
@@ -486,6 +488,11 @@ public class StartBellInteractable : MonoBehaviour
 
     public void RingBell(bool fromGun = false)
     {
+        if (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning)
+        {
+            return;
+        }
+
         // Play Chime Audio
         PlayBellAudio();
 

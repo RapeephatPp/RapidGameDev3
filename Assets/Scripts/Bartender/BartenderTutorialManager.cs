@@ -147,6 +147,10 @@ public class BartenderTutorialManager : MonoBehaviour
     public bool IsTutorialRunning => isTutorialRunning;
     public bool ShouldRunTutorial => tutorialEnabled && !hasCompletedTutorialThisSession;
 
+    public static event Action OnTutorialStateChanged;
+
+    private PlayerTray cachedPlayerTray = null;
+
     public GameObject FloatingRoot
     {
         get => floatingRoot;
@@ -728,6 +732,12 @@ public class BartenderTutorialManager : MonoBehaviour
         isTutorialRunning = true;
         isSkipped = false;
         currentTutorialStep = 1;
+        OnTutorialStateChanged?.Invoke();
+
+        if (cachedPlayerTray == null)
+        {
+            cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
+        }
 
         // Ensure auto-spawn is paused during tutorial instruction
         if (CustomerSpawner.Instance != null)
@@ -956,6 +966,7 @@ public class BartenderTutorialManager : MonoBehaviour
 
     private void CompleteTutorial()
     {
+        bool wasSkipped = isSkipped;
         isTutorialRunning = false;
         hasCompletedTutorialThisSession = true;
         currentTutorialStep = 0;
@@ -965,11 +976,38 @@ public class BartenderTutorialManager : MonoBehaviour
 
         CameraFollow2D.Instance?.ReleaseFocus();
 
-        if (CustomerSpawner.Instance != null)
+        if (wasSkipped)
         {
-            CustomerSpawner.Instance.AutoSpawn = true;
+            if (CustomerSpawner.Instance != null)
+            {
+                CustomerSpawner.Instance.ClearAllCustomers();
+            }
+
+            if (BartenderCounter.Instance != null &&
+                BartenderCounter.Instance.CounterSlots != null &&
+                BartenderCounter.Instance.CounterSlots.Count > 0 &&
+                BartenderCounter.Instance.CounterSlots[0] != null &&
+                !BartenderCounter.Instance.CounterSlots[0].IsEmpty)
+            {
+                BartenderCounter.Instance.CounterSlots[0].TakeDrink();
+            }
+
+            if (cachedPlayerTray == null) cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
+            if (cachedPlayerTray != null && cachedPlayerTray.HasDrinks)
+            {
+                cachedPlayerTray.ClearTray();
+            }
+
+            BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
         }
 
-        Debug.Log("[BartenderTutorialManager] Tutorial completed or skipped. Saloon doors fully open!");
+        // Keep AutoSpawn = false here; DayManager turns it on only after StartBell is rung!
+        if (CustomerSpawner.Instance != null)
+        {
+            CustomerSpawner.Instance.AutoSpawn = false;
+        }
+
+        OnTutorialStateChanged?.Invoke();
+        Debug.Log("[BartenderTutorialManager] Tutorial finished/skipped. Waiting for StartBell to open saloon!");
     }
 }
