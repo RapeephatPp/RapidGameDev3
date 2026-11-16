@@ -109,8 +109,9 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     [SerializeField] private Shadow badgeShadow = null;
     [SerializeField] private Shadow pegShadow = null;
 
-    // Dynamic Shader Material Instance (points to pre-saved asset)
+    // Dynamic Shader Material Instance (cloned in memory so disk .mat asset is never dirtied)
     private Material itemJuiceMaterial = null;
+    private bool ownsRuntimeMaterial = false;
     private float currentOutlineAmount = 0f;
     private float currentGleamAmount = 0f;
     private float currentFlashAmount = 0f;
@@ -122,7 +123,6 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
     private static readonly int PropSpriteUVRect = Shader.PropertyToID("_SpriteUVRect");
     private static readonly int PropGleamIntensity = Shader.PropertyToID("_GleamIntensity");
-    private static readonly int PropRealTime = Shader.PropertyToID("_RealTime");
     private static readonly int PropFlashAmount = Shader.PropertyToID("_FlashAmount");
     private static readonly int PropFlashColor = Shader.PropertyToID("_FlashColor");
 
@@ -185,6 +185,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
     private void OnDestroy()
     {
+        if (ownsRuntimeMaterial && itemJuiceMaterial != null)
+        {
+            Destroy(itemJuiceMaterial);
+        }
+        ownsRuntimeMaterial = false;
         itemJuiceMaterial = null;
     }
 
@@ -200,16 +205,35 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
                 itemShadow.effectColor = new Color(0.08f, 0.04f, 0.01f, restingShadowAlpha);
             }
 
-            // Assign pre-authored material asset (no runtime new Material)
+            // Instantiate runtime material copy from pre-saved asset (Dynamic Runtime Effect per Rule 4)
             if (itemJuiceMaterial == null)
             {
+                Material templateMat = null;
                 if (itemSlotMaterial != null)
                 {
-                    itemJuiceMaterial = itemSlotMaterial;
+                    templateMat = itemSlotMaterial;
                 }
                 else if (itemIconImage.material != null && itemIconImage.material.shader != null && itemIconImage.material.shader.name == "Custom/UIShopItemJuice")
                 {
-                    itemJuiceMaterial = itemIconImage.material;
+                    templateMat = itemIconImage.material;
+                }
+
+                if (templateMat != null)
+                {
+                    if (Application.isPlaying)
+                    {
+                        itemJuiceMaterial = new Material(templateMat)
+                        {
+                            name = $"{templateMat.name}_RuntimeInstance",
+                            hideFlags = HideFlags.DontSave
+                        };
+                        ownsRuntimeMaterial = true;
+                    }
+                    else
+                    {
+                        itemJuiceMaterial = templateMat;
+                        ownsRuntimeMaterial = false;
+                    }
                 }
             }
 
@@ -324,7 +348,6 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
             itemJuiceMaterial.SetFloat(PropOutlineAmount, currentOutlineAmount);
             itemJuiceMaterial.SetFloat(PropGleamIntensity, currentGleamAmount);
-            itemJuiceMaterial.SetFloat(PropRealTime, Time.unscaledTime);
         }
     }
 

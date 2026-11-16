@@ -38,9 +38,9 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private static readonly int PropGlowColor = Shader.PropertyToID("_GlowColor");
     private static readonly int PropBgColor = Shader.PropertyToID("_BgColor");
     private static readonly int PropRectSize = Shader.PropertyToID("_RectSize");
-    private static readonly int PropRealTime = Shader.PropertyToID("_RealTime");
 
     private Material activeMaterial = null;
+    private bool ownsRuntimeMaterial = false;
     private MerchantHangingItemUI currentDraggedItem = null;
     private Coroutine fadeRoutine = null;
     private Coroutine feedbackRoutine = null;
@@ -64,18 +64,29 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             baseScale = rectTransform.localScale;
         }
 
-        // Bind pre-saved material asset directly without runtime Instantiate
+        // Instantiate runtime material copy from pre-saved asset (Dynamic Runtime Effect per Rule 4)
         if (dashedOutlineImage != null)
         {
             dashedOutlineImage.sprite = null;
+            Material templateMat = null;
             if (dashedOutlineMaterial != null)
             {
-                activeMaterial = dashedOutlineMaterial;
-                dashedOutlineImage.material = activeMaterial;
+                templateMat = dashedOutlineMaterial;
             }
             else if (dashedOutlineImage.material != null && dashedOutlineImage.material.shader != null && dashedOutlineImage.material.shader.name == "Custom/UIDashedOutline")
             {
-                activeMaterial = dashedOutlineImage.material;
+                templateMat = dashedOutlineImage.material;
+            }
+
+            if (templateMat != null)
+            {
+                activeMaterial = new Material(templateMat)
+                {
+                    name = $"{templateMat.name}_RuntimeInstance",
+                    hideFlags = HideFlags.DontSave
+                };
+                ownsRuntimeMaterial = true;
+                dashedOutlineImage.material = activeMaterial;
             }
         }
 
@@ -97,7 +108,11 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private void OnDestroy()
     {
         if (_instance == this) _instance = null;
-        ResetVisuals();
+        if (ownsRuntimeMaterial && activeMaterial != null)
+        {
+            Destroy(activeMaterial);
+        }
+        ownsRuntimeMaterial = false;
         activeMaterial = null;
     }
 
@@ -127,13 +142,9 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
     private void Update()
     {
-        if (activeMaterial != null && isItemDragging)
+        if (activeMaterial != null && isItemDragging && rectTransform != null)
         {
-            activeMaterial.SetFloat(PropRealTime, Time.unscaledTime);
-            if (rectTransform != null)
-            {
-                activeMaterial.SetVector(PropRectSize, new Vector4(rectTransform.rect.width, rectTransform.rect.height, 0, 0));
-            }
+            activeMaterial.SetVector(PropRectSize, new Vector4(rectTransform.rect.width, rectTransform.rect.height, 0, 0));
         }
     }
 

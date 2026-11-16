@@ -196,10 +196,10 @@ Shader "Custom/UIShopItemJuice"
                         }
                     }
 
-                    // 2. Foil Shimmer Gleam across opaque sprite pixels
+                    // 2. Foil Shimmer Gleam across opaque sprite pixels (uses GPU _Time.y directly)
                     if (texCol.a > 0.15 && _GleamIntensity > 0.001)
                     {
-                        float t = (_RealTime > 0.001) ? _RealTime : _Time.y;
+                        float t = _Time.y;
                         float sweepCycle = frac(t * _GleamSpeed * 0.35);
                         float sweepPos = lerp(-0.4, 1.4, sweepCycle);
                         float diag = (uv.x * 0.65 + uv.y * 0.35);

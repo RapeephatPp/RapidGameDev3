@@ -166,7 +166,7 @@ Shader "Custom/UIDashedOutline"
                 }
 
                 float cycle = max(4.0, _DashLength + _DashGap);
-                float timeVal = (_RealTime > 0.0001) ? _RealTime : _Time.y;
+                float timeVal = _Time.y;
                 float dashPos = fmod(perim + (timeVal * _DashSpeed), cycle);
                 if (dashPos < 0.0) dashPos += cycle;
 
