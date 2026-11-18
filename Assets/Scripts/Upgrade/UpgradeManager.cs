@@ -18,10 +18,6 @@ public class UpgradeManager : MonoBehaviour
                 {
                     GameObject go = new GameObject("UpgradeManager");
                     _instance = go.AddComponent<UpgradeManager>();
-                    if (Application.isPlaying)
-                    {
-                        UnityEngine.Object.DontDestroyOnLoad(go);
-                    }
                 }
             }
             return _instance;
@@ -111,11 +107,6 @@ public class UpgradeManager : MonoBehaviour
         if (_instance == null)
         {
             _instance = this;
-            if (Application.isPlaying)
-            {
-                transform.SetParent(null);
-                DontDestroyOnLoad(gameObject);
-            }
         }
         else if (_instance != this)
         {
@@ -204,7 +195,20 @@ public class UpgradeManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_instance == this) _instance = null;
+        if (_instance == this)
+        {
+            _instance = null;
+            if (trainRoutine != null)
+            {
+                StopCoroutine(trainRoutine);
+                trainRoutine = null;
+            }
+            ownedUpgrades.Clear();
+            ownedCardsList.Clear();
+            activeContract = null;
+            lastContractType = null;
+            bubbleWrapShieldAvailable = false;
+        }
         DayManager.OnDayStarted -= HandleDayStarted;
     }
 
