@@ -1654,7 +1654,7 @@ public class PlayerTray : MonoBehaviour
             if (liqSr != null)
             {
                 liqSr.color = liquidCol;
-                Material liqMat = Cup.GetLiquidMaterial();
+                Material liqMat = Cup.GetLiquidMaterial(liqSr.sharedMaterial);
                 if (liqMat != null) liqSr.sharedMaterial = liqMat;
                 liqSr.sortingLayerID = sr.sortingLayerID;
                 liqSr.sortingOrder = sr.sortingOrder - 1;
@@ -1679,7 +1679,7 @@ public class PlayerTray : MonoBehaviour
                     SpriteRenderer newLiqSr = liqGo.AddComponent<SpriteRenderer>();
                     newLiqSr.sprite = prefabLiqSr.sprite;
                     newLiqSr.color = liquidCol;
-                    Material liqMat = Cup.GetLiquidMaterial();
+                    Material liqMat = Cup.GetLiquidMaterial(prefabLiqSr.sharedMaterial);
                     if (liqMat != null) newLiqSr.sharedMaterial = liqMat;
                     newLiqSr.sortingLayerID = sr.sortingLayerID;
                     newLiqSr.sortingOrder = sr.sortingOrder - 1;

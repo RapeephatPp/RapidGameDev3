@@ -1159,25 +1159,31 @@ public class CustomerNPC : MonoBehaviour, IShootable
         Debug.Log($"[CustomerNPC]  Tutorial Order set: {currentOrder.CupName}");
     }
 
-    public bool MatchesOrder(CupData drink, int variantIndex)
+    public bool MatchesOrder(CupData drink, int variantIndex, Color? liquidColor = null)
     {
         if (!HasActiveOrder || drink == null || currentOrder == null) return false;
         bool typeMatches = drink == currentOrder || drink.CupType == currentOrder.CupType;
         // Strict exact variant matching: cup must match the exact variant shown in order bubble
-        return typeMatches && (currentOrderVariantIndex < 0 || variantIndex == currentOrderVariantIndex);
+        bool variantMatches = currentOrderVariantIndex < 0 || variantIndex == currentOrderVariantIndex;
+        if (!typeMatches || !variantMatches) return false;
+
+        if (liquidColor.HasValue && Cup.HasVisibleLiquid(drink, variantIndex))
+        {
+            return Cup.AreLiquidColorsSimilar(liquidColor.Value, currentOrderLiquidColor);
+        }
+        return true;
     }
 
     public bool IsExactVariantMatch(Cup cup)
     {
-        if (cup == null || cup.Data == null || !HasActiveOrder || currentOrder == null) return false;
-        bool typeMatches = cup.Data == currentOrder || cup.Data.CupType == currentOrder.CupType;
-        return typeMatches && (currentOrderVariantIndex < 0 || cup.VariantIndex == currentOrderVariantIndex);
+        if (cup == null || cup.Data == null) return false;
+        return MatchesOrder(cup.Data, cup.VariantIndex, cup.LiquidColor);
     }
 
     public bool CanAcceptDrink(Cup cup)
     {
-        if (!HasActiveOrder || cup == null || cup.Data == null) return false;
-        return MatchesOrder(cup.Data, cup.VariantIndex);
+        if (cup == null || cup.Data == null) return false;
+        return MatchesOrder(cup.Data, cup.VariantIndex, cup.LiquidColor);
     }
 
     public bool TryDeliverFromTray(PlayerTray tray, GameObject playerObj)
@@ -1226,8 +1232,12 @@ public class CustomerNPC : MonoBehaviour, IShootable
                 if (Time.time - lastMismatchNotifyTime >= 1.25f)
                 {
                     lastMismatchNotifyTime = Time.time;
+                    bool colorMismatchOnly = sampleCup != null && MatchesOrder(sampleCup.Data, sampleCup.VariantIndex);
                     string orderDesc = (currentOrder != null) ? currentOrder.CupName : "matching pyramid";
-                    SaloonHUD.ShowNotification($"❌ WRONG PYRAMID! GROUP WANTS: {orderDesc.ToUpper()}!", new Color(1f, 0.38f, 0.32f));
+                    string msg = colorMismatchOnly
+                        ? "❌ WRONG PYRAMID COLOR! MATCH THE ORDER BUBBLE!"
+                        : $"❌ WRONG PYRAMID! GROUP WANTS: {orderDesc.ToUpper()}!";
+                    SaloonHUD.ShowNotification(msg, new Color(1f, 0.38f, 0.32f));
                 }
                 return false;
             }
@@ -1268,8 +1278,21 @@ public class CustomerNPC : MonoBehaviour, IShootable
             if (Time.time - lastMismatchNotifyTime >= 1.25f)
             {
                 lastMismatchNotifyTime = Time.time;
+                bool colorMismatchOnly = false;
+                for (int i = 0; i < tray.Cups.Count; i++)
+                {
+                    Cup c = tray.Cups[i];
+                    if (c != null && c.Data != null && MatchesOrder(c.Data, c.VariantIndex))
+                    {
+                        colorMismatchOnly = true;
+                        break;
+                    }
+                }
                 string orderDesc = (currentOrder != null) ? currentOrder.CupName : "matching drink";
-                SaloonHUD.ShowNotification($"❌ PATRON WANTS: {orderDesc.ToUpper()}!", new Color(1f, 0.38f, 0.32f));
+                string msg = colorMismatchOnly
+                    ? "❌ WRONG DRINK COLOR! MATCH THE ORDER BUBBLE!"
+                    : $"❌ PATRON WANTS: {orderDesc.ToUpper()}!";
+                SaloonHUD.ShowNotification(msg, new Color(1f, 0.38f, 0.32f));
             }
             return false;
         }

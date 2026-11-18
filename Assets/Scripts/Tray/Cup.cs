@@ -95,8 +95,17 @@ public class Cup
 
     private static Material s_liquidMaterial = null;
 
-    public static Material GetLiquidMaterial()
+    public static Material GetLiquidMaterial(Material prefabFallback = null)
     {
+        if (prefabFallback != null && prefabFallback.shader != null && prefabFallback.shader.name == "Custom/LiquidSlosh2D")
+        {
+            if (s_liquidMaterial == null)
+            {
+                s_liquidMaterial = prefabFallback;
+            }
+            return prefabFallback;
+        }
+
         if (s_liquidMaterial == null)
         {
 #if UNITY_EDITOR
@@ -112,6 +121,24 @@ public class Cup
             }
         }
         return s_liquidMaterial;
+    }
+
+    public static bool HasVisibleLiquid(CupData cupData, int variantIndex)
+    {
+        if (cupData == null) return false;
+        GameObject prefab = cupData.GetVariantPrefab(variantIndex);
+        if (prefab == null) return false;
+        Transform liq = prefab.transform.Find("liquid");
+        if (liq == null) return false;
+        SpriteRenderer sr = liq.GetComponent<SpriteRenderer>();
+        return sr != null && sr.sprite != null;
+    }
+
+    public static bool AreLiquidColorsSimilar(Color a, Color b, float tolerance = 0.05f)
+    {
+        return Mathf.Abs(a.r - b.r) <= tolerance &&
+               Mathf.Abs(a.g - b.g) <= tolerance &&
+               Mathf.Abs(a.b - b.b) <= tolerance;
     }
 
     /// <summary>
@@ -168,7 +195,7 @@ public class Cup
             liqSr.sprite = prefabLiquidSr.sprite;
             liqSr.color = liquidColor;
 
-            Material liqMat = GetLiquidMaterial();
+            Material liqMat = GetLiquidMaterial(prefabLiquidSr.sharedMaterial);
             if (liqMat != null && liqSr.sharedMaterial != liqMat)
             {
                 liqSr.sharedMaterial = liqMat;

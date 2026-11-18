@@ -37,6 +37,7 @@ Shader "Custom/LiquidSlosh2D"
             "Queue" = "Transparent"
             "RenderType" = "Transparent"
             "RenderPipeline" = "UniversalPipeline"
+            "DisableBatching" = "True"
         }
 
         Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha

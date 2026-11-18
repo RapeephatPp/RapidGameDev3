@@ -2025,8 +2025,11 @@ public class BartenderCounter : MonoBehaviour
                 int mainVar = playerTray.CurrentTrayOrder != null
                     ? playerTray.CurrentTrayOrder.PrimaryVariantIndex
                     : (playerTray.Cups.Count > 0 ? playerTray.Cups[0].VariantIndex : 0);
+                Color mainColor = playerTray.CurrentTrayOrder != null
+                    ? playerTray.CurrentTrayOrder.PrimaryLiquidColor
+                    : (playerTray.Cups.Count > 0 ? playerTray.Cups[0].LiquidColor : Color.white);
 
-                if (MatchesCustomerOrder(npc, mainDrink, mainVar))
+                if (MatchesCustomerOrder(npc, mainDrink, mainVar, mainColor))
                 {
                     playerPyramidClaimed = true;
                     covered = true;
@@ -2041,7 +2044,7 @@ public class BartenderCounter : MonoBehaviour
 
                     if (counterSlots[i].CurrentTray != null && counterSlots[i].CurrentTray.OrderType == TrayOrderType.Pyramid)
                     {
-                        if (MatchesCustomerOrder(npc, counterSlots[i].CurrentDrink, counterSlots[i].CurrentVariantIndex))
+                        if (MatchesCustomerOrder(npc, counterSlots[i].CurrentDrink, counterSlots[i].CurrentVariantIndex, counterSlots[i].CurrentLiquidColor))
                         {
                             slotOccupied[i] = true;
                             covered = true;
@@ -2053,7 +2056,7 @@ public class BartenderCounter : MonoBehaviour
 
             if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType == TrayOrderType.Pyramid)
             {
-                if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex))
+                if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex, currentPreppingOrder.PrimaryLiquidColor))
                 {
                     currentPrepClaimed = true;
                     covered = true;
@@ -2079,7 +2082,7 @@ public class BartenderCounter : MonoBehaviour
                 Cup pCup = inFlightPlayerCups[p];
                 if (pCup == null || pCup.Data == null) continue;
 
-                if (MatchesCustomerOrder(npc, pCup.Data, pCup.VariantIndex))
+                if (MatchesCustomerOrder(npc, pCup.Data, pCup.VariantIndex, pCup.LiquidColor))
                 {
                     inFlightPlayerCups.RemoveAt(p);
                     covered = true;
@@ -2095,7 +2098,7 @@ public class BartenderCounter : MonoBehaviour
 
                     if (counterSlots[i].CurrentTray == null || counterSlots[i].CurrentTray.OrderType != TrayOrderType.Pyramid)
                     {
-                        if (MatchesCustomerOrder(npc, counterSlots[i].CurrentDrink, counterSlots[i].CurrentVariantIndex))
+                        if (MatchesCustomerOrder(npc, counterSlots[i].CurrentDrink, counterSlots[i].CurrentVariantIndex, counterSlots[i].CurrentLiquidColor))
                         {
                             slotOccupied[i] = true;
                             covered = true;
@@ -2107,7 +2110,7 @@ public class BartenderCounter : MonoBehaviour
 
             if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType != TrayOrderType.Pyramid)
             {
-                if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex))
+                if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex, currentPreppingOrder.PrimaryLiquidColor))
                 {
                     currentPrepClaimed = true;
                     covered = true;
@@ -2141,12 +2144,18 @@ public class BartenderCounter : MonoBehaviour
         return null;
     }
 
-    private static bool MatchesCustomerOrder(CustomerNPC npc, CupData drink, int variantIndex)
+    private static bool MatchesCustomerOrder(CustomerNPC npc, CupData drink, int variantIndex, Color? liquidColor = null)
     {
         if (npc == null || npc.CurrentOrder == null || drink == null) return false;
         bool typeMatch = (drink == npc.CurrentOrder || drink.CupType == npc.CurrentOrder.CupType);
         bool varMatch = (npc.CurrentOrderVariantIndex < 0 || variantIndex == npc.CurrentOrderVariantIndex);
-        return typeMatch && varMatch;
+        if (!typeMatch || !varMatch) return false;
+
+        if (liquidColor.HasValue && Cup.HasVisibleLiquid(drink, variantIndex))
+        {
+            return Cup.AreLiquidColorsSimilar(liquidColor.Value, npc.CurrentOrderLiquidColor);
+        }
+        return true;
     }
 
     #region Debug Test Order Hotkeys
