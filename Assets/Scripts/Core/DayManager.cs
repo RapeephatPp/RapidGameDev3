@@ -496,6 +496,25 @@ public class DayManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Charges a single wasted-drink fine when the bartender throws an orphaned drink after a customer leaves.
+    /// </summary>
+    public int RecordOrphanedDrinkFine(int minPenalty, int maxPenalty, Vector3 worldPos, string drinkName)
+    {
+        if (currentPhase != DayPhase.ActiveShift && currentPhase != DayPhase.LastCall) return 0;
+
+        int low = Mathf.Min(minPenalty, maxPenalty);
+        int high = Mathf.Max(minPenalty, maxPenalty);
+        int fine = UnityEngine.Random.Range(low, high + 1);
+
+        DeductSheriffFine(fine);
+
+        ServeJuiceManager.Instance?.SpawnFloatingText(worldPos + Vector3.up * 0.65f, $"-${fine}", new Color(0.98f, 0.25f, 0.22f), 1.15f);
+        string label = string.IsNullOrEmpty(drinkName) ? "WASTED DRINK" : $"WASTED {drinkName.ToUpper()}";
+        SaloonHUD.ShowNotification($"💸 {label}! BARTENDER TOSSED IT (-${fine})", new Color(1f, 0.35f, 0.28f));
+        return fine;
+    }
+
+    /// <summary>
     /// Records when an innocent customer is accidentally hit by gunfire.
     /// First offense each day is a free warning from the Sheriff ($0 fine).
     /// Subsequent offenses incur a reduced fine of $5 (down from $15).

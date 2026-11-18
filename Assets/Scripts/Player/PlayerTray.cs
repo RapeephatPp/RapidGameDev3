@@ -202,7 +202,18 @@ public class PlayerTray : MonoBehaviour
 
         DayManager.OnDayStarted += HandleDayStarted;
 
-        UpdateVisualSlots();
+        SyncCapacityFromUpgrades();
+    }
+
+    private void Start()
+    {
+        SyncCapacityFromUpgrades();
+    }
+
+    public void SyncCapacityFromUpgrades()
+    {
+        int bonusSlots = MerchantShopManager.Instance != null ? MerchantShopManager.Instance.BiggerTraySlotBonus : 0;
+        SetTrayCapacity(startingCapacity + bonusSlots);
     }
 
     private void OnDestroy()
@@ -218,10 +229,8 @@ public class PlayerTray : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
-        if (day == 1)
-        {
-            SetTrayCapacity(startingCapacity);
-        }
+        ClearTray();
+        SyncCapacityFromUpgrades();
     }
 
     public void NotifyStairTeleport()

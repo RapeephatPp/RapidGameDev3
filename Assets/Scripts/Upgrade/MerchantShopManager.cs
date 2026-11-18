@@ -89,6 +89,7 @@ public class MerchantShopManager : MonoBehaviour
         }
     }
     public float TrayBalanceMultiplier => 1.0f + 0.20f * GetUpgradeLevel("bigger_tray");
+    public int BiggerTraySlotBonus => GetUpgradeLevel("bigger_tray");
 
     public Sprite FallbackItemSprite => (itemSprites != null && itemSprites.Length > 0 && itemSprites[0] != null) ? itemSprites[0] : null;
 
@@ -183,6 +184,11 @@ public class MerchantShopManager : MonoBehaviour
         int spotLvl = GetUpgradeLevel("standing_spots");
         if (standingSpotL != null) standingSpotL.SetActive(spotLvl >= 1);
         if (standingSpotR != null) standingSpotR.SetActive(spotLvl >= 2);
+
+        if (PlayerTray.Instance != null)
+        {
+            PlayerTray.Instance.SyncCapacityFromUpgrades();
+        }
     }
 
     /// <summary>

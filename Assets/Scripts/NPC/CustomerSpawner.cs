@@ -363,7 +363,8 @@ public class CustomerSpawner : MonoBehaviour
         }
 
         int maxAllowedGroups = isPartyNight ? 2 : 1;
-        bool canSpawnGroup = (activeGroupCount < maxAllowedGroups) && (groupCooldownTimer <= 0f) && (remainingCap >= minGroupSize) && (effGroupChance > 0f);
+        bool traySupportsPyramid = (PlayerTray.Instance != null && PlayerTray.Instance.MaxSlots >= 3);
+        bool canSpawnGroup = traySupportsPyramid && (activeGroupCount < maxAllowedGroups) && (groupCooldownTimer <= 0f) && (remainingCap >= minGroupSize) && (effGroupChance > 0f);
         bool wantGroup = canSpawnGroup && (Random.value < effGroupChance);
         bool preferFloor2 = Random.value < GetFloor2PreferenceChance();
 

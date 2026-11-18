@@ -823,6 +823,14 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Preparation time per drink in seconds")]
     [SerializeField] private float prepTimePerDrink = 3.2f;
 
+    [Header("Orphaned Drink Cleanup")]
+    [Tooltip("Seconds to wait after no customer wants a drink on the counter before the bartender throws it away")]
+    [SerializeField] private float orphanedDrinkGraceDelay = 1.5f;
+    [Tooltip("Minimum fine deducted when the bartender throws an orphaned drink after a customer leaves")]
+    [SerializeField] private int orphanedDrinkMinFine = 30;
+    [Tooltip("Maximum fine deducted when the bartender throws an orphaned drink after a customer leaves")]
+    [SerializeField] private int orphanedDrinkMaxFine = 50;
+
     [Header("Interaction & Timers")]
     [Tooltip("Cooldown between grabbing drinks (seconds)")]
     [SerializeField] private float dispenseCooldown = 0.15f;
@@ -868,6 +876,9 @@ public class BartenderCounter : MonoBehaviour
     private TrayOrder currentPreppingOrder = null;
     private Coroutine prepCoroutine = null;
     private float idleCleaningTimer = 0f;
+    private float[] slotOrphanTimers;
+    private float orphanCheckTimer = 0f;
+    private const float OrphanCheckInterval = 0.25f;
 
     public IReadOnlyList<CounterSlot> CounterSlots => counterSlots;
     public bool IsPrepping => isPrepping;
@@ -981,6 +992,42 @@ public class BartenderCounter : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
+        ClearAllCounterSlots();
+        if (prepCoroutine != null)
+        {
+            StopCoroutine(prepCoroutine);
+            prepCoroutine = null;
+        }
+        if (gameObject.activeInHierarchy)
+        {
+            prepCoroutine = StartCoroutine(AutonomousPrepRoutine());
+        }
+        if (bartenderVisuals != null)
+        {
+            bartenderVisuals.PlayState(BartenderVisualState.IdleFront);
+        }
+    }
+
+    /// <summary>
+    /// Silently clears all counter slots and resets prep/orphan timers (used on new day start).
+    /// </summary>
+    public void ClearAllCounterSlots()
+    {
+        isPrepping = false;
+        currentPreppingOrder = null;
+
+        if (counterSlots != null)
+        {
+            for (int i = 0; i < counterSlots.Length; i++)
+            {
+                if (counterSlots[i] != null && !counterSlots[i].IsEmpty)
+                {
+                    counterSlots[i].TakeTray();
+                }
+            }
+        }
+
+        ResetOrphanTimers();
     }
 
     public void PrepopulateStartingDrinks()
@@ -1021,6 +1068,7 @@ public class BartenderCounter : MonoBehaviour
         UpdateOrderPreview();
         HandleTestHotkeys();
         HandlePlayerInput();
+        UpdateOrphanedDrinks(Time.deltaTime);
         UpdateBartenderIdleAnimation(Time.deltaTime);
     }
 
@@ -1098,7 +1146,8 @@ public class BartenderCounter : MonoBehaviour
         }
 
         if (bartenderVisuals.CurrentState == BartenderVisualState.Apologize ||
-            bartenderVisuals.CurrentState == BartenderVisualState.Serve)
+            bartenderVisuals.CurrentState == BartenderVisualState.Serve ||
+            bartenderVisuals.CurrentState == BartenderVisualState.Throw)
         {
             return;
         }
@@ -1465,18 +1514,66 @@ public class BartenderCounter : MonoBehaviour
         }
     }
 
-    private void ThrowDrinkFromSlot(CounterSlot slot)
+    private void PrepareThrownCupObject(GameObject thrownGo, bool isOrphanedByCustomerLeave)
     {
-        if (slot == null || slot.IsEmpty || playerTrayInRange == null) return;
+        if (thrownGo == null) return;
 
-        Vector3 throwOrigin = slot.Transform.position + Vector3.up * 0.25f;
-        Vector2 throwDir = new Vector2(playerTrayInRange.FacingDirection, 0.45f).normalized;
-        if (Camera.main != null && Mouse.current != null)
+        if (isOrphanedByCustomerLeave)
         {
-            Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            Vector2 dir = (mouseWorld - (Vector2)throwOrigin).normalized;
-            if (dir.sqrMagnitude > 0.01f) throwDir = dir;
+            FallingCupImpactShatter shatter = thrownGo.GetComponent<FallingCupImpactShatter>();
+            if (shatter != null)
+            {
+                shatter.SuppressBrokenCupFine();
+            }
+
+            Collider2D cupCol = thrownGo.GetComponent<Collider2D>();
+            if (cupCol != null)
+            {
+                if (bartenderVisuals != null)
+                {
+                    Collider2D bCol = bartenderVisuals.GetComponent<Collider2D>();
+                    if (bCol != null) Physics2D.IgnoreCollision(cupCol, bCol, true);
+                }
+                Collider2D selfCol = GetComponent<Collider2D>();
+                if (selfCol != null) Physics2D.IgnoreCollision(cupCol, selfCol, true);
+            }
         }
+    }
+
+    private void ThrowDrinkFromSlot(CounterSlot slot, bool isOrphanedByCustomerLeave = false)
+    {
+        if (slot == null || slot.IsEmpty) return;
+
+        PlayerTray trayToUse = playerTrayInRange != null ? playerTrayInRange : cachedPlayerTray;
+        if (trayToUse == null)
+        {
+            cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
+            trayToUse = cachedPlayerTray;
+        }
+        if (trayToUse == null) return;
+
+        Vector3 throwOrigin;
+        Vector2 throwDir;
+        if (isOrphanedByCustomerLeave)
+        {
+            throwOrigin = slot.Transform.position + Vector3.down * 0.15f;
+            float horizSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            throwDir = new Vector2(horizSign * UnityEngine.Random.Range(0.55f, 0.90f), 0.28f).normalized;
+        }
+        else
+        {
+            throwOrigin = slot.Transform.position + Vector3.up * 0.25f;
+            throwDir = new Vector2(trayToUse.FacingDirection, 0.45f).normalized;
+            if (Camera.main != null && Mouse.current != null)
+            {
+                Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+                Vector2 dir = (mouseWorld - (Vector2)throwOrigin).normalized;
+                if (dir.sqrMagnitude > 0.01f) throwDir = dir;
+            }
+        }
+
+        string thrownDrinkLabel = null;
+        bool didThrow = false;
 
         if (slot.CurrentTray != null && slot.CurrentTray.OrderType == TrayOrderType.Pyramid)
         {
@@ -1494,9 +1591,10 @@ public class BartenderCounter : MonoBehaviour
                     Vector2 spreadDir = new Vector2(throwDir.x * cos - throwDir.y * sin, throwDir.x * sin + throwDir.y * cos).normalized;
                     Vector2 vel = spreadDir * UnityEngine.Random.Range(8.5f, 12f) + Vector2.up * UnityEngine.Random.Range(2.0f, 3.8f);
                     Vector3 spawnPos = throwOrigin + new Vector3(item.RelativeLocalX, item.LayerIndex * 0.22f, 0f);
-                    GameObject thrownGo = playerTrayInRange.SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
+                    GameObject thrownGo = trayToUse.SpawnThrownCup(cup, spawnPos, vel, -Mathf.Sign(spreadDir.x) * UnityEngine.Random.Range(360f, 520f));
                     if (thrownGo != null)
                     {
+                        PrepareThrownCupObject(thrownGo, isOrphanedByCustomerLeave);
                         Collider2D c = thrownGo.GetComponent<Collider2D>();
                         if (c != null) thrownColliders.Add(c);
                     }
@@ -1514,7 +1612,12 @@ public class BartenderCounter : MonoBehaviour
                     }
                 }
 
-                SaloonHUD.ShowNotification("💥 YEETED PYRAMID TRAY FROM COUNTER!", new Color(1f, 0.45f, 0.3f));
+                thrownDrinkLabel = string.IsNullOrEmpty(pyramid.OrderName) ? "Pyramid" : pyramid.OrderName;
+                didThrow = true;
+                if (!isOrphanedByCustomerLeave)
+                {
+                    SaloonHUD.ShowNotification("💥 YEETED PYRAMID TRAY FROM COUNTER!", new Color(1f, 0.45f, 0.3f));
+                }
             }
         }
         else
@@ -1524,14 +1627,30 @@ public class BartenderCounter : MonoBehaviour
             {
                 Cup cup = new Cup(drink, 0f, vIdx, col, dmg);
                 Vector2 vel = throwDir * 10.5f + Vector2.up * 2.6f;
-                playerTrayInRange.SpawnThrownCup(cup, throwOrigin, vel, -Mathf.Sign(throwDir.x) * 480f);
-                SaloonHUD.ShowNotification($"💥 YEETED {drink.CupName.ToUpper()} FROM COUNTER!", new Color(1f, 0.52f, 0.35f));
+                GameObject thrownGo = trayToUse.SpawnThrownCup(cup, throwOrigin, vel, -Mathf.Sign(throwDir.x) * 480f);
+                PrepareThrownCupObject(thrownGo, isOrphanedByCustomerLeave);
+                thrownDrinkLabel = drink.CupName;
+                didThrow = true;
+                if (!isOrphanedByCustomerLeave)
+                {
+                    SaloonHUD.ShowNotification($"💥 YEETED {drink.CupName.ToUpper()} FROM COUNTER!", new Color(1f, 0.52f, 0.35f));
+                }
             }
+        }
+
+        if (!didThrow) return;
+
+        if (isOrphanedByCustomerLeave)
+        {
+            DayManager.Instance?.RecordOrphanedDrinkFine(orphanedDrinkMinFine, orphanedDrinkMaxFine, throwOrigin, thrownDrinkLabel);
         }
 
         slot.TriggerBadgePop();
         PlaySound(pickupSound != null ? pickupSound : pourSound);
-        TriggerBartenderApologize(1.8f);
+        if (bartenderVisuals != null)
+        {
+            bartenderVisuals.TriggerThrow(0.7f, () => TriggerBartenderApologize(1.2f));
+        }
         if (CameraFollow2D.Instance != null)
         {
             CameraFollow2D.Instance.Shake(0.10f, 0.08f);
@@ -1758,12 +1877,73 @@ public class BartenderCounter : MonoBehaviour
         }
     }
 
-    private TrayOrder DetermineNextTrayToPrep(out CounterSlot targetSlot)
+    private void EnsureOrphanTimers()
     {
-        targetSlot = GetFirstEmptySlot();
-        if (targetSlot == null) return null;
+        int len = counterSlots != null ? counterSlots.Length : 0;
+        if (slotOrphanTimers == null || slotOrphanTimers.Length != len)
+        {
+            slotOrphanTimers = new float[len];
+        }
+    }
 
-        List<CustomerNPC> waitingCustomers = new List<CustomerNPC>();
+    private void ResetOrphanTimers()
+    {
+        orphanCheckTimer = 0f;
+        if (slotOrphanTimers == null) return;
+        for (int i = 0; i < slotOrphanTimers.Length; i++)
+        {
+            slotOrphanTimers[i] = 0f;
+        }
+    }
+
+    private void UpdateOrphanedDrinks(float dt)
+    {
+        if (counterSlots == null || counterSlots.Length == 0) return;
+
+        bool isShiftActive = DayManager.Instance != null &&
+                             (DayManager.Instance.CurrentPhase == DayPhase.ActiveShift ||
+                              DayManager.Instance.CurrentPhase == DayPhase.LastCall);
+        bool tutorialRunning = BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning;
+
+        if (!isShiftActive || tutorialRunning)
+        {
+            ResetOrphanTimers();
+            return;
+        }
+
+        orphanCheckTimer += dt;
+        if (orphanCheckTimer < OrphanCheckInterval) return;
+
+        float step = orphanCheckTimer;
+        orphanCheckTimer = 0f;
+
+        EnsureOrphanTimers();
+        ComputeSlotDemand(out _, out bool[] slotOccupied, out _);
+
+        for (int i = 0; i < counterSlots.Length; i++)
+        {
+            CounterSlot slot = counterSlots[i];
+            if (slot == null || slot.IsEmpty || slotOccupied[i])
+            {
+                slotOrphanTimers[i] = 0f;
+                continue;
+            }
+
+            slotOrphanTimers[i] += step;
+            if (slotOrphanTimers[i] >= orphanedDrinkGraceDelay)
+            {
+                slotOrphanTimers[i] = 0f;
+                ThrowDrinkFromSlot(slot, isOrphanedByCustomerLeave: true);
+            }
+        }
+    }
+
+    private void ComputeSlotDemand(out List<CustomerNPC> waitingCustomers, out bool[] slotOccupied, out List<CustomerNPC> unfulfilledOrders)
+    {
+        waitingCustomers = new List<CustomerNPC>();
+        int slotCount = counterSlots != null ? counterSlots.Length : 0;
+        slotOccupied = new bool[slotCount];
+        unfulfilledOrders = new List<CustomerNPC>();
 
         var tables = CustomerTable.AllTables;
         for (int i = 0; i < tables.Count; i++)
@@ -1777,10 +1957,11 @@ public class BartenderCounter : MonoBehaviour
             }
         }
 
-        CustomerNPC[] allNPCs = FindObjectsByType<CustomerNPC>(FindObjectsInactive.Exclude);
-        foreach (var npc in allNPCs)
+        var activeNPCs = CustomerNPC.ActiveNPCs;
+        for (int i = 0; i < activeNPCs.Count; i++)
         {
-            if (npc != null && !npc.IsLeaving && npc.HasActiveOrder && npc.CurrentOrder != null)
+            CustomerNPC npc = activeNPCs[i];
+            if (npc != null && npc.gameObject.activeInHierarchy && !npc.IsLeaving && npc.HasActiveOrder && npc.CurrentOrder != null)
             {
                 if (!waitingCustomers.Contains(npc)) waitingCustomers.Add(npc);
             }
@@ -1788,7 +1969,7 @@ public class BartenderCounter : MonoBehaviour
 
         if (waitingCustomers.Count == 0)
         {
-            return null;
+            return;
         }
 
         PlayerTray playerTray = playerTrayInRange ?? cachedPlayerTray;
@@ -1814,9 +1995,7 @@ public class BartenderCounter : MonoBehaviour
             }
         }
 
-        bool[] slotOccupied = new bool[counterSlots.Length];
         bool currentPrepClaimed = false;
-        List<CustomerNPC> unfulfilledOrders = new List<CustomerNPC>();
 
         // Priority 1: Check Group Tables requesting Pyramid Towers
         foreach (var npc in waitingCustomers)
@@ -1842,7 +2021,7 @@ public class BartenderCounter : MonoBehaviour
 
             if (!covered)
             {
-                for (int i = 0; i < counterSlots.Length; i++)
+                for (int i = 0; i < slotCount; i++)
                 {
                     if (slotOccupied[i] || counterSlots[i] == null || counterSlots[i].IsEmpty) continue;
 
@@ -1896,7 +2075,7 @@ public class BartenderCounter : MonoBehaviour
 
             if (!covered)
             {
-                for (int i = 0; i < counterSlots.Length; i++)
+                for (int i = 0; i < slotCount; i++)
                 {
                     if (slotOccupied[i] || counterSlots[i] == null || counterSlots[i].IsEmpty) continue;
 
@@ -1926,8 +2105,16 @@ public class BartenderCounter : MonoBehaviour
                 unfulfilledOrders.Add(npc);
             }
         }
+    }
 
-        if (unfulfilledOrders.Count > 0)
+    private TrayOrder DetermineNextTrayToPrep(out CounterSlot targetSlot)
+    {
+        targetSlot = GetFirstEmptySlot();
+        if (targetSlot == null) return null;
+
+        ComputeSlotDemand(out List<CustomerNPC> waitingCustomers, out _, out List<CustomerNPC> unfulfilledOrders);
+
+        if (waitingCustomers.Count > 0 && unfulfilledOrders.Count > 0)
         {
             CustomerNPC targetNPC = unfulfilledOrders[0];
             bool isPyramid = (targetNPC.CurrentTrayOrder != null && targetNPC.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid);

@@ -15,7 +15,8 @@ public enum BartenderVisualState
     GlassCleaning,  // Frames 12-15: Polishing a glass with a towel (Intro 12-13, Loop 14-15)
     Apologize,      // Frames 16-19: Flustered / apologetic / startled (Intro 16-17, Loop 18-19)
     Surprise,       // Frames 20-21: Startled / shocked reaction
-    Hurt            // Frame 22: Shot / hit impact reaction
+    Hurt,           // Frame 22: Shot / hit impact reaction
+    Throw           // Frame 23: Throwing drink off counter reaction (One-shot)
 }
 
 public enum BartenderDisguiseStage
@@ -80,6 +81,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     [SerializeField] private Sprite[] disguisedApologizeFrames;
     [SerializeField] private Sprite[] disguisedSurpriseFrames;
     [SerializeField] private Sprite[] disguisedHurtFrames;
+    [SerializeField] private Sprite[] disguisedThrowFrames;
 
     [Header("Clean Blonde Girl Frames (BartenderAnimPack.aseprite)")]
     [SerializeField] private Sprite[] cleanIdleFrontFrames;
@@ -89,6 +91,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     [SerializeField] private Sprite[] cleanApologizeFrames;
     [SerializeField] private Sprite[] cleanSurpriseFrames;
     [SerializeField] private Sprite[] cleanHurtFrames;
+    [SerializeField] private Sprite[] cleanThrowFrames;
 
     [Header("Sprite Frames (Direct Fallback)")]
     [Tooltip("Frames 0-3: Facing front (Looping)")]
@@ -102,11 +105,13 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     [Tooltip("Frames 16-19: Apologizing / flustered reaction (Intro 16-17, Loop 18-19)")]
     [SerializeField] private Sprite[] apologizeFrames;
 
-    [Header("Surprise & Hurt Frames (Frames 20-22)")]
+    [Header("Surprise, Hurt & Throw Frames (Frames 20-23)")]
     [Tooltip("Frames 20-21: Surprised reaction (Looping or temporary)")]
     [SerializeField] private Sprite[] surpriseFrames;
     [Tooltip("Frame 22: Hurt / hit reaction (One-shot)")]
     [SerializeField] private Sprite[] hurtFrames;
+    [Tooltip("Frame 23: Throwing drink off counter reaction (One-shot)")]
+    [SerializeField] private Sprite[] throwFrames;
 
     [Header("Sub-Loop References (Frames 14-15 & 18-19)")]
     [Tooltip("Frames 14-15: Continuous glass cleaning loop")]
@@ -114,10 +119,10 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     [Tooltip("Frames 18-19: Continuous apologize loop")]
     [SerializeField] private Sprite[] apologizeLoopFrames;
 
-    // Per-frame head offsets (in pixels) for all 23 animation frames
+    // Per-frame head offsets (in pixels) for all 24 animation frames
     // Calculated exactly from sprite cell bounding boxes:
     // Frame 0 base h=21, y=5. Higher h means head bobs up; lower h means head bobs down.
-    private static readonly Vector2[] FramePixelOffsets = new Vector2[23]
+    private static readonly Vector2[] FramePixelOffsets = new Vector2[24]
     {
         new Vector2( 0.0f,  0.0f),  // 0: IdleFront 0 (Base h=21)
         new Vector2( 0.0f,  1.0f),  // 1: IdleFront 1 (h=22, bobs up 1px)
@@ -141,7 +146,8 @@ public class BartenderVisuals : MonoBehaviour, IShootable
         new Vector2( 0.0f, -1.0f),  // 19: Apologize 3 (h=20, bowing down 1px)
         new Vector2( 0.0f,  4.0f),  // 20: Surprise 0 (h=25, jumps up 4px!)
         new Vector2( 0.0f,  0.0f),  // 21: Surprise 1 (h=21)
-        new Vector2(-0.5f,  1.0f)   // 22: Hurt (h=22, shifts left 0.5px, up 1px)
+        new Vector2(-0.5f,  1.0f),  // 22: Hurt (h=22, shifts left 0.5px, up 1px)
+        new Vector2( 0.0f,  1.0f)   // 23: Throw (h=22, up 1px)
     };
 
     // Runtime state
@@ -438,6 +444,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             case BartenderVisualState.Apologize: baseIdx = 16; break;
             case BartenderVisualState.Surprise: baseIdx = 20; break;
             case BartenderVisualState.Hurt: baseIdx = 22; break;
+            case BartenderVisualState.Throw: baseIdx = 23; break;
             default: baseIdx = 0; break;
         }
         return baseIdx + Mathf.Max(0, frameIndex);
@@ -492,7 +499,9 @@ public class BartenderVisuals : MonoBehaviour, IShootable
 
     public static bool IsOneShotState(BartenderVisualState state)
     {
-        return state == BartenderVisualState.Serve || state == BartenderVisualState.Hurt;
+        return state == BartenderVisualState.Serve ||
+               state == BartenderVisualState.Hurt ||
+               state == BartenderVisualState.Throw;
     }
 
     private void UpdateFrameCycling(float dt)
@@ -584,6 +593,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             case BartenderVisualState.Apologize: return apologizeFrames;
             case BartenderVisualState.Surprise: return surpriseFrames;
             case BartenderVisualState.Hurt: return hurtFrames;
+            case BartenderVisualState.Throw: return throwFrames;
             default: return idleFrontFrames;
         }
     }
@@ -599,6 +609,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             case BartenderVisualState.Apologize: return disguisedApologizeFrames;
             case BartenderVisualState.Surprise: return disguisedSurpriseFrames;
             case BartenderVisualState.Hurt: return disguisedHurtFrames;
+            case BartenderVisualState.Throw: return disguisedThrowFrames;
             default: return disguisedIdleFrontFrames;
         }
     }
@@ -614,6 +625,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             case BartenderVisualState.Apologize: return cleanApologizeFrames;
             case BartenderVisualState.Surprise: return cleanSurpriseFrames;
             case BartenderVisualState.Hurt: return cleanHurtFrames;
+            case BartenderVisualState.Throw: return cleanThrowFrames;
             default: return cleanIdleFrontFrames;
         }
     }
@@ -629,6 +641,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             case BartenderVisualState.Apologize: return "Apologize";
             case BartenderVisualState.Surprise: return "Surprise";
             case BartenderVisualState.Hurt: return "Hurt";
+            case BartenderVisualState.Throw: return "Throw";
             default: return "Idle front";
         }
     }
@@ -656,6 +669,10 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             {
                 hurtFrames = new Sprite[] { allFrames[22] };
             }
+            if (allFrames.Length >= 24)
+            {
+                throwFrames = new Sprite[] { allFrames[23] };
+            }
         }
     }
 
@@ -663,7 +680,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     {
 #if UNITY_EDITOR
         // 1. Load Disguised Frames from BartenderAnimPackHat.aseprite (Full Bartender)
-        string pathHat = "Assets/Sprites/BartenderAnimPackHat.aseprite";
+        string pathHat = "Assets/Sprites/Player&NPC/BartenderAnimPackHat.aseprite";
         var hatAssets = AssetDatabase.LoadAllAssetsAtPath(pathHat);
         if (hatAssets != null && hatAssets.Length > 0)
         {
@@ -677,11 +694,12 @@ public class BartenderVisuals : MonoBehaviour, IShootable
                 disguisedApologizeFrames = new Sprite[] { sprites[16], sprites[17], sprites[18], sprites[19] };
                 if (sprites.Count >= 22) disguisedSurpriseFrames = new Sprite[] { sprites[20], sprites[21] };
                 if (sprites.Count >= 23) disguisedHurtFrames = new Sprite[] { sprites[22] };
+                if (sprites.Count >= 24) disguisedThrowFrames = new Sprite[] { sprites[23] };
             }
         }
 
         // 2. Load Clean Frames from BartenderAnimPack.aseprite (Clean Blonde Girl)
-        string pathClean = "Assets/Sprites/BartenderAnimPack.aseprite";
+        string pathClean = "Assets/Sprites/Player&NPC/BartenderAnimPack.aseprite";
         var cleanAssets = AssetDatabase.LoadAllAssetsAtPath(pathClean);
         if (cleanAssets != null && cleanAssets.Length > 0)
         {
@@ -695,11 +713,12 @@ public class BartenderVisuals : MonoBehaviour, IShootable
                 cleanApologizeFrames = new Sprite[] { sprites[16], sprites[17], sprites[18], sprites[19] };
                 if (sprites.Count >= 22) cleanSurpriseFrames = new Sprite[] { sprites[20], sprites[21] };
                 if (sprites.Count >= 23) cleanHurtFrames = new Sprite[] { sprites[22] };
+                if (sprites.Count >= 24) cleanThrowFrames = new Sprite[] { sprites[23] };
             }
         }
 
         // 3. Load Accessories from BartenderHat.aseprite (Mustache overlay & prop sprites)
-        string pathAcc = "Assets/Sprites/BartenderHat.aseprite";
+        string pathAcc = "Assets/Sprites/Player&NPC/BartenderHat.aseprite";
         var accAssets = AssetDatabase.LoadAllAssetsAtPath(pathAcc);
         if (accAssets != null && accAssets.Length > 0)
         {
@@ -742,6 +761,7 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             apologizeFrames = disguisedApologizeFrames;
             surpriseFrames = disguisedSurpriseFrames;
             hurtFrames = disguisedHurtFrames;
+            throwFrames = disguisedThrowFrames;
             glassCleaningLoopFrames = (disguisedGlassCleaningFrames != null && disguisedGlassCleaningFrames.Length >= 4) ?
                 new Sprite[] { disguisedGlassCleaningFrames[2], disguisedGlassCleaningFrames[3] } : null;
             apologizeLoopFrames = (disguisedApologizeFrames != null && disguisedApologizeFrames.Length >= 4) ?
@@ -800,6 +820,11 @@ public class BartenderVisuals : MonoBehaviour, IShootable
     public void TriggerHurt(float duration = 0.4f, Action onComplete = null)
     {
         PlayState(BartenderVisualState.Hurt, duration, onComplete);
+    }
+
+    public void TriggerThrow(float duration = 0.7f, Action onComplete = null)
+    {
+        PlayState(BartenderVisualState.Throw, duration, onComplete);
     }
 
     /// <summary>
@@ -904,7 +929,8 @@ public class BartenderVisuals : MonoBehaviour, IShootable
                IsArrayValid(glassCleaningFrames) &&
                IsArrayValid(apologizeFrames) &&
                IsArrayValid(surpriseFrames) &&
-               IsArrayValid(hurtFrames);
+               IsArrayValid(hurtFrames) &&
+               IsArrayValid(throwFrames);
     }
 
     private static bool IsArrayValid(Sprite[] array)

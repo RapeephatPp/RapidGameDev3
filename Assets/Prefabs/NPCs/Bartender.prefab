@@ -247,6 +247,8 @@ MonoBehaviour:
   - {fileID: 3316086725573675545, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
   disguisedHurtFrames:
   - {fileID: -6313997771215279489, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
+  disguisedThrowFrames:
+  - {fileID: 8934507626016934068, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
   cleanIdleFrontFrames:
   - {fileID: 3151458893379670385, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
   - {fileID: 7955486443523327417, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
@@ -277,6 +279,8 @@ MonoBehaviour:
   - {fileID: -1192649386062942960, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
   cleanHurtFrames:
   - {fileID: 2434673636358117836, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
+  cleanThrowFrames:
+  - {fileID: -3531824352551021170, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
   idleFrontFrames:
   - {fileID: 2633473794928362574, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
   - {fileID: -7310246614933015053, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
@@ -307,6 +311,8 @@ MonoBehaviour:
   - {fileID: 3316086725573675545, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
   hurtFrames:
   - {fileID: -6313997771215279489, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
+  throwFrames:
+  - {fileID: 8934507626016934068, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
   glassCleaningLoopFrames:
   - {fileID: -6871010057343632904, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}
   - {fileID: -2828806494966561068, guid: ba3ad43d8806e4749978a4e2a8bd6725, type: 3}

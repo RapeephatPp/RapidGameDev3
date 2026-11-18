@@ -441,10 +441,12 @@ public class UpgradeManager : MonoBehaviour
             : UpgradeCardData.GetMasterCardPool();
         if (pool == null || pool.Count == 0) return null;
 
+        bool traySupportsPyramid = (PlayerTray.Instance != null && PlayerTray.Instance.MaxSlots >= 3);
         List<UpgradeCardData> candidates = new List<UpgradeCardData>();
         foreach (var c in pool)
         {
             if (c == null) continue;
+            if (c.cardType == UpgradeCardType.PartyNight && !traySupportsPyramid) continue;
             if (!lastContractType.HasValue || c.cardType != lastContractType.Value)
             {
                 candidates.Add(c);

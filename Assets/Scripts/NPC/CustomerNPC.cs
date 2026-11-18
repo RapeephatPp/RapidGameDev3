@@ -1020,8 +1020,9 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
     private void ChooseNewOrder()
     {
-        // 0. If part of a dining group: ONLY the group leader orders a Pyramid Tower; companions wait for it!
-        if (isPartOfGroup)
+        // 0. If part of a dining group: ONLY the group leader orders a Pyramid Tower (requires 3-slot tray); companions wait for it!
+        bool canCarryPyramid = PlayerTray.Instance != null && PlayerTray.Instance.MaxSlots >= 3;
+        if (isPartOfGroup && canCarryPyramid)
         {
             if (isGroupLeader)
             {
