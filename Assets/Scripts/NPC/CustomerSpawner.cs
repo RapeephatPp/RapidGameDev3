@@ -651,7 +651,7 @@ public class CustomerSpawner : MonoBehaviour
         return npc;
     }
 
-    public CustomerNPC SpawnTutorialCustomer(CupData desiredDrink)
+    public CustomerNPC SpawnTutorialCustomer(CupData desiredDrink, Color? customLiquidColor = null)
     {
         Vector3 barPos = (BartenderCounter.Instance != null) ? BartenderCounter.Instance.transform.position : transform.position;
         CustomerTable targetTable = CustomerTable.FindAvailableTable(barPos, 8.0f, requireStandingSpot: false, randomize: false);
@@ -669,7 +669,7 @@ public class CustomerSpawner : MonoBehaviour
         CustomerNPC npc = SpawnCustomerAtTableImmediately(targetTable);
         if (npc != null && desiredDrink != null)
         {
-            npc.ForceTutorialOrder(desiredDrink, 0);
+            npc.ForceTutorialOrder(desiredDrink, 0, customLiquidColor);
         }
         return npc;
     }

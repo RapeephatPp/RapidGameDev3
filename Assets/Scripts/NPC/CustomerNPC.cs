@@ -1146,7 +1146,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         if (forcedDrink == null) return;
         currentOrder = forcedDrink;
         currentOrderVariantIndex = variantIndex;
-        currentOrderLiquidColor = customLiquidColor ?? Color.white;
+        currentOrderLiquidColor = customLiquidColor ?? Cup.GetRandomLiquidColor();
         currentTrayOrder = TrayOrder.CreateSingle(forcedDrink, variantIndex, currentOrderLiquidColor);
         state = CustomerState.WaitingForDrink;
         patienceTimer = Mathf.Max(patienceDuration, 120f); // 2 minutes generous patience during tutorial

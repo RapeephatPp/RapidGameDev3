@@ -1030,6 +1030,19 @@ public class BartenderCounter : MonoBehaviour
         ResetOrphanTimers();
     }
 
+    public bool HasAnyDrinkOnCounter()
+    {
+        if (counterSlots == null) return false;
+        for (int i = 0; i < counterSlots.Length; i++)
+        {
+            if (counterSlots[i] != null && !counterSlots[i].IsEmpty)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void PrepopulateStartingDrinks()
     {
         EnsureCounterTray();
@@ -1037,7 +1050,7 @@ public class BartenderCounter : MonoBehaviour
         EnsureMenuFallback();
     }
 
-    public void PlaceTutorialStarterDrink(CupData drink = null)
+    public void PlaceTutorialStarterDrink(CupData drink = null, Color? customLiquidColor = null)
     {
         EnsureCounterTray();
         EnsureCounterSlots();
@@ -1056,7 +1069,8 @@ public class BartenderCounter : MonoBehaviour
         CounterSlot slot0 = counterSlots[0];
         if (slot0 != null)
         {
-            slot0.PlaceDrink(drink, 0, Color.white, 0);
+            Color resolvedColor = customLiquidColor ?? Cup.GetRandomLiquidColor();
+            slot0.PlaceDrink(drink, 0, resolvedColor, 0);
             PlaySound(pourSound);
             slot0.PlayLandingJuice();
         }

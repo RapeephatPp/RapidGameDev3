@@ -142,6 +142,7 @@ public class BartenderTutorialManager : MonoBehaviour
 
     private int currentTutorialStep = 0;
     private CupData currentStarterDrink = null;
+    private Color currentStarterColor = Color.white;
     private CustomerNPC currentTutorialCustomer = null;
 
     public bool IsTutorialRunning => isTutorialRunning;
@@ -692,10 +693,8 @@ public class BartenderTutorialManager : MonoBehaviour
             if (type == MischiefType.CupBroken || type == MischiefType.CupThrown)
             {
                 subPrompt = "[E] Grab replacement drink   [TAB] Skip";
-                if (currentStarterDrink != null && BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
-                {
-                    BartenderCounter.Instance.PlaceTutorialStarterDrink(currentStarterDrink);
-                }
+                if (cachedPlayerTray == null) cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
+                TryRespawnTutorialDrinkIfLost(cachedPlayerTray, currentStarterDrink);
             }
             else if (type == MischiefType.CustomerShot && currentTutorialStep == 4)
             {
@@ -820,8 +819,9 @@ public class BartenderTutorialManager : MonoBehaviour
             starterDrink = BartenderCounter.Instance.StandardMenu[0];
         }
         currentStarterDrink = starterDrink;
+        currentStarterColor = Cup.GetRandomLiquidColor();
 
-        BartenderCounter.Instance?.PlaceTutorialStarterDrink(starterDrink);
+        BartenderCounter.Instance?.PlaceTutorialStarterDrink(starterDrink, currentStarterColor);
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Serve);
         SetFloatingText("I-I poured a drink... take it carefully, okay?! [E]", "[TAB] Skip Tutorial");
 
@@ -832,13 +832,10 @@ public class BartenderTutorialManager : MonoBehaviour
 
             if (playerTray == null) playerTray = FindAnyObjectByType<PlayerTray>();
 
-            // Auto-recovery: if player lost or threw the drink before finishing grab, ensure slot is refilled
-            if (playerTray != null && !playerTray.HasDrinks)
+            // Auto-recovery: only refill if player has no drink and all counter slots are empty
+            if (playerTray != null)
             {
-                if (BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
-                {
-                    BartenderCounter.Instance.PlaceTutorialStarterDrink(starterDrink);
-                }
+                TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
             }
 
             if (playerTray != null && playerTray.HasDrinks)
@@ -866,14 +863,8 @@ public class BartenderTutorialManager : MonoBehaviour
         {
             if (CheckSkipInput()) break;
 
-            // Auto-recovery: if drink broke during Step 3, re-place it
-            if (playerTray != null && !playerTray.HasDrinks)
-            {
-                if (BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
-                {
-                    BartenderCounter.Instance.PlaceTutorialStarterDrink(starterDrink);
-                }
-            }
+            // Auto-recovery: only refill if drink broke/disappeared from both tray and counter
+            TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
 
             bool space = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return);
             if (Keyboard.current != null)
@@ -900,7 +891,7 @@ public class BartenderTutorialManager : MonoBehaviour
         CustomerNPC tutorialCustomer = null;
         if (CustomerSpawner.Instance != null)
         {
-            tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink);
+            tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink, currentStarterColor);
         }
         currentTutorialCustomer = tutorialCustomer;
 
@@ -917,14 +908,8 @@ public class BartenderTutorialManager : MonoBehaviour
         {
             if (CheckSkipInput()) break;
 
-            // Auto-recovery 1: If player broke or threw drink, replenish drink on counter
-            if (playerTray != null && !playerTray.HasDrinks)
-            {
-                if (BartenderCounter.Instance != null && BartenderCounter.Instance.CounterSlots[0].IsEmpty)
-                {
-                    BartenderCounter.Instance.PlaceTutorialStarterDrink(starterDrink);
-                }
-            }
+            // Auto-recovery 1: If player broke or threw drink, replenish drink only when all slots are empty
+            TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
 
             // Auto-recovery 2: If customer ran away / was shot, spawn a replacement customer
             if (tutorialCustomer == null || tutorialCustomer.State == CustomerState.DashingToExit ||
@@ -932,7 +917,7 @@ public class BartenderTutorialManager : MonoBehaviour
             {
                 if (CustomerSpawner.Instance != null)
                 {
-                    tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink);
+                    tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink, currentStarterColor);
                     currentTutorialCustomer = tutorialCustomer;
                 }
             }
@@ -951,7 +936,7 @@ public class BartenderTutorialManager : MonoBehaviour
 
         // STEP 5: Daily Rent Quota & Card Contracts Intro
         currentTutorialStep = 5;
-        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise);
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise, 3.0f);
         SetFloatingText("Y-you didn't smash it?! Let's make rent and survive today!", "");
         float step5Timer = 0f;
         while (!isSkipped && step5Timer < 3.0f)
@@ -983,23 +968,16 @@ public class BartenderTutorialManager : MonoBehaviour
                 CustomerSpawner.Instance.ClearAllCustomers();
             }
 
-            if (BartenderCounter.Instance != null &&
-                BartenderCounter.Instance.CounterSlots != null &&
-                BartenderCounter.Instance.CounterSlots.Count > 0 &&
-                BartenderCounter.Instance.CounterSlots[0] != null &&
-                !BartenderCounter.Instance.CounterSlots[0].IsEmpty)
-            {
-                BartenderCounter.Instance.CounterSlots[0].TakeDrink();
-            }
+            BartenderCounter.Instance?.ClearAllCounterSlots();
 
             if (cachedPlayerTray == null) cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
             if (cachedPlayerTray != null && cachedPlayerTray.HasDrinks)
             {
                 cachedPlayerTray.ClearTray();
             }
-
-            BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
         }
+
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
 
         // Keep AutoSpawn = false here; DayManager turns it on only after StartBell is rung!
         if (CustomerSpawner.Instance != null)
@@ -1009,5 +987,15 @@ public class BartenderTutorialManager : MonoBehaviour
 
         OnTutorialStateChanged?.Invoke();
         Debug.Log("[BartenderTutorialManager] Tutorial finished/skipped. Waiting for StartBell to open saloon!");
+    }
+
+    private void TryRespawnTutorialDrinkIfLost(PlayerTray tray, CupData drink)
+    {
+        if (drink == null || BartenderCounter.Instance == null) return;
+        if (tray != null && tray.HasDrinks) return;
+        if (!BartenderCounter.Instance.HasAnyDrinkOnCounter())
+        {
+            BartenderCounter.Instance.PlaceTutorialStarterDrink(drink, currentStarterColor);
+        }
     }
 }
