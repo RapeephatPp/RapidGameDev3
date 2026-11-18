@@ -186,6 +186,11 @@ public class BartenderTutorialManager : MonoBehaviour
             return;
         }
 
+        // Reset serialized runtime flags so stale scene state cannot lock StartBell/Merchant
+        isTutorialRunning = false;
+        isSkipped = false;
+        currentTutorialStep = 0;
+
         ResolvePixelFont();
         EnsureAudioSource();
         EnsureFloatingTextObjects();
@@ -696,7 +701,7 @@ public class BartenderTutorialManager : MonoBehaviour
                 if (cachedPlayerTray == null) cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
                 TryRespawnTutorialDrinkIfLost(cachedPlayerTray, currentStarterDrink);
             }
-            else if (type == MischiefType.CustomerShot && currentTutorialStep == 4)
+            else if (type == MischiefType.CustomerShot && currentTutorialStep >= 3)
             {
                 subPrompt = "Wait for next patron...   [TAB] Skip";
             }
@@ -853,18 +858,28 @@ public class BartenderTutorialManager : MonoBehaviour
             yield break;
         }
 
-        // STEP 3: Tray Balance & Shatter Fee Caution
+        // STEP 3 & 4: Spawn tutorial customer immediately on pickup while giving caution
         currentTutorialStep = 3;
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
         SetFloatingText("D-don't run around! Broken glass comes out of our pay!", "[SPACE to Continue]   [TAB] Skip");
 
+        CustomerNPC tutorialCustomer = SpawnTutorialCustomerLogged(starterDrink);
+        currentTutorialCustomer = tutorialCustomer;
+
+        bool customerServed = false;
+        Action<CupData, int, int, int, int> onServedHandler = (cup, basePrice, tip, qd, total) =>
+        {
+            customerServed = true;
+        };
+        CustomerNPC.OnAnyCustomerServed += onServedHandler;
+
         float step3Timer = 0f;
-        while (!isSkipped && step3Timer < 3.8f)
+        while (!isSkipped && !customerServed && step3Timer < 2.5f)
         {
             if (CheckSkipInput()) break;
 
-            // Auto-recovery: only refill if drink broke/disappeared from both tray and counter
             TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
+            EnsureTutorialCustomerAlive(ref tutorialCustomer, starterDrink);
 
             bool space = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return);
             if (Keyboard.current != null)
@@ -880,49 +895,20 @@ public class BartenderTutorialManager : MonoBehaviour
 
         CompleteTypewriterImmediately();
 
-        if (isSkipped)
+        if (!isSkipped && !customerServed)
         {
-            CompleteTutorial();
-            yield break;
-        }
+            currentTutorialStep = 4;
+            SetFloatingText("Eep, a customer! P-please serve them before they get mad! [E]", "[TAB] Skip Tutorial");
 
-        // STEP 4: First Customer Delivery
-        currentTutorialStep = 4;
-        CustomerNPC tutorialCustomer = null;
-        if (CustomerSpawner.Instance != null)
-        {
-            tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink, currentStarterColor);
-        }
-        currentTutorialCustomer = tutorialCustomer;
-
-        SetFloatingText("Eep, a customer! P-please serve them before they get mad! [E]", "[TAB] Skip Tutorial");
-
-        bool customerServed = false;
-        Action<CupData, int, int, int, int> onServedHandler = (cup, basePrice, tip, qd, total) =>
-        {
-            customerServed = true;
-        };
-        CustomerNPC.OnAnyCustomerServed += onServedHandler;
-
-        while (!isSkipped && !customerServed)
-        {
-            if (CheckSkipInput()) break;
-
-            // Auto-recovery 1: If player broke or threw drink, replenish drink only when all slots are empty
-            TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
-
-            // Auto-recovery 2: If customer ran away / was shot, spawn a replacement customer
-            if (tutorialCustomer == null || tutorialCustomer.State == CustomerState.DashingToExit ||
-                tutorialCustomer.State == CustomerState.Defeated || tutorialCustomer.State == CustomerState.Despawned)
+            while (!isSkipped && !customerServed)
             {
-                if (CustomerSpawner.Instance != null)
-                {
-                    tutorialCustomer = CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink, currentStarterColor);
-                    currentTutorialCustomer = tutorialCustomer;
-                }
-            }
+                if (CheckSkipInput()) break;
 
-            yield return null;
+                TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
+                EnsureTutorialCustomerAlive(ref tutorialCustomer, starterDrink);
+
+                yield return null;
+            }
         }
 
         CustomerNPC.OnAnyCustomerServed -= onServedHandler;
@@ -987,6 +973,33 @@ public class BartenderTutorialManager : MonoBehaviour
 
         OnTutorialStateChanged?.Invoke();
         Debug.Log("[BartenderTutorialManager] Tutorial finished/skipped. Waiting for StartBell to open saloon!");
+    }
+
+    private float nextTutorialCustomerRetryTime = 0f;
+
+    private CustomerNPC SpawnTutorialCustomerLogged(CupData starterDrink)
+    {
+        if (CustomerSpawner.Instance == null)
+        {
+            Debug.LogError("[BartenderTutorialManager] CustomerSpawner.Instance is null! Cannot spawn tutorial customer.");
+            return null;
+        }
+        return CustomerSpawner.Instance.SpawnTutorialCustomer(starterDrink, currentStarterColor);
+    }
+
+    private void EnsureTutorialCustomerAlive(ref CustomerNPC tutorialCustomer, CupData starterDrink)
+    {
+        bool needsReplacement = tutorialCustomer == null ||
+                                tutorialCustomer.State == CustomerState.DashingToExit ||
+                                tutorialCustomer.State == CustomerState.Defeated ||
+                                tutorialCustomer.State == CustomerState.Despawned;
+        if (!needsReplacement) return;
+
+        if (Time.time < nextTutorialCustomerRetryTime) return;
+        nextTutorialCustomerRetryTime = Time.time + 0.5f;
+
+        tutorialCustomer = SpawnTutorialCustomerLogged(starterDrink);
+        currentTutorialCustomer = tutorialCustomer;
     }
 
     private void TryRespawnTutorialDrinkIfLost(PlayerTray tray, CupData drink)

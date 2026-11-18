@@ -624,10 +624,15 @@ public class CustomerSpawner : MonoBehaviour
 
         GameObject targetPrefab = GetPrefabForArchetype(CustomerArchetype.Regular);
         if (targetPrefab == null) targetPrefab = customerPrefab;
-        if (targetPrefab == null) return null;
+        if (targetPrefab == null)
+        {
+            Debug.LogError($"[CustomerSpawner] Cannot spawn customer at table '{table.name}': customerPrefab is not assigned.", this);
+            return null;
+        }
 
         Vector3 spawnPos = table.SeatPosition;
         GameObject customerGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
+        if (customerGo == null) return null;
         CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
         if (npc != null)
         {
@@ -664,10 +669,20 @@ public class CustomerSpawner : MonoBehaviour
             targetTable = CustomerTable.AllTables[0];
         }
 
-        if (targetTable == null) return null;
+        if (targetTable == null)
+        {
+            Debug.LogError("[CustomerSpawner] SpawnTutorialCustomer failed: no available or registered CustomerTable found in scene!", this);
+            return null;
+        }
 
         CustomerNPC npc = SpawnCustomerAtTableImmediately(targetTable);
-        if (npc != null && desiredDrink != null)
+        if (npc == null)
+        {
+            Debug.LogError($"[CustomerSpawner] SpawnTutorialCustomer failed to spawn CustomerNPC at table '{targetTable.name}'.", this);
+            return null;
+        }
+
+        if (desiredDrink != null)
         {
             npc.ForceTutorialOrder(desiredDrink, 0, customLiquidColor);
         }

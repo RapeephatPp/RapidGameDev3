@@ -18,6 +18,11 @@ Shader "Custom/WindowGodRay2D"
         _ColumnCount ("Active Column Count", Float) = 72.0
         _GridShiftX ("Foreground Grid Shift X (px)", Float) = 0.0
         _ExactHighlightGrid ("Exact Subpixel Highlight Grid", Float) = 0.0
+        _BeamShapeMode ("Beam Shape Mode (0=Window, 1=DoorwayRect, 2=DoorwayArch)", Float) = 0.0
+        _DoorTopInsetUV ("Doorway Top Inset (UV)", Float) = 0.10
+        _DoorArchHeightUV ("Doorway Arch Top Curve (UV)", Float) = 0.14
+        _DoorSpillStart ("Doorway Floor Spill Start (UV)", Float) = 0.58
+        _EntrancePulseBoost ("Entrance Activity Flash Boost", Float) = 0.0
 
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
@@ -76,6 +81,11 @@ Shader "Custom/WindowGodRay2D"
                 float _ColumnCount;
                 float _GridShiftX;
                 float _ExactHighlightGrid;
+                float _BeamShapeMode;
+                float _DoorTopInsetUV;
+                float _DoorArchHeightUV;
+                float _DoorSpillStart;
+                float _EntrancePulseBoost;
             CBUFFER_END
 
             // Up to 128-column per-pixel contour & Order-in-Layer highlight weights (matches 16 PPU world grid)
@@ -111,24 +121,62 @@ Shader "Custom/WindowGodRay2D"
                 float winFrac = clamp(_WindowFraction, 0.02, 0.55);
                 float maxLen = clamp(_MaxBeamLengthUV, winFrac + 0.10, 1.0);
 
-                // Compute beam cone geometry first
+                // Compute beam cone geometry first (Window vs DoorwayRect / DoorwayArch)
+                bool isDoorway = (_BeamShapeMode > 0.5);
+                bool isDoorArch = (_BeamShapeMode > 1.5);
                 float center = 0.5;
                 float halfW = _GlassHalfWidthUV;
                 float tau = 0.0;
-                float span = max(0.05, maxLen - winFrac);
 
-                if (t <= winFrac)
+                if (isDoorway)
                 {
-                    center = 0.5;
-                    halfW = max(_GlassHalfWidthUV, 0.0001);
+                    float doorTop = clamp(_DoorTopInsetUV, 0.0, 0.45);
+                    if (t < doorTop)
+                    {
+                        return half4(0, 0, 0, 0);
+                    }
+
+                    float doorMaxLen = clamp(_MaxBeamLengthUV, doorTop + 0.15, 1.0);
+                    tau = saturate((t - doorTop) / max(0.05, doorMaxLen - doorTop));
+
+                    // Slant & widen continuously along the doorway cone at the same solar angle as windows
+                    center = 0.5 + _SlantUV * tau;
+                    halfW = lerp(_GlassHalfWidthUV, _BottomHalfWidthUV, tau);
+
+                    if (isDoorArch)
+                    {
+                        float archH = clamp(_DoorArchHeightUV, 0.02, 0.45);
+                        float archLocal = t - doorTop;
+                        if (archLocal < archH)
+                        {
+                            float yArch = 1.0 - saturate(archLocal / archH);
+                            halfW *= sqrt(max(0.0, 1.0 - yArch * yArch));
+                        }
+                    }
+
+                    if (halfW <= 0.0001)
+                    {
+                        return half4(0, 0, 0, 0);
+                    }
+                    float maxSafeHalfW = max(0.02, min(center, 1.0 - center) - 0.015);
+                    halfW = clamp(halfW, 0.0001, maxSafeHalfW);
                 }
                 else
                 {
-                    tau = saturate((t - winFrac) / span);
-                    center = 0.5 + _SlantUV * tau;
-                    halfW = lerp(_GlassHalfWidthUV, _BottomHalfWidthUV, tau);
-                    float maxSafeHalfW = max(0.02, min(center, 1.0 - center) - 0.015);
-                    halfW = clamp(halfW, 0.0001, maxSafeHalfW);
+                    float span = max(0.05, maxLen - winFrac);
+                    if (t <= winFrac)
+                    {
+                        center = 0.5;
+                        halfW = max(_GlassHalfWidthUV, 0.0001);
+                    }
+                    else
+                    {
+                        tau = saturate((t - winFrac) / span);
+                        center = 0.5 + _SlantUV * tau;
+                        halfW = lerp(_GlassHalfWidthUV, _BottomHalfWidthUV, tau);
+                        float maxSafeHalfW = max(0.02, min(center, 1.0 - center) - 0.015);
+                        halfW = clamp(halfW, 0.0001, maxSafeHalfW);
+                    }
                 }
 
                 // Optimization: Early cone bounding culling!
@@ -172,7 +220,7 @@ Shader "Custom/WindowGodRay2D"
                 float edge = 0.0;
                 float fade = 1.0;
 
-                if (t <= winFrac)
+                if (!isDoorway && t <= winFrac)
                 {
                     float sWin = (uv.x - center) / halfW;
                     edge = 1.0 - smoothstep(0.90, 1.0, abs(sWin));
@@ -183,9 +231,18 @@ Shader "Custom/WindowGodRay2D"
                     float sBeam = (uv.x - center) / halfW;
                     float absS = abs(sBeam);
 
-                    // Soft Gaussian-like volumetric falloff at the beam edges
-                    float softStart = lerp(0.88, 0.22, saturate(tau * 2.0));
-                    edge = 1.0 - smoothstep(softStart, 1.0, absS);
+                    if (isDoorway)
+                    {
+                        // Match the window's smooth volumetric falloff while keeping the upper doorway jambs tidy
+                        float doorSoftStart = lerp(0.88, 0.24, saturate(tau * 1.65));
+                        edge = 1.0 - smoothstep(doorSoftStart, 1.0, absS);
+                    }
+                    else
+                    {
+                        // Soft Gaussian-like volumetric falloff at the window beam edges
+                        float softStart = lerp(0.88, 0.22, saturate(tau * 2.0));
+                        edge = 1.0 - smoothstep(softStart, 1.0, absS);
+                    }
 
                     if (hasFloorHit)
                     {
@@ -210,7 +267,7 @@ Shader "Custom/WindowGodRay2D"
 
                 // Pixel-Art Golden Dust Motes drifting lazily inside the sunbeam shaft
                 float dustSparkle = 0.0;
-                if (t > winFrac && _DustIntensity > 0.001)
+                if ((isDoorway || t > winFrac) && _DustIntensity > 0.001)
                 {
                     float driftTime = _Time.y * _DustSpeed;
                     float2 driftPx = pixelCoord + float2(-driftTime * 1.35, -driftTime * 0.75);
@@ -262,11 +319,12 @@ Shader "Custom/WindowGodRay2D"
                     surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * secWeight);
                 }
 
-                // Combine smooth shaft alpha, dust motes, and 1px contact highlight
+                // Combine smooth shaft alpha, dust motes, and 1px contact highlight (with optional Entrance pulse boost)
+                float pulseMult = 1.0 + max(0.0, _EntrancePulseBoost);
                 float baseAlpha = edge * fade * streaks * flicker * obstacleShadow;
                 dustSparkle *= obstacleShadow;
-                float highlightAlpha = saturate(surfaceHighlight * 0.48);
-                float totalAlpha = saturate((baseAlpha + dustSparkle) * _RayColor.a + highlightAlpha) * input.color.a;
+                float highlightAlpha = saturate(surfaceHighlight * (0.48 + max(0.0, _EntrancePulseBoost) * 0.22));
+                float totalAlpha = saturate((baseAlpha + dustSparkle) * (_RayColor.a * pulseMult) + highlightAlpha) * input.color.a;
 
                 // Warm golden tint on dust motes & 1px surface contact highlights
                 float goldBlend = saturate(max(dustSparkle * 0.65, surfaceHighlight * 0.60));
