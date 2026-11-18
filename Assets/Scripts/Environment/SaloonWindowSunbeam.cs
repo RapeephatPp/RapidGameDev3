@@ -16,7 +16,7 @@ using UnityEngine.Tilemaps;
 [RequireComponent(typeof(SpriteRenderer))]
 public class SaloonWindowSunbeam : MonoBehaviour
 {
-    private const int ColumnCount = 64;
+    private const int ColumnCount = 128;
     private const byte AlphaThreshold = 64;
 
     private sealed class SpriteContourData
@@ -151,6 +151,8 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
     private bool hadDynamicOverlapLastFrame = false;
     private bool wasVisibleLastFrame = false;
+    private int activeColumnCount = 72;
+    private float activeFgGridShiftX = 0f;
 
     private static readonly int RayColorId = Shader.PropertyToID("_RayColor");
     private static readonly int GlassHalfWidthUVId = Shader.PropertyToID("_GlassHalfWidthUV");
@@ -169,6 +171,9 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private static readonly int SecondaryHitTId = Shader.PropertyToID("_SecondaryHitT");
     private static readonly int SecondaryHighlightWeightId = Shader.PropertyToID("_SecondaryHighlightWeight");
     private static readonly int SeedId = Shader.PropertyToID("_Seed");
+    private static readonly int ColumnCountId = Shader.PropertyToID("_ColumnCount");
+    private static readonly int GridShiftXId = Shader.PropertyToID("_GridShiftX");
+    private static readonly int ExactHighlightGridId = Shader.PropertyToID("_ExactHighlightGrid");
 
     private void Awake()
     {
@@ -513,7 +518,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
     /// Bakes static floor and furniture (tables, stools, platforms) ONCE.
     /// Eliminates all runtime Raycasts and Tilemap queries during gameplay.
     /// </summary>
-    private void BakeStaticSurfaces(float pxY)
+    private void BakeStaticSurfaces(float pxX, float pxY)
     {
         Vector3 pos = transform.position;
         Vector3 scale = transform.lossyScale;
@@ -523,6 +528,16 @@ public class SaloonWindowSunbeam : MonoBehaviour
         float leftX = pos.x - width * 0.5f;
         float topY = pos.y + height * 0.5f;
         float onePxT = 1.0f / pxY;
+        activeColumnCount = Mathf.Clamp(Mathf.CeilToInt(pxX) + 1, 16, ColumnCount);
+
+        for (int i = 0; i < ColumnCount; i++)
+        {
+            staticFloorStopT[i] = 1.0f;
+            staticBgObstacleHitT[i] = 2.0f;
+            staticBgObstacleWeight[i] = 0f;
+            staticBgSecondaryHitT[i] = 2.0f;
+            staticBgSecondaryWeight[i] = 0f;
+        }
 
         float floorRayStartT = Mathf.Clamp(windowFraction + 0.04f, 0.08f, 0.70f);
         float floorRayStartY = topY - height * floorRayStartT;
@@ -560,9 +575,9 @@ public class SaloonWindowSunbeam : MonoBehaviour
             staticTmOrders.Add(tr.sortingOrder);
         }
 
-        for (int i = 0; i < ColumnCount; i++)
+        for (int i = 0; i < activeColumnCount; i++)
         {
-            float u = (i + 0.5f) / ColumnCount;
+            float u = (i - 1f + 0.5f) / pxX;
             float worldX = leftX + u * width;
 
             // 1. Solid floor
@@ -742,9 +757,10 @@ public class SaloonWindowSunbeam : MonoBehaviour
     /// <summary>
     /// Ultra-fast runtime update: copies static baked data, and only scans moving characters if they overlap.
     /// </summary>
-    private void UpdateSurfaceSurfaces(float pxY, out bool hasDynamicOverlap)
+    private void UpdateSurfaceSurfaces(float pxX, float pxY, out bool hasDynamicOverlap)
     {
         hasDynamicOverlap = false;
+        activeFgGridShiftX = 0f;
 
         // 1. Copy static floor and background data instantaneously
         for (int i = 0; i < ColumnCount; i++)
@@ -782,42 +798,48 @@ public class SaloonWindowSunbeam : MonoBehaviour
             return;
         }
 
-        // 3. Scan ONLY overlapping dynamic characters
+        // Determine primary foreground pixel-grid alignment (prioritize Player so highlights match 1:1 on moving sprites)
+        bool foundPrimaryShift = false;
         for (int c = 0; c < overlapCount; c++)
         {
-            Collider2D col = dynamicOverlapBuffer[c];
-            if (col == null || col.isTrigger) continue;
-
-            SpriteRenderer sr = col.GetComponentInChildren<SpriteRenderer>();
-            if (sr == null || !sr.enabled || sr.sprite == null || sr.color.a < 0.1f) continue;
-
-            SortingGroup sg = col.GetComponentInParent<SortingGroup>();
-            int effectiveOrder = sg != null ? sg.sortingOrder : sr.sortingOrder;
-            if (col.CompareTag("Player") || col.transform.root.CompareTag("Player"))
+            if (!TryGetForegroundSprite(dynamicOverlapBuffer[c], leftX, width, out SpriteRenderer sr, out SpriteContourData contour, out _, out bool isPlayer))
             {
-                effectiveOrder = Mathf.Max(effectiveOrder, maxHighlightSortingOrder);
+                continue;
             }
 
-            // Only foreground characters (> -4) are evaluated dynamically
-            if (effectiveOrder <= -4) continue;
+            if (isPlayer || !foundPrimaryShift)
+            {
+                float refLocalX = sr.flipX ? -contour.vMaxX : contour.vMinX;
+                float refWorldX = sr.transform.TransformPoint(new Vector3(refLocalX, 0f, 0f)).x;
+                float offsetPx = (refWorldX - leftX) * pixelsPerUnit;
+                float shift = offsetPx - Mathf.Floor(offsetPx);
+                if (shift >= 0.9999f) shift = 0f;
+                activeFgGridShiftX = shift;
+                foundPrimaryShift = true;
+                if (isPlayer) break;
+            }
+        }
 
-            Bounds b = sr.bounds;
-            if (b.max.x < leftX || b.min.x > leftX + width) continue;
-
-            SpriteContourData contour = GetOrBuildTopContour(sr.sprite);
-            if (contour == null) continue;
+        // 3. Scan ONLY overlapping dynamic characters along the aligned 16-PPU pixel columns
+        for (int c = 0; c < overlapCount; c++)
+        {
+            if (!TryGetForegroundSprite(dynamicOverlapBuffer[c], leftX, width, out SpriteRenderer sr, out SpriteContourData contour, out int effectiveOrder, out _))
+            {
+                continue;
+            }
 
             hasDynamicOverlap = true;
             Transform tr = sr.transform;
+            Bounds b = sr.bounds;
 
-            int startCol = Mathf.Clamp(Mathf.FloorToInt(((b.min.x - leftX) / width) * ColumnCount), 0, ColumnCount - 1);
-            int endCol = Mathf.Clamp(Mathf.CeilToInt(((b.max.x - leftX) / width) * ColumnCount), 0, ColumnCount - 1);
+            int startCol = Mathf.Clamp(Mathf.FloorToInt(((b.min.x - leftX) / width) * pxX - activeFgGridShiftX + 1.0f), 0, activeColumnCount - 1);
+            int endCol = Mathf.Clamp(Mathf.CeilToInt(((b.max.x - leftX) / width) * pxX - activeFgGridShiftX + 1.0f), 0, activeColumnCount - 1);
 
             float charWeight = ComputeSortingOrderWeight(effectiveOrder);
 
             for (int i = startCol; i <= endCol; i++)
             {
-                float u = (i + 0.5f) / ColumnCount;
+                float u = (i - 1f + activeFgGridShiftX + 0.5f) / pxX;
                 float worldX = leftX + u * width;
 
                 Vector3 localPt = tr.InverseTransformPoint(new Vector3(worldX, pos.y, 0f));
@@ -827,22 +849,57 @@ public class SaloonWindowSunbeam : MonoBehaviour
                 }
 
                 float hitTopWorldY = tr.TransformPoint(new Vector3(0f, topYLocal, 0f)).y;
-                int topRow = Mathf.FloorToInt(((topY - hitTopWorldY) / height) * pxY + spriteHighlightPixelOffsetY);
-                float snappedTopT = (topRow + 0.5f) / pxY;
+                float exactTopT = ((topY - hitTopWorldY) / height) + (spriteHighlightPixelOffsetY / pxY);
 
-                if (snappedTopT < 0.01f || snappedTopT >= activeFloorStopT[i] - (0.5f / pxY))
+                int bgIdx = Mathf.Clamp(Mathf.FloorToInt((i - 1f + activeFgGridShiftX + 0.5f) + 1.0f), 0, activeColumnCount - 1);
+                if (exactTopT < 0.01f || exactTopT >= activeFloorStopT[bgIdx] - (0.5f / pxY))
                 {
                     continue;
                 }
 
                 // If this is higher than current foreground hit, record it
-                if (snappedTopT < activeFgObstacleHitT[i])
+                if (exactTopT < activeFgObstacleHitT[i])
                 {
-                    activeFgObstacleHitT[i] = snappedTopT;
+                    activeFgObstacleHitT[i] = exactTopT;
                     activeFgObstacleWeight[i] = charWeight;
                 }
             }
         }
+    }
+
+    private bool TryGetForegroundSprite(
+        Collider2D col,
+        float leftX,
+        float width,
+        out SpriteRenderer sr,
+        out SpriteContourData contour,
+        out int effectiveOrder,
+        out bool isPlayer)
+    {
+        sr = null;
+        contour = null;
+        effectiveOrder = 0;
+        isPlayer = false;
+
+        if (col == null || col.isTrigger) return false;
+
+        sr = col.GetComponentInChildren<SpriteRenderer>();
+        if (sr == null || !sr.enabled || sr.sprite == null || sr.color.a < 0.1f) return false;
+
+        SortingGroup sg = col.GetComponentInParent<SortingGroup>();
+        effectiveOrder = sg != null ? sg.sortingOrder : sr.sortingOrder;
+        isPlayer = col.CompareTag("Player") || col.transform.root.CompareTag("Player");
+        if (isPlayer)
+        {
+            effectiveOrder = Mathf.Max(effectiveOrder, maxHighlightSortingOrder);
+        }
+        if (effectiveOrder <= -4) return false;
+
+        Bounds b = sr.bounds;
+        if (b.max.x < leftX || b.min.x > leftX + width) return false;
+
+        contour = GetOrBuildTopContour(sr.sprite);
+        return contour != null;
     }
 
     private void ApplyProperties(bool forceUpdate)
@@ -870,11 +927,11 @@ public class SaloonWindowSunbeam : MonoBehaviour
         // 2. Ensure static floor & furniture are baked
         if (!isStaticBakeDone || Vector3.SqrMagnitude(transform.position - lastBakedPosition) > 0.01f)
         {
-            BakeStaticSurfaces(pxY);
+            BakeStaticSurfaces(pxX, pxY);
         }
 
         // 3. Update dynamic characters only if visible
-        UpdateSurfaceSurfaces(pxY, out bool hasDynamicOverlap);
+        UpdateSurfaceSurfaces(pxX, pxY, out bool hasDynamicOverlap);
 
         // Optimization: If static, no dynamic character, and nothing changed since last frame, skip MPB upload
         bool needsMpbUpload = forceUpdate || !wasVisibleLastFrame || hasDynamicOverlap || hadDynamicOverlapLastFrame || Application.isPlaying;
@@ -911,6 +968,9 @@ public class SaloonWindowSunbeam : MonoBehaviour
         mpb.SetFloatArray(SecondaryHitTId, activeBgSecondaryHitT);
         mpb.SetFloatArray(SecondaryHighlightWeightId, activeBgSecondaryWeight);
         mpb.SetFloat(SeedId, effectiveSeed);
+        mpb.SetFloat(ColumnCountId, activeColumnCount);
+        mpb.SetFloat(GridShiftXId, 0f);
+        mpb.SetFloat(ExactHighlightGridId, 0f);
         backgroundBeamRenderer.SetPropertyBlock(mpb);
 
         // 2. Foreground Character Light Bath (sortingOrder = 6):
@@ -941,6 +1001,9 @@ public class SaloonWindowSunbeam : MonoBehaviour
                 mpb.SetFloatArray(SecondaryHitTId, activeFgSecondaryHitT);
                 mpb.SetFloatArray(SecondaryHighlightWeightId, activeFgSecondaryWeight);
                 mpb.SetFloat(SeedId, effectiveSeed);
+                mpb.SetFloat(ColumnCountId, activeColumnCount);
+                mpb.SetFloat(GridShiftXId, activeFgGridShiftX);
+                mpb.SetFloat(ExactHighlightGridId, 1f);
                 foregroundWashRenderer.SetPropertyBlock(mpb);
             }
         }

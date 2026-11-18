@@ -15,6 +15,9 @@ Shader "Custom/WindowGodRay2D"
         _HighlightIntensity ("1px Surface Highlight Intensity", Range(0.0, 2.0)) = 0.85
         _FloorHighlightWeight ("Floor Order-in-Layer Weight", Range(0.0, 2.0)) = 0.55
         _Seed ("Seed", Float) = 0.0
+        _ColumnCount ("Active Column Count", Float) = 72.0
+        _GridShiftX ("Foreground Grid Shift X (px)", Float) = 0.0
+        _ExactHighlightGrid ("Exact Subpixel Highlight Grid", Float) = 0.0
 
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
@@ -70,14 +73,17 @@ Shader "Custom/WindowGodRay2D"
                 float _HighlightIntensity;
                 float _FloorHighlightWeight;
                 float _Seed;
+                float _ColumnCount;
+                float _GridShiftX;
+                float _ExactHighlightGrid;
             CBUFFER_END
 
-            // 64-column optimized per-pixel contour & Order-in-Layer highlight weights (matches 16 PPU world grid)
-            float _FloorStopT[64];
-            float _ObstacleHitT[64];
-            float _ObstacleHighlightWeight[64];
-            float _SecondaryHitT[64];
-            float _SecondaryHighlightWeight[64];
+            // Up to 128-column per-pixel contour & Order-in-Layer highlight weights (matches 16 PPU world grid)
+            float _FloorStopT[128];
+            float _ObstacleHitT[128];
+            float _ObstacleHighlightWeight[128];
+            float _SecondaryHitT[128];
+            float _SecondaryHighlightWeight[128];
 
             float Hash21(float2 p)
             {
@@ -132,14 +138,22 @@ Shader "Custom/WindowGodRay2D"
                     return half4(0, 0, 0, 0);
                 }
 
-                // Lookup column index (64 columns across the quad matches the 16 PPU grid perfectly)
-                int colIdx = clamp((int)floor(uv.x * 64.0), 0, 63);
-                float rawFloorT = _FloorStopT[colIdx];
+                // Lookup column index matching the exact 16 PPU sampling columns (bg uses shift 0, fg aligns to Player X grid)
+                int colMax = clamp((int)round(_ColumnCount) - 1, 15, 127);
+                int bgColIdx = clamp((int)floor(uv.x * px.x + 1.0), 0, colMax);
+                int colIdx = (_ExactHighlightGrid > 0.5)
+                    ? clamp((int)floor(input.uv.x * px.x - _GridShiftX + 1.0), 0, colMax)
+                    : bgColIdx;
+
+                float rawFloorT = _FloorStopT[bgColIdx];
                 bool hasFloorHit = (rawFloorT > 0.001 && rawFloorT < 0.995);
                 float floorT = hasFloorHit ? rawFloorT : maxLen;
 
                 // Half-pixel tolerance for exact 1px row matching
                 float halfPxT = 0.48 / px.y;
+                float rawT = 1.0 - input.uv.y;
+                float highlightT = (_ExactHighlightGrid > 0.5) ? rawT : t;
+                float highlightHalfPxT = (_ExactHighlightGrid > 0.5) ? (0.50 / px.y) : halfPxT;
 
                 // Stop cleanly below the floor row (never bleed into the sub-floor block)
                 if (t > floorT + halfPxT)
@@ -230,20 +244,20 @@ Shader "Custom/WindowGodRay2D"
                 }
 
                 // Primary frontmost obstacle in this layer pass
-                if (obstT < (floorT - halfPxT))
+                if (obstT < (floorT - highlightHalfPxT))
                 {
-                    if (abs(t - obstT) <= halfPxT && edge > 0.05)
+                    if (abs(highlightT - obstT) <= highlightHalfPxT && edge > 0.05)
                     {
                         surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * obstWeight);
                     }
-                    else if (t > obstT + halfPxT)
+                    else if (highlightT > obstT + highlightHalfPxT)
                     {
                         obstacleShadow = lerp(0.84, 0.55, saturate(obstWeight * 0.85));
                     }
                 }
 
                 // Secondary unoccluded deeper prop in this layer pass (e.g. chair backrest sticking up above a table)
-                if (secT < (floorT - halfPxT) && abs(t - secT) <= halfPxT && edge > 0.05)
+                if (secT < (floorT - highlightHalfPxT) && abs(highlightT - secT) <= highlightHalfPxT && edge > 0.05)
                 {
                     surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * secWeight);
                 }
