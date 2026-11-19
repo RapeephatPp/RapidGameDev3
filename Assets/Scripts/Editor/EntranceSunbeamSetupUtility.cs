@@ -157,6 +157,8 @@ public static class EntranceSunbeamSetupUtility
             if (sr.gameObject.name.IndexOf("Entrance", StringComparison.OrdinalIgnoreCase) < 0) continue;
             if (sr.GetComponent<SaloonWindowSunbeam>() != null || sr.GetComponent<EntranceSunbeamModule>() != null) continue;
             if (sr.gameObject.name == "ForegroundLightBath") continue;
+            Transform parent = sr.transform.parent;
+            if (parent != null && parent.GetComponent<SpriteRenderer>() != null && parent.name.IndexOf("Entrance", StringComparison.OrdinalIgnoreCase) >= 0) continue;
             matches.Add(sr);
         }
         return matches;

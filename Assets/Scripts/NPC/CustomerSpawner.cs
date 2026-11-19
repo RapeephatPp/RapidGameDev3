@@ -240,6 +240,10 @@ public class CustomerSpawner : MonoBehaviour
             {
                 if (allGos[i].name.StartsWith("Entrance", System.StringComparison.OrdinalIgnoreCase))
                 {
+                    if (allGos[i].GetComponent<SaloonWindowSunbeam>() != null || allGos[i].GetComponent<EntranceSunbeamModule>() != null)
+                    {
+                        continue;
+                    }
                     validDoors.Add(allGos[i].transform);
                 }
             }

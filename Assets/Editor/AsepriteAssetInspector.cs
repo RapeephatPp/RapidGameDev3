@@ -504,13 +504,30 @@ public static class AsepriteAssetInspector
             sb.AppendLine("  -> Removed legacy TavernEntrance placeholder.");
         }
 
-        // Find existing Entrance doors in the scene
+        // Find existing Entrance doors in the scene (exclude sunbeam helpers and child door panels)
         List<GameObject> sceneDoors = new List<GameObject>();
+        List<CustomerSpawner> straySunbeamSpawners = new List<CustomerSpawner>();
         GameObject[] allGos = Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include);
         foreach (var go in allGos)
         {
             if (go.name.StartsWith("Entrance", System.StringComparison.OrdinalIgnoreCase))
             {
+                if (go.GetComponent<SaloonWindowSunbeam>() != null || go.GetComponent<EntranceSunbeamModule>() != null)
+                {
+                    CustomerSpawner stray = go.GetComponent<CustomerSpawner>();
+                    if (stray != null)
+                    {
+                        straySunbeamSpawners.Add(stray);
+                    }
+                    continue;
+                }
+
+                Transform parent = go.transform.parent;
+                if (parent != null && parent.GetComponent<SpriteRenderer>() != null && parent.name.StartsWith("Entrance", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 sceneDoors.Add(go);
             }
         }
@@ -522,7 +539,26 @@ public static class AsepriteAssetInspector
         {
             // Use the first door as the master host for CustomerSpawner
             GameObject hostDoor = sceneDoors[0];
-            CustomerSpawner spawner = hostDoor.GetComponent<CustomerSpawner>() ?? hostDoor.AddComponent<CustomerSpawner>();
+            CustomerSpawner spawner = hostDoor.GetComponent<CustomerSpawner>();
+            if (spawner == null)
+            {
+                spawner = hostDoor.AddComponent<CustomerSpawner>();
+                if (straySunbeamSpawners.Count > 0 && straySunbeamSpawners[0] != null)
+                {
+                    UnityEditorInternal.ComponentUtility.CopyComponent(straySunbeamSpawners[0]);
+                    UnityEditorInternal.ComponentUtility.PasteComponentValues(spawner);
+                }
+            }
+
+            // Clean up any stray CustomerSpawner previously placed on sunbeam helpers
+            for (int i = 0; i < straySunbeamSpawners.Count; i++)
+            {
+                CustomerSpawner stray = straySunbeamSpawners[i];
+                if (stray == null) continue;
+                GameObject strayGo = stray.gameObject;
+                Object.DestroyImmediate(stray);
+                EditorUtility.SetDirty(strayGo);
+            }
 
             // Remove any duplicate CustomerSpawner on other doors
             for (int i = 1; i < sceneDoors.Count; i++)
@@ -576,6 +612,18 @@ public static class AsepriteAssetInspector
             if (spOddProp != null)
             {
                 spOddProp.objectReferenceValue = odd;
+            }
+            SerializedProperty audioProp = spawnerSo.FindProperty("audioSource");
+            if (audioProp != null && audioProp.objectReferenceValue == null)
+            {
+                AudioSource hostAudio = hostDoor.GetComponent<AudioSource>();
+                if (hostAudio != null) audioProp.objectReferenceValue = hostAudio;
+            }
+            SerializedProperty chimeProp = spawnerSo.FindProperty("doorChimeSound");
+            if (chimeProp != null && chimeProp.objectReferenceValue == null)
+            {
+                AudioClip chimeClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/door.mp3");
+                if (chimeClip != null) chimeProp.objectReferenceValue = chimeClip;
             }
             spawnerSo.ApplyModifiedProperties();
             EditorUtility.SetDirty(hostDoor);
