@@ -448,6 +448,7 @@ public class DayManager : MonoBehaviour
         };
 
         Time.timeScale = 0f; // Freeze saloon gameplay during summary
+        AudioManager.RestartMusic(SoundId.MusicGame);
         OnDayCompleted?.Invoke(summary);
     }
 

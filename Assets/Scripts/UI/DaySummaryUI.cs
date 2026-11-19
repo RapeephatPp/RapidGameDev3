@@ -774,7 +774,7 @@ public class DaySummaryUI : MonoBehaviour
 
         // à¸‰à¸²à¸¢ Warm Lamp Spotlight, à¸à¸¥à¹‰à¸­à¸‡à¸”à¸­à¸¥à¸¥à¸µà¹ˆà¹‚à¸Ÿà¸à¸±à¸ª 1.02x à¹à¸¥à¸°à¹€à¸¥à¹ˆà¸™à¹€à¸ªà¸µà¸¢à¸‡à¹€à¸›à¸´à¸”à¸ªà¸¡à¸¸à¸”à¸šà¸±à¸à¸Šà¸µ
         CameraFollow2D.Instance?.SetFocusDolly(true);
-        AudioManager.Play(SoundId.Money);
+        AudioManager.Play(SoundId.Win2);
 
         isShowingSummary = true;
         isTransitioning = false;
@@ -1353,7 +1353,8 @@ public class DaySummaryUI : MonoBehaviour
             yield return null;
         }
 
-        // 3. จังหวะ Impact: แสงเรืองสะท้อนตามธีมผลลัพธ์ + Vignette Impact Kick
+        // 3. จังหวะ Impact: เสียงประทับตรา + แสงเรืองสะท้อนตามธีมผลลัพธ์ + Vignette Impact Kick
+        AudioManager.Play(SoundId.Stamp);
         if (isFail)
         {
             SaloonVolumeJuice.Instance?.PulseDamage(0.85f);

@@ -405,6 +405,7 @@ public class PlayerMovement : MonoBehaviour
         recentMinVerticalVelocity = 0f;
 
         OnJumped?.Invoke(false);
+        AudioManager.Play(SoundId.Jump);
     }
 
     private void ExecuteAirJump()
@@ -420,6 +421,7 @@ public class PlayerMovement : MonoBehaviour
         OnJumped?.Invoke(true);
         OnDoubleJumped?.Invoke();
         OnDoubleJumpWobble?.Invoke(doubleJumpWobble);
+        AudioManager.Play(SoundId.Jump);
     }
 
     public void ApplyRecoilKnockback(Vector2 recoilVelocity, float duration = 0.24f)

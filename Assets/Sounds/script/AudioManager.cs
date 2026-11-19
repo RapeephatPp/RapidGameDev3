@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -26,7 +26,9 @@ public enum SoundId
     PickUpWood, PickUpCeramic, BreakWood, BreakCeramic, ClinkWood, ClinkCeramic,
     PlayerHurt, NpcStun, CardFlip, CardSelect, Pour,
     BreakOdd,
-    PauseOpen, PauseClose,Stamp
+    PauseOpen, PauseClose, Stamp,
+    MusicGame,
+    Win2
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

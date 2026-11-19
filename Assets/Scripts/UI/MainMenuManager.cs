@@ -74,6 +74,7 @@ public class MainMenuManager : MonoBehaviour
     public void PlayGame()
     {
         Time.timeScale = 1f;
+        AudioManager.RestartMusic(SoundId.MusicGame);
         if (SceneFader.Instance != null)
         {
             SceneFader.Instance.FadeToScene("GameScene");

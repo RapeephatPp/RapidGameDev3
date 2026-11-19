@@ -163,11 +163,8 @@ public class NPCAudioHelper : MonoBehaviour
 
     private void OnStateChanged(CustomerState oldState, CustomerState newState)
     {
-        // เสียงดื่มน้ำ
-        if (newState == CustomerState.Drinking)
-        {
-            AudioManager.Play(drinkSound);
-        }
+        // เสียงดื่มน้ำ (จัดการใน CustomerNPC.DrinkingRoutine แล้วเพื่อไม่ให้เสียงซ้ำสองรอบ)
+        // if (newState == CustomerState.Drinking) AudioManager.Play(drinkSound);
 
         // เสียงโกรธ
         if (oldState == CustomerState.WaitingForDrink &&

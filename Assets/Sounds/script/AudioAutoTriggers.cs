@@ -120,8 +120,8 @@ public class AudioAutoTriggers : MonoBehaviour
     [Tooltip("No steps while moving up/down faster than this (units/second) - i.e. jumping")]
     public float maxVerticalSpeed = 1.0f;
 
-    [Header("Jump sound from player movement (covers double jump)")]
-    public bool jumpSound = true;
+    [Header("Jump sound from player movement (handled directly in PlayerMovement)")]
+    public bool jumpSound = false;
     [Tooltip("A sudden gain in upward speed (units/second) bigger than this counts as a jump / double jump")]
     public float jumpKick = 3f;
     [Tooltip("The upward speed must also be above this (units/second)")]
@@ -133,7 +133,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
     [Header("On start")]
     public bool playStartMusic = true;
-    public SoundId startMusic = SoundId.MusicMenu;
+    public SoundId startMusic = SoundId.MusicGame;
     public List<SoundId> startLoops = new List<SoundId> { SoundId.AmbSaloon, SoundId.AmbWind };
 
     [Header("Music per scene (menu music restarts every time you come back to the menu)")]
@@ -172,7 +172,7 @@ public class AudioAutoTriggers : MonoBehaviour
         rules = new List<Rule>
         {
             new Rule { nameContains = "Customer", trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.DoorSwing, cooldown = 0.4f },
-            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.RestartMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.RestartMusic, sound = SoundId.MusicGame, cooldown = 0.5f },
             new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
             new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.Win, cooldown = 0.5f },
             // stamp slam: set nameContains to the real stamp object name. If the stamp is never enabled/disabled, use nameContains = DaySummaryPanel with a delay instead
@@ -240,7 +240,7 @@ public class AudioAutoTriggers : MonoBehaviour
         sceneApplied = true;
         if (logChanges) Debug.Log("[AudioAuto] Scene: " + sceneName);
 
-        // Main menu / title: no ambience, menu music from the very beginning
+        // Main menu / title: no tavern ambience, menu music from the very beginning
         if (sceneMusic && ContainsAny(sceneName.ToLowerInvariant(), menuSceneNames))
         {
             AudioManager.StopAllLoops();
@@ -248,7 +248,7 @@ public class AudioAutoTriggers : MonoBehaviour
             return;
         }
 
-        // Any other scene = the game
+        // Any other scene = the game (use startMusic from Inspector, e.g. MusicGame for GameScene)
         if (playStartMusic) AudioManager.PlayMusic(startMusic);
         foreach (var id in startLoops) AudioManager.PlayLoop(id);
     }
@@ -384,6 +384,9 @@ public class AudioAutoTriggers : MonoBehaviour
     private void Fire(Tracked tr, Trigger trig)
     {
         if (logChanges) Debug.Log("[AudioAuto] " + trig + ": " + tr.name);
+
+        // Skip items that already trigger sounds directly from scripts to avoid double-play and scanning latency
+        if (tr.lower.Contains("fallingcup") || tr.lower.Contains("liquid")) return;
 
         foreach (var r in rules)
         {

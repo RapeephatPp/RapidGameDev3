@@ -666,14 +666,7 @@ public class SaloonShopUI : MonoBehaviour
 
     private void PlayCardFlipSound()
     {
-        if (cardFlipClip != null)
-        {
-            AudioSource.PlayClipAtPoint(cardFlipClip, Camera.main != null ? Camera.main.transform.position : Vector3.zero);
-        }
-        else
-        {
-            AudioManager.Play(SoundId.CardFlip);
-        }
+        AudioManager.Play(SoundId.CardFlip);
     }
 
     private void PlayCardThudSound()
@@ -1282,6 +1275,7 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         if (slideRoutine != null) StopCoroutine(slideRoutine);
+        PlayCardFlipSound();
         slideRoutine = StartCoroutine(RerollCardSwapRoutine());
     }
 
@@ -1320,6 +1314,7 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         // Swap card data at the 90-degree edge-on midpoint
+        // CardFlip sound already fired by AudioAutoTriggers buttonRule on RerollBtn click
         CameraFollow2D.Instance?.SetFocusDolly(true);
 
         RollCards();
@@ -1370,6 +1365,7 @@ public class SaloonShopUI : MonoBehaviour
 
     public void TriggerInsufficientCashFeedback(Button targetBtn, Text targetBtnText, bool shakeCardToo)
     {
+        AudioManager.Play(SoundId.UiError);
         if (shakeCardToo && cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
         {
             UICardInteractiveFeel cardFeel = cardElements[0].cardRoot.GetComponent<UICardInteractiveFeel>();

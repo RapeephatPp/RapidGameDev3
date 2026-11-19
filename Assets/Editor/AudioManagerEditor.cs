@@ -49,7 +49,7 @@ public class AudioManagerEditor : Editor
         R(SoundId.Money,          AudioBus.Sfx, 0.9f, 0.03f, 0f,    "checkbill"),
         R(SoundId.Score,          AudioBus.Sfx, 0.8f, 0.05f, 0f,    "pop"),
         // Customers
-        R(SoundId.DoorSwing,      AudioBus.Sfx, 0.9f, 0.05f, 0.1f,  "dooropenclose"),
+        R(SoundId.DoorSwing,      AudioBus.Sfx, 0.9f, 0.05f, 0.1f,  "=door", "dooropenclose"),
         R(SoundId.DoorBell,       AudioBus.Sfx, 0.8f, 0f,    0f,    "bell"),
         R(SoundId.SitDown,        AudioBus.Sfx, 0.9f, 0.05f, 0f,    "sit"),
         R(SoundId.AngryScream,    AudioBus.Sfx, 0.9f, 0.05f, 0f,    "angryscream"),
@@ -92,8 +92,10 @@ public class AudioManagerEditor : Editor
         R(SoundId.PlayerHurt,     AudioBus.Sfx, 1.0f, 0.03f, 0.1f,  "playerhurt", "playerhit"),
         R(SoundId.NpcStun,        AudioBus.Sfx, 0.9f, 0.03f, 0f,    "npcstun"),
         R(SoundId.CardFlip,       AudioBus.Ui,  0.8f, 0.03f, 0f,    "cardflip"),
-        R(SoundId.CardSelect,     AudioBus.Ui,  0.8f, 0f,    0f,    "cardselect"),
+        R(SoundId.CardSelect,     AudioBus.Ui,  0.8f, 0f,    0f,    "cardselect", "cardflip"),
         R(SoundId.Pour,           AudioBus.Sfx, 0.8f, 0.03f, 0f,    "pour", "pouring", "pourglass"),
+        R(SoundId.Stamp,          AudioBus.Sfx, 1.0f, 0.03f, 0f,    "stamp"),
+        R(SoundId.MusicGame,      AudioBus.Music, 0.6f, 0f, 0f,     "music2"),
     };
 
     public override void OnInspectorGUI()

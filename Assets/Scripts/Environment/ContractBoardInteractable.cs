@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Attached to the ContractCardBoard in the saloon.
@@ -324,15 +325,16 @@ public class ContractBoardInteractable : MonoBehaviour
         // 5. Input processing: Require Hold [E] when contract is active, disallow when none
         if (isNearby)
         {
+            bool interactPressed = CheckInteractPressed();
+            bool interactHeld = CheckInteractHeld();
+
             if (activeContract == null)
             {
                 // Disallow inspection if no contract
-                if (Input.GetKeyDown(KeyCode.E) || Input.GetKey(KeyCode.E))
+                if (interactPressed)
                 {
-                    if (Input.GetKeyDown(KeyCode.E))
-                    {
-                        refusalShakeTimer = 0.22f; // Refusal wobble feedback
-                    }
+                    refusalShakeTimer = 0.22f; // Refusal wobble feedback
+                    AudioManager.Play(SoundId.UiError);
                 }
 
                 holdTimer = 0f;
@@ -341,8 +343,8 @@ public class ContractBoardInteractable : MonoBehaviour
                 return;
             }
 
-            // Active contract: Require HOLD [E]
-            if (Input.GetKey(KeyCode.E))
+            // Active contract: Require HOLD [E] or Hold Mouse
+            if (interactHeld)
             {
                 holdTimer += Time.deltaTime;
                 float progress = Mathf.Clamp01(holdTimer / holdDuration);
@@ -467,8 +469,55 @@ public class ContractBoardInteractable : MonoBehaviour
         }
     }
 
+    private bool CheckInteractPressed()
+    {
+        bool pressed = Input.GetKeyDown(KeyCode.E);
+        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) pressed = true;
+        if (CheckMouseClickOnBoard()) pressed = true;
+        return pressed;
+    }
+
+    private bool CheckInteractHeld()
+    {
+        bool held = Input.GetKey(KeyCode.E);
+        if (Keyboard.current != null && Keyboard.current.eKey.isPressed) held = true;
+        if (CheckMouseHeldOnBoard()) held = true;
+        return held;
+    }
+
+    private bool CheckMouseClickOnBoard()
+    {
+        bool mouseClicked = Input.GetMouseButtonDown(0);
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) mouseClicked = true;
+        if (!mouseClicked) return false;
+        return IsMouseOverBoard();
+    }
+
+    private bool CheckMouseHeldOnBoard()
+    {
+        bool mouseHeld = Input.GetMouseButton(0);
+        if (Mouse.current != null && Mouse.current.leftButton.isPressed) mouseHeld = true;
+        if (!mouseHeld) return false;
+        return IsMouseOverBoard();
+    }
+
+    private bool IsMouseOverBoard()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector2 mouseWorld = cam.ScreenToWorldPoint(Input.mousePosition);
+        if (Mouse.current != null)
+        {
+            mouseWorld = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        }
+        if (boxCollider != null && boxCollider.OverlapPoint(mouseWorld)) return true;
+        if (spriteRenderer != null && spriteRenderer.bounds.Contains(mouseWorld)) return true;
+        return false;
+    }
+
     private void OpenInspector(UpgradeCardData contract)
     {
+        AudioManager.Play(SoundId.CardFlip);
         if (ContractInfoPanelUI.Instance != null)
         {
             ContractInfoPanelUI.Instance.OpenPanel(contract);
