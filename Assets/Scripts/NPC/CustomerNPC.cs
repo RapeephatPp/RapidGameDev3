@@ -1327,6 +1327,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
 
         int totalEarned = totalBase + tip + quickdrawBonus + pyramidBonus;
         pendingDrinkPrice = totalEarned;
+        state = CustomerState.Drinking;
 
         // If not Dine & Dash, pay immediately!
         if (archetype != CustomerArchetype.DineAndDash)
@@ -1350,7 +1351,6 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         // 2. Visual & Audio Reactions
-        state = CustomerState.Drinking;
         if (orderBubble != null) orderBubble.HideOrder();
 
         if (assignedTable != null)
@@ -1432,6 +1432,7 @@ public class CustomerNPC : MonoBehaviour, IShootable
         int totalEarned = basePrice + tip + quickdrawBonus + exactBonus + oddCupContractBonus;
         
         pendingDrinkPrice = totalEarned;
+        state = CustomerState.Drinking;
 
         // If not Dine & Dash, pay immediately!
         if (archetype != CustomerArchetype.DineAndDash)
@@ -1452,7 +1453,6 @@ public class CustomerNPC : MonoBehaviour, IShootable
         }
 
         // 2. Visual & Audio Reactions
-        state = CustomerState.Drinking;
         if (orderBubble != null) orderBubble.HideOrder();
 
         if (assignedTable != null)

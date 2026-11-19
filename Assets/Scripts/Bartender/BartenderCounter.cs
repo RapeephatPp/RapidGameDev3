@@ -977,6 +977,8 @@ public class BartenderCounter : MonoBehaviour
             StopCoroutine(prepCoroutine);
             prepCoroutine = null;
         }
+        isPrepping = false;
+        currentPreppingOrder = null;
     }
 
     private void OnDestroy()
@@ -987,21 +989,32 @@ public class BartenderCounter : MonoBehaviour
     private void Start()
     {
         cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
-        prepCoroutine = StartCoroutine(AutonomousPrepRoutine());
+        if (prepCoroutine == null)
+        {
+            RestartAutonomousPrepRoutine();
+        }
     }
 
-    private void HandleDayStarted(int day)
+    private void RestartAutonomousPrepRoutine()
     {
-        ClearAllCounterSlots();
         if (prepCoroutine != null)
         {
             StopCoroutine(prepCoroutine);
             prepCoroutine = null;
         }
-        if (gameObject.activeInHierarchy)
+        isPrepping = false;
+        currentPreppingOrder = null;
+
+        if (gameObject.activeInHierarchy && enabled)
         {
             prepCoroutine = StartCoroutine(AutonomousPrepRoutine());
         }
+    }
+
+    private void HandleDayStarted(int day)
+    {
+        ClearAllCounterSlots();
+        RestartAutonomousPrepRoutine();
         if (bartenderVisuals != null)
         {
             bartenderVisuals.PlayState(BartenderVisualState.IdleFront);
@@ -1072,7 +1085,6 @@ public class BartenderCounter : MonoBehaviour
             Color resolvedColor = customLiquidColor ?? Cup.GetRandomLiquidColor();
             slot0.PlaceDrink(drink, 0, resolvedColor, 0);
             PlaySound(pourSound);
-            slot0.PlayLandingJuice();
         }
     }
 
@@ -1843,6 +1855,13 @@ public class BartenderCounter : MonoBehaviour
         {
             yield return new WaitForSeconds(0.40f);
 
+            if (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning)
+            {
+                isPrepping = false;
+                currentPreppingOrder = null;
+                continue;
+            }
+
             TrayOrder orderToPrep = DetermineNextTrayToPrep(out CounterSlot targetSlot);
             if (orderToPrep == null || targetSlot == null)
             {
@@ -1866,6 +1885,17 @@ public class BartenderCounter : MonoBehaviour
             float backPrepTime = Mathf.Max(0.2f, prepDuration - 0.55f);
             yield return new WaitForSeconds(backPrepTime);
 
+            if (!IsOrderStillUnfulfilled(orderToPrep))
+            {
+                isPrepping = false;
+                currentPreppingOrder = null;
+                if (bartenderVisuals != null)
+                {
+                    bartenderVisuals.PlayState(BartenderVisualState.IdleFront);
+                }
+                continue;
+            }
+
             if (bartenderVisuals != null)
             {
                 bartenderVisuals.PlayState(BartenderVisualState.Serve);
@@ -1873,12 +1903,19 @@ public class BartenderCounter : MonoBehaviour
 
             yield return new WaitForSeconds(0.55f);
 
-            if (targetSlot != null && targetSlot.IsEmpty)
+            if (IsOrderStillUnfulfilled(orderToPrep))
             {
-                targetSlot.PlaceTray(orderToPrep);
-                PlaySound(pourSound);
-                targetSlot.PlayLandingJuice(orderToPrep);
-                Debug.Log($"[Bartender] Prepped & placed whole tray {orderToPrep.OrderName} on counter!");
+                if (targetSlot == null || !targetSlot.IsEmpty)
+                {
+                    targetSlot = GetFirstEmptySlot();
+                }
+
+                if (targetSlot != null && targetSlot.IsEmpty)
+                {
+                    targetSlot.PlaceTray(orderToPrep);
+                    PlaySound(pourSound);
+                    Debug.Log($"[Bartender] Prepped & placed whole tray {orderToPrep.OrderName} on counter!");
+                }
             }
 
             isPrepping = false;
@@ -1952,7 +1989,7 @@ public class BartenderCounter : MonoBehaviour
         }
     }
 
-    private void ComputeSlotDemand(out List<CustomerNPC> waitingCustomers, out bool[] slotOccupied, out List<CustomerNPC> unfulfilledOrders)
+    private void ComputeSlotDemand(out List<CustomerNPC> waitingCustomers, out bool[] slotOccupied, out List<CustomerNPC> unfulfilledOrders, bool excludeCurrentPrep = false)
     {
         waitingCustomers = new List<CustomerNPC>();
         int slotCount = counterSlots != null ? counterSlots.Length : 0;
@@ -1997,7 +2034,7 @@ public class BartenderCounter : MonoBehaviour
         bool playerPyramidClaimed = false;
 
         List<Cup> inFlightPlayerCups = new List<Cup>();
-        if (playerTray != null && playerTray.Cups != null)
+        if (!playerCarryingPyramid && playerTray != null && playerTray.Cups != null)
         {
             for (int i = 0; i < playerTray.Cups.Count; i++)
             {
@@ -2054,7 +2091,7 @@ public class BartenderCounter : MonoBehaviour
                 }
             }
 
-            if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType == TrayOrderType.Pyramid)
+            if (!excludeCurrentPrep && !covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType == TrayOrderType.Pyramid)
             {
                 if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex, currentPreppingOrder.PrimaryLiquidColor))
                 {
@@ -2108,7 +2145,7 @@ public class BartenderCounter : MonoBehaviour
                 }
             }
 
-            if (!covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType != TrayOrderType.Pyramid)
+            if (!excludeCurrentPrep && !covered && isPrepping && !currentPrepClaimed && currentPreppingOrder != null && currentPreppingOrder.OrderType != TrayOrderType.Pyramid)
             {
                 if (MatchesCustomerOrder(npc, currentPreppingOrder.PrimaryCupData, currentPreppingOrder.PrimaryVariantIndex, currentPreppingOrder.PrimaryLiquidColor))
                 {
@@ -2122,6 +2159,29 @@ public class BartenderCounter : MonoBehaviour
                 unfulfilledOrders.Add(npc);
             }
         }
+    }
+
+    private bool IsOrderStillUnfulfilled(TrayOrder order)
+    {
+        if (order == null || order.PrimaryCupData == null) return false;
+        if (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning) return false;
+
+        ComputeSlotDemand(out _, out _, out List<CustomerNPC> unfulfilledOrders, excludeCurrentPrep: true);
+        bool orderIsPyramid = (order.OrderType == TrayOrderType.Pyramid);
+
+        for (int i = 0; i < unfulfilledOrders.Count; i++)
+        {
+            CustomerNPC npc = unfulfilledOrders[i];
+            bool npcIsPyramid = (npc.CurrentTrayOrder != null && npc.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid);
+            if (npcIsPyramid != orderIsPyramid) continue;
+
+            if (MatchesCustomerOrder(npc, order.PrimaryCupData, order.PrimaryVariantIndex, order.PrimaryLiquidColor))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private TrayOrder DetermineNextTrayToPrep(out CounterSlot targetSlot)
