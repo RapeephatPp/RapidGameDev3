@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: bce34aa9a881e7f4788c5ebc720e8752
+guid: a90150020e8bba348932f68daf1737ae
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,10 +9,10 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - ZoodHarit4Bit-Thai
+  - TA GBA monothai_Mini
   fallbackFontReferences: []
   customCharacters: 
-  fontRenderingMode: 2
+  fontRenderingMode: 0
   ascentCalculationMode: 1
   useLegacyBoundsCalculation: 0
   shouldRoundAdvanceValue: 1
