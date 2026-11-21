@@ -422,8 +422,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa3d7cc3033c3844bb1c6de4220fc254, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerVisuals
-  animator: {fileID: 0}
-  spriteRenderer: {fileID: 0}
+  animator: {fileID: 4939614151562211740}
+  spriteRenderer: {fileID: 7404485161783782576}
   useAnimator: 1
   animationFps: 4
   idleFrames:
@@ -491,9 +491,11 @@ MonoBehaviour:
   standUpDuration: 0.45
   leavesAfterDrinking: 1
   leaveDelay: 1.2
+  dashSpeedMultiplier: 1.85
   assignedTable: {fileID: 0}
   exitPosition: {x: 0, y: 0, z: 0}
   maxTipPercentage: 0.5
+  noSmokingBounty: 15
   visuals: {fileID: 1990532563933494416}
   orderBubble: {fileID: 7538025453438134162}
   cigaretteProp: {fileID: 0}
@@ -501,15 +503,6 @@ MonoBehaviour:
   cheerSound: {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
   audioSource: {fileID: 4036779729770990714}
   feetGroundOffset: -0.16
-  archetype: 0
-  hotheadSmokingChance: 0.55
-  noSmokingBounty: 15
-  thugHealth: 2
-  dashSpeedMultiplier: 1.85
-  attackRange: 1.3
-  punchWindup: 0.35
-  punchCooldown: 1.35
-  thugPunchDamage: 50
 --- !u!82 &4036779729770990714
 AudioSource:
   m_ObjectHideFlags: 0
@@ -726,7 +719,7 @@ MonoBehaviour:
         m_SelectedSource:
           rid: -2
         m_Provider2DCache:
-          rid: -2
+          rid: 5599106220923813979
     - rid: 5599105819875475708
       type: {class: ShadowMesh2D, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
@@ -980,9 +973,38 @@ MonoBehaviour:
         m_FlipX: 0
         m_FlipY: 0
         m_InitialTrim: 0
+    - rid: 5599106220923813979
+      type: {class: 'Provider2DCache`1[[UnityEngine.Rendering.Universal.ShadowShape2DProvider, Unity.RenderPipelines.Universal.2D.Runtime]]', ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_Cache:
+        - m_Key:
+            m_TypeName: ShadowShape2DProvider_Collider2D
+            m_Component: {fileID: 589361004010679909}
+            m_UsesComponent: 1
+          m_Value:
+            m_Provider:
+              rid: 5599106220923813980
+        - m_Key:
+            m_TypeName: ShadowShape2DProvider_SpriteRenderer
+            m_Component: {fileID: 7404485161783782576}
+            m_UsesComponent: 1
+          m_Value:
+            m_Provider:
+              rid: 5599106220923813981
+    - rid: 5599106220923813980
+      type: {class: ShadowShape2DProvider_Collider2D, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data: 
+    - rid: 5599106220923813981
+      type: {class: ShadowShape2DProvider_SpriteRenderer, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data: 
 --- !u!4 &4162140684369691481 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7878350319992209165, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+  m_PrefabInstance: {fileID: 6095447519892274260}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &4939614151562211740 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 1160356261127867848, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
   m_PrefabInstance: {fileID: 6095447519892274260}
   m_PrefabAsset: {fileID: 0}
 --- !u!212 &7404485161783782576 stripped

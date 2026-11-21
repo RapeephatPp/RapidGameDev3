@@ -204,7 +204,7 @@ public static class MerchantTooltipAutoSetup
             sharedPixelFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Abaddon Bold SDF.asset");
         }
 
-        // 1b. Setup MerchantCheckoutDropZone on the left of ShopPanel
+        // 1b. Setup MerchantCheckoutDropZone on the left of ShopPanel (legacy dashed-outline mode only)
         MerchantCheckoutDropZone dropZone = Object.FindAnyObjectByType<MerchantCheckoutDropZone>(FindObjectsInactive.Include);
         if (dropZone == null && shopPanel != null)
         {
@@ -214,164 +214,168 @@ public static class MerchantTooltipAutoSetup
 
         if (dropZone != null)
         {
-            dropZone.gameObject.SetActive(true);
-            RectTransform dzRt = dropZone.GetComponent<RectTransform>();
-            if (dzRt != null)
+            bool isPocketConfigured = dropZone.UsePocketVisuals || dropZone.transform.Find("PocketBackContainer") != null;
+            if (!isPocketConfigured)
             {
-                dzRt.anchorMin = new Vector2(0f, 0.5f);
-                dzRt.anchorMax = new Vector2(0f, 0.5f);
-                dzRt.pivot = new Vector2(0f, 0.5f);
-                dzRt.anchoredPosition = new Vector2(40f, 0f);
-                dzRt.sizeDelta = new Vector2(340f, 760f);
-                EditorUtility.SetDirty(dzRt);
-            }
-
-            CanvasGroup dzCg = dropZone.GetComponent<CanvasGroup>();
-            if (dzCg == null)
-            {
-                dzCg = Undo.AddComponent<CanvasGroup>(dropZone.gameObject);
-                sceneModified = true;
-            }
-            if (dzCg != null)
-            {
-                dzCg.alpha = 0f;
-                dzCg.blocksRaycasts = false;
-                dzCg.interactable = false;
-                EditorUtility.SetDirty(dzCg);
-            }
-
-            Material dashedOutlineMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_ShopCheckoutDashedOutline.mat");
-            Image dzImg = dropZone.GetComponent<Image>();
-            if (dzImg != null)
-            {
-                if (dzImg.sprite != null)
+                dropZone.gameObject.SetActive(true);
+                RectTransform dzRt = dropZone.GetComponent<RectTransform>();
+                if (dzRt != null)
                 {
-                    dzImg.sprite = null;
-                    EditorUtility.SetDirty(dzImg);
+                    dzRt.anchorMin = new Vector2(0f, 0.5f);
+                    dzRt.anchorMax = new Vector2(0f, 0.5f);
+                    dzRt.pivot = new Vector2(0f, 0.5f);
+                    dzRt.anchoredPosition = new Vector2(40f, 0f);
+                    dzRt.sizeDelta = new Vector2(340f, 760f);
+                    EditorUtility.SetDirty(dzRt);
+                }
+
+                CanvasGroup dzCg = dropZone.GetComponent<CanvasGroup>();
+                if (dzCg == null)
+                {
+                    dzCg = Undo.AddComponent<CanvasGroup>(dropZone.gameObject);
                     sceneModified = true;
                 }
-                if (dashedOutlineMat != null && dzImg.material != dashedOutlineMat)
+                if (dzCg != null)
                 {
-                    dzImg.material = dashedOutlineMat;
-                    dzImg.color = Color.white;
-                    EditorUtility.SetDirty(dzImg);
+                    dzCg.alpha = 0f;
+                    dzCg.blocksRaycasts = false;
+                    dzCg.interactable = false;
+                    EditorUtility.SetDirty(dzCg);
+                }
+
+                Material dashedOutlineMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_ShopCheckoutDashedOutline.mat");
+                Image dzImg = dropZone.GetComponent<Image>();
+                if (dzImg != null)
+                {
+                    if (dzImg.sprite != null)
+                    {
+                        dzImg.sprite = null;
+                        EditorUtility.SetDirty(dzImg);
+                        sceneModified = true;
+                    }
+                    if (dashedOutlineMat != null && dzImg.material != dashedOutlineMat)
+                    {
+                        dzImg.material = dashedOutlineMat;
+                        dzImg.color = Color.white;
+                        EditorUtility.SetDirty(dzImg);
+                        sceneModified = true;
+                    }
+                    dzImg.raycastTarget = true;
+                }
+
+                // Remove PocketRoot if present until final drawn pocket sprites are provided
+                Transform existingPocket = dropZone.transform.Find("PocketRoot");
+                if (existingPocket != null)
+                {
+                    Undo.DestroyObjectImmediate(existingPocket.gameObject);
                     sceneModified = true;
                 }
-                dzImg.raycastTarget = true;
-            }
 
-            // Remove PocketRoot if present until final drawn pocket sprites are provided
-            Transform existingPocket = dropZone.transform.Find("PocketRoot");
-            if (existingPocket != null)
-            {
-                Undo.DestroyObjectImmediate(existingPocket.gameObject);
+                // Ensure ContentRoot
+                Transform contentTr = dropZone.transform.Find("ContentRoot");
+                RectTransform contentRt = contentTr as RectTransform;
+                if (contentRt == null)
+                {
+                    GameObject crObj = new GameObject("ContentRoot", typeof(RectTransform));
+                    crObj.layer = 5;
+                    contentRt = crObj.GetComponent<RectTransform>();
+                    contentRt.SetParent(dropZone.transform, false);
+                    sceneModified = true;
+                }
+                contentRt.anchorMin = new Vector2(0.5f, 0.5f);
+                contentRt.anchorMax = new Vector2(0.5f, 0.5f);
+                contentRt.pivot = new Vector2(0.5f, 0.5f);
+                contentRt.anchoredPosition = Vector2.zero;
+                contentRt.sizeDelta = new Vector2(300f, 120f);
+
+                // Ensure HeaderText
+                Transform headTr = contentRt.Find("HeaderText");
+                TextMeshProUGUI headTmp = headTr != null ? headTr.GetComponent<TextMeshProUGUI>() : null;
+                if (headTmp == null)
+                {
+                    GameObject headObj = new GameObject("HeaderText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                    headObj.layer = 5;
+                    RectTransform headRt = headObj.GetComponent<RectTransform>();
+                    headRt.SetParent(contentRt, false);
+                    headTmp = headObj.GetComponent<TextMeshProUGUI>();
+                    sceneModified = true;
+                }
+                RectTransform headRect = headTmp.rectTransform;
+                headRect.anchorMin = new Vector2(0.5f, 0.5f);
+                headRect.anchorMax = new Vector2(0.5f, 0.5f);
+                headRect.pivot = new Vector2(0.5f, 0.5f);
+                headRect.anchoredPosition = new Vector2(0f, 18f);
+                headRect.sizeDelta = new Vector2(280f, 36f);
+                if (sharedPixelFont != null) headTmp.font = sharedPixelFont;
+                headTmp.text = "DROP HERE TO BUY";
+                headTmp.fontSize = 20f;
+                headTmp.alignment = TextAlignmentOptions.Center;
+                headTmp.color = new Color(1.0f, 0.85f, 0.35f, 1f);
+                headTmp.raycastTarget = false;
+
+                // Ensure SubHeaderText
+                Transform subTr = contentRt.Find("SubHeaderText");
+                TextMeshProUGUI subTmp = subTr != null ? subTr.GetComponent<TextMeshProUGUI>() : null;
+                if (subTmp == null)
+                {
+                    GameObject subObj = new GameObject("SubHeaderText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                    subObj.layer = 5;
+                    RectTransform subRt = subObj.GetComponent<RectTransform>();
+                    subRt.SetParent(contentRt, false);
+                    subTmp = subObj.GetComponent<TextMeshProUGUI>();
+                    sceneModified = true;
+                }
+                RectTransform subRect = subTmp.rectTransform;
+                subRect.anchorMin = new Vector2(0.5f, 0.5f);
+                subRect.anchorMax = new Vector2(0.5f, 0.5f);
+                subRect.pivot = new Vector2(0.5f, 0.5f);
+                subRect.anchoredPosition = new Vector2(0f, -18f);
+                subRect.sizeDelta = new Vector2(280f, 28f);
+                if (sharedPixelFont != null) subTmp.font = sharedPixelFont;
+                subTmp.text = "Drop item to purchase";
+                subTmp.fontSize = 15f;
+                subTmp.alignment = TextAlignmentOptions.Center;
+                subTmp.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
+                subTmp.raycastTarget = false;
+
+                // Ensure FeedbackText
+                Transform fbTr = dropZone.transform.Find("FeedbackText");
+                TextMeshProUGUI fbTmp = fbTr != null ? fbTr.GetComponent<TextMeshProUGUI>() : null;
+                if (fbTmp == null)
+                {
+                    GameObject fbObj = new GameObject("FeedbackText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                    fbObj.layer = 5;
+                    RectTransform fbRt = fbObj.GetComponent<RectTransform>();
+                    fbRt.SetParent(dropZone.transform, false);
+                    fbTmp = fbObj.GetComponent<TextMeshProUGUI>();
+                    sceneModified = true;
+                }
+                RectTransform fbRect = fbTmp.rectTransform;
+                fbRect.anchorMin = new Vector2(0.5f, 0.5f);
+                fbRect.anchorMax = new Vector2(0.5f, 0.5f);
+                fbRect.pivot = new Vector2(0.5f, 0.5f);
+                fbRect.anchoredPosition = new Vector2(0f, 150f);
+                fbRect.sizeDelta = new Vector2(300f, 36f);
+                if (sharedPixelFont != null) fbTmp.font = sharedPixelFont;
+                fbTmp.text = "+ PURCHASED!";
+                fbTmp.fontSize = 20f;
+                fbTmp.alignment = TextAlignmentOptions.Center;
+                fbTmp.color = new Color(0.35f, 1.0f, 0.45f, 1f);
+                fbTmp.raycastTarget = false;
+                fbTmp.gameObject.SetActive(false);
+
+                dropZone.SetupReferences(
+                    dzRt,
+                    dzCg,
+                    dzImg,
+                    dashedOutlineMat,
+                    contentRt,
+                    headTmp,
+                    subTmp,
+                    fbTmp);
+                EditorUtility.SetDirty(dropZone);
                 sceneModified = true;
             }
-
-            // Ensure ContentRoot
-            Transform contentTr = dropZone.transform.Find("ContentRoot");
-            RectTransform contentRt = contentTr as RectTransform;
-            if (contentRt == null)
-            {
-                GameObject crObj = new GameObject("ContentRoot", typeof(RectTransform));
-                crObj.layer = 5;
-                contentRt = crObj.GetComponent<RectTransform>();
-                contentRt.SetParent(dropZone.transform, false);
-                sceneModified = true;
-            }
-            contentRt.anchorMin = new Vector2(0.5f, 0.5f);
-            contentRt.anchorMax = new Vector2(0.5f, 0.5f);
-            contentRt.pivot = new Vector2(0.5f, 0.5f);
-            contentRt.anchoredPosition = Vector2.zero;
-            contentRt.sizeDelta = new Vector2(300f, 120f);
-
-            // Ensure HeaderText
-            Transform headTr = contentRt.Find("HeaderText");
-            TextMeshProUGUI headTmp = headTr != null ? headTr.GetComponent<TextMeshProUGUI>() : null;
-            if (headTmp == null)
-            {
-                GameObject headObj = new GameObject("HeaderText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-                headObj.layer = 5;
-                RectTransform headRt = headObj.GetComponent<RectTransform>();
-                headRt.SetParent(contentRt, false);
-                headTmp = headObj.GetComponent<TextMeshProUGUI>();
-                sceneModified = true;
-            }
-            RectTransform headRect = headTmp.rectTransform;
-            headRect.anchorMin = new Vector2(0.5f, 0.5f);
-            headRect.anchorMax = new Vector2(0.5f, 0.5f);
-            headRect.pivot = new Vector2(0.5f, 0.5f);
-            headRect.anchoredPosition = new Vector2(0f, 18f);
-            headRect.sizeDelta = new Vector2(280f, 36f);
-            if (sharedPixelFont != null) headTmp.font = sharedPixelFont;
-            headTmp.text = "DROP HERE TO BUY";
-            headTmp.fontSize = 20f;
-            headTmp.alignment = TextAlignmentOptions.Center;
-            headTmp.color = new Color(1.0f, 0.85f, 0.35f, 1f);
-            headTmp.raycastTarget = false;
-
-            // Ensure SubHeaderText
-            Transform subTr = contentRt.Find("SubHeaderText");
-            TextMeshProUGUI subTmp = subTr != null ? subTr.GetComponent<TextMeshProUGUI>() : null;
-            if (subTmp == null)
-            {
-                GameObject subObj = new GameObject("SubHeaderText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-                subObj.layer = 5;
-                RectTransform subRt = subObj.GetComponent<RectTransform>();
-                subRt.SetParent(contentRt, false);
-                subTmp = subObj.GetComponent<TextMeshProUGUI>();
-                sceneModified = true;
-            }
-            RectTransform subRect = subTmp.rectTransform;
-            subRect.anchorMin = new Vector2(0.5f, 0.5f);
-            subRect.anchorMax = new Vector2(0.5f, 0.5f);
-            subRect.pivot = new Vector2(0.5f, 0.5f);
-            subRect.anchoredPosition = new Vector2(0f, -18f);
-            subRect.sizeDelta = new Vector2(280f, 28f);
-            if (sharedPixelFont != null) subTmp.font = sharedPixelFont;
-            subTmp.text = "Drop item to purchase";
-            subTmp.fontSize = 15f;
-            subTmp.alignment = TextAlignmentOptions.Center;
-            subTmp.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
-            subTmp.raycastTarget = false;
-
-            // Ensure FeedbackText
-            Transform fbTr = dropZone.transform.Find("FeedbackText");
-            TextMeshProUGUI fbTmp = fbTr != null ? fbTr.GetComponent<TextMeshProUGUI>() : null;
-            if (fbTmp == null)
-            {
-                GameObject fbObj = new GameObject("FeedbackText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-                fbObj.layer = 5;
-                RectTransform fbRt = fbObj.GetComponent<RectTransform>();
-                fbRt.SetParent(dropZone.transform, false);
-                fbTmp = fbObj.GetComponent<TextMeshProUGUI>();
-                sceneModified = true;
-            }
-            RectTransform fbRect = fbTmp.rectTransform;
-            fbRect.anchorMin = new Vector2(0.5f, 0.5f);
-            fbRect.anchorMax = new Vector2(0.5f, 0.5f);
-            fbRect.pivot = new Vector2(0.5f, 0.5f);
-            fbRect.anchoredPosition = new Vector2(0f, 150f);
-            fbRect.sizeDelta = new Vector2(300f, 36f);
-            if (sharedPixelFont != null) fbTmp.font = sharedPixelFont;
-            fbTmp.text = "+ PURCHASED!";
-            fbTmp.fontSize = 20f;
-            fbTmp.alignment = TextAlignmentOptions.Center;
-            fbTmp.color = new Color(0.35f, 1.0f, 0.45f, 1f);
-            fbTmp.raycastTarget = false;
-            fbTmp.gameObject.SetActive(false);
-
-            dropZone.SetupReferences(
-                dzRt,
-                dzCg,
-                dzImg,
-                dashedOutlineMat,
-                contentRt,
-                headTmp,
-                subTmp,
-                fbTmp);
-            EditorUtility.SetDirty(dropZone);
-            sceneModified = true;
 
             // Bind to MerchantShopManager
             MerchantShopManager shopManager = Object.FindAnyObjectByType<MerchantShopManager>(FindObjectsInactive.Include);
@@ -972,5 +976,296 @@ public static class MerchantTooltipAutoSetup
             }
             img.raycastTarget = false;
         }
+    }
+
+    [MenuItem("RapidGD3/Setup Checkout Pocket DropZone")]
+    public static void MenuSetupCheckoutPocket()
+    {
+        const string pocketAssetPath = "Assets/Sprites/UIs/Pocket.aseprite";
+        Object[] pocketAssets = AssetDatabase.LoadAllAssetsAtPath(pocketAssetPath);
+        Dictionary<string, Sprite> pocketSprites = new Dictionary<string, Sprite>();
+        foreach (var obj in pocketAssets)
+        {
+            if (obj is Sprite s) pocketSprites[s.name] = s;
+        }
+
+        string[] requiredNames = { "Frame_2", "Frame_3", "Frame_4", "Frame_5", "Frame_6" };
+        foreach (string req in requiredNames)
+        {
+            if (!pocketSprites.ContainsKey(req))
+            {
+                Debug.LogError($"[MerchantTooltipAutoSetup] Missing sprite '{req}' in {pocketAssetPath}");
+                return;
+            }
+        }
+
+        MerchantCheckoutDropZone dropZone = Object.FindAnyObjectByType<MerchantCheckoutDropZone>(FindObjectsInactive.Include);
+        GameObject shopPanel = null;
+        if (dropZone != null && dropZone.transform.parent != null)
+        {
+            shopPanel = dropZone.transform.parent.gameObject;
+        }
+        if (shopPanel == null)
+        {
+            shopPanel = GameObject.Find("ShopPanel");
+        }
+        if (shopPanel == null)
+        {
+            Debug.LogError("[MerchantTooltipAutoSetup] Could not find 'ShopPanel' in the open scene.");
+            return;
+        }
+        if (dropZone == null)
+        {
+            Transform dzTr = shopPanel.transform.Find("CheckOutDropZone");
+            if (dzTr != null) dropZone = dzTr.GetComponent<MerchantCheckoutDropZone>();
+        }
+        if (dropZone == null)
+        {
+            Debug.LogError("[MerchantTooltipAutoSetup] Could not find 'CheckOutDropZone' with MerchantCheckoutDropZone.");
+            return;
+        }
+
+        RectTransform dzRt = dropZone.GetComponent<RectTransform>();
+        Vector2 pocketPos = new Vector2(-783f, -390f);
+        Vector2 pocketSize = new Vector2(428f, 456f);
+        Quaternion pocketRot = Quaternion.Euler(0f, 0f, -16.13f);
+
+        Transform standalonePocketTr = shopPanel.transform.Find("Pocket");
+        if (standalonePocketTr != null && standalonePocketTr.gameObject.activeSelf && standalonePocketTr is RectTransform standaloneRt)
+        {
+            pocketPos = standaloneRt.anchoredPosition;
+            if (standaloneRt.sizeDelta.x > 10f && standaloneRt.sizeDelta.y > 10f)
+                pocketSize = standaloneRt.sizeDelta;
+            pocketRot = standaloneRt.localRotation;
+        }
+        else if (dropZone.UsePocketVisuals && dzRt != null)
+        {
+            pocketPos = dzRt.anchoredPosition;
+            if (dzRt.sizeDelta.x > 10f && dzRt.sizeDelta.y > 10f)
+                pocketSize = dzRt.sizeDelta;
+            Transform existingBack = dzRt.Find("PocketBackContainer");
+            if (existingBack != null)
+                pocketRot = existingBack.localRotation;
+        }
+
+        Undo.SetCurrentGroupName("Setup Checkout Pocket DropZone");
+        int undoGroup = Undo.GetCurrentGroup();
+
+        Undo.RecordObject(dropZone.gameObject, "Setup CheckOutDropZone");
+        Undo.RecordObject(dzRt, "Setup CheckOutDropZone RectTransform");
+        dropZone.gameObject.SetActive(true);
+        dzRt.anchorMin = new Vector2(0.5f, 0.5f);
+        dzRt.anchorMax = new Vector2(0.5f, 0.5f);
+        dzRt.pivot = new Vector2(0.5f, 0.5f);
+        dzRt.anchoredPosition = pocketPos;
+        dzRt.sizeDelta = pocketSize;
+        dzRt.localRotation = Quaternion.identity;
+        dzRt.localScale = Vector3.one;
+
+        // Place CheckOutDropZone right after ItemPivot (before MerchantTooltip)
+        Transform itemPivotTr = shopPanel.transform.Find("ItemPivot");
+        if (itemPivotTr != null)
+        {
+            int pivotIdx = itemPivotTr.GetSiblingIndex();
+            int desiredIdx = dzRt.GetSiblingIndex() < pivotIdx ? pivotIdx : pivotIdx + 1;
+            dzRt.SetSiblingIndex(desiredIdx);
+        }
+
+        Image hitImg = EnsurePocketComponent<Image>(dropZone.gameObject);
+        Undo.RecordObject(hitImg, "Configure CheckOutDropZone Hit Image");
+        hitImg.sprite = null;
+        hitImg.material = null;
+        hitImg.color = new Color(1f, 1f, 1f, 0f);
+        hitImg.raycastTarget = true;
+
+        CanvasGroup dzCg = EnsurePocketComponent<CanvasGroup>(dropZone.gameObject);
+        Undo.RecordObject(dzCg, "Configure CheckOutDropZone CanvasGroup");
+        dzCg.alpha = 1f;
+        dzCg.interactable = false;
+        dzCg.blocksRaycasts = false;
+
+        Sprite frame2 = pocketSprites["Frame_2"];
+        Sprite frame3 = pocketSprites["Frame_3"];
+        Sprite frame4 = pocketSprites["Frame_4"];
+        Sprite frame5 = pocketSprites["Frame_5"];
+        Sprite frame6 = pocketSprites["Frame_6"];
+
+        // 0. PocketBackContainer -> PocketBack (Frame_2..5)
+        RectTransform backContainer = EnsurePocketChildRect(dzRt, "PocketBackContainer", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, pocketSize, pocketRot);
+        Image backImg = EnsurePocketLayerImage(backContainer, "PocketBack", pocketSize.x, frame2);
+
+        // 1. PocketDropSlot (sandwiched between PocketBack and PocketFront!)
+        RectTransform dropSlot = EnsurePocketChildRect(dzRt, "PocketDropSlot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, pocketSize, Quaternion.identity);
+
+        // 2. PocketFrontContainer -> PocketFront (Frame_6), PocketMouthAnchor, PocketInsideAnchor
+        RectTransform frontContainer = EnsurePocketChildRect(dzRt, "PocketFrontContainer", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, pocketSize, pocketRot);
+        Image frontImg = EnsurePocketLayerImage(frontContainer, "PocketFront", pocketSize.x, frame6);
+        RectTransform mouthAnchor = EnsurePocketChildRect(frontContainer, "PocketMouthAnchor", new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, pocketSize.y * 0.88f), new Vector2(24f, 24f), Quaternion.identity);
+        RectTransform insideAnchor = EnsurePocketChildRect(frontContainer, "PocketInsideAnchor", new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, pocketSize.y * 0.42f), new Vector2(24f, 24f), Quaternion.identity);
+
+        // 3. ContentRoot (+ CanvasGroup) & 4. FeedbackText
+        RectTransform contentRt = EnsurePocketChildRect(dzRt, "ContentRoot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, pocketSize.y * 0.62f), new Vector2(300f, 96f), Quaternion.identity);
+        CanvasGroup contentCg = EnsurePocketComponent<CanvasGroup>(contentRt.gameObject);
+        Undo.RecordObject(contentCg, "Configure ContentRoot CanvasGroup");
+        contentCg.alpha = 0f;
+        contentCg.interactable = false;
+        contentCg.blocksRaycasts = false;
+
+        Transform headChild = contentRt.Find("HeaderText");
+        TextMeshProUGUI headerTmp = headChild != null ? headChild.GetComponent<TextMeshProUGUI>() : null;
+        Transform subChild = contentRt.Find("SubHeaderText");
+        TextMeshProUGUI subHeaderTmp = subChild != null ? subChild.GetComponent<TextMeshProUGUI>() : null;
+
+        RectTransform feedbackRt = dzRt.Find("FeedbackText") as RectTransform;
+        TextMeshProUGUI feedbackTmp = feedbackRt != null ? feedbackRt.GetComponent<TextMeshProUGUI>() : null;
+        if (feedbackRt != null)
+        {
+            Undo.RecordObject(feedbackRt, "Position FeedbackText");
+            feedbackRt.anchorMin = new Vector2(0.5f, 0.5f);
+            feedbackRt.anchorMax = new Vector2(0.5f, 0.5f);
+            feedbackRt.pivot = new Vector2(0.5f, 0.5f);
+            feedbackRt.anchoredPosition = new Vector2(0f, pocketSize.y * 0.74f);
+            feedbackRt.localRotation = Quaternion.identity;
+            feedbackRt.localScale = Vector3.one;
+            feedbackRt.gameObject.SetActive(false);
+        }
+
+        // Exact render order under CheckOutDropZone
+        backContainer.SetSiblingIndex(0);
+        dropSlot.SetSiblingIndex(1);
+        frontContainer.SetSiblingIndex(2);
+        contentRt.SetSiblingIndex(3);
+        if (feedbackRt != null) feedbackRt.SetSiblingIndex(4);
+
+        // Hidden by default while not dragging
+        backContainer.gameObject.SetActive(false);
+        frontContainer.gameObject.SetActive(false);
+
+        Undo.RecordObject(dropZone, "Bind Pocket References");
+        dropZone.SetupPocketReferences(
+            dzRt,
+            dzCg,
+            hitImg,
+            backContainer,
+            backImg,
+            dropSlot,
+            frontContainer,
+            frontImg,
+            mouthAnchor,
+            insideAnchor,
+            contentRt,
+            contentCg,
+            headerTmp,
+            subHeaderTmp,
+            feedbackTmp,
+            frame2,
+            new[] { frame3, frame4 },
+            frame5,
+            frame6);
+        EditorUtility.SetDirty(dropZone);
+
+        MerchantShopManager shopManager = Object.FindAnyObjectByType<MerchantShopManager>(FindObjectsInactive.Include);
+        if (shopManager != null)
+        {
+            var so = new SerializedObject(shopManager);
+            var dzProp = so.FindProperty("checkoutDropZone");
+            if (dzProp != null)
+            {
+                dzProp.objectReferenceValue = dropZone;
+                so.ApplyModifiedProperties();
+            }
+            EditorUtility.SetDirty(shopManager);
+        }
+
+        if (standalonePocketTr != null && standalonePocketTr.gameObject.activeSelf)
+        {
+            Undo.RecordObject(standalonePocketTr.gameObject, "Disable Standalone Pocket");
+            standalonePocketTr.gameObject.SetActive(false);
+        }
+
+        Undo.CollapseUndoOperations(undoGroup);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Selection.activeGameObject = dropZone.gameObject;
+        Debug.Log("[MerchantTooltipAutoSetup] Checkout Pocket DropZone setup complete! Save GameScene to persist.");
+    }
+
+    private static RectTransform EnsurePocketChildRect(
+        RectTransform parent,
+        string childName,
+        Vector2 anchor,
+        Vector2 pivot,
+        Vector2 anchoredPos,
+        Vector2 size,
+        Quaternion rot)
+    {
+        Transform tr = parent.Find(childName);
+        RectTransform rt = tr as RectTransform;
+        if (rt == null)
+        {
+            GameObject go = new GameObject(childName, typeof(RectTransform));
+            go.layer = 5;
+            Undo.RegisterCreatedObjectUndo(go, $"Create {childName}");
+            rt = go.GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+        }
+        else
+        {
+            Undo.RecordObject(rt, $"Update {childName}");
+        }
+
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = pivot;
+        rt.anchoredPosition = anchoredPos;
+        rt.sizeDelta = size;
+        rt.localRotation = rot;
+        rt.localScale = Vector3.one;
+        return rt;
+    }
+
+    private static Image EnsurePocketLayerImage(RectTransform parent, string childName, float baseWidth, Sprite sprite)
+    {
+        float height = (sprite != null && sprite.rect.width > 0f)
+            ? baseWidth * (sprite.rect.height / sprite.rect.width)
+            : baseWidth;
+
+        Transform tr = parent.Find(childName);
+        RectTransform rt = tr as RectTransform;
+        if (rt == null)
+        {
+            GameObject go = new GameObject(childName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.layer = 5;
+            Undo.RegisterCreatedObjectUndo(go, $"Create {childName}");
+            rt = go.GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+        }
+        else
+        {
+            Undo.RecordObject(rt, $"Update {childName}");
+        }
+
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(baseWidth, height);
+        rt.localRotation = Quaternion.identity;
+        rt.localScale = Vector3.one;
+
+        Image img = EnsurePocketComponent<Image>(rt.gameObject);
+        Undo.RecordObject(img, $"Configure {childName} Image");
+        img.sprite = sprite;
+        img.material = null;
+        img.color = Color.white;
+        img.preserveAspect = false;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    private static T EnsurePocketComponent<T>(GameObject go) where T : Component
+    {
+        T comp = go.GetComponent<T>();
+        if (comp == null) comp = Undo.AddComponent<T>(go);
+        return comp;
     }
 }

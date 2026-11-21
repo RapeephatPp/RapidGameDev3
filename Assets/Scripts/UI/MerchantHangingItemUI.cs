@@ -400,7 +400,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
                 if (itemHook != null)
                 {
-                    itemHook.localRotation = Quaternion.Euler(0f, 0f, angleItem);
+                    itemHook.rotation = Quaternion.Euler(0f, 0f, angleItem);
                 }
             }
             else
@@ -413,7 +413,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
                 if (itemHook != null)
                 {
-                    itemHook.localRotation = Quaternion.Euler(0f, 0f, angleItem);
+                    itemHook.rotation = Quaternion.Euler(0f, 0f, angleItem);
                 }
                 else if (ropeBone1 == null)
                 {
@@ -656,38 +656,80 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     /// </summary>
     public void PlayPurchaseSuccessAnimation(Vector3 targetDropPos)
     {
-        isSpringingBack = true;
-        if (springBackRoutine != null) StopCoroutine(springBackRoutine);
-        springBackRoutine = StartCoroutine(PurchaseSuccessSuckInRoutine(targetDropPos));
+        PlayPurchaseSuccessAnimation(targetDropPos, targetDropPos, null);
     }
 
-    private IEnumerator PurchaseSuccessSuckInRoutine(Vector3 targetDropPos)
+    /// <summary>
+    /// Plays two-stage pocket suck-in animation: arcs into pocketMouthPos, then drops behind Frame_6
+    /// to pocketInsidePos before invoking onAbsorbed and stamping SOLD OUT on the peg.
+    /// </summary>
+    public void PlayPurchaseSuccessAnimation(Vector3 mouthWorldPos, Vector3 insideWorldPos, System.Action onAbsorbed = null)
+    {
+        isSpringingBack = true;
+        if (springBackRoutine != null) StopCoroutine(springBackRoutine);
+        springBackRoutine = StartCoroutine(PurchaseSuccessSuckInRoutine(mouthWorldPos, insideWorldPos, onAbsorbed));
+    }
+
+    private IEnumerator PurchaseSuccessSuckInRoutine(Vector3 mouthWorldPos, Vector3 insideWorldPos, System.Action onAbsorbed)
     {
         Transform dragTarget = (itemHook != null) ? (Transform)itemHook : transform;
+
+        if (MerchantCheckoutDropZone.Instance != null)
+        {
+            RectTransform dropSlot = MerchantCheckoutDropZone.Instance.DragItemContainer;
+            if (dropSlot != null && dropSlot.gameObject.activeInHierarchy && dragTarget.parent != dropSlot)
+            {
+                dragTarget.SetParent(dropSlot, true);
+                dragTarget.SetAsLastSibling();
+            }
+        }
+
         Vector3 startWorldPos = dragTarget.position;
         Vector3 startScale = dragTarget.localScale;
-        Quaternion startRot = dragTarget.localRotation;
+        Quaternion startRot = dragTarget.rotation;
 
         // Pluck the rope left on the peg
         float pluckDir = (slotIndex % 2 == 0) ? -1f : 1f;
         velBone1 += pluckDir * 35f;
         velBone2 += pluckDir * 55f;
 
-        float duration = 0.28f;
-        float elapsed = 0f;
+        Quaternion targetRot = Quaternion.Euler(0f, 0f, -16f);
+        Vector3 mouthScale = startScale * 0.85f;
+        Vector3 insideScale = startScale * 0.30f;
 
-        while (elapsed < duration)
+        // Phase 1: Guide into the open pocket mouth (Frame_5)
+        float mouthDuration = 0.11f;
+        float elapsed = 0f;
+        while (elapsed < mouthDuration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            float ease = t * t;
+            float t = Mathf.Clamp01(elapsed / mouthDuration);
+            float easeOut = 1f - (1f - t) * (1f - t);
 
-            dragTarget.position = Vector3.Lerp(startWorldPos, targetDropPos, ease);
-            dragTarget.localRotation = Quaternion.Lerp(startRot, Quaternion.Euler(0f, 0f, -18f), ease);
-            dragTarget.localScale = Vector3.Lerp(startScale, Vector3.zero, ease);
+            dragTarget.position = Vector3.Lerp(startWorldPos, mouthWorldPos, easeOut);
+            dragTarget.rotation = Quaternion.Lerp(startRot, targetRot, easeOut);
+            dragTarget.localScale = Vector3.Lerp(startScale, mouthScale, easeOut);
 
             yield return null;
         }
+
+        // Phase 2: Drop down behind Frame_6 into the pocket interior
+        float insideDuration = 0.19f;
+        elapsed = 0f;
+        while (elapsed < insideDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / insideDuration);
+            float easeIn = t * t;
+
+            dragTarget.position = Vector3.Lerp(mouthWorldPos, insideWorldPos, easeIn);
+            dragTarget.rotation = targetRot;
+            dragTarget.localScale = Vector3.Lerp(mouthScale, insideScale, easeIn);
+
+            yield return null;
+        }
+
+        onAbsorbed?.Invoke();
 
         // Return to peg hierarchy in sold out silhouette state
         ReturnToOriginalPegInstant();
@@ -865,9 +907,19 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             itemOriginalLocalScale = itemHook.localScale;
         }
 
-        if (rootCanvas != null)
+        Transform dragParent = null;
+        if (MerchantCheckoutDropZone.Instance != null && MerchantCheckoutDropZone.Instance.gameObject.activeInHierarchy)
         {
-            dragTarget.SetParent(rootCanvas.transform, true);
+            dragParent = MerchantCheckoutDropZone.Instance.DragItemContainer;
+        }
+        if (dragParent == null && rootCanvas != null)
+        {
+            dragParent = rootCanvas.transform;
+        }
+
+        if (dragParent != null)
+        {
+            dragTarget.SetParent(dragParent, true);
             dragTarget.SetAsLastSibling();
         }
 
@@ -884,17 +936,19 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (!isDragging) return;
 
         Transform dragTarget = (itemHook != null) ? (Transform)itemHook : transform;
+        Camera uiCam = rootCanvas != null ? rootCanvas.worldCamera : null;
 
-        // Follow pointer (offset slightly so cursor holds near the top of the item)
+        // Follow pointer in world space so parented PocketDropSlot or rootCanvas stays exact
         if (canvasRectTransform != null && rootCanvas != null)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            if (RectTransformUtility.ScreenPointToWorldPointInRectangle(
                 canvasRectTransform,
                 eventData.position,
-                rootCanvas.worldCamera,
-                out Vector2 localPoint);
-
-            dragTarget.localPosition = localPoint;
+                uiCam,
+                out Vector3 worldPoint))
+            {
+                dragTarget.position = worldPoint;
+            }
         }
         else
         {
@@ -909,11 +963,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         // Check hover over checkout drop zone
         if (MerchantCheckoutDropZone.Instance != null)
         {
-            RectTransform zoneRect = MerchantCheckoutDropZone.Instance.GetComponent<RectTransform>();
-            bool isOverZone = (zoneRect != null) && RectTransformUtility.RectangleContainsScreenPoint(
-                zoneRect,
-                eventData.position,
-                rootCanvas != null ? rootCanvas.worldCamera : null);
+            bool isOverZone = MerchantCheckoutDropZone.Instance.ContainsScreenPoint(eventData.position, uiCam);
             MerchantCheckoutDropZone.Instance.OnItemDragHover(isOverZone, this);
         }
     }
@@ -923,33 +973,19 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (!isDragging) return;
         isDragging = false;
 
+        Camera uiCam = rootCanvas != null ? rootCanvas.worldCamera : null;
+        bool droppedOnZone = MerchantCheckoutDropZone.Instance != null
+            && MerchantCheckoutDropZone.Instance.ContainsScreenPoint(eventData.position, uiCam);
+
+        // Validate purchase BEFORE notifying drag end so the pocket stays open while item drops inside
+        if (droppedOnZone && MerchantCheckoutDropZone.Instance.TryPurchase(this))
+        {
+            return;
+        }
+
         if (MerchantCheckoutDropZone.Instance != null)
         {
             MerchantCheckoutDropZone.Instance.OnItemDragStateChanged(false, this);
-        }
-
-        // Check if dropped within checkout zone
-        bool droppedOnZone = false;
-        if (MerchantCheckoutDropZone.Instance != null)
-        {
-            RectTransform zoneRect = MerchantCheckoutDropZone.Instance.GetComponent<RectTransform>();
-            if (zoneRect != null)
-            {
-                droppedOnZone = RectTransformUtility.RectangleContainsScreenPoint(
-                    zoneRect,
-                    eventData.position,
-                    rootCanvas != null ? rootCanvas.worldCamera : null);
-            }
-        }
-
-        if (droppedOnZone && MerchantCheckoutDropZone.Instance != null)
-        {
-            bool success = MerchantCheckoutDropZone.Instance.TryPurchase(this);
-            if (success)
-            {
-                // Animation and ReturnToOriginalPeg are handled by PlayPurchaseSuccessAnimation
-                return;
-            }
         }
 
         if (itemIconImage != null && !isSoldOut)

@@ -131,6 +131,62 @@ public static class CustomerVariantGenerator
         Debug.Log("[CustomerVariantGenerator] Successfully generated and configured NPC Prefab Variants!");
     }
 
+    [MenuItem("RapidGD/Migrate NPC Prefabs To Subclasses")]
+    public static void MigrateExistingPrefabsToSubclasses()
+    {
+        if (Application.isPlaying)
+        {
+            Debug.LogWarning("[CustomerVariantGenerator] Cannot migrate prefabs during Play mode.");
+            return;
+        }
+
+        int migratedCount = 0;
+        if (MigrateSinglePrefab($"{OUTPUT_DIR}/CustomerNPC_Hothead.prefab", CustomerArchetype.Hothead, patience: 12f, speed: 2.2f, hp: 1))
+            migratedCount++;
+        if (MigrateSinglePrefab($"{OUTPUT_DIR}/CustomerNPC_DineAndDash.prefab", CustomerArchetype.DineAndDash, patience: 25f, speed: 2.2f, hp: 1))
+            migratedCount++;
+        if (MigrateSinglePrefab($"{OUTPUT_DIR}/CustomerNPC_Thug.prefab", CustomerArchetype.Thug, patience: 25f, speed: 2.3f, hp: 2))
+            migratedCount++;
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        AssignVariantsToSpawner(onlyIfMissing: true);
+
+        Debug.Log($"[CustomerVariantGenerator] Migrated {migratedCount} NPC prefab(s) to archetype subclasses.");
+    }
+
+    private static bool MigrateSinglePrefab(string prefabPath, CustomerArchetype archetype, float patience, float speed, int hp)
+    {
+        if (!File.Exists(prefabPath))
+        {
+            Debug.LogWarning($"[CustomerVariantGenerator] Prefab not found for migration: {prefabPath}");
+            return false;
+        }
+
+        System.Type targetType = GetSubclassType(archetype);
+        GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+        if (root == null) return false;
+
+        try
+        {
+            CustomerNPC existing = root.GetComponent<CustomerNPC>();
+            if (existing != null && existing.GetType() == targetType)
+            {
+                return false;
+            }
+
+            CustomerNPC migrated = ReplaceCustomerComponentWithSubclass(root, targetType);
+            ConfigureArchetypeFields(root, migrated, archetype, patience, speed, hp);
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Debug.Log($"[CustomerVariantGenerator] Migrated {prefabPath} -> {targetType.Name}");
+            return true;
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
     private static void CreateVariant(GameObject basePrefab, string variantName, CustomerArchetype archetype, Color tint, float patience, float speed, int hp)
     {
         string outPath = $"{OUTPUT_DIR}/{variantName}.prefab";
@@ -138,17 +194,8 @@ public static class CustomerVariantGenerator
         GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(basePrefab);
         instance.name = variantName;
 
-        CustomerNPC npc = instance.GetComponent<CustomerNPC>();
-        if (npc != null)
-        {
-            npc.SetArchetype(archetype);
-            SerializedObject soNpc = new SerializedObject(npc);
-            soNpc.FindProperty("archetype").enumValueIndex = (int)archetype;
-            soNpc.FindProperty("patienceDuration").floatValue = patience;
-            soNpc.FindProperty("walkSpeed").floatValue = speed;
-            soNpc.FindProperty("thugHealth").intValue = hp;
-            soNpc.ApplyModifiedPropertiesWithoutUndo();
-        }
+        CustomerNPC npc = ReplaceCustomerComponentWithSubclass(instance, GetSubclassType(archetype));
+        ConfigureArchetypeFields(instance, npc, archetype, patience, speed, hp);
 
         CustomerVisuals visuals = instance.GetComponent<CustomerVisuals>();
         if (visuals != null)
@@ -165,12 +212,109 @@ public static class CustomerVariantGenerator
             sr.color = tint;
         }
 
+        PrefabUtility.SaveAsPrefabAsset(instance, outPath);
+        Object.DestroyImmediate(instance);
+
+        Debug.Log($"[CustomerVariantGenerator] Created prefab: {outPath}");
+    }
+
+    private static System.Type GetSubclassType(CustomerArchetype archetype)
+    {
+        switch (archetype)
+        {
+            case CustomerArchetype.Hothead: return typeof(HotheadCustomerNPC);
+            case CustomerArchetype.DineAndDash: return typeof(DineAndDashCustomerNPC);
+            case CustomerArchetype.Thug: return typeof(ThugCustomerNPC);
+            default: return typeof(CustomerNPC);
+        }
+    }
+
+    private static CustomerNPC ReplaceCustomerComponentWithSubclass(GameObject root, System.Type targetType)
+    {
+        if (PrefabUtility.IsPartOfAnyPrefab(root))
+        {
+            PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+        }
+
+        CustomerNPC[] existingComponents = root.GetComponents<CustomerNPC>();
+        CustomerNPC existingExact = null;
+        CustomerNPC source = null;
+
+        for (int i = 0; i < existingComponents.Length; i++)
+        {
+            CustomerNPC c = existingComponents[i];
+            if (c == null) continue;
+            if (source == null) source = c;
+            if (c.GetType() == targetType && existingExact == null)
+            {
+                existingExact = c;
+            }
+        }
+
+        CustomerNPC target = existingExact ?? (root.AddComponent(targetType) as CustomerNPC);
+        if (target != null && source != null && source != target)
+        {
+            SerializedObject srcSo = new SerializedObject(source);
+            SerializedObject dstSo = new SerializedObject(target);
+            CopySerializedProperties(srcSo, dstSo);
+            dstSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        for (int i = 0; i < existingComponents.Length; i++)
+        {
+            CustomerNPC oldComp = existingComponents[i];
+            if (oldComp != null && oldComp != target)
+            {
+                Object.DestroyImmediate(oldComp);
+            }
+        }
+
+        return target;
+    }
+
+    private static void CopySerializedProperties(SerializedObject src, SerializedObject dst)
+    {
+        SerializedProperty it = src.GetIterator();
+        bool enterChildren = true;
+        while (it.NextVisible(enterChildren))
+        {
+            enterChildren = false;
+            if (it.name == "m_Script") continue;
+
+            SerializedProperty targetProp = dst.FindProperty(it.propertyPath);
+            if (targetProp != null)
+            {
+                dst.CopyFromSerializedProperty(it);
+            }
+        }
+    }
+
+    private static void ConfigureArchetypeFields(GameObject root, CustomerNPC npc, CustomerArchetype archetype, float patience, float speed, int hp)
+    {
+        if (npc != null)
+        {
+            SerializedObject soNpc = new SerializedObject(npc);
+            SerializedProperty patienceProp = soNpc.FindProperty("patienceDuration");
+            if (patienceProp != null) patienceProp.floatValue = patience;
+
+            SerializedProperty speedProp = soNpc.FindProperty("walkSpeed");
+            if (speedProp != null) speedProp.floatValue = speed;
+
+            if (archetype == CustomerArchetype.Thug)
+            {
+                SerializedProperty hpProp = soNpc.FindProperty("thugHealth");
+                if (hpProp != null) hpProp.intValue = hp;
+            }
+
+            soNpc.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         if (archetype == CustomerArchetype.Hothead)
         {
-            Transform found = instance.transform.Find("Cigarette") ?? instance.transform.Find("CigaretteProp");
+            Transform found = root.transform.Find("Cigarette") ?? root.transform.Find("CigaretteProp");
             GameObject propGo = (found != null) ? found.gameObject : new GameObject("Cigarette");
             propGo.name = "Cigarette";
-            propGo.transform.SetParent(instance.transform, false);
+            propGo.transform.SetParent(root.transform, false);
             if (found == null || propGo.transform.localPosition == Vector3.zero)
             {
                 propGo.transform.localPosition = new Vector3(0f, 0.97f, 0f);
@@ -185,11 +329,6 @@ public static class CustomerVariantGenerator
                 soNpc.ApplyModifiedPropertiesWithoutUndo();
             }
         }
-
-        PrefabUtility.SaveAsPrefabAsset(instance, outPath);
-        Object.DestroyImmediate(instance);
-
-        Debug.Log($"[CustomerVariantGenerator] Created prefab: {outPath}");
     }
 
     [MenuItem("RapidGD/Fix Spawner Prefab References")]

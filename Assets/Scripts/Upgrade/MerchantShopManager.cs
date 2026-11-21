@@ -359,6 +359,11 @@ public class MerchantShopManager : MonoBehaviour
             itemPivotRect.gameObject.SetActive(true);
         }
 
+        if (checkoutDropZone != null)
+        {
+            checkoutDropZone.ResetToHiddenState();
+        }
+
         if (hangingItemSlots != null)
         {
             for (int i = 0; i < hangingItemSlots.Length && i < 3; i++)

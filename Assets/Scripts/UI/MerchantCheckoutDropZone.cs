@@ -21,9 +21,38 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     [SerializeField] private Image dashedOutlineImage;
     [SerializeField] private Material dashedOutlineMaterial;
     [SerializeField] private RectTransform contentRoot;
+    [SerializeField] private CanvasGroup contentCanvasGroup;
     [SerializeField] private TextMeshProUGUI headerText;
     [SerializeField] private TextMeshProUGUI subHeaderText;
     [SerializeField] private TextMeshProUGUI feedbackText;
+
+    [Header("Pocket Mode (Assign in Inspector)")]
+    [SerializeField] private bool usePocketVisuals = true;
+    [SerializeField] private RectTransform pocketBackContainer;
+    [SerializeField] private Image pocketBackImage;
+    [SerializeField] private RectTransform dragItemContainer;
+    [SerializeField] private RectTransform pocketFrontContainer;
+    [SerializeField] private Image pocketFrontImage;
+    [SerializeField] private RectTransform pocketMouthAnchor;
+    [SerializeField] private RectTransform pocketInsideAnchor;
+
+    [Header("Pocket Sprites (Pocket.aseprite)")]
+    [SerializeField] private Sprite closedPocketSprite;
+    [SerializeField] private Sprite[] openTransitionSprites;
+    [SerializeField] private Sprite openWaitPocketSprite;
+    [SerializeField] private Sprite frontOverlaySprite;
+
+    [Header("Pocket Animation & Feel")]
+    [SerializeField] private Vector2 hiddenSlideOffset = new Vector2(-140f, -440f);
+    [SerializeField] private float popInDuration = 0.24f;
+    [SerializeField] private float popOutDuration = 0.20f;
+    [SerializeField] private float openAnimStartDelay = 0.08f;
+    [SerializeField] private float pocketFrameDuration = 0.08f;
+    [SerializeField] private float closedHoldBeforeHide = 0.08f;
+    [SerializeField] private float hoverAffordableScale = 1.07f;
+    [SerializeField] private float hoverUnaffordableScale = 0.97f;
+    [SerializeField] private float gulpPunchScale = 1.10f;
+    [SerializeField] private float gulpPunchDuration = 0.18f;
 
     [Header("Color Schemes")]
     [SerializeField] private Color normalOutlineColor = new Color(1.0f, 0.86f, 0.32f, 1.0f);
@@ -45,11 +74,38 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private Coroutine fadeRoutine = null;
     private Coroutine feedbackRoutine = null;
     private Coroutine punchRoutine = null;
+    private Coroutine pocketSequenceRoutine = null;
+    private Coroutine pocketSlideRoutine = null;
     private bool isPointerOver = false;
     private bool isItemDragging = false;
-    private Vector3 baseScale = Vector3.one;
+    private bool isPocketOpen = false;
+    private int currentOpenFrameIndex = -1;
+    private int activeAbsorptionCount = 0;
+    private float pendingRejectCloseDelay = 0f;
 
+    private Vector2 pocketBaseAnchoredPos = Vector2.zero;
+    private Vector3 pocketBaseScale = Vector3.one;
+    private float pocketBaseWidth = 428f;
+    private Vector3 feedbackBaseLocalPos = Vector3.zero;
+    private bool hasFeedbackBasePos = false;
+    private Vector2 currentSlideOffset = Vector2.zero;
+    private Vector2 currentShakeOffset = Vector2.zero;
+    private float currentHoverScale = 1f;
+    private float targetHoverScale = 1f;
+    private float currentPunchScale = 1f;
+
+    private bool PocketActive => usePocketVisuals && pocketBackContainer != null;
+
+    public bool UsePocketVisuals => usePocketVisuals;
+    public RectTransform DragItemContainer => PocketActive ? dragItemContainer : null;
     public Vector3 DropTargetWorldPosition => (rectTransform != null) ? rectTransform.position : transform.position;
+    public Vector3 PocketMouthWorldPosition => (pocketMouthAnchor != null) ? pocketMouthAnchor.position : DropTargetWorldPosition;
+    public Vector3 PocketInsideWorldPosition => (pocketInsideAnchor != null) ? pocketInsideAnchor.position : DropTargetWorldPosition;
+
+    public bool ContainsScreenPoint(Vector2 screenPoint, Camera eventCamera)
+    {
+        return rectTransform != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPoint, eventCamera);
+    }
 
     private void Awake()
     {
@@ -58,12 +114,82 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
         if (dashedOutlineImage == null) dashedOutlineImage = GetComponent<Image>();
-
-        if (rectTransform != null)
+        if (contentCanvasGroup == null && contentRoot != null)
         {
-            baseScale = rectTransform.localScale;
+            contentCanvasGroup = contentRoot.GetComponent<CanvasGroup>();
         }
 
+        if (feedbackText != null && !hasFeedbackBasePos)
+        {
+            feedbackBaseLocalPos = feedbackText.transform.localPosition;
+            hasFeedbackBasePos = true;
+        }
+
+        if (PocketActive)
+        {
+            InitializePocketMode();
+        }
+        else
+        {
+            InitializeLegacyDashedOutlineMode();
+        }
+
+        if (feedbackText != null)
+        {
+            feedbackText.gameObject.SetActive(false);
+        }
+
+        ResetVisuals();
+    }
+
+    private void InitializePocketMode()
+    {
+        pocketBaseAnchoredPos = pocketBackContainer.anchoredPosition;
+        pocketBaseScale = pocketBackContainer.localScale;
+        if (pocketBackImage != null && pocketBackImage.rectTransform.sizeDelta.x > 1f)
+        {
+            pocketBaseWidth = pocketBackImage.rectTransform.sizeDelta.x;
+        }
+        else if (pocketBackContainer.sizeDelta.x > 1f)
+        {
+            pocketBaseWidth = pocketBackContainer.sizeDelta.x;
+        }
+
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.localRotation = pocketBackContainer.localRotation;
+        }
+        if (pocketFrontImage != null)
+        {
+            pocketFrontImage.raycastTarget = false;
+            ApplyPocketSprite(pocketFrontImage, frontOverlaySprite);
+        }
+        if (pocketBackImage != null)
+        {
+            pocketBackImage.raycastTarget = false;
+        }
+
+        // Disable legacy dashed outline shader on the root Image, keeping root Image invisible as hit target
+        if (dashedOutlineImage != null)
+        {
+            dashedOutlineImage.sprite = null;
+            dashedOutlineImage.material = null;
+            dashedOutlineImage.color = new Color(1f, 1f, 1f, 0f);
+        }
+
+        // Keep root CanvasGroup alpha at 1 so DragItemContainer and FeedbackText stay visible
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        ResetToHiddenState();
+    }
+
+    private void InitializeLegacyDashedOutlineMode()
+    {
         // Instantiate runtime material copy from pre-saved asset (Dynamic Runtime Effect per Rule 4)
         if (dashedOutlineImage != null)
         {
@@ -96,13 +222,6 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             canvasGroup.blocksRaycasts = false;
             canvasGroup.interactable = false;
         }
-
-        if (feedbackText != null)
-        {
-            feedbackText.gameObject.SetActive(false);
-        }
-
-        ResetVisuals();
     }
 
     private void OnDestroy()
@@ -122,30 +241,112 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         fadeRoutine = null;
         feedbackRoutine = null;
         punchRoutine = null;
+        pocketSequenceRoutine = null;
+        pocketSlideRoutine = null;
         isItemDragging = false;
         currentDraggedItem = null;
         isPointerOver = false;
+        pendingRejectCloseDelay = 0f;
 
         if (feedbackText != null)
         {
             feedbackText.gameObject.SetActive(false);
+            if (hasFeedbackBasePos)
+            {
+                feedbackText.transform.localPosition = feedbackBaseLocalPos;
+            }
         }
 
-        ResetVisuals();
-        if (canvasGroup != null)
+        if (PocketActive)
         {
-            canvasGroup.alpha = 0f;
-            canvasGroup.blocksRaycasts = false;
-            canvasGroup.interactable = false;
+            ResetToHiddenState();
+        }
+        else
+        {
+            ResetVisuals();
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 0f;
+                canvasGroup.blocksRaycasts = false;
+                canvasGroup.interactable = false;
+            }
         }
     }
 
     private void Update()
     {
+        if (PocketActive)
+        {
+            if (pocketBackContainer.gameObject.activeSelf && Mathf.Abs(currentHoverScale - targetHoverScale) > 0.001f)
+            {
+                currentHoverScale = Mathf.Lerp(currentHoverScale, targetHoverScale, Mathf.Min(1f, Time.unscaledDeltaTime * 14f));
+                RefreshPocketTransform();
+            }
+            return;
+        }
+
         if (activeMaterial != null && isItemDragging && rectTransform != null)
         {
             activeMaterial.SetVector(PropRectSize, new Vector4(rectTransform.rect.width, rectTransform.rect.height, 0, 0));
         }
+    }
+
+    /// <summary>
+    /// Immediately resets the pocket to its closed & tucked-away state.
+    /// Safe to call when opening or closing the ShopPanel.
+    /// </summary>
+    public void ResetToHiddenState()
+    {
+        if (!PocketActive) return;
+
+        StopPocketRoutines();
+        isItemDragging = false;
+        currentDraggedItem = null;
+        isPointerOver = false;
+        isPocketOpen = false;
+        currentOpenFrameIndex = -1;
+        activeAbsorptionCount = 0;
+        pendingRejectCloseDelay = 0f;
+
+        currentSlideOffset = hiddenSlideOffset;
+        currentShakeOffset = Vector2.zero;
+        currentHoverScale = 1f;
+        targetHoverScale = 1f;
+        currentPunchScale = 1f;
+        RefreshPocketTransform();
+
+        ApplyPocketSprite(pocketBackImage, closedPocketSprite);
+        pocketBackContainer.gameObject.SetActive(false);
+
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(false);
+        }
+
+        if (contentCanvasGroup != null)
+        {
+            contentCanvasGroup.alpha = 0f;
+            contentCanvasGroup.blocksRaycasts = false;
+            contentCanvasGroup.interactable = false;
+        }
+
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        if (feedbackText != null)
+        {
+            feedbackText.gameObject.SetActive(false);
+            if (hasFeedbackBasePos)
+            {
+                feedbackText.transform.localPosition = feedbackBaseLocalPos;
+            }
+        }
+
+        ResetVisuals();
     }
 
     /// <summary>
@@ -157,6 +358,12 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         isItemDragging = dragging;
         currentDraggedItem = dragging ? item : null;
         isPointerOver = false;
+
+        if (PocketActive)
+        {
+            HandlePocketDragStateChanged(dragging);
+            return;
+        }
 
         if (dragging)
         {
@@ -180,6 +387,43 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
                 canvasGroup.blocksRaycasts = false;
                 canvasGroup.interactable = false;
             }
+        }
+    }
+
+    private void HandlePocketDragStateChanged(bool dragging)
+    {
+        if (dragging)
+        {
+            pendingRejectCloseDelay = 0f;
+            ResetVisuals();
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 1f;
+                canvasGroup.blocksRaycasts = true;
+                canvasGroup.interactable = true;
+            }
+
+            if (pocketSequenceRoutine != null) StopCoroutine(pocketSequenceRoutine);
+            pocketSequenceRoutine = StartCoroutine(OpenAndPopInRoutine());
+        }
+        else
+        {
+            targetHoverScale = 1f;
+            if (canvasGroup != null)
+            {
+                canvasGroup.blocksRaycasts = false;
+                canvasGroup.interactable = false;
+            }
+
+            // Keep the pocket open while a purchased item is flying behind Frame_6.
+            if (activeAbsorptionCount > 0) return;
+
+            float delay = pendingRejectCloseDelay;
+            pendingRejectCloseDelay = 0f;
+
+            if (pocketSequenceRoutine != null) StopCoroutine(pocketSequenceRoutine);
+            pocketSequenceRoutine = StartCoroutine(CloseAndPopOutRoutine(delay));
         }
     }
 
@@ -212,7 +456,11 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
                 {
                     subHeaderText.text = $"<color=#55FF77>${cost}</color>  (Bank: ${currentBank})";
                 }
-                if (contentRoot != null)
+                if (PocketActive)
+                {
+                    targetHoverScale = hoverAffordableScale;
+                }
+                else if (contentRoot != null)
                 {
                     contentRoot.localScale = Vector3.one * 1.05f;
                 }
@@ -229,7 +477,11 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
                 {
                     subHeaderText.text = $"<color=#FF5555>Needs: ${cost} (Have: ${currentBank})</color>";
                 }
-                if (contentRoot != null)
+                if (PocketActive)
+                {
+                    targetHoverScale = hoverUnaffordableScale;
+                }
+                else if (contentRoot != null)
                 {
                     contentRoot.localScale = Vector3.one * 0.98f;
                 }
@@ -288,7 +540,8 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             item.PlayRejectFeedback();
             ShowFeedback($"<color=#FF4444>NOT ENOUGH CASH! (${cost})</color>", 1.5f);
             if (punchRoutine != null) StopCoroutine(punchRoutine);
-            punchRoutine = StartCoroutine(ShakePunchRoutine(0.06f, 0.16f));
+            punchRoutine = StartCoroutine(PocketActive ? ShakePocketRoutine(0.06f, 0.16f) : ShakePunchRoutine(0.06f, 0.16f));
+            if (PocketActive) pendingRejectCloseDelay = 0.16f;
             return false;
         }
 
@@ -306,6 +559,28 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         AudioManager.Play(SoundId.Money);
         ShowFeedback($"<color=#55FF77>+ PURCHASED {item.BoundData.title.ToUpper()}!</color>", 1.8f);
 
+        if (PocketActive)
+        {
+            activeAbsorptionCount++;
+            isItemDragging = false;
+            currentDraggedItem = null;
+            isPointerOver = false;
+            targetHoverScale = 1f;
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.blocksRaycasts = false;
+                canvasGroup.interactable = false;
+            }
+
+            // Guarantee Frame_5 + Frame_6 are open immediately even on a fast flick-drop
+            ForceOpenWaitState();
+
+            item.MarkSoldOutPending();
+            item.PlayPurchaseSuccessAnimation(PocketMouthWorldPosition, PocketInsideWorldPosition, OnPurchaseItemAbsorbed);
+            return true;
+        }
+
         if (punchRoutine != null) StopCoroutine(punchRoutine);
         punchRoutine = StartCoroutine(ScalePunchRoutine(1.08f, 0.22f));
 
@@ -314,6 +589,25 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         item.PlayPurchaseSuccessAnimation(targetDropPos);
 
         return true;
+    }
+
+    /// <summary>
+    /// Invoked once the purchased item finishes slipping behind Frame_6 into the pocket interior.
+    /// Plays a gulp bounce punch, then closes (Frame_4 -> Frame_3 -> Frame_2) and tucks away.
+    /// </summary>
+    public void OnPurchaseItemAbsorbed()
+    {
+        activeAbsorptionCount = Mathf.Max(0, activeAbsorptionCount - 1);
+        if (!PocketActive) return;
+
+        if (punchRoutine != null) StopCoroutine(punchRoutine);
+        punchRoutine = StartCoroutine(ScalePunchPocketRoutine(gulpPunchScale, gulpPunchDuration));
+
+        if (!isItemDragging && activeAbsorptionCount == 0)
+        {
+            if (pocketSequenceRoutine != null) StopCoroutine(pocketSequenceRoutine);
+            pocketSequenceRoutine = StartCoroutine(CloseAndPopOutRoutine(gulpPunchDuration * 0.65f));
+        }
     }
 
     public void ShowFeedback(string message, float duration)
@@ -330,19 +624,24 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     {
         if (feedbackText == null) yield break;
 
-        Vector3 startPos = feedbackText.transform.localPosition;
+        if (!hasFeedbackBasePos)
+        {
+            feedbackBaseLocalPos = feedbackText.transform.localPosition;
+            hasFeedbackBasePos = true;
+        }
+        feedbackText.transform.localPosition = feedbackBaseLocalPos;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float t = elapsed / duration;
-            feedbackText.transform.localPosition = startPos + new Vector3(0f, t * 20f, 0f);
+            float t = Mathf.Clamp01(elapsed / duration);
+            feedbackText.transform.localPosition = feedbackBaseLocalPos + new Vector3(0f, t * 20f, 0f);
             yield return null;
         }
 
         feedbackText.gameObject.SetActive(false);
-        feedbackText.transform.localPosition = startPos;
+        feedbackText.transform.localPosition = feedbackBaseLocalPos;
         feedbackRoutine = null;
     }
 
@@ -362,6 +661,305 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
         canvasGroup.alpha = targetAlpha;
         fadeRoutine = null;
+    }
+
+    private IEnumerator FadeContentRoutine(float targetAlpha, float duration)
+    {
+        if (contentCanvasGroup == null) yield break;
+
+        float startAlpha = contentCanvasGroup.alpha;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            contentCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, Mathf.Clamp01(elapsed / duration));
+            yield return null;
+        }
+
+        contentCanvasGroup.alpha = targetAlpha;
+        fadeRoutine = null;
+    }
+
+    private IEnumerator OpenAndPopInRoutine()
+    {
+        bool wasHidden = !pocketBackContainer.gameObject.activeSelf;
+        pocketBackContainer.gameObject.SetActive(true);
+
+        if (pocketSlideRoutine != null) StopCoroutine(pocketSlideRoutine);
+        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(Vector2.zero, popInDuration, easeOutBack: true));
+
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = StartCoroutine(FadeContentRoutine(1f, popInDuration * 0.75f));
+
+        // If already open (e.g., player started dragging another item mid-close/drop), stay open
+        if (isPocketOpen)
+        {
+            ApplyPocketSprite(pocketBackImage, openWaitPocketSprite);
+            if (pocketFrontContainer != null) pocketFrontContainer.gameObject.SetActive(true);
+            pocketSequenceRoutine = null;
+            yield break;
+        }
+
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(false);
+        }
+
+        if (wasHidden)
+        {
+            currentOpenFrameIndex = -1;
+            ApplyPocketSprite(pocketBackImage, closedPocketSprite);
+            if (openAnimStartDelay > 0f)
+            {
+                yield return WaitUnscaled(openAnimStartDelay);
+            }
+        }
+
+        if (openTransitionSprites != null)
+        {
+            int startIdx = Mathf.Max(0, currentOpenFrameIndex);
+            for (int i = startIdx; i < openTransitionSprites.Length; i++)
+            {
+                if (openTransitionSprites[i] == null) continue;
+                currentOpenFrameIndex = i;
+                ApplyPocketSprite(pocketBackImage, openTransitionSprites[i]);
+                yield return WaitUnscaled(pocketFrameDuration);
+            }
+        }
+
+        ApplyPocketSprite(pocketBackImage, openWaitPocketSprite);
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(true);
+        }
+        currentOpenFrameIndex = (openTransitionSprites != null) ? openTransitionSprites.Length : 0;
+        isPocketOpen = true;
+        pocketSequenceRoutine = null;
+    }
+
+    private IEnumerator CloseAndPopOutRoutine(float initialDelay)
+    {
+        if (initialDelay > 0f)
+        {
+            yield return WaitUnscaled(initialDelay);
+        }
+
+        if (!pocketBackContainer.gameObject.activeSelf)
+        {
+            pocketSequenceRoutine = null;
+            yield break;
+        }
+
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(false);
+        }
+
+        if (openTransitionSprites != null && openTransitionSprites.Length > 0 && currentOpenFrameIndex >= 0)
+        {
+            int startIdx = Mathf.Min(currentOpenFrameIndex, openTransitionSprites.Length - 1);
+            for (int i = startIdx; i >= 0; i--)
+            {
+                if (openTransitionSprites[i] == null) continue;
+                currentOpenFrameIndex = i;
+                ApplyPocketSprite(pocketBackImage, openTransitionSprites[i]);
+                yield return WaitUnscaled(pocketFrameDuration);
+            }
+        }
+
+        currentOpenFrameIndex = -1;
+        isPocketOpen = false;
+        ApplyPocketSprite(pocketBackImage, closedPocketSprite);
+
+        if (closedHoldBeforeHide > 0f)
+        {
+            yield return WaitUnscaled(closedHoldBeforeHide);
+        }
+
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = StartCoroutine(FadeContentRoutine(0f, popOutDuration * 0.7f));
+
+        if (pocketSlideRoutine != null) StopCoroutine(pocketSlideRoutine);
+        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(hiddenSlideOffset, popOutDuration, easeOutBack: false));
+        yield return pocketSlideRoutine;
+
+        pocketBackContainer.gameObject.SetActive(false);
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(false);
+        }
+        pocketSequenceRoutine = null;
+    }
+
+    private IEnumerator SlidePocketRoutine(Vector2 targetOffset, float duration, bool easeOutBack)
+    {
+        Vector2 startOffset = currentSlideOffset;
+        if (duration <= 0.001f)
+        {
+            currentSlideOffset = targetOffset;
+            RefreshPocketTransform();
+            pocketSlideRoutine = null;
+            yield break;
+        }
+
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = easeOutBack ? EaseOutBack(t) : (t * t);
+            currentSlideOffset = Vector2.LerpUnclamped(startOffset, targetOffset, eased);
+            RefreshPocketTransform();
+            yield return null;
+        }
+
+        currentSlideOffset = targetOffset;
+        RefreshPocketTransform();
+        pocketSlideRoutine = null;
+    }
+
+    private IEnumerator ScalePunchPocketRoutine(float peakScale, float duration)
+    {
+        float half = duration * 0.5f;
+        float elapsed = 0f;
+
+        while (elapsed < half)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            currentPunchScale = Mathf.Lerp(1f, peakScale, Mathf.Clamp01(elapsed / half));
+            RefreshPocketTransform();
+            yield return null;
+        }
+
+        elapsed = 0f;
+        while (elapsed < half)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            currentPunchScale = Mathf.Lerp(peakScale, 1f, Mathf.Clamp01(elapsed / half));
+            RefreshPocketTransform();
+            yield return null;
+        }
+
+        currentPunchScale = 1f;
+        RefreshPocketTransform();
+        punchRoutine = null;
+    }
+
+    private IEnumerator ShakePocketRoutine(float magnitude, float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float offsetX = Random.Range(-1f, 1f) * magnitude * 120f;
+            currentShakeOffset = new Vector2(offsetX, 0f);
+            RefreshPocketTransform();
+            yield return null;
+        }
+
+        currentShakeOffset = Vector2.zero;
+        RefreshPocketTransform();
+        punchRoutine = null;
+    }
+
+    private void ForceOpenWaitState()
+    {
+        if (pocketSequenceRoutine != null)
+        {
+            StopCoroutine(pocketSequenceRoutine);
+            pocketSequenceRoutine = null;
+        }
+        if (pocketSlideRoutine != null)
+        {
+            StopCoroutine(pocketSlideRoutine);
+            pocketSlideRoutine = null;
+        }
+
+        pocketBackContainer.gameObject.SetActive(true);
+        currentSlideOffset = Vector2.zero;
+        currentPunchScale = 1f;
+        RefreshPocketTransform();
+
+        ApplyPocketSprite(pocketBackImage, openWaitPocketSprite);
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(true);
+        }
+        currentOpenFrameIndex = (openTransitionSprites != null) ? openTransitionSprites.Length : 0;
+        isPocketOpen = true;
+    }
+
+    private void StopPocketRoutines()
+    {
+        if (pocketSequenceRoutine != null)
+        {
+            StopCoroutine(pocketSequenceRoutine);
+            pocketSequenceRoutine = null;
+        }
+        if (pocketSlideRoutine != null)
+        {
+            StopCoroutine(pocketSlideRoutine);
+            pocketSlideRoutine = null;
+        }
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+        if (punchRoutine != null)
+        {
+            StopCoroutine(punchRoutine);
+            punchRoutine = null;
+        }
+    }
+
+    private void ApplyPocketSprite(Image targetImage, Sprite sprite)
+    {
+        if (targetImage == null || sprite == null) return;
+        targetImage.sprite = sprite;
+
+        // Every pocket frame shares width 107 & bottom margin; compute exact aspect height from bottom pivot
+        if (sprite.rect.width > 0f)
+        {
+            float height = pocketBaseWidth * (sprite.rect.height / sprite.rect.width);
+            targetImage.rectTransform.sizeDelta = new Vector2(pocketBaseWidth, height);
+        }
+    }
+
+    private void RefreshPocketTransform()
+    {
+        Vector2 finalPos = pocketBaseAnchoredPos + currentSlideOffset + currentShakeOffset;
+        Vector3 finalScale = pocketBaseScale * (currentHoverScale * currentPunchScale);
+
+        if (pocketBackContainer != null)
+        {
+            pocketBackContainer.anchoredPosition = finalPos;
+            pocketBackContainer.localScale = finalScale;
+        }
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.anchoredPosition = finalPos;
+            pocketFrontContainer.localScale = finalScale;
+        }
+    }
+
+    private static IEnumerator WaitUnscaled(float seconds)
+    {
+        float elapsed = 0f;
+        while (elapsed < seconds)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+    }
+
+    private static float EaseOutBack(float t)
+    {
+        const float c1 = 1.70158f;
+        const float c3 = c1 + 1f;
+        float u = t - 1f;
+        return 1f + c3 * u * u * u + c1 * u * u;
     }
 
     private IEnumerator ScalePunchRoutine(float targetScale, float duration)
@@ -439,6 +1037,8 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             subHeaderText.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
         }
 
+        targetHoverScale = 1f;
+
         if (contentRoot != null)
         {
             contentRoot.localScale = Vector3.one;
@@ -465,10 +1065,54 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         feedbackText = feedback;
     }
 
+    public void SetupPocketReferences(
+        RectTransform rt,
+        CanvasGroup cg,
+        Image hitImage,
+        RectTransform backContainer,
+        Image backImg,
+        RectTransform dropSlot,
+        RectTransform frontContainer,
+        Image frontImg,
+        RectTransform mouthAnchor,
+        RectTransform insideAnchor,
+        RectTransform cr,
+        CanvasGroup contentCg,
+        TextMeshProUGUI header,
+        TextMeshProUGUI subHeader,
+        TextMeshProUGUI feedback,
+        Sprite closedSprite,
+        Sprite[] transitionSprites,
+        Sprite openWaitSprite,
+        Sprite frontSprite)
+    {
+        usePocketVisuals = true;
+        rectTransform = rt;
+        canvasGroup = cg;
+        dashedOutlineImage = hitImage;
+        dashedOutlineMaterial = null;
+        pocketBackContainer = backContainer;
+        pocketBackImage = backImg;
+        dragItemContainer = dropSlot;
+        pocketFrontContainer = frontContainer;
+        pocketFrontImage = frontImg;
+        pocketMouthAnchor = mouthAnchor;
+        pocketInsideAnchor = insideAnchor;
+        contentRoot = cr;
+        contentCanvasGroup = contentCg;
+        headerText = header;
+        subHeaderText = subHeader;
+        feedbackText = feedback;
+        closedPocketSprite = closedSprite;
+        openTransitionSprites = transitionSprites;
+        openWaitPocketSprite = openWaitSprite;
+        frontOverlaySprite = frontSprite;
+    }
+
 #if UNITY_EDITOR
     private void OnValidate()
     {
-        if (dashedOutlineImage != null && dashedOutlineImage.sprite != null)
+        if (!usePocketVisuals && dashedOutlineImage != null && dashedOutlineImage.sprite != null)
         {
             dashedOutlineImage.sprite = null;
         }
@@ -485,6 +1129,45 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         {
             Transform cr = transform.Find("ContentRoot");
             if (cr != null) contentRoot = cr as RectTransform;
+        }
+        if (contentCanvasGroup == null && contentRoot != null)
+        {
+            contentCanvasGroup = contentRoot.GetComponent<CanvasGroup>();
+        }
+        if (pocketBackContainer == null)
+        {
+            Transform back = transform.Find("PocketBackContainer");
+            if (back != null) pocketBackContainer = back as RectTransform;
+        }
+        if (pocketBackImage == null && pocketBackContainer != null)
+        {
+            Transform backImg = pocketBackContainer.Find("PocketBack");
+            if (backImg != null) pocketBackImage = backImg.GetComponent<Image>();
+        }
+        if (dragItemContainer == null)
+        {
+            Transform slot = transform.Find("PocketDropSlot");
+            if (slot != null) dragItemContainer = slot as RectTransform;
+        }
+        if (pocketFrontContainer == null)
+        {
+            Transform front = transform.Find("PocketFrontContainer");
+            if (front != null) pocketFrontContainer = front as RectTransform;
+        }
+        if (pocketFrontImage == null && pocketFrontContainer != null)
+        {
+            Transform frontImg = pocketFrontContainer.Find("PocketFront");
+            if (frontImg != null) pocketFrontImage = frontImg.GetComponent<Image>();
+        }
+        if (pocketMouthAnchor == null && pocketFrontContainer != null)
+        {
+            Transform mouth = pocketFrontContainer.Find("PocketMouthAnchor");
+            if (mouth != null) pocketMouthAnchor = mouth as RectTransform;
+        }
+        if (pocketInsideAnchor == null && pocketFrontContainer != null)
+        {
+            Transform inside = pocketFrontContainer.Find("PocketInsideAnchor");
+            if (inside != null) pocketInsideAnchor = inside as RectTransform;
         }
         if (headerText == null)
         {

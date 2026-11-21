@@ -337,16 +337,7 @@ public class CustomerSpawner : MonoBehaviour
         // 2. If Thug, spawns immediately without needing a table!
         if (rolledArchetype == CustomerArchetype.Thug)
         {
-            GameObject thugGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
-            CustomerNPC thugNpc = thugGo.GetComponent<CustomerNPC>();
-            if (thugNpc != null)
-            {
-                thugNpc.InitializeThug(spawnPos, exitPos);
-                activeCustomers.Add(thugNpc);
-                PlayDoorChime();
-                SaloonHUD.ShowNotification("💀 OUTLAW IN THE SALOON! WATCH OUT!", Color.red);
-                Debug.Log($"[CustomerSpawner] 💀 Outlaw Thug entered via {chosenDoor.name} at {spawnPos}!");
-            }
+            ThugCustomerNPC thugNpc = SpawnThugFromPrefab(targetPrefab, spawnPos, exitPos, chosenDoor.name);
             spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
             return thugNpc;
         }
@@ -422,7 +413,7 @@ public class CustomerSpawner : MonoBehaviour
                             memberNpc.SetupMenu(drinksMenu, oddCupData);
                         }
 
-                        memberNpc.SetArchetype(memberArch);
+                        memberNpc.ApplyArchetypeSetup();
                         memberNpc.SetPersonality(CustomerPersonality.TableGuest);
                         groupList.Add(memberNpc);
                         memberNpc.SetupAsGroupMember(groupList, isLeader: (i == 0));
@@ -501,14 +492,15 @@ public class CustomerSpawner : MonoBehaviour
             }
 
             CustomerPersonality chosenPersonality = isCowboy ? CustomerPersonality.CounterCowboy : CustomerPersonality.TableGuest;
-            npc.SetArchetype(rolledArchetype);
+            npc.ApplyArchetypeSetup();
             npc.SetPersonality(chosenPersonality);
             npc.InitializeCustomer(availableTable, exitPos);
             activeCustomers.Add(npc);
 
             PlayDoorChime();
 
-            if (rolledArchetype == CustomerArchetype.Hothead)
+            CustomerArchetype actualArchetype = npc.Archetype;
+            if (actualArchetype == CustomerArchetype.Hothead)
             {
                 if (npc.IsSmoking)
                 {
@@ -519,18 +511,44 @@ public class CustomerSpawner : MonoBehaviour
                     SaloonHUD.ShowNotification("😡 IMPATIENT CUSTOMER ENTERED!", new Color(1f, 0.6f, 0.2f));
                 }
             }
-            else if (rolledArchetype == CustomerArchetype.DineAndDash)
+            else if (actualArchetype == CustomerArchetype.DineAndDash)
             {
                 // Secretly marked DineAndDash
                 Debug.Log($"[CustomerSpawner] 💸 Suspicious patron (Dine & Dash) entered via {chosenDoor.name}!");
             }
 
-            Debug.Log($"[CustomerSpawner] {rolledArchetype} ({chosenPersonality}) entered via {chosenDoor.name} at {spawnPos}, walking to {(isCowboy ? "counter spot" : "table")} at {availableTable.transform.position}");
+            Debug.Log($"[CustomerSpawner] {actualArchetype} ({chosenPersonality}) entered via {chosenDoor.name} at {spawnPos}, walking to {(isCowboy ? "counter spot" : "table")} at {availableTable.transform.position}");
         }
 
         // 5. Set next spawn interval
         spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
         return npc;
+    }
+
+    private ThugCustomerNPC SpawnThugFromPrefab(GameObject targetPrefab, Vector3 spawnPos, Vector3 exitPos, string doorName = null)
+    {
+        GameObject thugGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
+        if (thugGo == null) return null;
+
+        ThugCustomerNPC thugNpc = thugGo.GetComponent<ThugCustomerNPC>();
+        if (thugNpc != null)
+        {
+            thugNpc.InitializeThug(spawnPos, exitPos);
+            activeCustomers.Add(thugNpc);
+            PlayDoorChime();
+            SaloonHUD.ShowNotification("💀 OUTLAW IN THE SALOON! WATCH OUT!", Color.red);
+            if (!string.IsNullOrEmpty(doorName))
+            {
+                Debug.Log($"[CustomerSpawner] 💀 Outlaw Thug entered via {doorName} at {spawnPos}!");
+            }
+        }
+        else
+        {
+            Debug.LogError("[CustomerSpawner] Thug prefab is missing ThugCustomerNPC! Run 'RapidGD > Migrate NPC Prefabs To Subclasses'.", thugGo);
+            Destroy(thugGo);
+        }
+
+        return thugNpc;
     }
 
     /// <summary>
@@ -560,16 +578,7 @@ public class CustomerSpawner : MonoBehaviour
 
         if (arch == CustomerArchetype.Thug)
         {
-            GameObject thugGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
-            CustomerNPC thugNpc = thugGo.GetComponent<CustomerNPC>();
-            if (thugNpc != null)
-            {
-                thugNpc.InitializeThug(spawnPos, exitPos);
-                activeCustomers.Add(thugNpc);
-                PlayDoorChime();
-                SaloonHUD.ShowNotification("💀 OUTLAW IN THE SALOON! WATCH OUT!", Color.red);
-            }
-            return thugNpc;
+            return SpawnThugFromPrefab(targetPrefab, spawnPos, exitPos);
         }
 
         // For DineAndDash or others that sit at tables:
@@ -609,7 +618,7 @@ public class CustomerSpawner : MonoBehaviour
             }
 
             CustomerPersonality chosenPersonality = availableTable.IsStandingSpot ? CustomerPersonality.CounterCowboy : CustomerPersonality.TableGuest;
-            npc.SetArchetype(arch);
+            npc.ApplyArchetypeSetup();
             npc.SetPersonality(chosenPersonality);
             npc.InitializeCustomer(availableTable, exitPos);
             activeCustomers.Add(npc);
@@ -647,7 +656,7 @@ public class CustomerSpawner : MonoBehaviour
 
             CustomerPersonality personality = table.IsStandingSpot ? CustomerPersonality.CounterCowboy : CustomerPersonality.TableGuest;
             npc.SetPersonality(personality);
-            npc.SetArchetype(CustomerArchetype.Regular);
+            npc.ApplyArchetypeSetup();
             Vector3 exitPos = (entranceDoors != null && entranceDoors.Length > 0 && entranceDoors[0] != null) ? entranceDoors[0].position : spawnPos;
             npc.InitializeCustomer(table, exitPos);
 
