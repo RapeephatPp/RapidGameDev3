@@ -83,6 +83,17 @@ public class PocketwatchClockUI : MonoBehaviour
     private Vector2 currentRattlePos = Vector2.zero;
     private float currentRattleRot = 0f;
     private float currentRattleScale = 0f;
+    private Vector2 externalPosOffset = Vector2.zero;
+    private bool basePoseCaptured = false;
+
+    public void SetExternalPositionOffset(Vector2 offset)
+    {
+        externalPosOffset = offset;
+        if (basePoseCaptured && watchBodyRect != null)
+        {
+            watchBodyRect.anchoredPosition = watchBasePos + externalPosOffset + currentRattlePos;
+        }
+    }
 
     private void Awake()
     {
@@ -96,6 +107,8 @@ public class PocketwatchClockUI : MonoBehaviour
             watchBasePos = watchBodyRect.anchoredPosition;
             watchBaseScale = watchBodyRect.localScale;
             watchBaseRotZ = watchBodyRect.localEulerAngles.z;
+            basePoseCaptured = true;
+            watchBodyRect.anchoredPosition = watchBasePos + externalPosOffset + currentRattlePos;
         }
 
         hourPose = CaptureRestPose(hourHand);
@@ -195,7 +208,7 @@ public class PocketwatchClockUI : MonoBehaviour
 
         if (watchBodyRect != null)
         {
-            watchBodyRect.anchoredPosition = watchBasePos + currentRattlePos;
+            watchBodyRect.anchoredPosition = watchBasePos + externalPosOffset + currentRattlePos;
             float totalScale = Mathf.Max(0.1f, 1f + watchScaleOffset + currentRattleScale);
             watchBodyRect.localScale = watchBaseScale * totalScale;
             watchBodyRect.localEulerAngles = new Vector3(0f, 0f, watchBaseRotZ + watchTiltOffset + currentRattleRot);

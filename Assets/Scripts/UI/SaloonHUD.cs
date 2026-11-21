@@ -27,6 +27,7 @@ public class SaloonHUD : MonoBehaviour
     [SerializeField] private Color successGreen = new Color(0.35f, 0.88f, 0.42f, 1f);
 
     public static SaloonHUD Instance { get; private set; }
+    private static bool IsVaultManagedExternally => CashVaultHUDUI.Instance != null && CashVaultHUDUI.Instance.HandlesVaultText;
 
     // Cached Inspector defaults so preset fonts/colors/scales are preserved
     private Color clockBaseColor = Color.white;
@@ -157,7 +158,7 @@ public class SaloonHUD : MonoBehaviour
             shakeAngle = Mathf.Sin(cashShakeTimer * 55f) * 6.5f * (cashShakeTimer / 0.35f);
         }
 
-        if (vaultNumText != null)
+        if (vaultNumText != null && !IsVaultManagedExternally)
         {
             // Keep register digits restrained inside the tight mechanical display
             float vScale = 1f + (cashPunchScale - 1f) * 0.45f;
@@ -212,7 +213,7 @@ public class SaloonHUD : MonoBehaviour
         int safeCash = Mathf.Max(0, displayCash);
 
         // Antique cash register style: omit leading zeros
-        if (vaultNumText != null)
+        if (vaultNumText != null && !IsVaultManagedExternally)
         {
             vaultNumText.text = safeCash.ToString();
         }
