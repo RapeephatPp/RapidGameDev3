@@ -185,6 +185,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) { moveInputX = 0f; jumpBufferCounter = 0f; return; }
         ReadInput();
         UpdateTimers();
         CheckGroundStatus();

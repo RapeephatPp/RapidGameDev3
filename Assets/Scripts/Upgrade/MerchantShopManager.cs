@@ -142,30 +142,70 @@ public class MerchantShopManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Sets and saves the upgrade level in PlayerPrefs.
+    /// Sets and updates the upgrade level in memory and applies world changes.
+    /// Persistence is saved together with the active run snapshot.
     /// </summary>
     public void SetUpgradeLevel(string upgradeId, int level)
     {
         if (string.IsNullOrEmpty(upgradeId)) return;
-        upgradeLevels[upgradeId] = level;
-        PlayerPrefs.SetInt("MerchantUpgrade_" + upgradeId, level);
-        PlayerPrefs.Save();
+        upgradeLevels[upgradeId] = Mathf.Max(0, level);
+
+        ApplyWorldUpgrades();
+    }
+
+    public Dictionary<string, int> GetUpgradeLevelsSnapshot()
+    {
+        return new Dictionary<string, int>(upgradeLevels);
+    }
+
+    public void ResetAllUpgrades()
+    {
+        for (int i = 0; i < GameSaveSystem.KnownMerchantUpgradeIds.Length; i++)
+        {
+            upgradeLevels[GameSaveSystem.KnownMerchantUpgradeIds[i]] = 0;
+        }
+
+        if (upgradeDatabase != null)
+        {
+            for (int i = 0; i < upgradeDatabase.Count; i++)
+            {
+                MerchantUpgradeData data = upgradeDatabase[i];
+                if (data != null && !string.IsNullOrEmpty(data.upgradeId))
+                {
+                    upgradeLevels[data.upgradeId] = 0;
+                }
+            }
+        }
+
+        for (int i = 0; i < dailySoldStatus.Length; i++)
+        {
+            dailySoldStatus[i] = false;
+        }
 
         ApplyWorldUpgrades();
     }
 
     private void LoadAllProgress()
     {
-        string[] allIds = new string[]
-        {
-            "table_expansion", "standing_spots", "upright_piano", "saloon_decor",
-            "steady_hands", "bigger_tray", "cowboy_boots"
-        };
+        upgradeLevels.Clear();
+        bool hasSavedRun = GameSaveSystem.HasSavedRun;
 
-        foreach (string id in allIds)
+        for (int i = 0; i < GameSaveSystem.KnownMerchantUpgradeIds.Length; i++)
         {
-            int lvl = PlayerPrefs.GetInt("MerchantUpgrade_" + id, 0);
-            upgradeLevels[id] = lvl;
+            string id = GameSaveSystem.KnownMerchantUpgradeIds[i];
+            upgradeLevels[id] = hasSavedRun ? GameSaveSystem.GetUpgradeLevel(id) : 0;
+        }
+
+        if (upgradeDatabase != null)
+        {
+            for (int i = 0; i < upgradeDatabase.Count; i++)
+            {
+                MerchantUpgradeData data = upgradeDatabase[i];
+                if (data != null && !string.IsNullOrEmpty(data.upgradeId) && !upgradeLevels.ContainsKey(data.upgradeId))
+                {
+                    upgradeLevels[data.upgradeId] = hasSavedRun ? GameSaveSystem.GetUpgradeLevel(data.upgradeId) : 0;
+                }
+            }
         }
     }
 
@@ -328,6 +368,12 @@ public class MerchantShopManager : MonoBehaviour
                 }
             }
         }
+
+        int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+        int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+        bool tutorialDone = (BartenderTutorialManager.Instance != null && !BartenderTutorialManager.Instance.ShouldRunTutorial)
+            || GameSaveSystem.HasCompletedTutorial;
+        GameSaveSystem.SaveRun(day, bank, upgradeLevels, tutorialDone);
     }
 
     /// <summary>

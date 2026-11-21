@@ -154,6 +154,14 @@ public class DayManager : MonoBehaviour
             return;
         }
 
+        if (GameSaveSystem.HasSavedRun)
+        {
+            GameSaveSystem.RunSaveData saveData = GameSaveSystem.Load();
+            currentDay = Mathf.Max(1, saveData.currentDay);
+            cumulativeBank = Mathf.Max(0, saveData.cumulativeBank);
+            dayStartWallet = cumulativeBank;
+        }
+
         CustomerNPC.OnAnyCustomerServed += HandleCustomerServed;
     }
 
@@ -424,6 +432,15 @@ public class DayManager : MonoBehaviour
             quotaMet = true;
         }
 
+        if (quotaMet)
+        {
+            SaveCurrentRunState(currentDay + 1, forceTutorialDone: true);
+        }
+        else
+        {
+            GameSaveSystem.ClearRunKeepTutorial();
+        }
+
         int dayNetProfit = dailyTotalEarned;
 
         DaySummaryData summary = new DaySummaryData
@@ -645,6 +662,7 @@ public class DayManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         StartDay(currentDay + 1);
+        SaveCurrentRunState(currentDay, forceTutorialDone: true);
     }
 
     public void RetryDay()
@@ -652,6 +670,10 @@ public class DayManager : MonoBehaviour
         Time.timeScale = 1f;
         cumulativeBank = dayStartWallet;
         StartDay(currentDay);
+        if (GameSaveSystem.HasSavedRun)
+        {
+            SaveCurrentRunState(currentDay);
+        }
     }
 
     public void RestartRun()
@@ -663,6 +685,22 @@ public class DayManager : MonoBehaviour
         {
             UpgradeManager.Instance.ResetAllUpgrades();
         }
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.ResetAllUpgrades();
+        }
+        GameSaveSystem.ClearRunKeepTutorial();
         StartDay(1);
+    }
+
+    private void SaveCurrentRunState(int targetDay, bool forceTutorialDone = false)
+    {
+        Dictionary<string, int> upgrades = MerchantShopManager.Instance != null
+            ? MerchantShopManager.Instance.GetUpgradeLevelsSnapshot()
+            : null;
+        bool tutorialDone = forceTutorialDone
+            || GameSaveSystem.HasCompletedTutorial
+            || (BartenderTutorialManager.Instance != null && !BartenderTutorialManager.Instance.ShouldRunTutorial);
+        GameSaveSystem.SaveRun(targetDay, cumulativeBank, upgrades, tutorialDone);
     }
 }

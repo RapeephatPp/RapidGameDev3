@@ -1494,22 +1494,20 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         // บล็อกปุ่มถ้ากำลังสไลด์จออยู่
-        if (isTransitioning) return;
+        if (isTransitioning || PauseMenu.GameIsPaused) return;
 
-        if (Keyboard.current != null)
+        if (UIInput.KeyPressed(Key.R))
         {
-            if (Keyboard.current.rKey.wasPressedThisFrame)
-            {
-                RerollCards();
-            }
-            else if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame)
-            {
-                BuyCurrentContract();
-            }
-            else if (Keyboard.current.spaceKey.wasPressedThisFrame)
-            {
-                StartWithoutContract();
-            }
+            RerollCards();
+        }
+        else if (UIInput.ConfirmPressed(includeE: true, includeSpace: false))
+        {
+            BuyCurrentContract();
+        }
+        else if (UIInput.CancelPressed(includeRightClick: true) || UIInput.KeyPressed(Key.Space))
+        {
+            UIInput.ConsumeEscape();
+            StartWithoutContract();
         }
     }
 

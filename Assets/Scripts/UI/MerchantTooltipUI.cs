@@ -45,6 +45,7 @@ public class MerchantTooltipUI : MonoBehaviour
     [SerializeField] private float horizontalPadding = 16f;
     [SerializeField] private float topPadding = 12f;
     [SerializeField] private float headerHeight = 32f;
+    [SerializeField] private float teirDisplayHeight = 32f;
     [SerializeField] private float bottomPadding = 12f;
     [SerializeField] private float priceHeight = 24f;
     [SerializeField] private float minTooltipHeight = 105f;
@@ -255,6 +256,25 @@ public class MerchantTooltipUI : MonoBehaviour
             rt.anchoredPosition = new Vector2(horizontalPadding, -(topPadding + (headerHeight * 0.5f)));
         }
 
+        float teirW = 24f;
+        if (itemTeirImage != null)
+        {
+            itemTeirImage.preserveAspect = true;
+            float teirH = Mathf.Max(8f, teirDisplayHeight);
+            if (itemTeirImage.sprite != null && itemTeirImage.sprite.rect.height > 0f)
+            {
+                Rect sr = itemTeirImage.sprite.rect;
+                teirW = Mathf.Round(teirH * (sr.width / sr.height));
+            }
+
+            RectTransform rt = itemTeirImage.rectTransform;
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 0.5f);
+            rt.sizeDelta = new Vector2(teirW, teirH);
+            rt.anchoredPosition = new Vector2(-horizontalPadding, -(topPadding + (headerHeight * 0.5f)));
+        }
+
         if (itemNameText != null)
         {
             RectTransform rt = itemNameText.rectTransform;
@@ -262,17 +282,9 @@ public class MerchantTooltipUI : MonoBehaviour
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
             float nameStartX = horizontalPadding + spriteW + 10f;
+            float nameWidth = Mathf.Max(60f, width - (nameStartX + horizontalPadding + teirW + 8f));
             rt.anchoredPosition = new Vector2(nameStartX, -topPadding - 2f);
-            rt.sizeDelta = new Vector2(width - (nameStartX + horizontalPadding + 32f), headerHeight);
-        }
-
-        if (itemTeirImage != null)
-        {
-            RectTransform rt = itemTeirImage.rectTransform;
-            rt.anchorMin = new Vector2(1f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(1f, 1f);
-            rt.anchoredPosition = new Vector2(-horizontalPadding, -topPadding);
+            rt.sizeDelta = new Vector2(nameWidth, headerHeight);
         }
 
         // Position & Calculate Description Height

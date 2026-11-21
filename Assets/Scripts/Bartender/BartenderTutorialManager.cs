@@ -190,6 +190,7 @@ public class BartenderTutorialManager : MonoBehaviour
         isTutorialRunning = false;
         isSkipped = false;
         currentTutorialStep = 0;
+        hasCompletedTutorialThisSession = GameSaveSystem.HasCompletedTutorial;
 
         ResolvePixelFont();
         EnsureAudioSource();
@@ -972,6 +973,14 @@ public class BartenderTutorialManager : MonoBehaviour
         }
 
         OnTutorialStateChanged?.Invoke();
+
+        int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+        int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+        Dictionary<string, int> upgrades = MerchantShopManager.Instance != null
+            ? MerchantShopManager.Instance.GetUpgradeLevelsSnapshot()
+            : null;
+        GameSaveSystem.SaveTutorialCompleted(day, bank, upgrades);
+
         Debug.Log("[BartenderTutorialManager] Tutorial finished/skipped. Waiting for StartBell to open saloon!");
     }
 

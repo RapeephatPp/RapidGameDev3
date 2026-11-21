@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -197,12 +198,16 @@ public class PlayerWeapon : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+
         UpdateAiming();
         HandleShooting();
     }
 
     private void UpdateAiming()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+
         bool aimPressed = CheckAimInput();
 
         if (holdToAim)
@@ -230,6 +235,9 @@ public class PlayerWeapon : MonoBehaviour
 
     private bool CheckAimInput()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return false;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return false;
+
         if (aimActionRef != null && aimActionRef.action.enabled)
         {
             return aimActionRef.action.IsPressed();
@@ -247,6 +255,9 @@ public class PlayerWeapon : MonoBehaviour
 
     private bool CheckAimInputTriggered()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return false;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return false;
+
         if (aimActionRef != null && aimActionRef.action.enabled)
         {
             return aimActionRef.action.WasPressedThisFrame();
@@ -332,6 +343,8 @@ public class PlayerWeapon : MonoBehaviour
     {
         // Can only shoot when weapon is drawn and aiming!
         if (!isAiming) return;
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
         bool isAttackPressed = false;
         if (attackActionRef != null && attackActionRef.action.enabled)

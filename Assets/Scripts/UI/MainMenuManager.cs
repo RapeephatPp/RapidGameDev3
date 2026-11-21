@@ -1,13 +1,27 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
 using System.Collections;
+using TMPro;
+using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class MainMenuManager : MonoBehaviour
 {
     [Header("UI Panels")]
     public RectTransform settingPanel;
+
+    [Header("Save / Menu Buttons (Assign in Inspector)")]
+    [SerializeField] private Button continueButton;
+    [SerializeField] private TMP_Text playNewGameButtonLabel;
+    [SerializeField] private TMP_Text continueInfoLabel;
+    [SerializeField] private string noSavePlayText = "Play";
+    [SerializeField] private string hasSaveNewGameText = "New Game";
+
+    [Header("Confirm New Game Popup (Assign in Inspector)")]
+    [SerializeField] private RectTransform confirmNewGamePanel;
+    [SerializeField] private Button confirmYesButton;
+    [SerializeField] private Button confirmCancelButton;
 
     [Header("Audio Settings")]
     public AudioMixer mainMixer;
@@ -19,25 +33,38 @@ public class MainMenuManager : MonoBehaviour
     public Vector2 onScreenPos = Vector2.zero;
     public float springOvershoot = 1.18f;
 
-    private Coroutine activeSlideRoutine;
+    private Coroutine settingSlideRoutine;
+    private Coroutine confirmSlideRoutine;
     private Vector3 settingRestScale = Vector3.one;
-    private bool settingScaleCaptured = false;
+    private Vector3 confirmRestScale = Vector3.one;
+    private bool isSettingsOpen = false;
+    private bool isConfirmOpen = false;
+    private bool isLoadingScene = false;
 
     void Start()
     {
         Time.timeScale = 1f;
+        isLoadingScene = false;
+        isSettingsOpen = false;
+        isConfirmOpen = false;
 
         AttachJuicyButtonsToMenu();
 
         if (settingPanel != null)
         {
-            settingRestScale = settingPanel.localScale;
-            if (settingRestScale.sqrMagnitude < 0.01f) settingRestScale = Vector3.one;
-            settingScaleCaptured = true;
-
+            settingRestScale = CaptureRestScale(settingPanel);
             settingPanel.anchoredPosition = offScreenPos;
             settingPanel.gameObject.SetActive(false);
         }
+
+        if (confirmNewGamePanel != null)
+        {
+            confirmRestScale = CaptureRestScale(confirmNewGamePanel);
+            confirmNewGamePanel.anchoredPosition = offScreenPos;
+            confirmNewGamePanel.gameObject.SetActive(false);
+        }
+
+        RefreshSaveMenuState();
 
         float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
         if (volumeSlider != null)
@@ -48,9 +75,40 @@ public class MainMenuManager : MonoBehaviour
         SetVolume(savedVol);
     }
 
+    public void RefreshSaveMenuState()
+    {
+        GameSaveSystem.InvalidateCache();
+        bool hasSave = GameSaveSystem.HasSavedRun;
+
+        if (continueButton != null)
+        {
+            continueButton.gameObject.SetActive(hasSave);
+        }
+
+        if (playNewGameButtonLabel != null)
+        {
+            playNewGameButtonLabel.text = hasSave ? hasSaveNewGameText : noSavePlayText;
+        }
+
+        if (continueInfoLabel != null)
+        {
+            if (hasSave)
+            {
+                GameSaveSystem.RunSaveData data = GameSaveSystem.Load();
+                continueInfoLabel.text = $"Day {data.currentDay}  ·  ${data.cumulativeBank}";
+                continueInfoLabel.gameObject.SetActive(true);
+            }
+            else
+            {
+                continueInfoLabel.gameObject.SetActive(false);
+            }
+        }
+    }
+
     private void AttachJuicyButtonsToMenu()
     {
-        Canvas canvas = GetComponentInParent<Canvas>() ?? FindAnyObjectByType<Canvas>();
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
         Transform root = canvas != null ? canvas.transform : transform;
         Button[] buttons = root.GetComponentsInChildren<Button>(true);
         for (int i = 0; i < buttons.Length; i++)
@@ -71,8 +129,109 @@ public class MainMenuManager : MonoBehaviour
         PlayerPrefs.SetFloat("GameVolume", sliderValue);
     }
 
+    private void Update()
+    {
+        if (isLoadingScene) return;
+
+        bool hasSelectedUI = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null;
+
+        if (isConfirmOpen)
+        {
+            if (UIInput.CancelPressed(includeRightClick: true))
+            {
+                ConfirmNewGameCancel();
+                return;
+            }
+            if (!hasSelectedUI && UIInput.ConfirmPressed(includeE: false, includeSpace: true))
+            {
+                ConfirmNewGameYes();
+            }
+            return;
+        }
+
+        if (isSettingsOpen)
+        {
+            if (UIInput.CancelPressed(includeRightClick: true))
+            {
+                CloseSetting();
+            }
+            return;
+        }
+
+        if (!hasSelectedUI
+            && (settingPanel == null || !settingPanel.gameObject.activeSelf)
+            && (confirmNewGamePanel == null || !confirmNewGamePanel.gameObject.activeSelf)
+            && UIInput.ConfirmPressed(includeE: false, includeSpace: true))
+        {
+            if (GameSaveSystem.HasSavedRun)
+            {
+                OnContinueClicked();
+            }
+            else
+            {
+                OnNewGameClicked();
+            }
+        }
+    }
+
+    public void OnContinueClicked()
+    {
+        if (isLoadingScene) return;
+
+        if (!GameSaveSystem.HasSavedRun)
+        {
+            RefreshSaveMenuState();
+            return;
+        }
+
+        LoadGameplayScene();
+    }
+
+    public void OnNewGameClicked()
+    {
+        if (isLoadingScene) return;
+
+        if (GameSaveSystem.HasSavedRun && confirmNewGamePanel != null)
+        {
+            CloseSetting();
+            OpenConfirmNewGame();
+            return;
+        }
+
+        StartNewGameConfirmed();
+    }
+
+    public void ConfirmNewGameYes()
+    {
+        if (isLoadingScene) return;
+        isConfirmOpen = false;
+        StartNewGameConfirmed();
+    }
+
+    public void ConfirmNewGameCancel()
+    {
+        if (!isConfirmOpen || confirmNewGamePanel == null) return;
+        isConfirmOpen = false;
+        ClearEventSystemSelection();
+        if (confirmSlideRoutine != null) StopCoroutine(confirmSlideRoutine);
+        confirmSlideRoutine = StartCoroutine(SlidePanel(confirmNewGamePanel, confirmRestScale, offScreenPos, hideAfter: true));
+    }
+
     public void PlayGame()
     {
+        OnNewGameClicked();
+    }
+
+    private void StartNewGameConfirmed()
+    {
+        GameSaveSystem.StartFreshNewGame();
+        LoadGameplayScene();
+    }
+
+    private void LoadGameplayScene()
+    {
+        if (isLoadingScene) return;
+        isLoadingScene = true;
         Time.timeScale = 1f;
         AudioManager.RestartMusic(SoundId.MusicGame);
         if (SceneFader.Instance != null)
@@ -87,20 +246,39 @@ public class MainMenuManager : MonoBehaviour
 
     public void OpenSettings()
     {
-        if (settingPanel != null)
-        {
-            settingPanel.gameObject.SetActive(true);
-            if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
-            activeSlideRoutine = StartCoroutine(SlidePanel(settingPanel, onScreenPos, false));
-        }
+        if (settingPanel == null) return;
+        ConfirmNewGameCancel();
+        ClearEventSystemSelection();
+        isSettingsOpen = true;
+        settingPanel.gameObject.SetActive(true);
+        if (settingSlideRoutine != null) StopCoroutine(settingSlideRoutine);
+        settingSlideRoutine = StartCoroutine(SlidePanel(settingPanel, settingRestScale, onScreenPos, hideAfter: false));
     }
 
     public void CloseSetting()
     {
-        if (settingPanel != null)
+        if (!isSettingsOpen || settingPanel == null) return;
+        isSettingsOpen = false;
+        ClearEventSystemSelection();
+        if (settingSlideRoutine != null) StopCoroutine(settingSlideRoutine);
+        settingSlideRoutine = StartCoroutine(SlidePanel(settingPanel, settingRestScale, offScreenPos, hideAfter: true));
+    }
+
+    private void OpenConfirmNewGame()
+    {
+        if (confirmNewGamePanel == null) return;
+        ClearEventSystemSelection();
+        isConfirmOpen = true;
+        confirmNewGamePanel.gameObject.SetActive(true);
+        if (confirmSlideRoutine != null) StopCoroutine(confirmSlideRoutine);
+        confirmSlideRoutine = StartCoroutine(SlidePanel(confirmNewGamePanel, confirmRestScale, onScreenPos, hideAfter: false));
+    }
+
+    private static void ClearEventSystemSelection()
+    {
+        if (EventSystem.current != null)
         {
-            if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
-            activeSlideRoutine = StartCoroutine(SlidePanel(settingPanel, offScreenPos, true));
+            EventSystem.current.SetSelectedGameObject(null);
         }
     }
 
@@ -119,6 +297,28 @@ public class MainMenuManager : MonoBehaviour
         }
     }
 
+    public void SetupSaveMenuReferences(
+        Button continueBtn,
+        TMP_Text playNewGameLabel,
+        TMP_Text continueInfo,
+        RectTransform confirmPanel,
+        Button yesBtn,
+        Button cancelBtn)
+    {
+        continueButton = continueBtn;
+        playNewGameButtonLabel = playNewGameLabel;
+        continueInfoLabel = continueInfo;
+        confirmNewGamePanel = confirmPanel;
+        confirmYesButton = yesBtn;
+        confirmCancelButton = cancelBtn;
+    }
+
+    private static Vector3 CaptureRestScale(RectTransform panel)
+    {
+        Vector3 s = panel.localScale;
+        return s.sqrMagnitude < 0.01f ? Vector3.one : s;
+    }
+
     private static float EaseOutBack(float t, float overshoot = 1.18f)
     {
         float t1 = t - 1f;
@@ -130,15 +330,8 @@ public class MainMenuManager : MonoBehaviour
         return t * t * ((overshoot + 1f) * t - overshoot);
     }
 
-    private IEnumerator SlidePanel(RectTransform panel, Vector2 targetPos, bool hideAfter = false)
+    private IEnumerator SlidePanel(RectTransform panel, Vector3 restScale, Vector2 targetPos, bool hideAfter = false)
     {
-        if (!settingScaleCaptured && panel != null)
-        {
-            settingRestScale = panel.localScale;
-            if (settingRestScale.sqrMagnitude < 0.01f) settingRestScale = Vector3.one;
-            settingScaleCaptured = true;
-        }
-
         Vector2 startPos = panel.anchoredPosition;
         float duration = Mathf.Max(0.18f, hideAfter ? slideDuration * 0.78f : slideDuration);
         float elapsed = 0f;
@@ -159,9 +352,9 @@ public class MainMenuManager : MonoBehaviour
                 float squash = Mathf.Sin(t * Mathf.PI) * (1f - t) * 0.04f;
                 panel.localEulerAngles = new Vector3(0f, 0f, tilt);
                 panel.localScale = new Vector3(
-                    settingRestScale.x * (1f + squash),
-                    settingRestScale.y * (1f - squash),
-                    settingRestScale.z
+                    restScale.x * (1f + squash),
+                    restScale.y * (1f - squash),
+                    restScale.z
                 );
             }
             else
@@ -174,7 +367,7 @@ public class MainMenuManager : MonoBehaviour
 
         panel.anchoredPosition = targetPos;
         panel.localEulerAngles = Vector3.zero;
-        panel.localScale = settingRestScale;
+        panel.localScale = restScale;
         if (hideAfter) panel.gameObject.SetActive(false);
     }
 }

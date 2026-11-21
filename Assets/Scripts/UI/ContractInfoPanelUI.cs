@@ -473,9 +473,13 @@ public class ContractInfoPanelUI : MonoBehaviour
             promptText.color = new Color(pc.r, pc.g, pc.b, breath);
         }
 
-        // Close on E, Escape, Space, or Enter
-        if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+        // Close on Escape, Backspace, Tab, Confirm (E/Space/Enter), or Left/Right Click
+        if (UIInput.CancelPressed(includeRightClick: true)
+            || UIInput.ConfirmPressed(includeE: true, includeSpace: true)
+            || UIInput.KeyPressed(UnityEngine.InputSystem.Key.Tab)
+            || UIInput.LeftClickPressed())
         {
+            UIInput.ConsumeEscape();
             ClosePanel();
         }
     }

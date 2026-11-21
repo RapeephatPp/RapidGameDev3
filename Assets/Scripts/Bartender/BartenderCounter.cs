@@ -1478,6 +1478,7 @@ public class BartenderCounter : MonoBehaviour
 
     private void HandlePlayerInput()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
         if (!isPlayerInRange || playerTrayInRange == null) return;
         if (Time.time < nextDispenseTime) return;
 

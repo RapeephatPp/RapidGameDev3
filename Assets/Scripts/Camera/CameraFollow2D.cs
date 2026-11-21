@@ -175,7 +175,7 @@ public class CameraFollow2D : MonoBehaviour
         Vector3 targetPosition = activeTarget.position + currentOffset;
 
         // 2. Aim Lookahead with New Input System (disabled during cinematic focus to keep camera steady)
-        if (!isFocusing && useAimLookahead && cam != null)
+        if (!isFocusing && useAimLookahead && cam != null && !PauseMenu.GameIsPaused && Time.timeScale > 0f)
         {
             Vector2 mouseScreenPos = Vector2.zero;
             if (Mouse.current != null)
@@ -210,7 +210,7 @@ public class CameraFollow2D : MonoBehaviour
         Vector3 smoothedPos = Vector3.SmoothDamp(transform.position, targetPosition, ref currentVelocity, activeSmooth);
 
         // 5. Screen Shake with smooth decay falloff
-        if (shakeTimer > 0f)
+        if (shakeTimer > 0f && !PauseMenu.GameIsPaused && Time.timeScale > 0f)
         {
             float progress = Mathf.Clamp01(shakeTimer / Mathf.Max(0.001f, shakeTotalDuration));
             Vector2 randomPoint = Random.insideUnitCircle * (shakeMagnitude * progress);
@@ -223,6 +223,7 @@ public class CameraFollow2D : MonoBehaviour
 
     private void HandleZoomInput()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) { isHoldingMiddleButton = false; return; }
         if (!enablePeekZoom) return;
 
         if (Mouse.current != null)
@@ -267,6 +268,7 @@ public class CameraFollow2D : MonoBehaviour
     /// </summary>
     public void Shake(float duration, float magnitude)
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
         shakeTotalDuration = Mathf.Max(duration, 0.05f);
         shakeTimer = Mathf.Max(shakeTimer, duration);
         shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude * globalShakeMultiplier);

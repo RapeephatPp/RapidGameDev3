@@ -112,6 +112,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     private Coroutine merchantVisibilityFadeRoutine = null;
 
     public bool IsShopOpen => isShopOpen;
+    public bool IsTransitioning => isTransitioning;
 
     private void Awake()
     {
@@ -230,18 +231,19 @@ public class MerchantNPCInteractable : MonoBehaviour
     /// </summary>
     private void HandleInteractionInput()
     {
-        if (isTransitioning) return;
+        if (isTransitioning || PauseMenu.GameIsPaused) return;
 
         bool interactPressed = (interactAction != null && interactAction.action != null && interactAction.action.WasPressedThisFrame())
-            || (Keyboard.current != null && interactKey != Key.None && Keyboard.current[interactKey].wasPressedThisFrame);
+            || UIInput.KeyPressed(interactKey);
 
         bool closePressed = (closeAction != null && closeAction.action != null && closeAction.action.WasPressedThisFrame())
-            || (Keyboard.current != null && closeKey != Key.None && Keyboard.current[closeKey].wasPressedThisFrame);
+            || UIInput.KeyPressed(closeKey);
 
         if (isShopOpen)
         {
-            if (interactPressed || closePressed)
+            if (interactPressed || closePressed || UIInput.CancelPressed(includeRightClick: true) || UIInput.KeyPressed(Key.Tab))
             {
+                UIInput.ConsumeEscape();
                 CloseShop();
             }
         }

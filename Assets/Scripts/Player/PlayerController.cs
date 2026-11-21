@@ -60,6 +60,7 @@ public class PlayerController : MonoBehaviour
             stairTeleportGraceTimer -= Time.deltaTime;
         }
 
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
         HandleThrowInput();
     }
 

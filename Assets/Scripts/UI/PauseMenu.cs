@@ -91,20 +91,25 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen)
+        if (GameIsPaused)
         {
-            return;
-        }
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            if (GameIsPaused)
+            if (UIInput.EscapePressed())
             {
                 Resume();
             }
-            else
-            {
-                Pause();
-            }
+            return;
+        }
+
+        if (UIInput.IsEscapeConsumedThisFrame) return;
+        if (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen) return;
+        if (MerchantNPCInteractable.Instance != null
+            && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning)) return;
+        if (ContractInfoPanelUI.Instance != null && ContractInfoPanelUI.Instance.IsOpen) return;
+        if (DaySummaryUI.Instance != null && DaySummaryUI.Instance.IsShowingSummary) return;
+
+        if (UIInput.EscapePressed())
+        {
+            Pause();
         }
     }
 

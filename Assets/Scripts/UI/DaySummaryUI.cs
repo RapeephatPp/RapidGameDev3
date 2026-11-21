@@ -85,12 +85,17 @@ public class DaySummaryUI : MonoBehaviour
 #pragma warning restore 0414
     [SerializeField] private Image vignetteOverlayImage;
 
+    public static DaySummaryUI Instance { get; private set; }
+
     private DaySummaryData lastSummary;
     private bool isShowingSummary = false;
     private bool isTransitioning = false;
     private bool isTextRevealing = false;
     private bool isFastForwardRequested = false;
+    private float postRevealInputDelay = 0f;
     private Coroutine activeSlideRoutine;
+
+    public bool IsShowingSummary => isShowingSummary;
 
     private Vector3 promptBaseScale = Vector3.one;
     private Color promptBaseColor = Color.white;
@@ -106,6 +111,7 @@ public class DaySummaryUI : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
 
         ColorUtility.TryParseHtmlString("#6fc91b", out passStampColor);
         ColorUtility.TryParseHtmlString("#c91a1a", out failStampColor);
@@ -177,6 +183,7 @@ public class DaySummaryUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         DayManager.OnDayCompleted -= HandleDayCompleted;
         DayManager.OnDayStarted -= HandleDayStarted;
         Font.textureRebuilt -= HandleFontTextureRebuilt;
@@ -646,19 +653,29 @@ public class DaySummaryUI : MonoBehaviour
             UpdatePromptBreathing();
         }
 
-        if (!isShowingSummary || isTransitioning) return;
+        if (!isShowingSummary || isTransitioning || PauseMenu.GameIsPaused) return;
 
-        // Skip / Fast-forward check: If player presses Space / Enter / Click while text is revealing, skip to full text immediately
+        if (postRevealInputDelay > 0f)
+        {
+            postRevealInputDelay -= Time.unscaledDeltaTime;
+        }
+
+        // Skip / Fast-forward check: Confirm, Left Click, or Right Click while text is revealing
         if (isTextRevealing)
         {
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0))
+            if (UIInput.ConfirmPressed(includeE: true, includeSpace: true)
+                || UIInput.LeftClickPressed()
+                || UIInput.RightClickPressed())
             {
                 isFastForwardRequested = true;
+                postRevealInputDelay = 0.22f;
                 return;
             }
         }
 
-        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+        if (isTextRevealing || postRevealInputDelay > 0f) return;
+
+        if (UIInput.ConfirmPressed(includeE: true, includeSpace: true) || UIInput.LeftClickPressed())
         {
             isTransitioning = true;
             if (lastSummary.isQuotaMet)
@@ -681,14 +698,8 @@ public class DaySummaryUI : MonoBehaviour
                 }));
             }
         }
-        else if (Input.GetKeyDown(KeyCode.R))
+        else if (UIInput.KeyPressed(UnityEngine.InputSystem.Key.R))
         {
-            if (isTextRevealing)
-            {
-                isFastForwardRequested = true;
-                return;
-            }
-
             isTransitioning = true;
             if (lastSummary.isQuotaMet)
             {
@@ -1306,6 +1317,7 @@ public class DaySummaryUI : MonoBehaviour
         SetVignetteAlpha(ambientVignetteAlpha);
 
         isTextRevealing = false;
+        postRevealInputDelay = 0.22f;
 
         // 5. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
         if (promptLabel != null)
@@ -1517,6 +1529,7 @@ public class DaySummaryUI : MonoBehaviour
         isShowingSummary = false;
         isTransitioning = false;
         isTextRevealing = false;
+        postRevealInputDelay = 0f;
         isFastForwardRequested = false;
         SetVignetteAlpha(0f);
         if (notebookContainer != null && hasCapturedNotebookDefaults)

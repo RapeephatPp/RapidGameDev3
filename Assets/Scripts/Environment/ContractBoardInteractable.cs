@@ -471,6 +471,7 @@ public class ContractBoardInteractable : MonoBehaviour
 
     private bool CheckInteractPressed()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return false;
         bool pressed = Input.GetKeyDown(KeyCode.E);
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) pressed = true;
         if (CheckMouseClickOnBoard()) pressed = true;
@@ -479,6 +480,7 @@ public class ContractBoardInteractable : MonoBehaviour
 
     private bool CheckInteractHeld()
     {
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return false;
         bool held = Input.GetKey(KeyCode.E);
         if (Keyboard.current != null && Keyboard.current.eKey.isPressed) held = true;
         if (CheckMouseHeldOnBoard()) held = true;
