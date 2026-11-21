@@ -1,21 +1,27 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class DaySummaryUI : MonoBehaviour
 {
-    [Header("Pixel Font References")]
-    [SerializeField] private Font titlePixelFont;
-    [SerializeField] private Font detailsPixelFont;
-    [SerializeField] private bool overrideExistingFonts = false;
-
     [Header("Scene Summary Bindings")]
     [SerializeField] private GameObject summaryPanel;
-    [SerializeField] private Text titleLabel;
-    [SerializeField] private Text statusBadgeLabel;
-    [SerializeField] private Text detailsLabel;
-    [SerializeField] private Text promptLabel;
+    [SerializeField] private TMP_Text titleLabel;
+    [SerializeField] private TMP_Text dayTitleLabel;
+    [SerializeField] private TMP_Text statusBadgeLabel;
+    [SerializeField] private TMP_Text detailsLabel;
+    [SerializeField] private TMP_Text bartenderNoteLabel;
+    [SerializeField] private TMP_Text promptLabel;
+
+    [Header("Ledger & Typewriter Feel")]
+    [SerializeField] private float ledgerRowDelay = 0.055f;
+    [SerializeField] private float numberRollDuration = 0.28f;
+    [SerializeField] private float noteCharInterval = 0.024f;
+    [SerializeField] private float notePunctuationPause = 0.14f;
+    [SerializeField] private float noteInkPopDuration = 0.12f;
+    [SerializeField] private float noteInkPopOffsetY = -6f;
 
     [Header("Corner Stamp (Passed / Failed Sprite)")]
     [Tooltip("UI Image on the notebook for the Passed/Failed stamp (keeps its Scene position & size)")]
@@ -92,8 +98,25 @@ public class DaySummaryUI : MonoBehaviour
     private bool isTransitioning = false;
     private bool isTextRevealing = false;
     private bool isFastForwardRequested = false;
+    private bool isPromptPoppingIn = false;
     private float postRevealInputDelay = 0f;
     private Coroutine activeSlideRoutine;
+    private Coroutine activePromptPopRoutine;
+
+    private struct LedgerEntry
+    {
+        public string finalLine;
+        public float pauseAfter;
+        public bool playTickSound;
+        public bool isRollNumeric;
+        public string rollLabel;
+        public string rollSign;
+        public int rollStartValue;
+        public int rollTargetValue;
+        public string rollHexColor;
+        public bool playMoneyFinishSound;
+        public bool nudgeNotebookOnFinish;
+    }
 
     public bool IsShowingSummary => isShowingSummary;
 
@@ -118,10 +141,8 @@ public class DaySummaryUI : MonoBehaviour
         ColorUtility.TryParseHtmlString("#ffe059", out shiftCompleteStampColor);
 
         CaptureNotebookDefaults();
-        ResolvePixelFonts();
         ResolveStampSprites();
         BindOrCreateSummaryDraft();
-        ApplyFontsToLabels();
 
         if (summaryPanel != null)
         {
@@ -136,20 +157,7 @@ public class DaySummaryUI : MonoBehaviour
     {
         CaptureNotebookDefaults();
         CapturePromptDefaults();
-        ConfigureTitleLabel();
-        ConfigureDetailsLabelBestFit();
         ApplyVignetteSiblingIndex();
-    }
-
-    private void ConfigureTitleLabel()
-    {
-        if (titleLabel == null) return;
-        titleLabel.resizeTextForBestFit = true;
-        titleLabel.resizeTextMinSize = 40;
-        titleLabel.resizeTextMaxSize = 85;
-        titleLabel.verticalOverflow = VerticalWrapMode.Overflow;
-        titleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
-        titleLabel.alignment = TextAnchor.MiddleCenter;
     }
 
     private void CaptureNotebookDefaults()
@@ -171,51 +179,11 @@ public class DaySummaryUI : MonoBehaviour
         }
     }
 
-    private void ConfigureDetailsLabelBestFit()
-    {
-        if (detailsLabel == null) return;
-        detailsLabel.resizeTextForBestFit = true;
-        detailsLabel.resizeTextMinSize = 22;
-        detailsLabel.resizeTextMaxSize = 34;
-        detailsLabel.verticalOverflow = VerticalWrapMode.Overflow;
-        detailsLabel.lineSpacing = 0.95f;
-    }
-
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
         DayManager.OnDayCompleted -= HandleDayCompleted;
         DayManager.OnDayStarted -= HandleDayStarted;
-        Font.textureRebuilt -= HandleFontTextureRebuilt;
-    }
-
-    private void ResolvePixelFonts()
-    {
-        if (titlePixelFont == null || detailsPixelFont == null)
-        {
-            Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
-            for (int i = 0; i < allFonts.Length; i++)
-            {
-                if (allFonts[i] == null) continue;
-
-                if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
-                {
-                    titlePixelFont = allFonts[i];
-                }
-                if (detailsPixelFont == null && allFonts[i].name.Contains("m5x7"))
-                {
-                    detailsPixelFont = allFonts[i];
-                }
-            }
-
-            if (titlePixelFont == null) titlePixelFont = detailsPixelFont;
-            if (detailsPixelFont == null) detailsPixelFont = titlePixelFont;
-        }
-
-        MakeFontPixelCrisp(titlePixelFont);
-        MakeFontPixelCrisp(detailsPixelFont);
-        Font.textureRebuilt -= HandleFontTextureRebuilt;
-        Font.textureRebuilt += HandleFontTextureRebuilt;
     }
 
     private void ResolveStampSprites()
@@ -234,43 +202,6 @@ public class DaySummaryUI : MonoBehaviour
                 }
             }
         }
-    }
-
-    private static void HandleFontTextureRebuilt(Font font)
-    {
-        MakeFontPixelCrisp(font);
-    }
-
-    public static void MakeFontPixelCrisp(Font font)
-    {
-        if (font != null && font.material != null && font.material.mainTexture != null)
-        {
-            font.material.mainTexture.filterMode = FilterMode.Point;
-        }
-    }
-
-    private void ApplyFontsToLabels()
-    {
-        MakeFontPixelCrisp(titlePixelFont);
-        MakeFontPixelCrisp(detailsPixelFont);
-
-        Font titleF = titlePixelFont != null ? titlePixelFont : detailsPixelFont;
-        Font bodyF = detailsPixelFont != null ? detailsPixelFont : titleF;
-
-        ApplyFontToText(titleLabel, titleF);
-        ApplyFontToText(statusBadgeLabel, titleF);
-        ApplyFontToText(detailsLabel, bodyF);
-        ApplyFontToText(promptLabel, bodyF);
-    }
-
-    private void ApplyFontToText(Text label, Font fallbackFont)
-    {
-        if (label == null) return;
-        if (overrideExistingFonts || label.font == null)
-        {
-            if (fallbackFont != null) label.font = fallbackFont;
-        }
-        MakeFontPixelCrisp(label.font);
     }
 
     private void BindOrCreateSummaryDraft()
@@ -302,11 +233,6 @@ public class DaySummaryUI : MonoBehaviour
 
         if (summaryPanel != null)
         {
-            if (titleLabel == null) titleLabel = FindChildText(summaryPanel, "SummaryTitleText");
-            if (statusBadgeLabel == null) statusBadgeLabel = FindChildText(summaryPanel, "SummaryStatusText");
-            if (detailsLabel == null) detailsLabel = FindChildText(summaryPanel, "SummaryDetailsText");
-            if (promptLabel == null) promptLabel = FindChildText(summaryPanel, "SummaryPromptText");
-
             if (statusStampImage == null)
             {
                 Image[] images = summaryPanel.GetComponentsInChildren<Image>(true);
@@ -636,19 +562,9 @@ public class DaySummaryUI : MonoBehaviour
         return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
     }
 
-    private Text FindChildText(GameObject parent, string name)
-    {
-        Text[] texts = parent.GetComponentsInChildren<Text>(true);
-        foreach (Text t in texts)
-        {
-            if (t.gameObject.name == name) return t;
-        }
-        return null;
-    }
-
     private void Update()
     {
-        if (isShowingSummary && promptLabel != null && promptLabel.gameObject.activeInHierarchy)
+        if (isShowingSummary && !isTextRevealing && !isPromptPoppingIn && promptLabel != null && promptLabel.gameObject.activeInHierarchy)
         {
             UpdatePromptBreathing();
         }
@@ -737,6 +653,13 @@ public class DaySummaryUI : MonoBehaviour
 
     private void ResetPromptBreathing()
     {
+        if (activePromptPopRoutine != null)
+        {
+            StopCoroutine(activePromptPopRoutine);
+            activePromptPopRoutine = null;
+        }
+        isPromptPoppingIn = false;
+
         if (hasCapturedPromptDefaults && promptLabel != null)
         {
             promptLabel.transform.localScale = promptBaseScale;
@@ -787,161 +710,204 @@ public class DaySummaryUI : MonoBehaviour
         CameraFollow2D.Instance?.SetFocusDolly(true);
         AudioManager.Play(SoundId.Win2);
 
+        ResetPromptBreathing();
         isShowingSummary = true;
         isTransitioning = false;
 
-            if (titleLabel != null)
+        if (titleLabel != null)
+        {
+            titleLabel.text = $"CYCLE {summary.cycleNumber}";
+        }
+        if (dayTitleLabel != null)
+        {
+            dayTitleLabel.text = $"DAY {summary.cycleDayIndex}/3";
+            dayTitleLabel.gameObject.SetActive(true);
+        }
+
+        Sprite targetStamp = null;
+        Color stampThemeColor = shiftCompleteStampColor;
+        bool isFail = false;
+
+        if (summary.isDeadlineDay)
+        {
+            targetStamp = summary.isQuotaMet ? passedStampSprite : failedStampSprite;
+            stampThemeColor = summary.isQuotaMet ? passStampColor : failStampColor;
+            isFail = !summary.isQuotaMet;
+        }
+        else
+        {
+            // Intermediate general days (Days 1 & 2): Use Shift Complete stamp (DayEndUI_6)
+            if (shiftCompleteStampSprite == null) ResolveStampSprites();
+            targetStamp = shiftCompleteStampSprite != null ? shiftCompleteStampSprite : passedStampSprite;
+            stampThemeColor = shiftCompleteStampColor;
+            isFail = false;
+        }
+
+        bool hasStampSprite = (statusStampImage != null && targetStamp != null);
+
+        if (hasStampSprite)
+        {
+            statusStampImage.sprite = targetStamp;
+            statusStampImage.color = new Color(1f, 1f, 1f, 0f);
+            statusStampImage.gameObject.SetActive(false);
+            if (statusBadgeLabel != null && statusBadgeLabel != dayTitleLabel)
             {
-                ConfigureTitleLabel();
-                titleLabel.text = $"CYCLE {summary.cycleNumber} — DAY {summary.cycleDayIndex}";
+                statusBadgeLabel.gameObject.SetActive(false);
             }
-
-            Sprite targetStamp = null;
-            Color stampThemeColor = shiftCompleteStampColor;
-            bool isFail = false;
-
-            if (summary.isDeadlineDay)
+        }
+        else
+        {
+            if (statusStampImage != null) statusStampImage.gameObject.SetActive(false);
+            if (statusBadgeLabel != null && statusBadgeLabel != dayTitleLabel)
             {
-                targetStamp = summary.isQuotaMet ? passedStampSprite : failedStampSprite;
-                stampThemeColor = summary.isQuotaMet ? passStampColor : failStampColor;
-                isFail = !summary.isQuotaMet;
-            }
-            else
-            {
-                // Intermediate general days (Days 1 & 2): Use Shift Complete stamp (DayEndUI_6)
-                if (shiftCompleteStampSprite == null) ResolveStampSprites();
-                targetStamp = shiftCompleteStampSprite != null ? shiftCompleteStampSprite : passedStampSprite;
-                stampThemeColor = shiftCompleteStampColor;
-                isFail = false;
-            }
-
-            bool hasStampSprite = (statusStampImage != null && targetStamp != null);
-
-            if (hasStampSprite)
-            {
-                statusStampImage.sprite = targetStamp;
-                statusStampImage.color = new Color(1f, 1f, 1f, 0f);
-                statusStampImage.gameObject.SetActive(false);
-                if (statusBadgeLabel != null) statusBadgeLabel.gameObject.SetActive(false);
-            }
-            else
-            {
-                if (statusStampImage != null) statusStampImage.gameObject.SetActive(false);
-                if (statusBadgeLabel != null)
-                {
-                    statusBadgeLabel.gameObject.SetActive(true);
-                    if (!summary.isDeadlineDay)
-                    {
-                        statusBadgeLabel.text = "SHIFT COMPLETE";
-                        statusBadgeLabel.color = goldColor;
-                    }
-                    else
-                    {
-                        statusBadgeLabel.text = summary.isQuotaMet ? "RENT PAID IN FULL" : "FORECLOSED / EVICTED";
-                        statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
-                    }
-                }
-            }
-
-            List<string> ledgerLines = new List<string>();
-            string fullLedgerText = "";
-
-            if (detailsLabel != null)
-            {
-                ConfigureDetailsLabelBestFit();
-                string note = GetBartenderJournalNote(summary);
-                System.Text.StringBuilder sb = new System.Text.StringBuilder();
-
-                // 1. หมวดรายรับ (Revenue)
-                ledgerLines.Add("<b>— REVENUE —</b>");
-                ledgerLines.Add(FormatLedgerRow($"Drinks ({summary.drinksServed})", "+", summary.baseEarned, "#1E6B2A"));
-                ledgerLines.Add(FormatLedgerRow("Tips", "+", summary.tipsEarned, "#1E6B2A"));
-                if (summary.quickdrawCount > 0 || summary.quickdrawEarned > 0)
-                {
-                    ledgerLines.Add(FormatLedgerRow($"Bounties ({summary.quickdrawCount})", "+", summary.quickdrawEarned, "#1E6B2A"));
-                }
-
-                // 2. หมวดรายจ่าย (Deductions)
-                ledgerLines.Add("\n<b>— DEDUCTIONS —</b>");
-                if (summary.isDeadlineDay)
-                {
-                    ledgerLines.Add(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"));
-                }
-                else
-                {
-                    int daysRemaining = 3 - summary.cycleDayIndex;
-                    string dueText = daysRemaining == 1 ? "Due Tomorrow" : $"Due in {daysRemaining} days";
-                    ledgerLines.Add(FormatLedgerRow("Rent Deadline", dueText, "#8B5A00"));
-                }
-
-                if (summary.brokenGlassesCount > 0)
-                {
-                    ledgerLines.Add(FormatLedgerRow($"Broken ({summary.brokenGlassesCount})", "-", summary.brokenGlassesCost, "#A61C1C"));
-                }
-                if (summary.sheriffFines > 0)
-                {
-                    ledgerLines.Add(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"));
-                }
-
-                // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
-                ledgerLines.Add("─────────────────");
-                string profitSign = summary.netProfit >= 0 ? "+" : "-";
-                string profitColor = summary.netProfit >= 0 ? "#1E6B2A" : "#A61C1C";
-                ledgerLines.Add(FormatLedgerRow("Daily Net", profitSign, Mathf.Abs(summary.netProfit), profitColor));
-                ledgerLines.Add(FormatLedgerRow("Cash in Hand", "", summary.cumulativeBank, "#8B5A00"));
-                ledgerLines.Add(FormatLedgerRow("Cycle Target", $"${summary.cumulativeBank}/${summary.targetQuota}", summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00"));
-
-                // 4. บันทึกไดอารี่ของบาร์เทนเดอร์สาว
-                ledgerLines.Add("");
-                ledgerLines.Add($"\"{note}\"");
-
-                for (int i = 0; i < ledgerLines.Count; i++)
-                {
-                    sb.AppendLine(ledgerLines[i]);
-                }
-                fullLedgerText = sb.ToString();
-
-                // Empty details text initially so stamp lands on clean parchment
-                detailsLabel.text = "";
-            }
-
-            if (promptLabel != null)
-            {
+                statusBadgeLabel.gameObject.SetActive(true);
                 if (!summary.isDeadlineDay)
                 {
-                    promptLabel.text = "[SPACE] Next Day\n[R] Retry Shift";
-                }
-                else if (summary.isQuotaMet)
-                {
-                    promptLabel.text = $"[SPACE] Next Cycle (Day {summary.dayNumber + 1})\n[R] Retry Shift";
+                    statusBadgeLabel.text = "SHIFT COMPLETE";
+                    statusBadgeLabel.color = goldColor;
                 }
                 else
                 {
-                    promptLabel.text = "[SPACE / R] New Run (Start Day 1)";
+                    statusBadgeLabel.text = summary.isQuotaMet ? "RENT PAID IN FULL" : "FORECLOSED / EVICTED";
+                    statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
                 }
+            }
+        }
 
-                // Prompt remains hidden until text reveal finishes
-                promptLabel.gameObject.SetActive(false);
+        List<LedgerEntry> ledgerEntries = new List<LedgerEntry>();
+        string fullLedgerText = "";
+        string formattedBartenderNote = $"\"{GetBartenderJournalNote(summary)}\"";
+
+        if (bartenderNoteLabel != null)
+        {
+            bartenderNoteLabel.text = "";
+            bartenderNoteLabel.maxVisibleCharacters = int.MaxValue;
+        }
+
+        if (detailsLabel != null)
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+
+            // 1. หมวดรายรับ (Revenue)
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerHeader("REVENUE"), 0.06f, tick: false));
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow($"Drinks ({summary.drinksServed})", "+", summary.baseEarned, "#1E6B2A"), ledgerRowDelay));
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Tips", "+", summary.tipsEarned, "#1E6B2A"), ledgerRowDelay));
+            if (summary.quickdrawCount > 0 || summary.quickdrawEarned > 0)
+            {
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow($"Bounties ({summary.quickdrawCount})", "+", summary.quickdrawEarned, "#1E6B2A"), ledgerRowDelay));
             }
 
-            if (summaryPanel != null) summaryPanel.SetActive(true);
+            // 2. หมวดรายจ่าย (Deductions)
+            ledgerEntries.Add(MakeStaticEntry("\n" + FormatLedgerHeader("DEDUCTIONS"), 0.10f, tick: false));
+            if (summary.isDeadlineDay)
+            {
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"), ledgerRowDelay));
+            }
+            else
+            {
+                int daysRemaining = 3 - summary.cycleDayIndex;
+                string dueText = daysRemaining == 1 ? "Due Tomorrow" : $"Due in {daysRemaining} days";
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Rent Deadline", dueText, "#8B5A00"), ledgerRowDelay));
+            }
 
-            if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
-            activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerLines, fullLedgerText, stampThemeColor, isFail));
+            if (summary.brokenGlassesCount > 0)
+            {
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow($"Broken ({summary.brokenGlassesCount})", "-", summary.brokenGlassesCost, "#A61C1C"), ledgerRowDelay));
+            }
+            if (summary.sheriffFines > 0)
+            {
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"), ledgerRowDelay));
+            }
+
+            // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerDivider(), 0.13f, tick: false));
+            string profitSign = summary.netProfit >= 0 ? "+" : "-";
+            string profitColor = summary.netProfit >= 0 ? "#1E6B2A" : "#A61C1C";
+            ledgerEntries.Add(MakeRollEntry("Daily Net", profitSign, 0, Mathf.Abs(summary.netProfit), profitColor, 0.09f, moneyFinish: false));
+
+            int startBank = Mathf.Max(0, summary.cumulativeBank - summary.netProfit);
+            ledgerEntries.Add(MakeRollEntry("Cash in Hand", "", startBank, summary.cumulativeBank, "#8B5A00", 0.09f, moneyFinish: true));
+
+            string goalColor = summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00";
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Cycle Target", $"${summary.cumulativeBank}/${summary.targetQuota}", goalColor), 0.08f));
+
+            for (int i = 0; i < ledgerEntries.Count; i++)
+            {
+                sb.AppendLine(ledgerEntries[i].finalLine);
+            }
+            fullLedgerText = sb.ToString();
+
+            // Empty details text initially so stamp lands on clean parchment
+            detailsLabel.text = "";
+        }
+
+        if (promptLabel != null)
+        {
+            if (!summary.isDeadlineDay)
+            {
+                promptLabel.text = "[SPACE] Next Day\n[R] Retry Shift";
+            }
+            else if (summary.isQuotaMet)
+            {
+                promptLabel.text = $"[SPACE] Next Cycle (Day {summary.dayNumber + 1})\n[R] Retry Shift";
+            }
+            else
+            {
+                promptLabel.text = "[SPACE / R] New Run (Start Day 1)";
+            }
+
+            // Prompt remains hidden until text reveal finishes
+            promptLabel.gameObject.SetActive(false);
+        }
+
+        if (summaryPanel != null) summaryPanel.SetActive(true);
+
+        if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
+        activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerEntries, fullLedgerText, formattedBartenderNote, stampThemeColor, isFail));
     }
 
-    private string FormatLedgerRow(string label, string sign, int amount, string hexColor, int targetLen = 18)
+    private static LedgerEntry MakeStaticEntry(string line, float pause, bool tick = true)
+    {
+        return new LedgerEntry { finalLine = line, pauseAfter = pause, playTickSound = tick };
+    }
+
+    private static LedgerEntry MakeRollEntry(string label, string sign, int startVal, int targetVal, string hexColor, float pause, bool moneyFinish)
+    {
+        return new LedgerEntry
+        {
+            finalLine = FormatLedgerRow(label, sign, targetVal, hexColor),
+            pauseAfter = pause,
+            isRollNumeric = startVal != targetVal,
+            playTickSound = true,
+            rollLabel = label,
+            rollSign = sign,
+            rollStartValue = startVal,
+            rollTargetValue = targetVal,
+            rollHexColor = hexColor,
+            playMoneyFinishSound = moneyFinish,
+            nudgeNotebookOnFinish = true
+        };
+    }
+
+    private static string FormatLedgerHeader(string title)
+    {
+        return $"<align=center><b>= {title} =</b></align>";
+    }
+
+    private static string FormatLedgerDivider()
+    {
+        return "<align=center>=================</align>";
+    }
+
+    private static string FormatLedgerRow(string label, string sign, int amount, string hexColor)
     {
         string rawValue = string.IsNullOrEmpty(sign) ? $"${amount}" : $"{sign}${Mathf.Abs(amount)}";
-        return FormatLedgerRow(label, rawValue, hexColor, targetLen);
+        return FormatLedgerRow(label, rawValue, hexColor);
     }
 
-    private string FormatLedgerRow(string label, string rawValue, string hexColor, int targetLen = 18)
+    private static string FormatLedgerRow(string label, string rawValue, string hexColor)
     {
-        int visibleLen = label.Length + rawValue.Length;
-        int dotsCount = Mathf.Max(2, targetLen - visibleLen);
-        string dots = new string('.', dotsCount);
-        return $"{label} {dots} <color={hexColor}>{rawValue}</color>";
+        return $"<align=left>{label}</align><line-height=0>\n<align=right><color={hexColor}>{rawValue}</color></align></line-height>";
     }
 
     private string GetBartenderJournalNote(DaySummaryData s)
@@ -1153,7 +1119,7 @@ public class DaySummaryUI : MonoBehaviour
         return normalNotes[UnityEngine.Random.Range(0, normalNotes.Length)];
     }
 
-    private IEnumerator CinematicSummaryRoutine(Vector2 targetPos, bool animateStamp, List<string> ledgerLines, string fullText, Color stampThemeColor, bool isFail)
+    private IEnumerator CinematicSummaryRoutine(Vector2 targetPos, bool animateStamp, List<LedgerEntry> ledgerEntries, string fullText, string bartenderNote, Color stampThemeColor, bool isFail)
     {
         isTextRevealing = true;
         isFastForwardRequested = false;
@@ -1209,7 +1175,7 @@ public class DaySummaryUI : MonoBehaviour
             // หยุดจังหวะสั้นๆ ให้สายตาจับจ้องที่กึ่งกลางหน้ากระดาษฝั่งซ้าย (Anticipation pause)
             if (!isFastForwardRequested)
             {
-                yield return new WaitForSecondsRealtime(0.12f);
+                yield return StartCoroutine(WaitUnscaledSkippable(0.12f));
             }
 
             // ตราประทับกระแทกลงมาอย่างหนักแน่นพร้อม Squash & Stretch และสปริงรับแรง
@@ -1218,7 +1184,7 @@ public class DaySummaryUI : MonoBehaviour
             // หยุดพักจังหวะหลังกระแทกให้ชื่นชมตราประทับ
             if (!isFastForwardRequested)
             {
-                yield return new WaitForSecondsRealtime(0.15f);
+                yield return StartCoroutine(WaitUnscaledSkippable(0.15f));
             }
 
             // 3. คลายซูมกลับสู่ขนาดสมุดหน้าคู่ปกติ 1.0x (baseNotebookScale) และ Vignette ผ่อนลงสู่ Ambient อบอุ่น
@@ -1255,49 +1221,96 @@ public class DaySummaryUI : MonoBehaviour
         else
         {
             SetVignetteAlpha(ambientVignetteAlpha);
-            yield return new WaitForSecondsRealtime(0.1f);
+            if (!isFastForwardRequested)
+            {
+                yield return StartCoroutine(WaitUnscaledSkippable(0.1f));
+            }
         }
 
-        // 4. Rhythmic Ledger Cascading: ตัวหนังสือค่อยๆ ทยอยแสดงผลทีละบรรทัดบนหน้าขวา
-        if (detailsLabel != null && ledgerLines != null)
+        // 4A. Tactile Ledger Cascading + Rolling Totals on SummaryDetailsText (TMP)
+        if (detailsLabel != null && ledgerEntries != null)
         {
-            System.Text.StringBuilder currentText = new System.Text.StringBuilder();
+            System.Text.StringBuilder revealedPrefix = new System.Text.StringBuilder();
 
-            for (int i = 0; i < ledgerLines.Count; i++)
+            for (int i = 0; i < ledgerEntries.Count; i++)
             {
                 if (isFastForwardRequested) break;
 
-                string line = ledgerLines[i];
-                currentText.AppendLine(line);
-                detailsLabel.text = currentText.ToString();
+                LedgerEntry entry = ledgerEntries[i];
+                if (entry.isRollNumeric && numberRollDuration > 0.01f)
+                {
+                    string prefixStr = revealedPrefix.ToString();
+                    int lastShownVal = entry.rollStartValue;
+                    float rollElapsed = 0f;
+                    float lastTickSoundTime = -1f;
 
-                // ปรับจังหวะความเร็วตามหมวดหมู่เพื่อความลื่นไหลและน่าติดตาม
-                float delay = 0.042f;
-                if (line.StartsWith("\n<b>— DEDUCTIONS"))
-                {
-                    delay = 0.11f; // พักหายใจก่อนเข้าหมวดหักเงิน
+                    detailsLabel.text = prefixStr + FormatLedgerRow(entry.rollLabel, entry.rollSign, lastShownVal, entry.rollHexColor);
+
+                    while (rollElapsed < numberRollDuration)
+                    {
+                        if (isFastForwardRequested) break;
+                        rollElapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                        float rt = Mathf.Clamp01(rollElapsed / numberRollDuration);
+                        float eased = 1f - Mathf.Pow(1f - rt, 3f);
+                        int val = Mathf.RoundToInt(Mathf.Lerp(entry.rollStartValue, entry.rollTargetValue, eased));
+
+                        if (val != lastShownVal)
+                        {
+                            lastShownVal = val;
+                            detailsLabel.text = prefixStr + FormatLedgerRow(entry.rollLabel, entry.rollSign, val, entry.rollHexColor);
+                            if (rollElapsed - lastTickSoundTime >= 0.07f)
+                            {
+                                lastTickSoundTime = rollElapsed;
+                                AudioManager.Play(SoundId.Score);
+                            }
+                        }
+                        yield return null;
+                    }
+
+                    if (isFastForwardRequested) break;
+
+                    revealedPrefix.AppendLine(entry.finalLine);
+                    detailsLabel.text = revealedPrefix.ToString();
+                    AudioManager.Play(entry.playMoneyFinishSound ? SoundId.Money : SoundId.Score);
+
+                    if (entry.nudgeNotebookOnFinish && notebookContainer != null)
+                    {
+                        yield return StartCoroutine(NudgeNotebookMicroRoutine(initialPos));
+                    }
                 }
-                else if (line.Contains("───────"))
+                else
                 {
-                    delay = 0.14f; // จังหวะตื่นเต้นก่อนสรุปยอดเงิน
-                }
-                else if (line.StartsWith("Daily Net"))
-                {
-                    delay = 0.08f;
-                }
-                else if (line.StartsWith("\""))
-                {
-                    delay = 0.16f; // หน่วงก่อนแสดงไดอารี่บาร์เทนเดอร์
+                    revealedPrefix.AppendLine(entry.finalLine);
+                    detailsLabel.text = revealedPrefix.ToString();
+                    if (entry.playTickSound)
+                    {
+                        AudioManager.Play(SoundId.Score);
+                    }
                 }
 
-                yield return new WaitForSecondsRealtime(delay);
+                if (!isFastForwardRequested && entry.pauseAfter > 0f)
+                {
+                    yield return StartCoroutine(WaitUnscaledSkippable(entry.pauseAfter));
+                }
             }
 
-            // ยืนยันข้อความเต็มสมบูรณ์
             detailsLabel.text = fullText;
         }
 
+        // 4B. Bartender Note Typewriter + Punctuation Pauses + Soft Ink-Pop
+        if (bartenderNoteLabel != null)
+        {
+            yield return StartCoroutine(RevealBartenderNoteRoutine(bartenderNote));
+        }
+
         // คืนค่ามาตรฐานกรณีผู้เล่นกดข้าม (Fast-Forward Reset)
+        if (detailsLabel != null) detailsLabel.text = fullText;
+        if (bartenderNoteLabel != null)
+        {
+            bartenderNoteLabel.maxVisibleCharacters = int.MaxValue;
+            bartenderNoteLabel.text = bartenderNote;
+            bartenderNoteLabel.ForceMeshUpdate();
+        }
         if (notebookContainer != null)
         {
             notebookContainer.localScale = baseNotebookScale;
@@ -1316,15 +1329,268 @@ public class DaySummaryUI : MonoBehaviour
         }
         SetVignetteAlpha(ambientVignetteAlpha);
 
+        bool wasFastForwarded = isFastForwardRequested;
         isTextRevealing = false;
         postRevealInputDelay = 0.22f;
 
-        // 5. เปิดปุ่มคำสั่งด้านล่างและเริ่มเอฟเฟกต์หายใจ
+        // 5. เปิดปุ่มคำสั่งด้านล่างพร้อม Pop-In แล้วค่อยเข้าสู่เอฟเฟกต์หายใจ
         if (promptLabel != null)
         {
             promptLabel.gameObject.SetActive(true);
             CapturePromptDefaults();
+            if (!wasFastForwarded)
+            {
+                if (activePromptPopRoutine != null) StopCoroutine(activePromptPopRoutine);
+                activePromptPopRoutine = StartCoroutine(PopInPromptRoutine());
+            }
+            else
+            {
+                promptLabel.transform.localScale = promptBaseScale;
+                promptLabel.color = promptBaseColor;
+            }
         }
+    }
+
+    private IEnumerator RevealBartenderNoteRoutine(string noteText)
+    {
+        if (bartenderNoteLabel == null || string.IsNullOrEmpty(noteText)) yield break;
+
+        if (!isFastForwardRequested)
+        {
+            yield return StartCoroutine(WaitUnscaledSkippable(0.14f));
+        }
+
+        bartenderNoteLabel.maxVisibleCharacters = int.MaxValue;
+        bartenderNoteLabel.text = noteText;
+        bartenderNoteLabel.ForceMeshUpdate();
+
+        if (isFastForwardRequested) yield break;
+
+        TMP_TextInfo textInfo = bartenderNoteLabel.textInfo;
+        int totalChars = textInfo != null ? textInfo.characterCount : 0;
+        if (totalChars <= 0 || textInfo.meshInfo == null) yield break;
+
+        int matCount = textInfo.materialCount;
+        Vector3[][] baseVerts = new Vector3[matCount][];
+        Color32[][] baseColors = new Color32[matCount][];
+        for (int m = 0; m < matCount; m++)
+        {
+            Vector3[] v = textInfo.meshInfo[m].vertices;
+            Color32[] c = textInfo.meshInfo[m].colors32;
+            if (v != null)
+            {
+                baseVerts[m] = new Vector3[v.Length];
+                System.Array.Copy(v, baseVerts[m], v.Length);
+            }
+            if (c != null)
+            {
+                baseColors[m] = new Color32[c.Length];
+                System.Array.Copy(c, baseColors[m], c.Length);
+            }
+        }
+
+        float[] revealTimes = new float[totalChars];
+        for (int i = 0; i < totalChars; i++)
+        {
+            revealTimes[i] = -1f;
+        }
+
+        // Hide all characters at alpha 0 on frame 0 without dirtying TMP layout rebuilds
+        ApplyBartenderNoteVertexPop(textInfo, totalChars, 0, revealTimes, 0f, baseVerts, baseColors);
+        bartenderNoteLabel.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices | TMP_VertexDataUpdateFlags.Colors32);
+
+        float elapsed = 0f;
+        float nextCharTime = 0f;
+        float lastCharRevealTime = 0f;
+        int revealedCount = 0;
+        int visibleTickCount = 0;
+
+        while (revealedCount < totalChars || (elapsed - lastCharRevealTime) < noteInkPopDuration)
+        {
+            if (isFastForwardRequested) break;
+
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+
+            while (revealedCount < totalChars && elapsed >= nextCharTime)
+            {
+                revealTimes[revealedCount] = elapsed;
+                lastCharRevealTime = elapsed;
+
+                TMP_CharacterInfo ci = textInfo.characterInfo[revealedCount];
+                char ch = ci.character;
+                if (ci.isVisible && !char.IsWhiteSpace(ch))
+                {
+                    visibleTickCount++;
+                    if ((visibleTickCount % 4) == 1)
+                    {
+                        AudioManager.Play(SoundId.UiButton);
+                    }
+                }
+
+                float stepDelay = noteCharInterval;
+                if (char.IsWhiteSpace(ch))
+                {
+                    stepDelay = noteCharInterval * 0.55f;
+                }
+                else if (ch == '.' || ch == '!' || ch == '?' || ch == ',' || ch == ';' || ch == ':')
+                {
+                    stepDelay = noteCharInterval + notePunctuationPause;
+                }
+                else if (ch == '-')
+                {
+                    stepDelay = noteCharInterval + notePunctuationPause * 0.5f;
+                }
+
+                nextCharTime = elapsed + stepDelay;
+                revealedCount++;
+            }
+
+            ApplyBartenderNoteVertexPop(textInfo, totalChars, revealedCount, revealTimes, elapsed, baseVerts, baseColors);
+            bartenderNoteLabel.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices | TMP_VertexDataUpdateFlags.Colors32);
+            yield return null;
+        }
+
+        bartenderNoteLabel.maxVisibleCharacters = int.MaxValue;
+        bartenderNoteLabel.text = noteText;
+        bartenderNoteLabel.ForceMeshUpdate();
+    }
+
+    private void ApplyBartenderNoteVertexPop(
+        TMP_TextInfo textInfo,
+        int totalChars,
+        int revealedCount,
+        float[] revealTimes,
+        float elapsed,
+        Vector3[][] baseVerts,
+        Color32[][] baseColors)
+    {
+        float popDur = Mathf.Max(0.01f, noteInkPopDuration);
+        int limit = Mathf.Min(totalChars, textInfo.characterCount);
+
+        for (int i = 0; i < limit; i++)
+        {
+            TMP_CharacterInfo ci = textInfo.characterInfo[i];
+            if (!ci.isVisible) continue;
+
+            int matIdx = ci.materialReferenceIndex;
+            int vIdx = ci.vertexIndex;
+            if (matIdx >= baseVerts.Length || matIdx >= textInfo.meshInfo.Length) continue;
+
+            Vector3[] srcV = baseVerts[matIdx];
+            Color32[] srcC = baseColors[matIdx];
+            Vector3[] dstV = textInfo.meshInfo[matIdx].vertices;
+            Color32[] dstC = textInfo.meshInfo[matIdx].colors32;
+            if (srcV == null || srcC == null || dstV == null || dstC == null) continue;
+            if (vIdx + 3 >= srcV.Length || vIdx + 3 >= srcC.Length || vIdx + 3 >= dstV.Length || vIdx + 3 >= dstC.Length) continue;
+
+            if (i >= revealedCount || revealTimes[i] < 0f)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    dstV[vIdx + k] = srcV[vIdx + k];
+                    Color32 c = srcC[vIdx + k];
+                    dstC[vIdx + k] = new Color32(c.r, c.g, c.b, 0);
+                }
+                continue;
+            }
+
+            float age = elapsed - revealTimes[i];
+            float t = Mathf.Clamp01(age / popDur);
+            if (t >= 1f)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    dstV[vIdx + k] = srcV[vIdx + k];
+                    dstC[vIdx + k] = srcC[vIdx + k];
+                }
+                continue;
+            }
+
+            float easedY = Mathf.Lerp(noteInkPopOffsetY, 0f, 1f - Mathf.Pow(1f - t, 3f));
+            float scalePop = 1f + Mathf.Sin(t * Mathf.PI) * 0.14f;
+            float alphaFactor = Mathf.Clamp01(t * 1.6f);
+            Vector3 center = (srcV[vIdx] + srcV[vIdx + 2]) * 0.5f;
+            Vector3 dy = new Vector3(0f, easedY, 0f);
+
+            for (int k = 0; k < 4; k++)
+            {
+                dstV[vIdx + k] = center + (srcV[vIdx + k] - center) * scalePop + dy;
+                Color32 c = srcC[vIdx + k];
+                dstC[vIdx + k] = new Color32(c.r, c.g, c.b, (byte)Mathf.RoundToInt(c.a * alphaFactor));
+            }
+        }
+    }
+
+    private IEnumerator NudgeNotebookMicroRoutine(Vector2 restPos)
+    {
+        if (notebookContainer == null) yield break;
+        float duration = 0.09f;
+        float elapsed = 0f;
+        while (elapsed < duration && !isFastForwardRequested)
+        {
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float t = Mathf.Clamp01(elapsed / duration);
+            float offsetY = -5f * (1f - t) * Mathf.Sin(t * Mathf.PI);
+            notebookContainer.anchoredPosition = restPos + new Vector2(0f, offsetY);
+            yield return null;
+        }
+        if (notebookContainer != null)
+        {
+            notebookContainer.anchoredPosition = restPos;
+        }
+    }
+
+    private IEnumerator PopInPromptRoutine()
+    {
+        if (promptLabel == null) yield break;
+        isPromptPoppingIn = true;
+        CapturePromptDefaults();
+
+        float duration = 0.26f;
+        float elapsed = 0f;
+        Color baseCol = promptBaseColor;
+        Transform pt = promptLabel.transform;
+
+        while (elapsed < duration)
+        {
+            if (promptLabel == null || !isShowingSummary)
+            {
+                isPromptPoppingIn = false;
+                activePromptPopRoutine = null;
+                yield break;
+            }
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float t = Mathf.Clamp01(elapsed / duration);
+            float popScale = EaseOutBackUI(t, 1.45f);
+            float scale = Mathf.LerpUnclamped(0.65f, 1.0f, popScale);
+            pt.localScale = promptBaseScale * scale;
+            promptLabel.color = new Color(baseCol.r, baseCol.g, baseCol.b, baseCol.a * Mathf.Clamp01(t * 1.8f));
+            yield return null;
+        }
+
+        if (promptLabel != null)
+        {
+            pt.localScale = promptBaseScale;
+            promptLabel.color = baseCol;
+        }
+        isPromptPoppingIn = false;
+        activePromptPopRoutine = null;
+    }
+
+    private IEnumerator WaitUnscaledSkippable(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration && !isFastForwardRequested)
+        {
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            yield return null;
+        }
+    }
+
+    private static float EaseOutBackUI(float t, float overshoot)
+    {
+        float t1 = t - 1f;
+        return 1f + t1 * t1 * ((overshoot + 1f) * t1 + overshoot);
     }
 
     private IEnumerator PlayStampSlapRoutine(Vector2 currentNotebookPos, Color themeColor, bool isFail)
@@ -1526,6 +1792,7 @@ public class DaySummaryUI : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
+        ResetPromptBreathing();
         isShowingSummary = false;
         isTransitioning = false;
         isTextRevealing = false;
