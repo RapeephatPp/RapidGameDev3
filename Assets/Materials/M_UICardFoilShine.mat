@@ -48,6 +48,8 @@ Material:
     - _FlashAmount: 0
     - _FoilStrength: 0.28
     - _GlitterStrength: 0
+    - _HoloPrismMix: 1
+    - _HoloStrength: 0.35
     - _HoverAmount: 0
     - _Intensity: 0.45
     - _LayerDepthOffset: 0
@@ -56,6 +58,8 @@ Material:
     - _RealTime: 0
     - _ShineWidth: 0.055
     - _Speed: 0.75
+    - _StarIntensity: 1.15
+    - _StarScale: 13
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0

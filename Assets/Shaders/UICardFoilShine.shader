@@ -27,6 +27,12 @@ Shader "Custom/UICardFoilShine"
         _FoilStrength ("Foil Sweep Strength", Range(0, 2)) = 1.0
         _GlitterStrength ("Glitter Strength", Range(0, 1)) = 0.0
 
+        [Header(Prismatic Icon Foil)]
+        _HoloStrength ("Icon Prismatic Holo Strength", Range(0, 2)) = 0.85
+        _HoloPrismMix ("Prismatic Rainbow Mix", Range(0, 1)) = 0.48
+        _StarScale ("Starburst Grid Scale", Float) = 13.0
+        _StarIntensity ("Starburst Sparkle Intensity", Range(0, 2)) = 1.15
+
         [Header(Action Flash)]
         _FlashAmount ("Flash Amount", Range(0, 1)) = 0.0
         _FlashColor ("Flash Color", Color) = (1.0, 0.88, 0.35, 1.0)
@@ -79,7 +85,7 @@ Shader "Custom/UICardFoilShine"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 2.0
+            #pragma target 3.0
 
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
@@ -137,6 +143,11 @@ Shader "Custom/UICardFoilShine"
             float _FoilStrength;
             float _GlitterStrength;
 
+            float _HoloStrength;
+            float _HoloPrismMix;
+            float _StarScale;
+            float _StarIntensity;
+
             float Hash21(float2 p)
             {
                 return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123);
@@ -152,6 +163,77 @@ Shader "Custom/UICardFoilShine"
                 float c = Hash21(i + float2(0.0, 1.0));
                 float d = Hash21(i + float2(1.0, 1.0));
                 return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+            }
+
+            float Starburst4(float2 d, float size)
+            {
+                float2 ad = abs(d) / max(0.001, size);
+                float core = saturate(1.0 - length(ad) * 1.45);
+                float spikeH = saturate(1.0 - ad.x * 0.55) * saturate(1.0 - ad.y * 4.8);
+                float spikeV = saturate(1.0 - ad.y * 0.55) * saturate(1.0 - ad.x * 4.8);
+                float rays = max(spikeH, spikeV);
+                return pow(max(1e-4, core), 2.2) * 0.85 + pow(max(1e-4, rays), 1.8) * 0.90;
+            }
+
+            float EvalStarLayer(
+                float2 uv,
+                float scale,
+                float starSize,
+                float curTime,
+                float2 tiltDir,
+                float tiltMag,
+                float hoverAmt,
+                float seedOffset,
+                float prismMix,
+                out fixed3 starTint)
+            {
+                starTint = fixed3(1.0, 0.96, 0.82);
+
+                float2 scaledUV = uv * scale;
+                float2 cellId = floor(scaledUV);
+                float2 local = frac(scaledUV) - 0.5;
+
+                float cellHash = Hash21(cellId + seedOffset);
+                if (cellHash <= 0.72)
+                {
+                    return 0.0;
+                }
+
+                // Jitter within +-0.23 so spikes (reach <= 0.245) never clip at cell boundaries
+                float2 jitter = (float2(
+                    Hash21(cellId + float2(1.73, 4.19) + seedOffset),
+                    Hash21(cellId + float2(9.31, 2.87) + seedOffset)
+                ) - 0.5) * 0.46;
+
+                float starShape = Starburst4(local - jitter, starSize);
+                if (starShape <= 0.001)
+                {
+                    return 0.0;
+                }
+
+                float2 dotNormal = normalize(float2(
+                    Hash21(cellId + float2(3.17, 7.53) + seedOffset) * 2.0 - 1.0,
+                    Hash21(cellId + float2(6.41, 1.93) + seedOffset) * 2.0 - 1.0
+                ) + 0.001);
+
+                float idlePhase = sin(curTime * 2.3 + cellHash * 43.0) * 0.5 + 0.5;
+                float idleSparkle = pow(max(1e-4, idlePhase), 5.0) * 0.42;
+
+                float align = dot(dotNormal, tiltDir);
+                float hoverTwinkle = sin(curTime * 11.0 + cellHash * 57.0) * 0.32 + 0.68;
+                float hoverGlint = smoothstep(0.25, 0.92, align) * saturate(tiltMag * 1.85 + 0.35) * hoverTwinkle;
+
+                float activity = lerp(idleSparkle, max(idleSparkle * 0.65, hoverGlint), hoverAmt);
+
+                float prismPhase = cellHash * 6.28318 + dot(tiltDir, float2(1.4, 0.9)) * 1.6;
+                fixed3 prismColor = fixed3(
+                    0.62 + 0.38 * cos(prismPhase + 0.00),
+                    0.62 + 0.38 * cos(prismPhase + 2.094),
+                    0.62 + 0.38 * cos(prismPhase + 4.188)
+                );
+                starTint = lerp(fixed3(1.0, 0.95, 0.78), prismColor, saturate(prismMix * 0.65));
+
+                return starShape * activity;
             }
 
             v2f vert(appdata_t v)
@@ -190,6 +272,11 @@ Shader "Custom/UICardFoilShine"
                     ? ((IN.worldPosition.xy - _CardCenterSize.xy) / max(float2(16.0, 16.0), _CardCenterSize.zw) + 0.5)
                     : IN.texcoord;
 
+                float cardAspect = (_UseCardSpace > 0.5)
+                    ? (max(16.0, _CardCenterSize.z) / max(16.0, _CardCenterSize.w))
+                    : 1.0;
+                float2 aspectUV = float2((foilUV.x - 0.5) * cardAspect, foilUV.y - 0.5);
+
                 float grid = max(16.0, _PixelGrid);
                 float2 qUV = floor(foilUV * grid) / grid;
 
@@ -198,7 +285,7 @@ Shader "Custom/UICardFoilShine"
                 float isCardSurface = smoothstep(0.15, 0.5, vertexBrightness);
 
                 // -------------------------------------------------------------
-                // 1. Fibrous Jagged Paper Burn & Glowing Embers
+                // 1. Fibrous Jagged Paper Burn & Glowing Embers (pixel-stepped)
                 // -------------------------------------------------------------
                 if (_BurnAmount > 0.001)
                 {
@@ -255,6 +342,9 @@ Shader "Custom/UICardFoilShine"
 
                 if (isCardSurface > 0.001)
                 {
+                    float baseLum = dot(color.rgb, fixed3(0.299, 0.587, 0.114));
+                    float outlinePreserve = lerp(0.35, 1.0, smoothstep(0.05, 0.24, baseLum));
+
                     // -------------------------------------------------------------
                     // 2. 3D Pillowed Dome (Warm Central Amber Lift - NEVER multiply to black!)
                     // -------------------------------------------------------------
@@ -265,8 +355,8 @@ Shader "Custom/UICardFoilShine"
                         float2 lowerPanelCenter = float2(0.5, 0.27);
 
                         // Elliptical distance to panel centers
-                        float dUpper = saturate(1.0 - length((qUV - upperPanelCenter) * float2(2.1, 4.2)));
-                        float dLower = saturate(1.0 - length((qUV - lowerPanelCenter) * float2(2.1, 4.2)));
+                        float dUpper = saturate(1.0 - length((foilUV - upperPanelCenter) * float2(2.1, 4.2)));
+                        float dLower = saturate(1.0 - length((foilUV - lowerPanelCenter) * float2(2.1, 4.2)));
                         float panelDome = max(dUpper, dLower);
                         float domeShaping = smoothstep(0.0, 0.9, panelDome);
 
@@ -285,15 +375,15 @@ Shader "Custom/UICardFoilShine"
                         float2 lightDir = normalize(float2(-0.45 - _TiltY * 0.75, 0.85 + _TiltX * 0.75));
 
                         // Outer rim normal pointing inward from border
-                        float2 inwardNormal = normalize(0.5 - qUV);
+                        float2 inwardNormal = normalize(0.5 - foilUV + 1e-4);
 
-                        float2 bDist = abs(qUV - 0.5) * 2.0;
+                        float2 bDist = abs(foilUV - 0.5) * 2.0;
                         float distToBorder = saturate(1.0 - max(bDist.x, bDist.y));
 
                         // Feathered soft falloff instead of hard step
                         float width = max(0.01, _BevelWidth);
                         float bevelMask = smoothstep(width * 2.5, 0.0, distToBorder);
-                        bevelMask = pow(bevelMask, 1.4);
+                        bevelMask = pow(max(1e-4, bevelMask), 1.4);
 
                         // Half-Lambert Light Wrapping: smooth non-banding illumination
                         float rimAlignment = dot(inwardNormal, lightDir);
@@ -305,11 +395,12 @@ Shader "Custom/UICardFoilShine"
                     }
 
                     // -------------------------------------------------------------
-                    // 4. Stepped Pixel Foil Shine & Twinkling Sparkle Dots
+                    // 4. Smooth Curved Foil Sweep (CardBG & TitleBox stay smooth gold luster)
                     // -------------------------------------------------------------
                     if (_FoilStrength > 0.01)
                     {
-                        float diag = qUV.x * 0.82 + qUV.y * 0.58;
+                        float waveBend = sin(foilUV.y * 5.2 - foilUV.x * 3.1 + curTime * 0.5) * 0.025;
+                        float diag = foilUV.x * 0.82 + foilUV.y * 0.58 + waveBend;
 
                         // Idle periodic sweep vs Hover interactive tilt sweep
                         float idleSweep = frac(curTime * 0.16) * 2.6 - 0.8;
@@ -322,67 +413,71 @@ Shader "Custom/UICardFoilShine"
                         float sweepCenter = lerp(idleSweep, hoverSweep, _HoverAmount) + layerOffset;
                         float effectiveShineWidth = _ShineWidth / max(0.5, layerSharpness);
 
-                        // Discrete stepped pixel bands
                         float dist1 = abs(diag - sweepCenter);
-                        float rawBand1 = smoothstep(effectiveShineWidth, effectiveShineWidth * 0.08, dist1);
-                        // Quantize into crisp stepped tiers (0, 0.33, 0.66, 1.0)
-                        float band1 = floor(rawBand1 * 3.0 + 0.5) / 3.0;
+                        float band1 = pow(max(1e-4, smoothstep(effectiveShineWidth * 1.25, 0.0, dist1)), 1.55);
 
                         // Companion secondary streak
-                        float dist2 = abs(diag - (sweepCenter + 0.08));
-                        float rawBand2 = smoothstep(effectiveShineWidth * 0.45, 0.0, dist2);
-                        float band2 = (floor(rawBand2 * 2.0 + 0.5) / 2.0) * 0.35 * _HoverAmount;
+                        float dist2 = abs(diag - (sweepCenter + 0.09));
+                        float band2 = pow(max(1e-4, smoothstep(effectiveShineWidth * 0.55, 0.0, dist2)), 1.6) * 0.38 * lerp(0.35, 1.0, _HoverAmount);
 
                         // Subtle directional sheen based on tilt
-                        float2 centeredUV = qUV - 0.5;
+                        float2 centeredUV = foilUV - 0.5;
                         float tiltLight = saturate((centeredUV.x * -_TiltY + centeredUV.y * _TiltX) * 1.1) * _HoverAmount * 0.08;
 
-                        float shineStrength = (band1 * lerp(0.35, 1.0, _HoverAmount) + band2 + tiltLight) * _ShineColor.a * isCardSurface * layerSharpness * _FoilStrength;
+                        float iconSweepDamp = (_GlitterStrength > 0.01) ? 0.55 : 1.0;
+                        float shineStrength = (band1 * lerp(0.32, 1.0, _HoverAmount) + band2 + tiltLight) * _ShineColor.a * isCardSurface * layerSharpness * _FoilStrength * outlinePreserve * iconSweepDamp;
                         color.rgb = lerp(color.rgb, color.rgb + _ShineColor.rgb, saturate(shineStrength));
                     }
 
                     // -------------------------------------------------------------
-                    // 5. Twinkling Sparkle Dots (Glitter Holofoil Scintillation)
+                    // 5. Prismatic Holo Waves + 4-Point Starbursts (IconBG / Icon only)
                     // -------------------------------------------------------------
-                    // Only active when _GlitterStrength > 0.01 (IconBG only! Excludes TitleBox & Leather)
-                    if (_GlitterStrength > 0.01 && _HoverAmount > 0.05)
+                    if (_GlitterStrength > 0.01)
                     {
-                        // 56x56 Cellular Grid over card surface
-                        float2 glitterCell = floor(foilUV * 56.0);
-                        float cellHash = Hash21(glitterCell);
+                        float2 tiltVec = float2(_TiltX, _TiltY);
+                        float tiltMag = length(tiltVec);
+                        float2 tiltDir = (tiltMag > 0.001) ? (tiltVec / tiltMag) : float2(0.7071, 0.7071);
 
-                        // Only top ~18% cells are glitter points
-                        if (cellHash > 0.82)
-                        {
-                            // Each glitter dot has a unique reflection normal
-                            float2 dotNormal = float2(
-                                Hash21(glitterCell + float2(1.23, 4.56)) * 2.0 - 1.0,
-                                Hash21(glitterCell + float2(7.89, 3.21)) * 2.0 - 1.0
-                            );
+                        // A. Organic Curved Warm Gold + Prismatic Iridescent Foil Waves
+                        float2 tiltShift = tiltVec * 0.65;
+                        float warp1 = sin(aspectUV.x * 7.5 - aspectUV.y * 5.2 + curTime * 0.65 + tiltShift.x * 3.2);
+                        float warp2 = cos(aspectUV.y * 8.8 + aspectUV.x * 4.4 - curTime * 0.45 + tiltShift.y * 3.0);
+                        float organicField = dot(aspectUV, float2(2.6, 2.1)) + warp1 * 0.24 + warp2 * 0.18 + (tiltShift.y - tiltShift.x) * 1.4;
 
-                            // Alignment with current card tilt
-                            float2 tiltVec = float2(_TiltX, _TiltY);
-                            float tiltLen = length(tiltVec);
-                            float alignment = dot(dotNormal, tiltVec / max(0.01, tiltLen));
+                        float waveCrest = sin(organicField * 3.4 - curTime * 0.7) * 0.5 + 0.5;
+                        float ribbonSharp = pow(max(1e-4, waveCrest), 2.4);
+                        float microRidge = sin(organicField * 10.5 + warp2 * 1.6) * 0.5 + 0.5;
+                        float holoMask = saturate(ribbonSharp * 0.75 + pow(max(1e-4, microRidge), 3.0) * 0.25);
 
-                            // Sharp glint when tilt aligns
-                            float glint = smoothstep(0.65, 0.96, alignment) * saturate(tiltLen * 1.8);
+                        float specAngle = organicField * 1.6 + curTime * 0.28 + dot(tiltVec, float2(2.2, -1.8));
+                        fixed3 warmGold = fixed3(1.0, 0.89, 0.60);
+                        fixed3 prismRainbow = fixed3(
+                            0.58 + 0.42 * cos(specAngle + 0.00),
+                            0.58 + 0.42 * cos(specAngle + 2.094),
+                            0.58 + 0.42 * cos(specAngle + 4.188)
+                        );
 
-                            // Shimmering twinkle animation
-                            float twinkle = sin(curTime * 14.0 + cellHash * 50.0) * 0.35 + 0.65;
-                            float sparkleIntensity = glint * twinkle * _HoverAmount * isCardSurface * _GlitterStrength;
+                        float prismMix = lerp(_HoloPrismMix * 0.55, _HoloPrismMix, _HoverAmount) * (0.42 + 0.58 * (1.0 - ribbonSharp));
+                        fixed3 holoColor = lerp(warmGold, prismRainbow, saturate(prismMix));
 
-                            if (sparkleIntensity > 0.02)
-                            {
-                                // Prismatic chromatic shift (Golden holographic rainbow)
-                                fixed3 holoTint = fixed3(
-                                    sin(cellHash * 6.28318 + 0.00) * 0.28 + 0.72,
-                                    sin(cellHash * 6.28318 + 2.09) * 0.28 + 0.72,
-                                    sin(cellHash * 6.28318 + 4.18) * 0.28 + 0.72
-                                );
-                                color.rgb += holoTint * sparkleIntensity * 0.95;
-                            }
-                        }
+                        float activeGlow = lerp(0.40, 1.0, _HoverAmount) * _GlitterStrength * _HoloStrength * isCardSurface * outlinePreserve;
+                        color.rgb += holoColor * holoMask * activeGlow * 0.34;
+
+                        // B. Dual-Layer 4-Point Diamond Starburst Sparkles (0 deg + 45 deg rotated)
+                        float starScale = max(4.0, _StarScale);
+                        fixed3 starTint1;
+                        float star1 = EvalStarLayer(aspectUV, starScale, 0.135, curTime, tiltDir, tiltMag, _HoverAmount, 0.0, _HoloPrismMix, starTint1);
+
+                        float2 rotUV = float2(
+                            aspectUV.x * 0.70710678 - aspectUV.y * 0.70710678,
+                            aspectUV.x * 0.70710678 + aspectUV.y * 0.70710678
+                        );
+                        fixed3 starTint2;
+                        float star2 = EvalStarLayer(rotUV, max(6.0, starScale * 1.62), 0.125, curTime, tiltDir, tiltMag, _HoverAmount, 37.3, _HoloPrismMix, starTint2);
+
+                        float starMask = isCardSurface * _GlitterStrength * _StarIntensity * lerp(0.65, 1.0, outlinePreserve);
+                        fixed3 sparkleAdd = (starTint1 * star1 + starTint2 * star2 * 0.78) * starMask * 0.85;
+                        color.rgb = saturate(color.rgb + sparkleAdd);
                     }
 
                     // Action Flash (Gold Sign Flash or Red Error Flash)
