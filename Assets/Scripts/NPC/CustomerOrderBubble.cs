@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 public class CustomerOrderBubble : MonoBehaviour
@@ -5,9 +6,11 @@ public class CustomerOrderBubble : MonoBehaviour
     [Header("Renderers")]
     [SerializeField] private SpriteRenderer bubbleRenderer;
     [SerializeField] private SpriteRenderer cupIconRenderer;
-    [SerializeField] private TextMesh countBadgeText;
-    [Tooltip("Optional custom font for order count badge (e.g. m5x7). Leave null to use default font.")]
-    [SerializeField] private Font customBadgeFont;
+    [SerializeField] private TMP_Text countBadgeText;
+    [Tooltip("Optional TMP FontAsset for order count badge (e.g. TA GBA monothai_Mini SDF)")]
+    [SerializeField] private TMP_FontAsset customBadgeFontAsset;
+    [Tooltip("Optional TMP Material Preset for order count badge (e.g. TA GBA monothai_Mini SDF - Outline)")]
+    [SerializeField] private Material customBadgeMaterial;
 
     [Header("Bubble Settings")]
     [SerializeField] private Sprite bubbleSprite;
@@ -226,25 +229,31 @@ public class CustomerOrderBubble : MonoBehaviour
                 GameObject go = new GameObject("CountBadge");
                 go.transform.SetParent(transform, false);
                 go.transform.localPosition = new Vector3(0.24f, 0.28f, 0f);
-                countBadgeText = go.AddComponent<TextMesh>();
-                countBadgeText.characterSize = 0.055f;
-                countBadgeText.fontSize = 20;
-                countBadgeText.alignment = TextAlignment.Center;
-                countBadgeText.anchor = TextAnchor.MiddleCenter;
+                TextMeshPro tmp = go.AddComponent<TextMeshPro>();
+                tmp.fontSize = 3.0f;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.textWrappingMode = TextWrappingModes.NoWrap;
                 MeshRenderer mr = go.GetComponent<MeshRenderer>();
                 if (mr != null) mr.sortingOrder = 14;
+                countBadgeText = tmp;
             }
             else
             {
-                countBadgeText = child.GetComponent<TextMesh>();
+                countBadgeText = child.GetComponent<TMP_Text>();
             }
         }
 
-        if (countBadgeText != null && customBadgeFont != null)
+        if (countBadgeText != null)
         {
-            countBadgeText.font = customBadgeFont;
-            MeshRenderer mr = countBadgeText.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sharedMaterial = customBadgeFont.material;
+            TMP_FontAsset fontAsset = customBadgeFontAsset != null
+                ? customBadgeFontAsset
+                : (ServeJuiceManager.Instance != null ? ServeJuiceManager.Instance.FloatingScoreFontAsset : null);
+            Material mat = customBadgeMaterial != null
+                ? customBadgeMaterial
+                : (ServeJuiceManager.Instance != null ? ServeJuiceManager.Instance.FloatingScoreMaterial : null);
+
+            if (fontAsset != null) countBadgeText.font = fontAsset;
+            if (mat != null) countBadgeText.fontSharedMaterial = mat;
         }
     }
 

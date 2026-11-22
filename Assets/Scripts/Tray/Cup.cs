@@ -349,6 +349,16 @@ public class FallingCupImpactShatter : MonoBehaviour
             ShatterNow();
             return;
         }
+
+        MerchantNPCInteractable merchant = other.GetComponentInParent<MerchantNPCInteractable>();
+        if (merchant != null && merchant.CanReceiveHit)
+        {
+            Rigidbody2D rb = GetComponent<Rigidbody2D>();
+            Vector2 hitVel = rb != null ? rb.linearVelocity : Vector2.down * 4f;
+            HandleImpact(other.gameObject, hitVel);
+            ShatterNow();
+            return;
+        }
     }
 
     private void HandleImpact(GameObject hitGo, Vector2 hitVelocity)
@@ -364,6 +374,13 @@ public class FallingCupImpactShatter : MonoBehaviour
         if (bv != null)
         {
             bv.TakeCupHit(cupData, hitVelocity, liquidColor);
+            return;
+        }
+
+        MerchantNPCInteractable merchant = hitGo.GetComponentInParent<MerchantNPCInteractable>();
+        if (merchant != null && merchant.CanReceiveHit)
+        {
+            merchant.TakeCupHit(cupData, hitVelocity, liquidColor);
             return;
         }
 

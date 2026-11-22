@@ -1,16 +1,24 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
 /// Controls the player's contextual guide monologues and thoughts.
-/// Uses the existing FloatingText GameObject (MainText and MainShadow TextMesh) childed under Player.
+/// Uses the FloatingText GameObject (MainText TMP_Text) childed under Player.
 /// Remembers shown events on a once-per-session basis.
 /// </summary>
 public class PlayerGuideDialogue : MonoBehaviour
 {
     public static PlayerGuideDialogue Instance { get; private set; }
+
+    [Header("Floating Text References (Assign in Inspector)")]
+    [SerializeField] private Transform floatingRoot;
+    [SerializeField] private TMP_Text mainTextMesh;
+    [SerializeField] private TMP_Text shadowTextMesh;
+    [SerializeField] private TMP_Text subTextMesh;
+    [SerializeField] private TMP_Text subShadowMesh;
 
     [Header("Position & Placement")]
     [Tooltip("If true, preserves the exact local position configured on the Player prefab/scene")]
@@ -27,13 +35,6 @@ public class PlayerGuideDialogue : MonoBehaviour
     [Header("Colors")]
     [SerializeField] private Color mainTextColor = new Color(1.0f, 0.95f, 0.82f, 1.0f); // Warm Ivory
     [SerializeField] private Color shadowColor = new Color(0.08f, 0.06f, 0.05f, 0.95f);  // Deep Charcoal
-
-    // References inside Player
-    private Transform floatingRoot;
-    private TextMesh mainTextMesh;
-    private TextMesh shadowTextMesh;
-    private TextMesh subTextMesh;
-    private TextMesh subShadowMesh;
 
     // Captured position state
     private Vector3 baseLocalPos = new Vector3(0.826f, 1.545f, 0f);
@@ -94,17 +95,26 @@ public class PlayerGuideDialogue : MonoBehaviour
                 hasCapturedBasePosition = true;
             }
 
-            Transform mainT = floatingRoot.Find("MainText");
-            if (mainT != null) mainTextMesh = mainT.GetComponent<TextMesh>();
-
-            Transform shadowT = floatingRoot.Find("MainShadow");
-            if (shadowT != null) shadowTextMesh = shadowT.GetComponent<TextMesh>();
-
-            Transform subT = floatingRoot.Find("SubText");
-            if (subT != null) subTextMesh = subT.GetComponent<TextMesh>();
-
-            Transform subShadowT = floatingRoot.Find("SubShadow");
-            if (subShadowT != null) subShadowMesh = subShadowT.GetComponent<TextMesh>();
+            if (mainTextMesh == null)
+            {
+                Transform mainT = floatingRoot.Find("MainText");
+                if (mainT != null) mainTextMesh = mainT.GetComponent<TMP_Text>();
+            }
+            if (shadowTextMesh == null)
+            {
+                Transform shadowT = floatingRoot.Find("MainShadow");
+                if (shadowT != null) shadowTextMesh = shadowT.GetComponent<TMP_Text>();
+            }
+            if (subTextMesh == null)
+            {
+                Transform subT = floatingRoot.Find("SubText");
+                if (subT != null) subTextMesh = subT.GetComponent<TMP_Text>();
+            }
+            if (subShadowMesh == null)
+            {
+                Transform subShadowT = floatingRoot.Find("SubShadow");
+                if (subShadowT != null) subShadowMesh = subShadowT.GetComponent<TMP_Text>();
+            }
 
             // Preserve prefab's existing anchor & alignment (e.g. MiddleLeft), only apply colors
             if (mainTextMesh != null)

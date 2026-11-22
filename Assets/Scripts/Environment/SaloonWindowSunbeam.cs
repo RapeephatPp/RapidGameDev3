@@ -114,6 +114,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private readonly float[] staticBgSecondaryWeight = new float[ColumnCount];
     private bool isStaticBakeDone = false;
     private Vector3 lastBakedPosition;
+    private MerchantNPCInteractable cachedMerchant;
 
     // Runtime buffers (zero allocation)
     private readonly float[] activeFloorStopT = new float[ColumnCount];
@@ -346,6 +347,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
         SpriteRenderer[] sceneSprites = FindObjectsByType<SpriteRenderer>();
         TilemapRenderer[] sceneTilemaps = FindObjectsByType<TilemapRenderer>();
+        cachedMerchant = FindAnyObjectByType<MerchantNPCInteractable>();
 
         List<SpriteRenderer> staticSprites = new List<SpriteRenderer>(16);
         for (int i = 0; i < sceneSprites.Length; i++)
@@ -586,13 +588,20 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
         float leftX = pos.x - width * 0.5f;
         float topY = pos.y + height * 0.5f;
+        float bottomY = pos.y - height * 0.5f;
 
         // 2. Fast non-alloc AABB overlap query to check if ANY character (Player/NPC) is inside this window quad
         Vector2 boxCenter = new Vector2(pos.x, pos.y);
         Vector2 boxSize = new Vector2(width, height);
         int overlapCount = Physics2D.OverlapBox(boxCenter, boxSize, 0f, ContactFilter2D.noFilter, dynamicOverlapBuffer);
 
-        if (overlapCount == 0)
+        bool hasMerchant = TryGetMerchantForegroundSprite(
+            leftX, width, bottomY, topY,
+            out SpriteRenderer merchantSr,
+            out SunbeamSpriteContour merchantContour,
+            out int merchantOrder);
+
+        if (overlapCount == 0 && !hasMerchant)
         {
             // No character in window: 0 calculations needed!
             return;
@@ -609,18 +618,19 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
             if (isPlayer || !foundPrimaryShift)
             {
-                float refLocalX = sr.flipX ? -contour.vMaxX : contour.vMinX;
-                float refWorldX = sr.transform.TransformPoint(new Vector3(refLocalX, 0f, 0f)).x;
-                float offsetPx = (refWorldX - leftX) * pixelsPerUnit;
-                float shift = offsetPx - Mathf.Floor(offsetPx);
-                if (shift >= 0.9999f) shift = 0f;
-                activeFgGridShiftX = shift;
+                activeFgGridShiftX = ComputeGridShiftX(sr, contour, leftX);
                 foundPrimaryShift = true;
                 if (isPlayer) break;
             }
         }
 
+        if (!foundPrimaryShift && hasMerchant)
+        {
+            activeFgGridShiftX = ComputeGridShiftX(merchantSr, merchantContour, leftX);
+        }
+
         // 3. Scan ONLY overlapping dynamic characters along the aligned 16-PPU pixel columns
+        bool scannedMerchant = false;
         for (int c = 0; c < overlapCount; c++)
         {
             if (!TryGetForegroundSprite(dynamicOverlapBuffer[c], leftX, width, out SpriteRenderer sr, out SunbeamSpriteContour contour, out int effectiveOrder, out _))
@@ -629,42 +639,106 @@ public class SaloonWindowSunbeam : MonoBehaviour
             }
 
             hasDynamicOverlap = true;
-            Transform tr = sr.transform;
-            Bounds b = sr.bounds;
+            if (sr == merchantSr) scannedMerchant = true;
+            ScanForegroundSpriteColumns(sr, contour, effectiveOrder, sr.color.a, pos, leftX, topY, width, height, pxX, pxY);
+        }
 
-            int startCol = Mathf.Clamp(Mathf.FloorToInt(((b.min.x - leftX) / width) * pxX - activeFgGridShiftX + 1.0f), 0, activeColumnCount - 1);
-            int endCol = Mathf.Clamp(Mathf.CeilToInt(((b.max.x - leftX) / width) * pxX - activeFgGridShiftX + 1.0f), 0, activeColumnCount - 1);
+        if (hasMerchant && !scannedMerchant)
+        {
+            hasDynamicOverlap = true;
+            ScanForegroundSpriteColumns(merchantSr, merchantContour, merchantOrder, merchantSr.color.a, pos, leftX, topY, width, height, pxX, pxY);
+        }
+    }
 
-            float charWeight = ComputeSortingOrderWeight(effectiveOrder);
+    private float ComputeGridShiftX(SpriteRenderer sr, SunbeamSpriteContour contour, float leftX)
+    {
+        float refLocalX = sr.flipX ? -contour.vMaxX : contour.vMinX;
+        float refWorldX = sr.transform.TransformPoint(new Vector3(refLocalX, 0f, 0f)).x;
+        float offsetPx = (refWorldX - leftX) * pixelsPerUnit;
+        float shift = offsetPx - Mathf.Floor(offsetPx);
+        return shift >= 0.9999f ? 0f : shift;
+    }
 
-            for (int i = startCol; i <= endCol; i++)
+    private void ScanForegroundSpriteColumns(
+        SpriteRenderer sr,
+        SunbeamSpriteContour contour,
+        int effectiveOrder,
+        float alphaScale,
+        Vector3 beamPos,
+        float leftX,
+        float topY,
+        float width,
+        float height,
+        float pxX,
+        float pxY)
+    {
+        Transform tr = sr.transform;
+        Bounds b = sr.bounds;
+
+        int startCol = Mathf.Clamp(Mathf.FloorToInt(((b.min.x - leftX) / width) * pxX - activeFgGridShiftX + 1.0f), 0, activeColumnCount - 1);
+        int endCol = Mathf.Clamp(Mathf.CeilToInt(((b.max.x - leftX) / width) * pxX - activeFgGridShiftX + 1.0f), 0, activeColumnCount - 1);
+
+        float charWeight = ComputeSortingOrderWeight(effectiveOrder) * Mathf.Clamp01(alphaScale);
+        if (charWeight <= 0.001f) return;
+
+        for (int i = startCol; i <= endCol; i++)
+        {
+            float u = (i - 1f + activeFgGridShiftX + 0.5f) / pxX;
+            float worldX = leftX + u * width;
+
+            Vector3 localPt = tr.InverseTransformPoint(new Vector3(worldX, beamPos.y, 0f));
+            if (!SunbeamSpriteContourUtility.TrySampleSpriteColumn(contour, localPt.x, sr.flipX, sr.flipY, out float topYLocal, out _))
             {
-                float u = (i - 1f + activeFgGridShiftX + 0.5f) / pxX;
-                float worldX = leftX + u * width;
+                continue;
+            }
 
-                Vector3 localPt = tr.InverseTransformPoint(new Vector3(worldX, pos.y, 0f));
-                if (!SunbeamSpriteContourUtility.TrySampleSpriteColumn(contour, localPt.x, sr.flipX, sr.flipY, out float topYLocal, out _))
-                {
-                    continue;
-                }
+            float hitTopWorldY = tr.TransformPoint(new Vector3(0f, topYLocal, 0f)).y;
+            float exactTopT = ((topY - hitTopWorldY) / height) + (spriteHighlightPixelOffsetY / pxY);
 
-                float hitTopWorldY = tr.TransformPoint(new Vector3(0f, topYLocal, 0f)).y;
-                float exactTopT = ((topY - hitTopWorldY) / height) + (spriteHighlightPixelOffsetY / pxY);
+            int bgIdx = Mathf.Clamp(Mathf.FloorToInt((i - 1f + activeFgGridShiftX + 0.5f) + 1.0f), 0, activeColumnCount - 1);
+            if (exactTopT < 0.01f || exactTopT >= activeFloorStopT[bgIdx] - (0.5f / pxY))
+            {
+                continue;
+            }
 
-                int bgIdx = Mathf.Clamp(Mathf.FloorToInt((i - 1f + activeFgGridShiftX + 0.5f) + 1.0f), 0, activeColumnCount - 1);
-                if (exactTopT < 0.01f || exactTopT >= activeFloorStopT[bgIdx] - (0.5f / pxY))
-                {
-                    continue;
-                }
-
-                // If this is higher than current foreground hit, record it
-                if (exactTopT < activeFgObstacleHitT[i])
-                {
-                    activeFgObstacleHitT[i] = exactTopT;
-                    activeFgObstacleWeight[i] = charWeight;
-                }
+            // If this is higher than current foreground hit, record it
+            if (exactTopT < activeFgObstacleHitT[i])
+            {
+                activeFgObstacleHitT[i] = exactTopT;
+                activeFgObstacleWeight[i] = charWeight;
             }
         }
+    }
+
+    private MerchantNPCInteractable ResolveMerchant()
+    {
+        return MerchantNPCInteractable.Instance != null ? MerchantNPCInteractable.Instance : cachedMerchant;
+    }
+
+    private bool TryGetMerchantForegroundSprite(
+        float leftX,
+        float width,
+        float bottomY,
+        float topY,
+        out SpriteRenderer sr,
+        out SunbeamSpriteContour contour,
+        out int effectiveOrder)
+    {
+        sr = null;
+        contour = null;
+        effectiveOrder = 0;
+
+        MerchantNPCInteractable merchant = ResolveMerchant();
+        if (merchant == null || !merchant.gameObject.activeInHierarchy) return false;
+        if (!merchant.TryGetHighlightSprite(out sr, out effectiveOrder)) return false;
+        if (effectiveOrder <= -4) return false;
+
+        Bounds b = sr.bounds;
+        if (b.max.x < leftX || b.min.x > leftX + width) return false;
+        if (b.max.y < bottomY || b.min.y > topY) return false;
+
+        contour = SunbeamSpriteContourUtility.GetOrBuildTopContour(sr.sprite);
+        return contour != null;
     }
 
     private bool TryGetForegroundSprite(

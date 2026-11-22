@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Controls interaction with the Merchant NPC (MerchantNpc).
@@ -10,7 +12,7 @@ using UnityEngine.InputSystem;
 /// - All references are assigned via Inspector and cached in Awake().
 /// - Uses UnityEngine.InputSystem (InputActionReference / Keyboard.current).
 /// </summary>
-public class MerchantNPCInteractable : MonoBehaviour
+public class MerchantNPCInteractable : MonoBehaviour, IShootable
 {
     private static MerchantNPCInteractable _instance;
     public static MerchantNPCInteractable Instance => _instance;
@@ -79,26 +81,69 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     [Header("Floating Text References (Assign in Inspector)")]
     [SerializeField] private GameObject floatingTextRoot;
-    [SerializeField] private TextMesh mainTextMesh;
-    [SerializeField] private TextMesh mainShadowMesh;
-    [SerializeField] private TextMesh subTextMesh;
-    [SerializeField] private TextMesh subShadowMesh;
+    [Tooltip("Optional interact key icon SpriteRenderer (e.g. SideTextRoot/E using Emoji sprite)")]
+    [SerializeField] private SpriteRenderer promptIconRenderer;
+    [Tooltip("Optional 1px pixel outline SpriteRenderers (children of promptIconRenderer)")]
+    [SerializeField] private SpriteRenderer[] promptIconOutlineRenderers;
+    [SerializeField] private TMP_Text mainTextMesh;
+    [SerializeField] private TMP_Text mainShadowMesh;
+    [SerializeField] private TMP_Text subTextMesh;
+    [SerializeField] private TMP_Text subShadowMesh;
+    [Tooltip("3D TextMeshPro placed above the Merchant's head for aim/hit/flee reaction barks")]
+    [SerializeField] private TMP_Text reactionBarkText;
+    [SerializeField] private float reactionBarkDuration = 1.35f;
+    [SerializeField] private float reactionBarkFloatHeight = 0.45f;
 
     [Header("Floating Text Content")]
-    [SerializeField] private string mainTextString = "[E] TALK";
+    [SerializeField] private string mainTextString = "TALK";
     [SerializeField] private string subTextString = "Merchant";
 
     [Header("Audio (Optional)")]
     [SerializeField] private AudioClip coatWhooshClip;
     [SerializeField] private AudioClip shopOpenClip;
 
+    [Header("Mischief & Reaction Settings")]
+    [Tooltip("Optional PlayerWeapon reference for gun-aim flinch reaction; auto-resolved from playerTransform in Awake if empty")]
+    [SerializeField] private PlayerWeapon playerWeapon;
+    [SerializeField] private int strikesToFlee = 3;
+    [SerializeField] private float aimNoticeDistance = 7.5f;
+    [Range(0.7f, 0.995f)]
+    [SerializeField] private float aimConeDot = 0.94f;
+    [SerializeField] private float aimHoldThreshold = 0.25f;
+    [SerializeField] private float aimWarningCooldown = 3.2f;
+    [SerializeField] private float hitInvulnerabilityCooldown = 0.25f;
+    [SerializeField] private Color hitFlashColor = new Color(1.0f, 0.48f, 0.38f, 1f);
+
+    private static readonly string[] AimWarningBarks =
+    {
+        "Easy with that iron!",
+        "Point that elsewhere!",
+        "No discounts at gunpoint!"
+    };
+
     private bool isPlayerNearby = false;
     private bool isShopOpen = false;
     private bool isTransitioning = false;
     private bool isMerchantVisible = true;
+    private int strikesTakenToday = 0;
+    private bool isDrivenAwayToday = false;
+    private float hitCooldownTimer = 0f;
+    private float aimHoldTimer = 0f;
+    private float aimCooldownTimer = 0f;
+    private int aimBarkIndex = 0;
+    private Vector3 merchantBaseScale = Vector3.one;
+    private Vector3 merchantBaseLocalPos = Vector3.zero;
+    private Color merchantBaseSpriteColor = Color.white;
+    private Coroutine reactionRoutine = null;
+    private Vector3 reactionBarkBaseLocalPos = Vector3.zero;
+    private Vector3 reactionBarkBaseScale = Vector3.one;
+    private bool reactionBarkRestCached = false;
+    private Coroutine reactionBarkRoutine = null;
     private float currentPromptAlpha = 0f;
     private Vector3 floatingTextBaseLocalPos = Vector3.zero;
 
+    private Color promptIconBaseColor = Color.white;
+    private Color[] promptIconOutlineBaseColors;
     private Color mainTextBaseColor = new Color(1.0f, 0.88f, 0.35f, 1f);
     private Color mainShadowBaseColor = new Color(0.08f, 0.05f, 0.03f, 0.92f);
     private Color subTextBaseColor = new Color(0.92f, 0.90f, 0.82f, 1f);
@@ -113,6 +158,21 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     public bool IsShopOpen => isShopOpen;
     public bool IsTransitioning => isTransitioning;
+    public bool CanReceiveHit => isMerchantVisible && !isShopOpen && !isDrivenAwayToday;
+
+    public bool TryGetHighlightSprite(out SpriteRenderer sr, out int effectiveOrder)
+    {
+        sr = merchantSpriteRenderer != null ? merchantSpriteRenderer : GetComponentInChildren<SpriteRenderer>();
+        effectiveOrder = 0;
+        if (sr == null || !sr.enabled || sr.sprite == null || sr.color.a < 0.1f)
+        {
+            sr = null;
+            return false;
+        }
+        SortingGroup sg = sr.GetComponentInParent<SortingGroup>();
+        effectiveOrder = sg != null ? sg.sortingOrder : sr.sortingOrder;
+        return true;
+    }
 
     private void Awake()
     {
@@ -123,8 +183,15 @@ public class MerchantNPCInteractable : MonoBehaviour
         if ((int)closeKey == 27) closeKey = Key.Escape;
 
         // Cache local components once in Awake if not explicitly assigned
+        merchantBaseScale = transform.localScale;
+        merchantBaseLocalPos = transform.localPosition;
         if (merchantAnimator == null) merchantAnimator = GetComponent<Animator>();
         if (merchantSpriteRenderer == null) merchantSpriteRenderer = GetComponent<SpriteRenderer>();
+        if (merchantSpriteRenderer != null)
+        {
+            Color baseC = merchantSpriteRenderer.color;
+            merchantBaseSpriteColor = new Color(baseC.r, baseC.g, baseC.b, 1f);
+        }
         if (merchantCollider == null) merchantCollider = GetComponent<Collider2D>();
         if (focusTargetAnchor == null) focusTargetAnchor = transform;
 
@@ -137,6 +204,12 @@ public class MerchantNPCInteractable : MonoBehaviour
         {
             playerTransform = playerMovement.transform;
             if (playerRigidbody == null) playerRigidbody = playerMovement.GetComponent<Rigidbody2D>();
+        }
+
+        if (playerWeapon == null && playerTransform != null)
+        {
+            playerWeapon = playerTransform.GetComponent<PlayerWeapon>();
+            if (playerWeapon == null) playerWeapon = playerTransform.GetComponentInChildren<PlayerWeapon>();
         }
 
         if (shopPanel != null)
@@ -157,6 +230,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     {
         StartBellInteractable.OnBellRungEvent += HandleSaloonStartBellRung;
         DayManager.OnPhaseChanged += HandleDayPhaseChanged;
+        DayManager.OnDayStarted += HandleDayStarted;
         BartenderTutorialManager.OnTutorialStateChanged += RefreshMerchantVisibility;
     }
 
@@ -164,6 +238,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     {
         StartBellInteractable.OnBellRungEvent -= HandleSaloonStartBellRung;
         DayManager.OnPhaseChanged -= HandleDayPhaseChanged;
+        DayManager.OnDayStarted -= HandleDayStarted;
         BartenderTutorialManager.OnTutorialStateChanged -= RefreshMerchantVisibility;
     }
 
@@ -185,8 +260,12 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     private void Update()
     {
+        if (hitCooldownTimer > 0f) hitCooldownTimer = Mathf.Max(0f, hitCooldownTimer - Time.deltaTime);
+        if (aimCooldownTimer > 0f) aimCooldownTimer = Mathf.Max(0f, aimCooldownTimer - Time.deltaTime);
+
         UpdatePlayerProximity();
         UpdatePromptAlpha();
+        UpdateAimReaction();
         HandleInteractionInput();
     }
 
@@ -261,8 +340,10 @@ public class MerchantNPCInteractable : MonoBehaviour
     /// </summary>
     public void OpenShopSequence()
     {
-        if (isShopOpen || isTransitioning) return;
+        if (isShopOpen || isTransitioning || !isMerchantVisible || isDrivenAwayToday) return;
 
+        HideReactionBarkImmediate();
+        StopReactionRoutineAndRestore();
         if (activeOpenRoutine != null)
         {
             StopCoroutine(activeOpenRoutine);
@@ -558,6 +639,18 @@ public class MerchantNPCInteractable : MonoBehaviour
         ApplyMerchantVisibility(ShouldMerchantBeVisible(), instant: false);
     }
 
+    private void HandleDayStarted(int day)
+    {
+        strikesTakenToday = 0;
+        isDrivenAwayToday = false;
+        hitCooldownTimer = 0f;
+        aimHoldTimer = 0f;
+        aimCooldownTimer = 0f;
+        HideReactionBarkImmediate();
+        StopReactionRoutineAndRestore();
+        ApplyMerchantVisibility(ShouldMerchantBeVisible(), instant: false);
+    }
+
     private void RefreshMerchantVisibility()
     {
         ApplyMerchantVisibility(ShouldMerchantBeVisible(), instant: false);
@@ -565,6 +658,8 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     private bool ShouldMerchantBeVisible()
     {
+        if (isDrivenAwayToday) return false;
+
         if (DayManager.Instance != null)
         {
             if (DayManager.Instance.CurrentPhase != DayPhase.Preparation) return false;
@@ -592,11 +687,12 @@ public class MerchantNPCInteractable : MonoBehaviour
         if (!visible)
         {
             isPlayerNearby = false;
+            StopReactionRoutineAndRestore();
         }
 
         if (merchantCollider != null)
         {
-            merchantCollider.enabled = visible;
+            merchantCollider.enabled = visible && !isDrivenAwayToday;
         }
 
         if (merchantVisibilityFadeRoutine != null)
@@ -618,6 +714,324 @@ public class MerchantNPCInteractable : MonoBehaviour
         }
 
         merchantVisibilityFadeRoutine = StartCoroutine(FadeMerchantSpriteRoutine(visible, targetAlpha));
+    }
+
+    public void OnShot(Vector2 hitDirection)
+    {
+        HandleMischiefHit(isGunshot: true, hitDirection: hitDirection, splashTint: hitFlashColor);
+    }
+
+    public void TakeCupHit(CupData cup, Vector2 hitVelocity, Color liquidColor)
+    {
+        HandleMischiefHit(isGunshot: false, hitDirection: hitVelocity, splashTint: liquidColor);
+    }
+
+    private void UpdateAimReaction()
+    {
+        if (!CanReceiveHit || isTransitioning || PauseMenu.GameIsPaused || Time.timeScale <= 0f || playerWeapon == null || !playerWeapon.IsAiming)
+        {
+            aimHoldTimer = 0f;
+            return;
+        }
+
+        Vector3 origin = playerWeapon.GunPivot != null ? playerWeapon.GunPivot.position : playerWeapon.transform.position;
+        Vector3 merchantCenter = merchantSpriteRenderer != null ? merchantSpriteRenderer.bounds.center : (transform.position + cameraFocusOffset);
+        Vector2 toMerchant = merchantCenter - origin;
+        float dist = toMerchant.magnitude;
+
+        if (dist <= 0.05f || dist > aimNoticeDistance)
+        {
+            aimHoldTimer = 0f;
+            return;
+        }
+
+        Vector2 aimDir = playerWeapon.AimDirection.sqrMagnitude > 0.0001f ? playerWeapon.AimDirection.normalized : Vector2.right;
+        float dot = Vector2.Dot(aimDir, toMerchant / dist);
+        if (dot < aimConeDot)
+        {
+            aimHoldTimer = 0f;
+            return;
+        }
+
+        aimHoldTimer += Time.deltaTime;
+        if (aimHoldTimer >= aimHoldThreshold && aimCooldownTimer <= 0f)
+        {
+            aimHoldTimer = 0f;
+            aimCooldownTimer = aimWarningCooldown;
+
+            string bark = AimWarningBarks[aimBarkIndex % AimWarningBarks.Length];
+            aimBarkIndex++;
+
+            ShowReactionBark(bark, new Color(1f, 0.90f, 0.40f, 1f), 1.0f, merchantCenter + Vector3.up * 0.90f);
+            StartReactionRoutine(isHit: false, dirX: Mathf.Sign(toMerchant.x), tintColor: merchantBaseSpriteColor);
+        }
+    }
+
+    private void HandleMischiefHit(bool isGunshot, Vector2 hitDirection, Color splashTint)
+    {
+        if (!CanReceiveHit || hitCooldownTimer > 0f) return;
+
+        hitCooldownTimer = hitInvulnerabilityCooldown;
+        strikesTakenToday++;
+        aimHoldTimer = 0f;
+        aimCooldownTimer = aimWarningCooldown;
+
+        Vector3 textPos = (merchantSpriteRenderer != null ? merchantSpriteRenderer.bounds.center : transform.position) + Vector3.up * 0.95f;
+        float dirX = Mathf.Abs(hitDirection.x) > 0.05f ? Mathf.Sign(hitDirection.x) : 1f;
+        Color flashTint = isGunshot ? hitFlashColor : Color.Lerp(hitFlashColor, splashTint, 0.45f);
+
+        AudioManager.Play(SoundId.UiError);
+
+        if (strikesTakenToday >= Mathf.Max(1, strikesToFlee))
+        {
+            isDrivenAwayToday = true;
+            isPlayerNearby = false;
+            if (merchantCollider != null) merchantCollider.enabled = false;
+
+            if (CameraFollow2D.Instance != null) CameraFollow2D.Instance.Shake(0.14f, 0.22f);
+            ShowReactionBark("That's IT! Shop's CLOSED!", new Color(1f, 0.28f, 0.22f, 1f), 1.15f, textPos);
+            SaloonHUD.ShowNotification("THE MERCHANT STORMED OFF! (Back tomorrow)", new Color(1f, 0.35f, 0.30f, 1f));
+
+            StopReactionRoutineAndRestore();
+            reactionRoutine = StartCoroutine(FleeAfterHitRoutine(dirX, flashTint));
+            return;
+        }
+
+        if (CameraFollow2D.Instance != null)
+        {
+            CameraFollow2D.Instance.Shake(isGunshot ? 0.10f : 0.07f, isGunshot ? 0.16f : 0.12f);
+        }
+
+        string bark;
+        if (isGunshot)
+        {
+            bark = strikesTakenToday == 1 ? "WHOA! Watch the coat!" : "One more and I'm GONE!";
+        }
+        else
+        {
+            bark = strikesTakenToday == 1 ? "Hey! That's vintage leather!" : "Do that again and I'm out!";
+        }
+
+        Color barkCol = isGunshot ? new Color(1f, 0.72f, 0.32f, 1f) : new Color(1f, 0.92f, 0.42f, 1f);
+        ShowReactionBark(bark, barkCol, 1.05f, textPos);
+
+        int remaining = Mathf.Max(1, strikesToFlee - strikesTakenToday);
+        SaloonHUD.ShowNotification($"MERCHANT: \"{bark}\" ({remaining} warning left)", barkCol);
+
+        StartReactionRoutine(isHit: true, dirX: dirX, tintColor: flashTint);
+    }
+
+    private void ShowReactionBark(string message, Color color, float scaleMultiplier, Vector3 fallbackWorldPos)
+    {
+        if (reactionBarkText != null)
+        {
+            if (reactionBarkRoutine != null)
+            {
+                StopCoroutine(reactionBarkRoutine);
+                reactionBarkRoutine = null;
+            }
+            if (!reactionBarkRestCached)
+            {
+                reactionBarkBaseLocalPos = reactionBarkText.transform.localPosition;
+                reactionBarkBaseScale = reactionBarkText.transform.localScale;
+                reactionBarkRestCached = true;
+            }
+            reactionBarkText.transform.localPosition = reactionBarkBaseLocalPos;
+            reactionBarkText.transform.localScale = reactionBarkBaseScale * scaleMultiplier;
+            reactionBarkText.text = message;
+            reactionBarkText.color = color;
+            reactionBarkText.gameObject.SetActive(true);
+            reactionBarkRoutine = StartCoroutine(AnimateReactionBarkRoutine(color, scaleMultiplier));
+            return;
+        }
+
+        if (ServeJuiceManager.Instance != null)
+        {
+            ServeJuiceManager.Instance.SpawnFloatingText(fallbackWorldPos, message, color, scaleMultiplier);
+        }
+    }
+
+    private void HideReactionBarkImmediate()
+    {
+        if (reactionBarkRoutine != null)
+        {
+            StopCoroutine(reactionBarkRoutine);
+            reactionBarkRoutine = null;
+        }
+        if (reactionBarkText != null)
+        {
+            if (reactionBarkRestCached)
+            {
+                reactionBarkText.transform.localPosition = reactionBarkBaseLocalPos;
+                reactionBarkText.transform.localScale = reactionBarkBaseScale;
+            }
+            reactionBarkText.text = string.Empty;
+            reactionBarkText.gameObject.SetActive(false);
+        }
+    }
+
+    private IEnumerator AnimateReactionBarkRoutine(Color color, float scaleMultiplier)
+    {
+        if (reactionBarkText == null)
+        {
+            reactionBarkRoutine = null;
+            yield break;
+        }
+
+        float duration = Mathf.Max(0.2f, reactionBarkDuration);
+        float elapsed = 0f;
+        Transform barkTr = reactionBarkText.transform;
+
+        while (elapsed < duration)
+        {
+            if (PauseMenu.GameIsPaused)
+            {
+                yield return null;
+                continue;
+            }
+
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            float popScale;
+            if (t < 0.14f)
+            {
+                popScale = Mathf.Lerp(0.35f, 1.22f, t / 0.14f);
+            }
+            else if (t < 0.28f)
+            {
+                popScale = Mathf.Lerp(1.22f, 1.0f, (t - 0.14f) / 0.14f);
+            }
+            else
+            {
+                popScale = 1.0f;
+            }
+            barkTr.localScale = reactionBarkBaseScale * (popScale * scaleMultiplier);
+
+            float easeOut = 1f - Mathf.Pow(1f - t, 2.5f);
+            barkTr.localPosition = reactionBarkBaseLocalPos + new Vector3(0f, reactionBarkFloatHeight * easeOut, 0f);
+
+            float alpha = 1f;
+            if (t > 0.65f)
+            {
+                alpha = Mathf.Lerp(1f, 0f, (t - 0.65f) / 0.35f);
+            }
+            reactionBarkText.color = new Color(color.r, color.g, color.b, color.a * alpha);
+
+            yield return null;
+        }
+
+        reactionBarkRoutine = null;
+        HideReactionBarkImmediate();
+    }
+
+    private void StartReactionRoutine(bool isHit, float dirX, Color tintColor)
+    {
+        StopReactionRoutineAndRestore();
+        reactionRoutine = StartCoroutine(ReactionRoutine(isHit, dirX, tintColor));
+    }
+
+    private void StopReactionRoutineAndRestore()
+    {
+        if (reactionRoutine != null)
+        {
+            StopCoroutine(reactionRoutine);
+            reactionRoutine = null;
+        }
+        transform.localPosition = merchantBaseLocalPos;
+        transform.localScale = merchantBaseScale;
+        if (merchantSpriteRenderer != null)
+        {
+            Color c = merchantSpriteRenderer.color;
+            merchantSpriteRenderer.color = new Color(merchantBaseSpriteColor.r, merchantBaseSpriteColor.g, merchantBaseSpriteColor.b, c.a);
+        }
+    }
+
+    private IEnumerator ReactionRoutine(bool isHit, float dirX, Color tintColor)
+    {
+        float duration = isHit ? 0.34f : 0.22f;
+        float ampX = isHit ? 0.09f : 0.045f;
+        float squashAmp = isHit ? 0.14f : 0.07f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float damper = (1f - t) * (1f - t);
+
+            float flinch = Mathf.Sin(t * Mathf.PI * (isHit ? 4.5f : 3.0f)) * ampX * damper * -dirX;
+            float jump = Mathf.Sin(t * Mathf.PI) * (isHit ? 0.05f : 0.025f) * damper;
+            transform.localPosition = merchantBaseLocalPos + new Vector3(flinch, jump, 0f);
+
+            float squashWave = Mathf.Sin(t * Mathf.PI * 2f) * squashAmp * damper;
+            transform.localScale = new Vector3(
+                merchantBaseScale.x * (1f + squashWave),
+                merchantBaseScale.y * (1f - squashWave * 0.85f),
+                merchantBaseScale.z
+            );
+
+            if (isHit && merchantSpriteRenderer != null)
+            {
+                float flashT = Mathf.Clamp01(Mathf.Sin(t * Mathf.PI) * damper * 1.4f);
+                Color c = Color.Lerp(merchantBaseSpriteColor, tintColor, flashT);
+                c.a = merchantSpriteRenderer.color.a;
+                merchantSpriteRenderer.color = c;
+            }
+
+            yield return null;
+        }
+
+        transform.localPosition = merchantBaseLocalPos;
+        transform.localScale = merchantBaseScale;
+        if (merchantSpriteRenderer != null)
+        {
+            Color c = merchantSpriteRenderer.color;
+            merchantSpriteRenderer.color = new Color(merchantBaseSpriteColor.r, merchantBaseSpriteColor.g, merchantBaseSpriteColor.b, c.a);
+        }
+        reactionRoutine = null;
+    }
+
+    private IEnumerator FleeAfterHitRoutine(float dirX, Color tintColor)
+    {
+        float duration = 0.32f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float shakeX = Mathf.Sin(t * Mathf.PI * 6f) * 0.11f * (1f - t) * -dirX;
+            float jumpY = Mathf.Sin(t * Mathf.PI) * 0.06f;
+            transform.localPosition = merchantBaseLocalPos + new Vector3(shakeX, jumpY, 0f);
+
+            float squash = Mathf.Sin(t * Mathf.PI * 2f) * 0.15f * (1f - t);
+            transform.localScale = new Vector3(
+                merchantBaseScale.x * (1f + squash),
+                merchantBaseScale.y * (1f - squash),
+                merchantBaseScale.z
+            );
+
+            if (merchantSpriteRenderer != null)
+            {
+                Color c = Color.Lerp(merchantBaseSpriteColor, tintColor, 1f - t);
+                c.a = merchantSpriteRenderer.color.a;
+                merchantSpriteRenderer.color = c;
+            }
+
+            yield return null;
+        }
+
+        transform.localPosition = merchantBaseLocalPos;
+        transform.localScale = merchantBaseScale;
+        if (merchantSpriteRenderer != null)
+        {
+            Color c = merchantSpriteRenderer.color;
+            merchantSpriteRenderer.color = new Color(merchantBaseSpriteColor.r, merchantBaseSpriteColor.g, merchantBaseSpriteColor.b, c.a);
+        }
+        reactionRoutine = null;
+
+        ApplyMerchantVisibility(false, instant: false);
     }
 
     private IEnumerator FadeMerchantSpriteRoutine(bool show, float targetAlpha)
@@ -672,25 +1086,69 @@ public class MerchantNPCInteractable : MonoBehaviour
         if (floatingTextRoot != null)
         {
             floatingTextBaseLocalPos = floatingTextRoot.transform.localPosition;
+        }
 
-            if (!baseColorsCaptured)
+        SyncPromptIconOutlines();
+
+        if (!baseColorsCaptured)
+        {
+            if (promptIconRenderer != null && promptIconRenderer.color.a > 0.05f) promptIconBaseColor = promptIconRenderer.color;
+            if (promptIconOutlineRenderers != null && promptIconOutlineRenderers.Length > 0)
             {
-                if (mainTextMesh != null && mainTextMesh.color.a > 0.05f) mainTextBaseColor = mainTextMesh.color;
-                if (mainShadowMesh != null && mainShadowMesh.color.a > 0.05f) mainShadowBaseColor = mainShadowMesh.color;
-                if (subTextMesh != null && subTextMesh.color.a > 0.05f) subTextBaseColor = subTextMesh.color;
-                if (subShadowMesh != null && subShadowMesh.color.a > 0.05f) subShadowBaseColor = subShadowMesh.color;
-                baseColorsCaptured = true;
+                promptIconOutlineBaseColors = new Color[promptIconOutlineRenderers.Length];
+                for (int i = 0; i < promptIconOutlineRenderers.Length; i++)
+                {
+                    SpriteRenderer outlineSr = promptIconOutlineRenderers[i];
+                    promptIconOutlineBaseColors[i] = (outlineSr != null && outlineSr.color.a > 0.05f) ? outlineSr.color : Color.white;
+                }
             }
+            if (mainTextMesh != null && mainTextMesh.color.a > 0.05f) mainTextBaseColor = mainTextMesh.color;
+            if (mainShadowMesh != null && mainShadowMesh.color.a > 0.05f) mainShadowBaseColor = mainShadowMesh.color;
+            if (subTextMesh != null && subTextMesh.color.a > 0.05f) subTextBaseColor = subTextMesh.color;
+            if (subShadowMesh != null && subShadowMesh.color.a > 0.05f) subShadowBaseColor = subShadowMesh.color;
+            baseColorsCaptured = true;
+        }
+
+        if (reactionBarkText != null)
+        {
+            reactionBarkBaseLocalPos = reactionBarkText.transform.localPosition;
+            reactionBarkBaseScale = reactionBarkText.transform.localScale;
+            reactionBarkRestCached = true;
+            reactionBarkText.text = string.Empty;
+            reactionBarkText.gameObject.SetActive(false);
         }
 
         ApplyTextStrings();
         SetTextAlpha(0f);
     }
 
+    private void SyncPromptIconOutlines()
+    {
+        if (promptIconRenderer == null || promptIconOutlineRenderers == null) return;
+
+        Sprite iconSprite = promptIconRenderer.sprite;
+        bool flipX = promptIconRenderer.flipX;
+        bool flipY = promptIconRenderer.flipY;
+        int sortingLayerID = promptIconRenderer.sortingLayerID;
+        int outlineOrder = promptIconRenderer.sortingOrder - 1;
+
+        for (int i = 0; i < promptIconOutlineRenderers.Length; i++)
+        {
+            SpriteRenderer outlineSr = promptIconOutlineRenderers[i];
+            if (outlineSr == null) continue;
+
+            outlineSr.sprite = iconSprite;
+            outlineSr.flipX = flipX;
+            outlineSr.flipY = flipY;
+            outlineSr.sortingLayerID = sortingLayerID;
+            outlineSr.sortingOrder = outlineOrder;
+        }
+    }
+
     [ContextMenu("Apply Text Strings Now")]
     public void ApplyTextStrings()
     {
-        string mainStr = !string.IsNullOrEmpty(mainTextString) ? mainTextString : "[E] TALK";
+        string mainStr = !string.IsNullOrEmpty(mainTextString) ? mainTextString : "TALK";
         string subStr = !string.IsNullOrEmpty(subTextString) ? subTextString : "Merchant";
 
         if (mainTextMesh != null) mainTextMesh.text = mainStr;
@@ -701,6 +1159,29 @@ public class MerchantNPCInteractable : MonoBehaviour
 
     private void SetTextAlpha(float alpha)
     {
+        if (promptIconRenderer != null)
+        {
+            promptIconRenderer.color = new Color(
+                promptIconBaseColor.r,
+                promptIconBaseColor.g,
+                promptIconBaseColor.b,
+                promptIconBaseColor.a * alpha);
+            promptIconRenderer.enabled = alpha > 0.005f;
+        }
+        if (promptIconOutlineRenderers != null)
+        {
+            for (int i = 0; i < promptIconOutlineRenderers.Length; i++)
+            {
+                SpriteRenderer outlineSr = promptIconOutlineRenderers[i];
+                if (outlineSr == null) continue;
+
+                Color baseCol = (promptIconOutlineBaseColors != null && i < promptIconOutlineBaseColors.Length)
+                    ? promptIconOutlineBaseColors[i]
+                    : Color.white;
+                outlineSr.color = new Color(baseCol.r, baseCol.g, baseCol.b, baseCol.a * alpha);
+                outlineSr.enabled = alpha > 0.005f;
+            }
+        }
         if (mainTextMesh != null)
         {
             mainTextMesh.color = new Color(mainTextBaseColor.r, mainTextBaseColor.g, mainTextBaseColor.b, mainTextBaseColor.a * alpha);
@@ -724,6 +1205,7 @@ public class MerchantNPCInteractable : MonoBehaviour
     {
         if ((int)interactKey == 101) interactKey = Key.E;
         if ((int)closeKey == 27) closeKey = Key.Escape;
+        SyncPromptIconOutlines();
         ApplyTextStrings();
     }
 
@@ -791,30 +1273,49 @@ public class MerchantNPCInteractable : MonoBehaviour
 
         if (floatingTextRoot == null)
         {
-            Transform ft = transform.Find("FloatingText");
+            Transform ft = transform.Find("SideTextRoot");
+            if (ft == null) ft = transform.Find("FloatingText");
             if (ft != null) floatingTextRoot = ft.gameObject;
         }
         if (floatingTextRoot != null)
         {
+            if (promptIconRenderer == null)
+            {
+                Transform iconTr = floatingTextRoot.transform.Find("E");
+                if (iconTr != null) promptIconRenderer = iconTr.GetComponent<SpriteRenderer>();
+            }
+            if (promptIconRenderer != null && (promptIconOutlineRenderers == null || promptIconOutlineRenderers.Length == 0))
+            {
+                SpriteRenderer[] childRenderers = promptIconRenderer.GetComponentsInChildren<SpriteRenderer>(true);
+                List<SpriteRenderer> outlines = new List<SpriteRenderer>();
+                for (int i = 0; i < childRenderers.Length; i++)
+                {
+                    if (childRenderers[i] != null && childRenderers[i] != promptIconRenderer)
+                    {
+                        outlines.Add(childRenderers[i]);
+                    }
+                }
+                promptIconOutlineRenderers = outlines.ToArray();
+            }
             if (mainTextMesh == null)
             {
                 Transform mt = floatingTextRoot.transform.Find("MainText");
-                if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
+                if (mt != null) mainTextMesh = mt.GetComponent<TMP_Text>();
             }
             if (mainShadowMesh == null)
             {
                 Transform ms = floatingTextRoot.transform.Find("MainShadow");
-                if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
+                if (ms != null) mainShadowMesh = ms.GetComponent<TMP_Text>();
             }
             if (subTextMesh == null)
             {
                 Transform st = floatingTextRoot.transform.Find("SubText");
-                if (st != null) subTextMesh = st.GetComponent<TextMesh>();
+                if (st != null) subTextMesh = st.GetComponent<TMP_Text>();
             }
             if (subShadowMesh == null)
             {
                 Transform ss = floatingTextRoot.transform.Find("SubShadow");
-                if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
+                if (ss != null) subShadowMesh = ss.GetComponent<TMP_Text>();
             }
         }
 

@@ -231,7 +231,8 @@ MonoBehaviour:
   bubbleRenderer: {fileID: 7505811005092968322}
   cupIconRenderer: {fileID: 8260613422581835385}
   countBadgeText: {fileID: 0}
-  customBadgeFont: {fileID: 0}
+  customBadgeFontAsset: {fileID: 11400000, guid: ff193b3d528bad048a8fccd82120ba98, type: 2}
+  customBadgeMaterial: {fileID: 2100000, guid: 3a9cc4a1bb57d3f4ebf222e35c0a275a, type: 2}
   bubbleSprite: {fileID: 21300000, guid: 8f4a1c2d3e4b5a6f708192a3b4c5d6e7, type: 3}
   localOffset: {x: 0, y: 1.7, z: 0}
   bobAmplitude: 0.06

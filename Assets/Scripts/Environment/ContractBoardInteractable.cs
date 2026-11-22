@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -40,14 +41,14 @@ public class ContractBoardInteractable : MonoBehaviour
     [Header("Floating Text References (Assignable in Inspector)")]
     [Tooltip("Root GameObject of the floating 3D text (e.g. FloatingText)")]
     [SerializeField] private GameObject floatingTextRoot;
-    [Tooltip("Main prompt text mesh (e.g. MainText)")]
-    [SerializeField] private TextMesh mainTextMesh;
-    [Tooltip("Main prompt shadow text mesh (e.g. MainShadow)")]
-    [SerializeField] private TextMesh mainShadowMesh;
-    [Tooltip("Sub prompt text mesh (e.g. SubText)")]
-    [SerializeField] private TextMesh subTextMesh;
-    [Tooltip("Sub prompt shadow text mesh (e.g. SubShadow)")]
-    [SerializeField] private TextMesh subShadowMesh;
+    [Tooltip("Main prompt TMP text (e.g. MainText)")]
+    [SerializeField] private TMP_Text mainTextMesh;
+    [Tooltip("Main prompt shadow TMP text (optional)")]
+    [SerializeField] private TMP_Text mainShadowMesh;
+    [Tooltip("Sub prompt TMP text (e.g. SubText)")]
+    [SerializeField] private TMP_Text subTextMesh;
+    [Tooltip("Sub prompt shadow TMP text (optional)")]
+    [SerializeField] private TMP_Text subShadowMesh;
 
     [Header("Floating Text Content")]
     [SerializeField] private string activeContractPrefix = "CONTRACT: ";
@@ -157,25 +158,25 @@ public class ContractBoardInteractable : MonoBehaviour
             if (mainTextMesh == null)
             {
                 Transform mt = floatingTextRoot.transform.Find("MainText");
-                if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
+                if (mt != null) mainTextMesh = mt.GetComponent<TMP_Text>();
             }
 
             if (mainShadowMesh == null)
             {
                 Transform ms = floatingTextRoot.transform.Find("MainShadow");
-                if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
+                if (ms != null) mainShadowMesh = ms.GetComponent<TMP_Text>();
             }
 
             if (subTextMesh == null)
             {
                 Transform st = floatingTextRoot.transform.Find("SubText");
-                if (st != null) subTextMesh = st.GetComponent<TextMesh>();
+                if (st != null) subTextMesh = st.GetComponent<TMP_Text>();
             }
 
             if (subShadowMesh == null)
             {
                 Transform ss = floatingTextRoot.transform.Find("SubShadow");
-                if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
+                if (ss != null) subShadowMesh = ss.GetComponent<TMP_Text>();
             }
         }
     }

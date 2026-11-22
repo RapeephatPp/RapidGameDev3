@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -45,10 +46,14 @@ public class BartenderTutorialManager : MonoBehaviour
     [Header("Existing Scene Objects (Optional)")]
     [Tooltip("Reference to the existing BartenderFloatingTutorialText object in the Hierarchy. If unassigned, automatically finds it under Bartender Counter!")]
     [SerializeField] private GameObject floatingRoot;
-    [SerializeField] private TextMesh mainTextMesh;
-    [SerializeField] private TextMesh mainShadowMesh;
-    [SerializeField] private TextMesh subTextMesh;
-    [SerializeField] private TextMesh subShadowMesh;
+    [SerializeField] private TMP_Text mainTextMesh;
+    [SerializeField] private TMP_Text mainShadowMesh;
+    [SerializeField] private TMP_Text subTextMesh;
+    [SerializeField] private TMP_Text subShadowMesh;
+
+    [Header("TMP Styling (Optional)")]
+    [SerializeField] private TMP_FontAsset tutorialFontAsset;
+    [SerializeField] private Material tutorialFontMaterial;
 
     [Header("Position & Bobbing Settings")]
     [Tooltip("If true and floatingRoot is in the scene (e.g. child of Bartender Counter), keeps its exact scene position and only adds bobbing!")]
@@ -71,7 +76,6 @@ public class BartenderTutorialManager : MonoBehaviour
     // Runtime state
     private GameObject subTextGo;
     private GameObject subShadowGo;
-    private Font resolvedFont;
     private AudioSource audioSource;
     private bool isSkipped = false;
     private bool isProcedural = false;
@@ -192,7 +196,6 @@ public class BartenderTutorialManager : MonoBehaviour
         currentTutorialStep = 0;
         hasCompletedTutorialThisSession = GameSaveSystem.HasCompletedTutorial;
 
-        ResolvePixelFont();
         EnsureAudioSource();
         EnsureFloatingTextObjects();
     }
@@ -248,40 +251,6 @@ public class BartenderTutorialManager : MonoBehaviour
         }
     }
 
-    private void ResolvePixelFont()
-    {
-        if (resolvedFont != null) return;
-
-        Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
-        for (int i = 0; i < allFonts.Length; i++)
-        {
-            if (allFonts[i] == null) continue;
-            if (allFonts[i].name.Contains("Abaddon"))
-            {
-                resolvedFont = allFonts[i];
-                break;
-            }
-        }
-
-        if (resolvedFont == null)
-        {
-            for (int i = 0; i < allFonts.Length; i++)
-            {
-                if (allFonts[i] == null) continue;
-                if (allFonts[i].name.Contains("m5x7"))
-                {
-                    resolvedFont = allFonts[i];
-                    break;
-                }
-            }
-        }
-
-        if (resolvedFont != null && resolvedFont.material != null && resolvedFont.material.mainTexture != null)
-        {
-            resolvedFont.material.mainTexture.filterMode = FilterMode.Point;
-        }
-    }
-
     private void EnsureFloatingTextObjects()
     {
         if (floatingRoot != null)
@@ -290,7 +259,6 @@ public class BartenderTutorialManager : MonoBehaviour
             return;
         }
 
-        ResolvePixelFont();
         EnsureAudioSource();
 
         // 1. Try finding existing instance under Bartender Counter
@@ -342,73 +310,38 @@ public class BartenderTutorialManager : MonoBehaviour
         floatingRoot = new GameObject("BartenderFloatingTutorialText");
         floatingRoot.transform.position = GetBartenderSideWorldPos();
 
-        // Main Text Shadow (Left Aligned)
-        GameObject mainShadowGo = new GameObject("MainShadow");
-        mainShadowGo.transform.SetParent(floatingRoot.transform, false);
-        mainShadowGo.transform.localPosition = new Vector3(0.035f, -0.035f, 0f);
-        mainShadowMesh = mainShadowGo.AddComponent<TextMesh>();
-        mainShadowMesh.fontSize = 28;
-        mainShadowMesh.characterSize = 0.065f;
-        mainShadowMesh.lineSpacing = 1.05f;
-        mainShadowMesh.alignment = TextAlignment.Left;
-        mainShadowMesh.anchor = TextAnchor.MiddleLeft;
-        mainShadowMesh.color = shadowColor;
-        MeshRenderer mainShadowMr = mainShadowGo.GetComponent<MeshRenderer>();
-        if (mainShadowMr != null) mainShadowMr.sortingOrder = 44;
-
         // Main Foreground Text (Left Aligned)
         GameObject mainTextGo = new GameObject("MainText");
         mainTextGo.transform.SetParent(floatingRoot.transform, false);
         mainTextGo.transform.localPosition = Vector3.zero;
-        mainTextMesh = mainTextGo.AddComponent<TextMesh>();
-        mainTextMesh.fontSize = 28;
-        mainTextMesh.characterSize = 0.065f;
-        mainTextMesh.lineSpacing = 1.05f;
-        mainTextMesh.alignment = TextAlignment.Left;
-        mainTextMesh.anchor = TextAnchor.MiddleLeft;
-        mainTextMesh.color = mainTextColor;
+        TextMeshPro mainTmp = mainTextGo.AddComponent<TextMeshPro>();
+        mainTmp.fontSize = 3.8f;
+        mainTmp.alignment = TextAlignmentOptions.MidlineLeft;
+        mainTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        mainTmp.color = mainTextColor;
+        if (tutorialFontAsset != null) mainTmp.font = tutorialFontAsset;
+        if (tutorialFontMaterial != null) mainTmp.fontSharedMaterial = tutorialFontMaterial;
         MeshRenderer mainTextMr = mainTextGo.GetComponent<MeshRenderer>();
         if (mainTextMr != null) mainTextMr.sortingOrder = 45;
-
-        // Sub Text Shadow (Left Aligned below Main)
-        subShadowGo = new GameObject("SubShadow");
-        subShadowGo.transform.SetParent(floatingRoot.transform, false);
-        subShadowGo.transform.localPosition = subTextOffset + new Vector3(0.025f, -0.025f, 0f);
-        subShadowMesh = subShadowGo.AddComponent<TextMesh>();
-        subShadowMesh.fontSize = 20;
-        subShadowMesh.characterSize = 0.05f;
-        subShadowMesh.alignment = TextAlignment.Left;
-        subShadowMesh.anchor = TextAnchor.MiddleLeft;
-        subShadowMesh.color = shadowColor;
-        MeshRenderer subShadowMr = subShadowGo.GetComponent<MeshRenderer>();
-        if (subShadowMr != null) subShadowMr.sortingOrder = 44;
+        mainTextMesh = mainTmp;
+        mainShadowMesh = null;
 
         // Sub Foreground Text (Left Aligned below Main)
         subTextGo = new GameObject("SubText");
         subTextGo.transform.SetParent(floatingRoot.transform, false);
         subTextGo.transform.localPosition = subTextOffset;
-        subTextMesh = subTextGo.AddComponent<TextMesh>();
-        subTextMesh.fontSize = 20;
-        subTextMesh.characterSize = 0.05f;
-        subTextMesh.alignment = TextAlignment.Left;
-        subTextMesh.anchor = TextAnchor.MiddleLeft;
-        subTextMesh.color = subTextColor;
+        TextMeshPro subTmp = subTextGo.AddComponent<TextMeshPro>();
+        subTmp.fontSize = 2.8f;
+        subTmp.alignment = TextAlignmentOptions.MidlineLeft;
+        subTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        subTmp.color = subTextColor;
+        if (tutorialFontAsset != null) subTmp.font = tutorialFontAsset;
+        if (tutorialFontMaterial != null) subTmp.fontSharedMaterial = tutorialFontMaterial;
         MeshRenderer subTextMr = subTextGo.GetComponent<MeshRenderer>();
         if (subTextMr != null) subTextMr.sortingOrder = 45;
-
-        // Apply Pixel Fonts
-        if (resolvedFont != null)
-        {
-            mainTextMesh.font = resolvedFont;
-            mainShadowMesh.font = resolvedFont;
-            subTextMesh.font = resolvedFont;
-            subShadowMesh.font = resolvedFont;
-
-            if (mainTextMr != null) mainTextMr.sharedMaterial = resolvedFont.material;
-            if (mainShadowMr != null) mainShadowMr.sharedMaterial = resolvedFont.material;
-            if (subTextMr != null) subTextMr.sharedMaterial = resolvedFont.material;
-            if (subShadowMr != null) subShadowMr.sharedMaterial = resolvedFont.material;
-        }
+        subTextMesh = subTmp;
+        subShadowGo = null;
+        subShadowMesh = null;
 
         floatingRoot.SetActive(false);
     }
@@ -422,12 +355,12 @@ public class BartenderTutorialManager : MonoBehaviour
         if (mainTextMesh == null)
         {
             Transform t = floatingRoot.transform.Find("MainText");
-            if (t != null) mainTextMesh = t.GetComponent<TextMesh>();
+            if (t != null) mainTextMesh = t.GetComponent<TMP_Text>();
         }
         if (mainShadowMesh == null)
         {
             Transform t = floatingRoot.transform.Find("MainShadow");
-            if (t != null) mainShadowMesh = t.GetComponent<TextMesh>();
+            if (t != null) mainShadowMesh = t.GetComponent<TMP_Text>();
         }
         if (subTextMesh == null)
         {
@@ -435,7 +368,7 @@ public class BartenderTutorialManager : MonoBehaviour
             if (t != null)
             {
                 subTextGo = t.gameObject;
-                subTextMesh = t.GetComponent<TextMesh>();
+                subTextMesh = t.GetComponent<TMP_Text>();
             }
         }
         if (subShadowMesh == null)
@@ -444,18 +377,30 @@ public class BartenderTutorialManager : MonoBehaviour
             if (t != null)
             {
                 subShadowGo = t.gameObject;
-                subShadowMesh = t.GetComponent<TextMesh>();
+                subShadowMesh = t.GetComponent<TMP_Text>();
             }
         }
 
         if (subTextGo == null && subTextMesh != null) subTextGo = subTextMesh.gameObject;
         if (subShadowGo == null && subShadowMesh != null) subShadowGo = subShadowMesh.gameObject;
 
+        ApplyTutorialFontIfMissing(mainTextMesh);
+        ApplyTutorialFontIfMissing(mainShadowMesh);
+        ApplyTutorialFontIfMissing(subTextMesh);
+        ApplyTutorialFontIfMissing(subShadowMesh);
+
         if (!hasCapturedBasePosition)
         {
             baseSceneLocalPos = floatingRoot.transform.localPosition;
             hasCapturedBasePosition = true;
         }
+    }
+
+    private void ApplyTutorialFontIfMissing(TMP_Text tmp)
+    {
+        if (tmp == null || tutorialFontAsset == null || tmp.font != null) return;
+        tmp.font = tutorialFontAsset;
+        if (tutorialFontMaterial != null) tmp.fontSharedMaterial = tutorialFontMaterial;
     }
 
     private void SetFloatingText(string mainText, string subText = "")

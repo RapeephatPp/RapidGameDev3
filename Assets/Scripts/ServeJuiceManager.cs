@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -56,8 +57,13 @@ public class ServeJuiceManager : MonoBehaviour
     [SerializeField] private Sprite[] sparkSprites;
 
     [Header("Font References (Optional)")]
-    [Tooltip("Custom font for floating serve/score popup numbers (e.g. m5x7). Leave null to use default font.")]
-    [SerializeField] private Font floatingScoreFont;
+    [Tooltip("TMP FontAsset for floating serve/score popups (e.g. TA GBA monothai_Mini SDF)")]
+    [SerializeField] private TMP_FontAsset floatingScoreFontAsset;
+    [Tooltip("TMP Material Preset for floating serve/score popups (e.g. TA GBA monothai_Mini SDF - Outline)")]
+    [SerializeField] private Material floatingScoreMaterial;
+
+    public TMP_FontAsset FloatingScoreFontAsset => floatingScoreFontAsset;
+    public Material FloatingScoreMaterial => floatingScoreMaterial;
 
     // Cached procedural assets
     private Sprite proceduralStarSprite;
@@ -281,44 +287,23 @@ public class ServeJuiceManager : MonoBehaviour
         GameObject textObj = new GameObject("ServeScorePopup");
         textObj.transform.position = worldPos;
 
-        // Shadow / Outline Text (Dark backing for high-contrast crisp readability)
-        GameObject shadowObj = new GameObject("Shadow");
-        shadowObj.transform.SetParent(textObj.transform, false);
-        shadowObj.transform.localPosition = new Vector3(0.035f, -0.035f, 0f);
-        TextMesh shadowMesh = shadowObj.AddComponent<TextMesh>();
-        shadowMesh.text = text;
-        shadowMesh.fontSize = 24;
-        shadowMesh.characterSize = 0.07f * scaleMultiplier;
-        shadowMesh.alignment = TextAlignment.Center;
-        shadowMesh.anchor = TextAnchor.MiddleCenter;
-        shadowMesh.color = new Color(0.05f, 0.05f, 0.08f, 0.9f);
-        MeshRenderer shadowMr = shadowObj.GetComponent<MeshRenderer>();
-        if (shadowMr != null) shadowMr.sortingOrder = 34;
-
-        // Foreground Main Text
-        TextMesh mainMesh = textObj.AddComponent<TextMesh>();
+        TextMeshPro mainMesh = textObj.AddComponent<TextMeshPro>();
         mainMesh.text = text;
-        mainMesh.fontSize = 24;
-        mainMesh.characterSize = 0.07f * scaleMultiplier;
-        mainMesh.alignment = TextAlignment.Center;
-        mainMesh.anchor = TextAnchor.MiddleCenter;
+        mainMesh.fontSize = 3.6f * scaleMultiplier;
+        mainMesh.alignment = TextAlignmentOptions.Center;
+        mainMesh.textWrappingMode = TextWrappingModes.NoWrap;
         mainMesh.color = color;
+        if (floatingScoreFontAsset != null) mainMesh.font = floatingScoreFontAsset;
+        if (floatingScoreMaterial != null) mainMesh.fontSharedMaterial = floatingScoreMaterial;
+
         MeshRenderer mainMr = textObj.GetComponent<MeshRenderer>();
         if (mainMr != null) mainMr.sortingOrder = 35;
 
-        if (floatingScoreFont != null)
-        {
-            shadowMesh.font = floatingScoreFont;
-            if (shadowMr != null) shadowMr.sharedMaterial = floatingScoreFont.material;
-            mainMesh.font = floatingScoreFont;
-            if (mainMr != null) mainMr.sharedMaterial = floatingScoreFont.material;
-        }
-
         // Animate floating text
-        StartCoroutine(AnimateFloatingTextRoutine(textObj, mainMesh, shadowMesh));
+        StartCoroutine(AnimateFloatingTextRoutine(textObj, mainMesh));
     }
 
-    private IEnumerator AnimateFloatingTextRoutine(GameObject root, TextMesh mainMesh, TextMesh shadowMesh)
+    private IEnumerator AnimateFloatingTextRoutine(GameObject root, TMP_Text mainMesh)
     {
         if (root == null) yield break;
 
@@ -328,7 +313,6 @@ public class ServeJuiceManager : MonoBehaviour
         Vector3 endPos = startPos + new Vector3(Random.Range(-0.15f, 0.15f), 1.15f, 0f);
 
         Color mainStartCol = mainMesh != null ? mainMesh.color : Color.white;
-        Color shadowStartCol = shadowMesh != null ? shadowMesh.color : Color.black;
 
         while (elapsed < duration)
         {
@@ -362,7 +346,6 @@ public class ServeJuiceManager : MonoBehaviour
                 float fadeT = (t - 0.58f) / 0.42f;
                 float alpha = Mathf.Lerp(1f, 0f, fadeT);
                 if (mainMesh != null) mainMesh.color = new Color(mainStartCol.r, mainStartCol.g, mainStartCol.b, alpha);
-                if (shadowMesh != null) shadowMesh.color = new Color(shadowStartCol.r, shadowStartCol.g, shadowStartCol.b, alpha * 0.9f);
             }
 
             yield return null;

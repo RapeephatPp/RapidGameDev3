@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -8,8 +9,7 @@ using UnityEngine;
 public class DineAndDashCustomerNPC : CustomerNPC
 {
     private GameObject thiefOverheadBadge;
-    private TextMesh thiefBadgeTextMesh;
-    private TextMesh thiefBadgeShadowMesh;
+    private TMP_Text thiefBadgeTextMesh;
     private Coroutine thiefSprintRoutine;
 
     public override CustomerArchetype Archetype => CustomerArchetype.DineAndDash;
@@ -116,28 +116,26 @@ public class DineAndDashCustomerNPC : CustomerNPC
         thiefOverheadBadge.transform.SetParent(transform, false);
         thiefOverheadBadge.transform.localPosition = new Vector3(0f, 1.85f, 0f);
 
-        GameObject shadowObj = new GameObject("Shadow");
-        shadowObj.transform.SetParent(thiefOverheadBadge.transform, false);
-        shadowObj.transform.localPosition = new Vector3(0.035f, -0.035f, 0f);
-        thiefBadgeShadowMesh = shadowObj.AddComponent<TextMesh>();
-        thiefBadgeShadowMesh.text = $"💰 ${pendingDrinkPrice}";
-        thiefBadgeShadowMesh.fontSize = 24;
-        thiefBadgeShadowMesh.characterSize = 0.065f;
-        thiefBadgeShadowMesh.alignment = TextAlignment.Center;
-        thiefBadgeShadowMesh.anchor = TextAnchor.MiddleCenter;
-        thiefBadgeShadowMesh.color = new Color(0.05f, 0.05f, 0.08f, 0.95f);
-        MeshRenderer shadowMr = shadowObj.GetComponent<MeshRenderer>();
-        if (shadowMr != null) shadowMr.sortingOrder = 41;
-
-        thiefBadgeTextMesh = thiefOverheadBadge.AddComponent<TextMesh>();
-        thiefBadgeTextMesh.text = $"💰 ${pendingDrinkPrice}";
-        thiefBadgeTextMesh.fontSize = 24;
-        thiefBadgeTextMesh.characterSize = 0.065f;
-        thiefBadgeTextMesh.alignment = TextAlignment.Center;
-        thiefBadgeTextMesh.anchor = TextAnchor.MiddleCenter;
-        thiefBadgeTextMesh.color = new Color(1f, 0.88f, 0.25f);
+        TextMeshPro tmp = thiefOverheadBadge.AddComponent<TextMeshPro>();
+        tmp.text = $"${pendingDrinkPrice}";
+        tmp.fontSize = 3.6f;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.color = new Color(1f, 0.88f, 0.25f);
+        if (ServeJuiceManager.Instance != null)
+        {
+            if (ServeJuiceManager.Instance.FloatingScoreFontAsset != null)
+            {
+                tmp.font = ServeJuiceManager.Instance.FloatingScoreFontAsset;
+            }
+            if (ServeJuiceManager.Instance.FloatingScoreMaterial != null)
+            {
+                tmp.fontSharedMaterial = ServeJuiceManager.Instance.FloatingScoreMaterial;
+            }
+        }
         MeshRenderer mainMr = thiefOverheadBadge.GetComponent<MeshRenderer>();
         if (mainMr != null) mainMr.sortingOrder = 42;
+        thiefBadgeTextMesh = tmp;
     }
 
     private void HideThiefOverheadIndicator()
@@ -153,7 +151,6 @@ public class DineAndDashCustomerNPC : CustomerNPC
             Destroy(thiefOverheadBadge);
             thiefOverheadBadge = null;
             thiefBadgeTextMesh = null;
-            thiefBadgeShadowMesh = null;
         }
     }
 

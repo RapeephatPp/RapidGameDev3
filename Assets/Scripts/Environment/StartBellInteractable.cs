@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -54,17 +56,21 @@ public class StartBellInteractable : MonoBehaviour
     [Header("Floating Text References (Assignable in Inspector)")]
     [Tooltip("Root GameObject of the floating 3D text (e.g. FloatingText)")]
     [SerializeField] private GameObject floatingTextRoot;
-    [Tooltip("Main prompt text mesh (e.g. MainText)")]
-    [SerializeField] private TextMesh mainTextMesh;
-    [Tooltip("Main prompt shadow text mesh (e.g. MainShadow)")]
-    [SerializeField] private TextMesh mainShadowMesh;
-    [Tooltip("Sub prompt text mesh (e.g. SubText)")]
-    [SerializeField] private TextMesh subTextMesh;
-    [Tooltip("Sub prompt shadow text mesh (e.g. SubShadow)")]
-    [SerializeField] private TextMesh subShadowMesh;
+    [Tooltip("Optional interact key icon SpriteRenderer (e.g. child 'E' using Emoji sprite)")]
+    [SerializeField] private SpriteRenderer promptIconRenderer;
+    [Tooltip("Optional 1px pixel outline SpriteRenderers (children of promptIconRenderer)")]
+    [SerializeField] private SpriteRenderer[] promptIconOutlineRenderers;
+    [Tooltip("Main prompt TMP text (e.g. MainText)")]
+    [SerializeField] private TMP_Text mainTextMesh;
+    [Tooltip("Main prompt shadow TMP text (optional)")]
+    [SerializeField] private TMP_Text mainShadowMesh;
+    [Tooltip("Sub prompt TMP text (e.g. SubText)")]
+    [SerializeField] private TMP_Text subTextMesh;
+    [Tooltip("Sub prompt shadow TMP text (optional)")]
+    [SerializeField] private TMP_Text subShadowMesh;
 
     [Header("Floating Text Content")]
-    [SerializeField] private string mainTextString = "[E] RING BELL";
+    [SerializeField] private string mainTextString = "RING BELL";
     [SerializeField] private string subTextString = "Open Saloon Doors";
 
     [Header("Colliders (Optional Inspector Overrides)")]
@@ -82,6 +88,8 @@ public class StartBellInteractable : MonoBehaviour
     private Vector3 baseLocalScale = Vector3.one;
     private Vector3 floatingTextBaseLocalPos = Vector3.zero;
 
+    private Color promptIconBaseColor = Color.white;
+    private Color[] promptIconOutlineBaseColors;
     private Color mainTextBaseColor = new Color(1.0f, 0.88f, 0.35f, 1f);
     private Color mainShadowBaseColor = new Color(0.08f, 0.05f, 0.03f, 0.92f);
     private Color subTextBaseColor = new Color(0.92f, 0.90f, 0.82f, 1f);
@@ -283,6 +291,7 @@ public class StartBellInteractable : MonoBehaviour
         if (floatingTextRoot == null)
         {
             Transform existing = transform.Find("FloatingText");
+            if (existing == null) existing = transform.Find("SideTextRoot");
             if (existing != null)
             {
                 floatingTextRoot = existing.gameObject;
@@ -293,29 +302,57 @@ public class StartBellInteractable : MonoBehaviour
         {
             floatingTextBaseLocalPos = floatingTextRoot.transform.localPosition;
 
+            if (promptIconRenderer == null)
+            {
+                Transform iconTr = floatingTextRoot.transform.Find("E");
+                if (iconTr != null) promptIconRenderer = iconTr.GetComponent<SpriteRenderer>();
+            }
+            if (promptIconRenderer != null && (promptIconOutlineRenderers == null || promptIconOutlineRenderers.Length == 0))
+            {
+                SpriteRenderer[] childRenderers = promptIconRenderer.GetComponentsInChildren<SpriteRenderer>(true);
+                List<SpriteRenderer> outlines = new List<SpriteRenderer>();
+                for (int i = 0; i < childRenderers.Length; i++)
+                {
+                    if (childRenderers[i] != null && childRenderers[i] != promptIconRenderer)
+                    {
+                        outlines.Add(childRenderers[i]);
+                    }
+                }
+                promptIconOutlineRenderers = outlines.ToArray();
+            }
             if (mainTextMesh == null)
             {
                 Transform mt = floatingTextRoot.transform.Find("MainText");
-                if (mt != null) mainTextMesh = mt.GetComponent<TextMesh>();
+                if (mt != null) mainTextMesh = mt.GetComponent<TMP_Text>();
             }
             if (mainShadowMesh == null)
             {
                 Transform ms = floatingTextRoot.transform.Find("MainShadow");
-                if (ms != null) mainShadowMesh = ms.GetComponent<TextMesh>();
+                if (ms != null) mainShadowMesh = ms.GetComponent<TMP_Text>();
             }
             if (subTextMesh == null)
             {
                 Transform st = floatingTextRoot.transform.Find("SubText");
-                if (st != null) subTextMesh = st.GetComponent<TextMesh>();
+                if (st != null) subTextMesh = st.GetComponent<TMP_Text>();
             }
             if (subShadowMesh == null)
             {
                 Transform ss = floatingTextRoot.transform.Find("SubShadow");
-                if (ss != null) subShadowMesh = ss.GetComponent<TextMesh>();
+                if (ss != null) subShadowMesh = ss.GetComponent<TMP_Text>();
             }
 
             if (!baseColorsCaptured)
             {
+                if (promptIconRenderer != null && promptIconRenderer.color.a > 0.05f) promptIconBaseColor = promptIconRenderer.color;
+                if (promptIconOutlineRenderers != null && promptIconOutlineRenderers.Length > 0)
+                {
+                    promptIconOutlineBaseColors = new Color[promptIconOutlineRenderers.Length];
+                    for (int i = 0; i < promptIconOutlineRenderers.Length; i++)
+                    {
+                        SpriteRenderer outlineSr = promptIconOutlineRenderers[i];
+                        promptIconOutlineBaseColors[i] = (outlineSr != null && outlineSr.color.a > 0.05f) ? outlineSr.color : Color.white;
+                    }
+                }
                 if (mainTextMesh != null && mainTextMesh.color.a > 0.05f) mainTextBaseColor = mainTextMesh.color;
                 if (mainShadowMesh != null && mainShadowMesh.color.a > 0.05f) mainShadowBaseColor = mainShadowMesh.color;
                 if (subTextMesh != null && subTextMesh.color.a > 0.05f) subTextBaseColor = subTextMesh.color;
@@ -323,6 +360,8 @@ public class StartBellInteractable : MonoBehaviour
                 baseColorsCaptured = true;
             }
         }
+
+        SyncPromptIconOutlines();
 
         if (bellHitCollider == null)
         {
@@ -334,6 +373,29 @@ public class StartBellInteractable : MonoBehaviour
         {
             Transform iz = transform.Find("InteractZone");
             if (iz != null) interactZoneCollider = iz.GetComponent<BoxCollider2D>();
+        }
+    }
+
+    private void SyncPromptIconOutlines()
+    {
+        if (promptIconRenderer == null || promptIconOutlineRenderers == null) return;
+
+        Sprite iconSprite = promptIconRenderer.sprite;
+        bool flipX = promptIconRenderer.flipX;
+        bool flipY = promptIconRenderer.flipY;
+        int sortingLayerID = promptIconRenderer.sortingLayerID;
+        int outlineOrder = promptIconRenderer.sortingOrder - 1;
+
+        for (int i = 0; i < promptIconOutlineRenderers.Length; i++)
+        {
+            SpriteRenderer outlineSr = promptIconOutlineRenderers[i];
+            if (outlineSr == null) continue;
+
+            outlineSr.sprite = iconSprite;
+            outlineSr.flipX = flipX;
+            outlineSr.flipY = flipY;
+            outlineSr.sortingLayerID = sortingLayerID;
+            outlineSr.sortingOrder = outlineOrder;
         }
     }
 
@@ -359,42 +421,31 @@ public class StartBellInteractable : MonoBehaviour
                 floatingTextRoot.transform.SetParent(transform, false);
                 floatingTextRoot.transform.localPosition = new Vector3(0f, 0.85f, 0f);
 
-                // Fallback TextMesh components
+                // Fallback TextMeshPro components
                 GameObject mt = new GameObject("MainText");
                 mt.transform.SetParent(floatingTextRoot.transform, false);
                 mt.transform.localPosition = Vector3.zero;
-                mainTextMesh = mt.AddComponent<TextMesh>();
-                mainTextMesh.fontSize = 28;
-                mainTextMesh.characterSize = 0.065f;
-                mainTextMesh.alignment = TextAlignment.Center;
-                mainTextMesh.anchor = TextAnchor.MiddleCenter;
-
-                GameObject ms = new GameObject("MainShadow");
-                ms.transform.SetParent(floatingTextRoot.transform, false);
-                ms.transform.localPosition = new Vector3(0.035f, -0.035f, 0.01f);
-                mainShadowMesh = ms.AddComponent<TextMesh>();
-                mainShadowMesh.fontSize = 28;
-                mainShadowMesh.characterSize = 0.065f;
-                mainShadowMesh.alignment = TextAlignment.Center;
-                mainShadowMesh.anchor = TextAnchor.MiddleCenter;
+                TextMeshPro mainTmp = mt.AddComponent<TextMeshPro>();
+                mainTmp.fontSize = 3.85f;
+                mainTmp.alignment = TextAlignmentOptions.Center;
+                mainTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                MeshRenderer mainMr = mt.GetComponent<MeshRenderer>();
+                if (mainMr != null) mainMr.sortingOrder = 45;
+                mainTextMesh = mainTmp;
 
                 GameObject st = new GameObject("SubText");
                 st.transform.SetParent(floatingTextRoot.transform, false);
                 st.transform.localPosition = new Vector3(0f, -0.45f, 0f);
-                subTextMesh = st.AddComponent<TextMesh>();
-                subTextMesh.fontSize = 20;
-                subTextMesh.characterSize = 0.05f;
-                subTextMesh.alignment = TextAlignment.Center;
-                subTextMesh.anchor = TextAnchor.MiddleCenter;
+                TextMeshPro subTmp = st.AddComponent<TextMeshPro>();
+                subTmp.fontSize = 3.0f;
+                subTmp.alignment = TextAlignmentOptions.Center;
+                subTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                MeshRenderer subMr = st.GetComponent<MeshRenderer>();
+                if (subMr != null) subMr.sortingOrder = 45;
+                subTextMesh = subTmp;
 
-                GameObject ss = new GameObject("SubShadow");
-                ss.transform.SetParent(floatingTextRoot.transform, false);
-                ss.transform.localPosition = new Vector3(0.025f, -0.475f, 0.01f);
-                subShadowMesh = ss.AddComponent<TextMesh>();
-                subShadowMesh.fontSize = 20;
-                subShadowMesh.characterSize = 0.05f;
-                subShadowMesh.alignment = TextAlignment.Center;
-                subShadowMesh.anchor = TextAnchor.MiddleCenter;
+                mainShadowMesh = null;
+                subShadowMesh = null;
             }
 
             AutoFindReferences();
@@ -407,7 +458,7 @@ public class StartBellInteractable : MonoBehaviour
     [ContextMenu("Apply Text Strings To Meshes")]
     public void ApplyTextStrings()
     {
-        string mainStr = !string.IsNullOrEmpty(mainTextString) ? mainTextString : "[E] RING BELL";
+        string mainStr = !string.IsNullOrEmpty(mainTextString) ? mainTextString : "RING BELL";
         string subStr = !string.IsNullOrEmpty(subTextString) ? subTextString : "Open Saloon Doors";
 
         if (mainTextMesh != null) mainTextMesh.text = mainStr;
@@ -642,6 +693,29 @@ public class StartBellInteractable : MonoBehaviour
 
     private void SetTextAlpha(float alpha)
     {
+        if (promptIconRenderer != null)
+        {
+            promptIconRenderer.color = new Color(
+                promptIconBaseColor.r,
+                promptIconBaseColor.g,
+                promptIconBaseColor.b,
+                promptIconBaseColor.a * alpha);
+            promptIconRenderer.enabled = alpha > 0.005f;
+        }
+        if (promptIconOutlineRenderers != null)
+        {
+            for (int i = 0; i < promptIconOutlineRenderers.Length; i++)
+            {
+                SpriteRenderer outlineSr = promptIconOutlineRenderers[i];
+                if (outlineSr == null) continue;
+
+                Color baseCol = (promptIconOutlineBaseColors != null && i < promptIconOutlineBaseColors.Length)
+                    ? promptIconOutlineBaseColors[i]
+                    : Color.white;
+                outlineSr.color = new Color(baseCol.r, baseCol.g, baseCol.b, baseCol.a * alpha);
+                outlineSr.enabled = alpha > 0.005f;
+            }
+        }
         if (mainTextMesh != null)
         {
             mainTextMesh.color = new Color(mainTextBaseColor.r, mainTextBaseColor.g, mainTextBaseColor.b, mainTextBaseColor.a * alpha);
