@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13b356d0a251dda47aa0cc7027dc04b9, type: 3}
+  m_Name: LocalizationConfig
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizationConfig
+  csvFile: {fileID: 4900000, guid: fe33f5d09d5c7d14383f0b2edfaefe38, type: 3}
+  defaultLanguage: 0
+  thaiFont: {fileID: 11400000, guid: d9b11874653120044b596f953ecb855a, type: 2}
+  thaiMiniFont: {fileID: 11400000, guid: ff193b3d528bad048a8fccd82120ba98, type: 2}
+  thaiDefaultMaterial: {fileID: 0}
+  defaultThaiFontScale: 1

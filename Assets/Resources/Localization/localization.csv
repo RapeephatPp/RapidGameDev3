@@ -1,0 +1,16 @@
+﻿Key,EN,TH
+menu.play,Play,เล่นเกม
+menu.new_game,New Game,เริ่มเกมใหม่
+menu.continue,Continue,เล่นต่อ
+menu.continue_info,Day {0}  ·  ${1},วันที่ {0}  ·  ${1}
+menu.setting,Setting,ตั้งค่า
+menu.quit,Quit,ออกเกม
+menu.confirm_title,Start New Game?,เริ่มเกมใหม่หรือไม่?
+menu.confirm_body,"Your saved run progress will be lost.\nStart a fresh run anyway?","ความคืบหน้าเซฟเดิมจะถูกลบทั้งหมด\nต้องการเริ่มเกมใหม่หรือไม่?"
+menu.yes,Yes,ใช่
+menu.cancel,Cancel,ยกเลิก
+settings.volume,- Volume,- ระดับเสียง
+settings.language,- Language,- ภาษา
+settings.language_value,English,ภาษาไทย
+pause.resume,Resume,เล่นต่อ
+pause.main_menu,Main Menu,หน้าหลัก

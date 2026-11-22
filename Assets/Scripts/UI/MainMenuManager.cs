@@ -40,6 +40,57 @@ public class MainMenuManager : MonoBehaviour
     private bool isSettingsOpen = false;
     private bool isConfirmOpen = false;
     private bool isLoadingScene = false;
+    private LocalizedTMPText playNewGameLocalized;
+    private LocalizedTMPText continueInfoLocalized;
+    private LocalizationManager.CachedTMPFontState playLabelFontState;
+    private LocalizationManager.CachedTMPFontState continueInfoFontState;
+
+    private void Awake()
+    {
+        CacheLocalizedLabels();
+    }
+
+    private void OnEnable()
+    {
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void OnDisable()
+    {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        RefreshSaveMenuState();
+    }
+
+    private void CacheLocalizedLabels()
+    {
+        if (playNewGameButtonLabel != null)
+        {
+            if (playNewGameLocalized == null)
+            {
+                playNewGameLocalized = playNewGameButtonLabel.GetComponent<LocalizedTMPText>();
+            }
+            if (!playLabelFontState.captured)
+            {
+                playLabelFontState = LocalizationManager.CachedTMPFontState.Capture(playNewGameButtonLabel);
+            }
+        }
+
+        if (continueInfoLabel != null)
+        {
+            if (continueInfoLocalized == null)
+            {
+                continueInfoLocalized = continueInfoLabel.GetComponent<LocalizedTMPText>();
+            }
+            if (!continueInfoFontState.captured)
+            {
+                continueInfoFontState = LocalizationManager.CachedTMPFontState.Capture(continueInfoLabel);
+            }
+        }
+    }
 
     void Start()
     {
@@ -87,15 +138,35 @@ public class MainMenuManager : MonoBehaviour
 
         if (playNewGameButtonLabel != null)
         {
-            playNewGameButtonLabel.text = hasSave ? hasSaveNewGameText : noSavePlayText;
+            CacheLocalizedLabels();
+            string key = hasSave ? "menu.new_game" : "menu.play";
+            string fallback = hasSave ? hasSaveNewGameText : noSavePlayText;
+            if (playNewGameLocalized != null)
+            {
+                playNewGameLocalized.SetKey(key, fallback);
+            }
+            else
+            {
+                playNewGameButtonLabel.text = LocalizationManager.Get(key, fallback);
+                LocalizationManager.ApplyFontStyle(playNewGameButtonLabel, in playLabelFontState);
+            }
         }
 
         if (continueInfoLabel != null)
         {
             if (hasSave)
             {
+                CacheLocalizedLabels();
                 GameSaveSystem.RunSaveData data = GameSaveSystem.Load();
-                continueInfoLabel.text = $"Day {data.currentDay}  ·  ${data.cumulativeBank}";
+                if (continueInfoLocalized != null)
+                {
+                    continueInfoLocalized.SetFormatted("menu.continue_info", "Day {0}  ·  ${1}", data.currentDay, data.cumulativeBank);
+                }
+                else
+                {
+                    continueInfoLabel.text = LocalizationManager.FormatWithFallback("menu.continue_info", "Day {0}  ·  ${1}", data.currentDay, data.cumulativeBank);
+                    LocalizationManager.ApplyFontStyle(continueInfoLabel, in continueInfoFontState);
+                }
                 continueInfoLabel.gameObject.SetActive(true);
             }
             else
@@ -311,6 +382,11 @@ public class MainMenuManager : MonoBehaviour
         confirmNewGamePanel = confirmPanel;
         confirmYesButton = yesBtn;
         confirmCancelButton = cancelBtn;
+        playNewGameLocalized = null;
+        continueInfoLocalized = null;
+        playLabelFontState = default;
+        continueInfoFontState = default;
+        CacheLocalizedLabels();
     }
 
     private static Vector3 CaptureRestScale(RectTransform panel)
