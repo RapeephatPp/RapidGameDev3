@@ -59,6 +59,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     private Vector2 baseAnchoredPos;
     private Vector3 baseScale = Vector3.one;
     private bool baseCaptured = false;
+    private float baseEulerZ = 0f;
 
     private bool isHovered = false;
     private bool isPressed = false;
@@ -111,6 +112,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         {
             baseScale = rectTransform.localScale.sqrMagnitude > 0.01f ? rectTransform.localScale : Vector3.one;
             baseAnchoredPos = rectTransform.anchoredPosition;
+            baseEulerZ = NormalizeSignedAngle(rectTransform.localEulerAngles.z);
             baseCaptured = true;
         }
     }
@@ -125,6 +127,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         if (rectTransform != null && !baseCaptured)
         {
             baseAnchoredPos = rectTransform.anchoredPosition;
+            baseEulerZ = NormalizeSignedAngle(rectTransform.localEulerAngles.z);
             baseCaptured = true;
         }
 
@@ -142,6 +145,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         if (rectTransform != null && !baseCaptured)
         {
             baseAnchoredPos = rectTransform.anchoredPosition;
+            baseEulerZ = NormalizeSignedAngle(rectTransform.localEulerAngles.z);
             baseCaptured = true;
         }
         if (restScale.sqrMagnitude > 0.01f)
@@ -401,6 +405,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
     public void OnBeginDrag(PointerEventData eventData)
     {
         if (ExternalAnimationLock) return;
+        if (SaloonShopUI.Instance == null || !SaloonShopUI.Instance.IsOpen) return;
         isDragging = true;
         scaleVelocity += 0.35f;
     }
@@ -426,7 +431,7 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         if (Mathf.Abs(dragDistanceX) >= SWIPE_REROLL_THRESHOLD)
         {
             dragDistanceX = 0f;
-            if (SaloonShopUI.Instance != null)
+            if (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen)
             {
                 SaloonShopUI.Instance.RerollCards();
             }
@@ -569,17 +574,20 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
             // Idle vertical float
             float bobY = Mathf.Sin(t * idleBobFrequency) * idleBobAmplitude * (1f - hoverBlend * 0.4f);
 
+            Quaternion baseRot = Quaternion.Euler(0f, 0f, baseEulerZ);
             if (baseCaptured)
             {
-                // Card stays strictly pinned at base center position - no displacement from swipe
-                rectTransform.anchoredPosition = baseAnchoredPos + new Vector2(shakeOffsetX, bobY);
+                // Rotate bob/shake offset by baseEulerZ so it stays screen-aligned inside rotated parents (e.g. CardInfoHUD +90 deg)
+                Vector3 localOffset = baseRot * new Vector3(shakeOffsetX, bobY, 0f);
+                rectTransform.anchoredPosition = baseAnchoredPos + new Vector2(localOffset.x, localOffset.y);
             }
 
-            rectTransform.localEulerAngles = new Vector3(
+            Quaternion tiltRot = Quaternion.Euler(
                 currentTiltEuler.x,
                 currentTiltEuler.y + dragYaw,
                 currentTiltEuler.z + shakeRoll + dragRoll
             );
+            rectTransform.localRotation = baseRot * tiltRot;
 
             // Subtle squash/stretch coupling from velocity
             float stretch = Mathf.Clamp(scaleVelocity * 0.025f, -0.06f, 0.06f);
@@ -667,5 +675,13 @@ public class UICardInteractiveFeel : MonoBehaviour, IPointerEnterHandler, IPoint
         }
         mat.SetFloat(FlashAmountId, flashNorm);
         mat.SetColor(FlashColorId, currentFlashColor);
+    }
+
+    private static float NormalizeSignedAngle(float z)
+    {
+        z %= 360f;
+        if (z > 180f) z -= 360f;
+        else if (z < -180f) z += 360f;
+        return z;
     }
 }

@@ -38,6 +38,23 @@ public class CashVaultHUDUI : MonoBehaviour
 
     public static CashVaultHUDUI Instance { get; private set; }
     public bool HandlesVaultText => isActiveAndEnabled && vaultCurrentText != null;
+    public bool IsVaultRolling
+    {
+        get
+        {
+            for (int col = 0; col < MaxDigits; col++)
+            {
+                if (reels[col].totalSteps > 0) return true;
+            }
+            return false;
+        }
+    }
+
+    [Header("Mode")]
+    [Tooltip("Enable only on the main HUD_TopRight CashVault. Disable on secondary panels like CardPanel.")]
+    [SerializeField] private bool isPrimaryHUD = true;
+    [Tooltip("Enable on panels that remain open while Time.timeScale == 0 (e.g. CardPanel).")]
+    [SerializeField] private bool useUnscaledTime = false;
 
     [Header("Vault Slot Reel (Dual-Layer TMP in RectMask2D)")]
     [SerializeField] private TMP_Text vaultCurrentText;
@@ -111,7 +128,10 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private void Awake()
     {
-        Instance = this;
+        if (isPrimaryHUD)
+        {
+            Instance = this;
+        }
 
         if (vaultCurrentText != null)
         {
@@ -145,14 +165,27 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private void OnEnable()
     {
-        Instance = this;
+        if (isPrimaryHUD)
+        {
+            Instance = this;
+        }
         lastCurrentText = null;
         lastIncomingText = null;
         forceMeshReapply = true;
+
+        if (!isPrimaryHUD && DayManager.Instance != null)
+        {
+            SyncFromCurrentBankImmediate();
+        }
     }
 
     private void Start()
     {
+        if (isPrimaryHUD && Instance == null)
+        {
+            Instance = this;
+        }
+
         if (DayManager.Instance != null)
         {
             if (!cashInitialized)
@@ -181,9 +214,10 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+        if (PauseMenu.GameIsPaused) return;
+        if (!useUnscaledTime && Time.timeScale <= 0f) return;
 
-        float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        float dt = Mathf.Min(useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime, 0.05f);
         UpdateVaultReels(dt);
         UpdateBillPrinter(dt);
     }
@@ -196,6 +230,8 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private void HandleEarningsUpdated(int walletCash, int cycleQuota, int delta)
     {
+        if (!isPrimaryHUD && !isActiveAndEnabled) return;
+
         if (!cashInitialized)
         {
             cashInitialized = true;
@@ -215,6 +251,38 @@ public class CashVaultHUDUI : MonoBehaviour
         {
             StartRollTo(walletCash, delta);
         }
+    }
+
+    public void ConfigureForSecondaryOverlay(bool unscaledTime = true)
+    {
+        isPrimaryHUD = false;
+        useUnscaledTime = unscaledTime;
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    public void SyncFromCurrentBankImmediate()
+    {
+        if (DayManager.Instance == null) return;
+        cashInitialized = true;
+        int bank = DayManager.Instance.CumulativeBank;
+        int quota = DayManager.Instance.CurrentCycleQuota;
+        goalMetCelebratedThisDay = quota > 0 && bank >= quota;
+        if (!slotCentersCaptured)
+        {
+            CaptureSlotCenters();
+        }
+        SetVaultValueImmediate(bank);
+    }
+
+    public void TriggerWarningFeedback()
+    {
+        cashFlashColor = lossFlashColor;
+        cashFlashTimer = flashDuration;
+        vaultShakeTimer = 0.30f;
+        forceMeshReapply = true;
     }
 
     private void SetVaultValueImmediate(int cash)

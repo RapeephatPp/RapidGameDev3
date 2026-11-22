@@ -12,6 +12,7 @@ using UnityEngine.InputSystem;
 public class ContractBoardInteractable : MonoBehaviour
 {
     [Header("Interaction Settings")]
+    [SerializeField] private bool allowInspectOpen = false;
     [Tooltip("How long player must hold [E] to open the inspector (seconds)")]
     [SerializeField] private float holdDuration = 0.40f;
     [Tooltip("BoxCollider2D offset for interaction zone")]
@@ -323,7 +324,7 @@ public class ContractBoardInteractable : MonoBehaviour
         }
 
         // 5. Input processing: Require Hold [E] when contract is active, disallow when none
-        if (isNearby)
+        if (allowInspectOpen && isNearby)
         {
             bool interactPressed = CheckInteractPressed();
             bool interactHeld = CheckInteractHeld();
@@ -393,7 +394,12 @@ public class ContractBoardInteractable : MonoBehaviour
 
         if (contract != null)
         {
-            if (holdProgress > 0.02f)
+            if (!allowInspectOpen)
+            {
+                subStr = string.Empty;
+                subCol = subPromptWhite;
+            }
+            else if (holdProgress > 0.02f)
             {
                 // Animated hold charge gauge: [■■■□□]
                 int totalBars = 5;

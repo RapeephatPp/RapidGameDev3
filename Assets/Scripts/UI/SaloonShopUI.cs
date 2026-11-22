@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -9,13 +10,13 @@ public class ShopCardUIElement
 {
     public GameObject cardRoot;
     public Image cardBg;
-    public Text titleText;
-    public Text iconText;
+    public TMP_Text titleText;
+    public TMP_Text iconText;
     public Image iconImage;
-    public Text descText;
-    public Text priceText;
+    public TMP_Text descText;
+    public TMP_Text priceText;
     public Button buyButton;
-    public Text buyButtonText;
+    public TMP_Text buyButtonText;
     public GameObject ownedBadge;
 
     public UpgradeCardData boundCard;
@@ -57,11 +58,6 @@ public class SaloonShopUI : MonoBehaviour
         return shop;
     }
 
-    [Header("Fonts")]
-    [SerializeField] private Font titlePixelFont;
-    [SerializeField] private Font bodyPixelFont;
-    [SerializeField] private bool overrideExistingFonts = false;
-
     [Header("Sprites")]
     [SerializeField] private Sprite cardBackgroundSprite;
 
@@ -71,13 +67,14 @@ public class SaloonShopUI : MonoBehaviour
 
     [Header("Bindings")]
     [SerializeField] private GameObject shopPanel;
-    [SerializeField] private Text titleLabel;
-    [SerializeField] private Text vaultLabel;
-    [SerializeField] private Text noticeLabel;
+    [SerializeField] private TMP_Text titleLabel;
+    [SerializeField] private TMP_Text vaultLabel;
+    [SerializeField] private CashVaultHUDUI shopVaultUI;
+    [SerializeField] private TMP_Text noticeLabel;
     [SerializeField] private Button nextDayButton;
-    [SerializeField] private Text nextDayButtonText;
+    [SerializeField] private TMP_Text nextDayButtonText;
     [SerializeField] private Button rerollButton;
-    [SerializeField] private Text rerollButtonText;
+    [SerializeField] private TMP_Text rerollButtonText;
     [SerializeField] private ShopCardUIElement[] cardElements = new ShopCardUIElement[3];
 
     [Header("Shop Vignette Settings (Adjust in Inspector)")]
@@ -107,8 +104,11 @@ public class SaloonShopUI : MonoBehaviour
     private static Sprite s_SharedShopVignetteSprite;
 
     [Header("Animation Containers & Settings")]
-    [SerializeField] private RectTransform topContainer;    // สำหรับใส่ TopContainer
-    [SerializeField] private RectTransform bottomContainer; // สำหรับใส่ BottomContainer
+    [SerializeField] private Image shopBackgroundImage;       // สำหรับใส่ CardPanel/BG
+    [SerializeField] private RectTransform topContainer;      // สำหรับใส่ TopContainer
+    [SerializeField] private RectTransform bottomContainer;   // สำหรับใส่ BottomContainer
+    [SerializeField] private RectTransform vaultContainer;    // สำหรับใส่ CardPanel/CashVault
+    [SerializeField] private RectTransform priceTagRect;      // สำหรับใส่ CardPanel/TagBadge
     [SerializeField] private float slideDuration = 0.55f;
     [SerializeField] private float springOvershoot = 1.15f;
     [SerializeField] private float cardDropTiltAngle = 6.5f;
@@ -118,6 +118,16 @@ public class SaloonShopUI : MonoBehaviour
     private Vector2 bottomRestPos = Vector2.zero;
     private Vector3 cardRestScale = new Vector3(1.82324f, 1.82324f, 0.91162f);
     private bool restPositionsCached = false;
+    private Color bgRestColor = Color.white;
+    private bool bgRestColorCached = false;
+    private Vector2 vaultRestPos = Vector2.zero;
+    private bool vaultRestCached = false;
+    private Vector2 priceTagRestPos = Vector2.zero;
+    private float priceTagRestRotZ = 0f;
+    private Vector3 priceTagRestScale = Vector3.one;
+    private bool priceTagRestCached = false;
+    private Color priceTagAffordableColor = new Color(0.313f, 0.706f, 0f, 1f);
+    private bool priceTagColorCached = false;
 
     [Header("Card Layout Alignment (Optional Offsets)")]
 #pragma warning disable CS0414
@@ -160,12 +170,14 @@ public class SaloonShopUI : MonoBehaviour
             return;
         }
 
-        ResolvePixelFonts();
         ResolveCardSprite();
         EnsureUIComponents();
+        if (shopVaultUI != null)
+        {
+            shopVaultUI.ConfigureForSecondaryOverlay(true);
+        }
         CacheRestPositionsIfNeeded();
         SetupVignetteImage();
-        ApplyFonts();
 
         if (shopPanel != null)
         {
@@ -185,33 +197,6 @@ public class SaloonShopUI : MonoBehaviour
         if (_instance == this) _instance = null;
     }
 
-    private void ResolvePixelFonts()
-    {
-        if (titlePixelFont == null || bodyPixelFont == null)
-        {
-            Font[] allFonts = Resources.FindObjectsOfTypeAll<Font>();
-            for (int i = 0; i < allFonts.Length; i++)
-            {
-                if (allFonts[i] == null) continue;
-
-                if (titlePixelFont == null && allFonts[i].name.Contains("Abaddon"))
-                {
-                    titlePixelFont = allFonts[i];
-                }
-                if (bodyPixelFont == null && allFonts[i].name.Contains("m5x7"))
-                {
-                    bodyPixelFont = allFonts[i];
-                }
-            }
-
-            if (titlePixelFont == null) titlePixelFont = bodyPixelFont;
-            if (bodyPixelFont == null) bodyPixelFont = titlePixelFont;
-        }
-
-        MakeFontPixelCrisp(titlePixelFont);
-        MakeFontPixelCrisp(bodyPixelFont);
-    }
-
     private void ResolveCardSprite()
     {
         if (cardBackgroundSprite == null)
@@ -226,14 +211,6 @@ public class SaloonShopUI : MonoBehaviour
                     break;
                 }
             }
-        }
-    }
-
-    public static void MakeFontPixelCrisp(Font font)
-    {
-        if (font != null && font.material != null && font.material.mainTexture != null)
-        {
-            font.material.mainTexture.filterMode = FilterMode.Point;
         }
     }
 
@@ -436,7 +413,6 @@ public class SaloonShopUI : MonoBehaviour
         CacheRestPositionsIfNeeded();
         SetupVignetteImage();
         ApplyVignetteSiblingIndex();
-        ApplyFonts();
 
         if (DayManager.Instance != null && currentDisplayDay <= 1)
         {
@@ -460,6 +436,11 @@ public class SaloonShopUI : MonoBehaviour
             nextDayButton.onClick.AddListener(StartWithoutContract);
         }
 
+        if (shopVaultUI != null)
+        {
+            shopVaultUI.ConfigureForSecondaryOverlay(true);
+        }
+
         if (shopPanel != null)
         {
             shopPanel.SetActive(true);
@@ -472,26 +453,73 @@ public class SaloonShopUI : MonoBehaviour
 
         RollCards();
         UpdateVaultDisplay();
+        if (shopVaultUI != null)
+        {
+            shopVaultUI.SyncFromCurrentBankImmediate();
+        }
 
         // เริ่มแอนิเมชันสไลด์เข้า
         if (slideRoutine != null) StopCoroutine(slideRoutine);
         slideRoutine = StartCoroutine(SlideUIIn());
     }
 
+    private RectTransform GetVaultContainerRect()
+    {
+        if (vaultContainer != null) return vaultContainer;
+        return shopVaultUI != null ? shopVaultUI.GetComponent<RectTransform>() : null;
+    }
+
+    private static float NormalizeSignedAngle(float z)
+    {
+        z %= 360f;
+        if (z > 180f) z -= 360f;
+        else if (z < -180f) z += 360f;
+        return z;
+    }
+
     private void CacheRestPositionsIfNeeded()
     {
-        if (restPositionsCached) return;
-        if (topContainer != null) topRestPos = topContainer.anchoredPosition;
-        if (bottomContainer != null) bottomRestPos = bottomContainer.anchoredPosition;
-        if (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
+        if (!restPositionsCached)
         {
-            Vector3 sceneScale = cardElements[0].cardRoot.transform.localScale;
-            if (sceneScale.sqrMagnitude > 0.01f)
+            if (topContainer != null) topRestPos = topContainer.anchoredPosition;
+            if (bottomContainer != null) bottomRestPos = bottomContainer.anchoredPosition;
+            if (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             {
-                cardRestScale = sceneScale;
+                Vector3 sceneScale = cardElements[0].cardRoot.transform.localScale;
+                if (sceneScale.sqrMagnitude > 0.01f)
+                {
+                    cardRestScale = sceneScale;
+                }
             }
+            restPositionsCached = true;
         }
-        restPositionsCached = true;
+
+        if (!bgRestColorCached && shopBackgroundImage != null)
+        {
+            bgRestColor = shopBackgroundImage.color;
+            bgRestColorCached = true;
+        }
+
+        RectTransform vaultRt = GetVaultContainerRect();
+        if (!vaultRestCached && vaultRt != null)
+        {
+            vaultRestPos = vaultRt.anchoredPosition;
+            vaultRestCached = true;
+        }
+
+        if (!priceTagRestCached && priceTagRect != null)
+        {
+            priceTagRestPos = priceTagRect.anchoredPosition;
+            priceTagRestRotZ = NormalizeSignedAngle(priceTagRect.localEulerAngles.z);
+            priceTagRestScale = priceTagRect.localScale;
+            priceTagRestCached = true;
+        }
+
+        if (!priceTagColorCached && cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].priceText != null)
+        {
+            priceTagAffordableColor = cardElements[0].priceText.color;
+            priceTagColorCached = true;
+        }
     }
 
     private static void EnsureDropShadow(Component target, Vector2 distance, float alpha = 0.6f)
@@ -538,12 +566,27 @@ public class SaloonShopUI : MonoBehaviour
         return isTop ? Mathf.Max(1600f, canvasH + 600f) : Mathf.Max(1000f, (canvasH * 0.5f) + 500f);
     }
 
+    private float GetOffScreenSlideDistanceX()
+    {
+        float canvasW = 1920f;
+        Canvas rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas != null)
+        {
+            RectTransform canvasRt = rootCanvas.GetComponent<RectTransform>();
+            if (canvasRt != null && canvasRt.rect.width > 100f) canvasW = canvasRt.rect.width;
+        }
+        return Mathf.Max(750f, canvasW * 0.45f);
+    }
+
     private IEnumerator SlideUIIn()
     {
         CacheRestPositionsIfNeeded();
 
         Vector2 topOffScreen = topRestPos + new Vector2(0f, GetOffScreenSlideDistance(true));
         Vector2 bottomOffScreen = bottomRestPos + new Vector2(0f, -GetOffScreenSlideDistance(false));
+        RectTransform vaultRt = GetVaultContainerRect();
+        Vector2 vaultOffScreen = vaultRestPos + new Vector2(0f, 260f);
+        Vector2 priceTagOffScreen = priceTagRestPos + new Vector2(GetOffScreenSlideDistanceX(), 0f);
 
         RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             ? cardElements[0].cardRoot.GetComponent<RectTransform>()
@@ -553,8 +596,19 @@ public class SaloonShopUI : MonoBehaviour
 
         float startTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * cardDropTiltAngle;
 
+        if (shopBackgroundImage != null)
+        {
+            shopBackgroundImage.color = new Color(bgRestColor.r, bgRestColor.g, bgRestColor.b, 0f);
+        }
         if (topContainer != null) topContainer.anchoredPosition = topOffScreen;
         if (bottomContainer != null) bottomContainer.anchoredPosition = bottomOffScreen;
+        if (vaultRt != null) vaultRt.anchoredPosition = vaultOffScreen;
+        if (priceTagRect != null)
+        {
+            priceTagRect.anchoredPosition = priceTagOffScreen;
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ - 18f);
+            priceTagRect.localScale = priceTagRestScale;
+        }
         if (cardRt != null)
         {
             cardRt.localEulerAngles = new Vector3(0f, 0f, startTilt);
@@ -563,16 +617,37 @@ public class SaloonShopUI : MonoBehaviour
         SetShopVignetteAlpha(0f);
 
         PlayCardFlipSound();
-        yield return new WaitForSecondsRealtime(0.35f);
+        float leadDuration = 0.12f;
+        float leadElapsed = 0f;
+        while (leadElapsed < leadDuration)
+        {
+            leadElapsed += Time.unscaledDeltaTime;
+            float lt = Mathf.Clamp01(leadElapsed / leadDuration);
+            if (shopBackgroundImage != null)
+            {
+                shopBackgroundImage.color = new Color(bgRestColor.r, bgRestColor.g, bgRestColor.b, Mathf.Lerp(0f, bgRestColor.a * 0.55f, lt));
+            }
+            yield return null;
+        }
 
         float duration = Mathf.Max(0.25f, slideDuration);
         float staggerDelay = duration * 0.18f;
-        float totalTime = duration + staggerDelay;
+        float vaultDelay = 0.06f;
+        float vaultDuration = duration * 0.85f;
+        float tagDelay = 0.12f;
+        float tagDuration = duration * 0.90f;
+        float totalTime = Mathf.Max(duration + staggerDelay, tagDelay + tagDuration);
         float elapsed = 0f;
 
         while (elapsed < totalTime)
         {
             elapsed += Time.unscaledDeltaTime;
+
+            if (shopBackgroundImage != null)
+            {
+                float bgT = Mathf.Clamp01(elapsed / 0.15f);
+                shopBackgroundImage.color = new Color(bgRestColor.r, bgRestColor.g, bgRestColor.b, Mathf.Lerp(bgRestColor.a * 0.55f, bgRestColor.a, bgT));
+            }
 
             float topT = Mathf.Clamp01(elapsed / duration);
             float topSpring = EaseOutBack(topT, springOvershoot);
@@ -591,6 +666,23 @@ public class SaloonShopUI : MonoBehaviour
                 cardRt.localScale = new Vector3(cardRestScale.x * (1f + squash), cardRestScale.y * (1f - squash), cardRestScale.z);
             }
 
+            if (vaultRt != null)
+            {
+                float vT = Mathf.Clamp01((elapsed - vaultDelay) / vaultDuration);
+                float vSpring = EaseOutBack(vT, 0.95f);
+                vaultRt.anchoredPosition = Vector2.LerpUnclamped(vaultOffScreen, vaultRestPos, vSpring);
+            }
+
+            if (priceTagRect != null)
+            {
+                float pT = Mathf.Clamp01((elapsed - tagDelay) / tagDuration);
+                float pSpring = EaseOutBack(pT, 1.05f);
+                priceTagRect.anchoredPosition = Vector2.LerpUnclamped(priceTagOffScreen, priceTagRestPos, pSpring);
+                float swingDamper = (1f - pT) * (1f - pT);
+                float swing = -18f * Mathf.Cos(pT * Mathf.PI * 2.0f) * swingDamper;
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ + swing);
+            }
+
             float botT = Mathf.Clamp01((elapsed - staggerDelay) / duration);
             float botSpring = EaseOutBack(botT, 0.95f);
             if (bottomContainer != null)
@@ -604,8 +696,16 @@ public class SaloonShopUI : MonoBehaviour
             yield return null;
         }
 
+        if (shopBackgroundImage != null) shopBackgroundImage.color = bgRestColor;
         if (topContainer != null) topContainer.anchoredPosition = topRestPos;
         if (bottomContainer != null) bottomContainer.anchoredPosition = bottomRestPos;
+        if (vaultRt != null) vaultRt.anchoredPosition = vaultRestPos;
+        if (priceTagRect != null)
+        {
+            priceTagRect.anchoredPosition = priceTagRestPos;
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ);
+            priceTagRect.localScale = priceTagRestScale;
+        }
         if (cardRt != null)
         {
             cardRt.localEulerAngles = Vector3.zero;
@@ -631,9 +731,15 @@ public class SaloonShopUI : MonoBehaviour
         float elapsed = 0f;
         Vector2 topTarget = topRestPos + new Vector2(0f, GetOffScreenSlideDistance(true));
         Vector2 bottomTarget = bottomRestPos + new Vector2(0f, -GetOffScreenSlideDistance(false));
+        RectTransform vaultRt = GetVaultContainerRect();
+        Vector2 vaultTarget = vaultRestPos + new Vector2(0f, 260f);
+        Vector2 priceTagTarget = priceTagRestPos + new Vector2(GetOffScreenSlideDistanceX(), 0f);
 
         Vector2 topStart = topContainer != null ? topContainer.anchoredPosition : topRestPos;
         Vector2 bottomStart = bottomContainer != null ? bottomContainer.anchoredPosition : bottomRestPos;
+        Vector2 vaultStart = vaultRt != null ? vaultRt.anchoredPosition : vaultRestPos;
+        Vector2 priceTagStart = priceTagRect != null ? priceTagRect.anchoredPosition : priceTagRestPos;
+        float priceTagStartRotZ = priceTagRect != null ? NormalizeSignedAngle(priceTagRect.localEulerAngles.z) : priceTagRestRotZ;
 
         RectTransform cardRt = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
             ? cardElements[0].cardRoot.GetComponent<RectTransform>()
@@ -643,6 +749,8 @@ public class SaloonShopUI : MonoBehaviour
 
         float exitTilt = (UnityEngine.Random.value > 0.5f ? 1f : -1f) * (cardDropTiltAngle * 0.7f);
         float startVignetteA = vignetteOverlayImage != null ? vignetteOverlayImage.color.a : shopVignetteAlpha;
+        bool fadeBgOut = (SceneFader.Instance == null);
+        float startBgA = shopBackgroundImage != null ? shopBackgroundImage.color.a : bgRestColor.a;
 
         while (elapsed < outDuration)
         {
@@ -652,6 +760,16 @@ public class SaloonShopUI : MonoBehaviour
 
             if (topContainer != null) topContainer.anchoredPosition = Vector2.LerpUnclamped(topStart, topTarget, easeT);
             if (bottomContainer != null) bottomContainer.anchoredPosition = Vector2.LerpUnclamped(bottomStart, bottomTarget, easeT);
+            if (vaultRt != null) vaultRt.anchoredPosition = Vector2.LerpUnclamped(vaultStart, vaultTarget, easeT);
+            if (priceTagRect != null)
+            {
+                priceTagRect.anchoredPosition = Vector2.LerpUnclamped(priceTagStart, priceTagTarget, easeT);
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(priceTagStartRotZ, priceTagRestRotZ + 14f, t));
+            }
+            if (fadeBgOut && shopBackgroundImage != null)
+            {
+                shopBackgroundImage.color = new Color(bgRestColor.r, bgRestColor.g, bgRestColor.b, Mathf.Lerp(startBgA, 0f, t));
+            }
             if (cardRt != null) cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, exitTilt, t));
             SetShopVignetteAlpha(Mathf.Lerp(startVignetteA, 0f, t));
 
@@ -688,10 +806,31 @@ public class SaloonShopUI : MonoBehaviour
             StopCoroutine(slideRoutine);
             slideRoutine = null;
         }
+        if (vaultWarningRoutine != null)
+        {
+            StopCoroutine(vaultWarningRoutine);
+            vaultWarningRoutine = null;
+        }
         isTransitioning = false;
         isOpen = false;
         noticeAlertTimer = 0f;
         Time.timeScale = 1f;
+
+        if (bgRestColorCached && shopBackgroundImage != null)
+        {
+            shopBackgroundImage.color = bgRestColor;
+        }
+        RectTransform vaultRt = GetVaultContainerRect();
+        if (vaultRestCached && vaultRt != null)
+        {
+            vaultRt.anchoredPosition = vaultRestPos;
+        }
+        if (priceTagRestCached && priceTagRect != null)
+        {
+            priceTagRect.anchoredPosition = priceTagRestPos;
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ);
+            priceTagRect.localScale = priceTagRestScale;
+        }
 
         if (shopPanel != null)
         {
@@ -794,7 +933,7 @@ public class SaloonShopUI : MonoBehaviour
             elem.descText.enabled = true;
             CanvasGroup dcg = elem.descText.GetComponent<CanvasGroup>();
             if (dcg != null) dcg.alpha = 1f;
-            elem.descText.supportRichText = true;
+            elem.descText.richText = true;
             elem.descText.text = $"{card.GetConciseHazardText()}\n\n{card.GetConciseRewardText()}";
             elem.descText.color = parchmentColor;
         }
@@ -819,19 +958,30 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
+        CacheRestPositionsIfNeeded();
+
         int currentBank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         bool canAfford = currentBank >= card.price;
 
+        if (elem.priceText != null)
+        {
+            elem.priceText.gameObject.SetActive(true);
+            elem.priceText.enabled = true;
+            elem.priceText.text = $"${card.price}";
+            elem.priceText.color = canAfford ? priceTagAffordableColor : failRed;
+        }
+
         if (elem.buyButtonText != null)
         {
+            bool hasExternalPriceTag = elem.priceText != null;
             if (canAfford)
             {
-                elem.buyButtonText.text = $"SIGN (${card.price})";
+                elem.buyButtonText.text = hasExternalPriceTag ? "SIGN CONTRACT" : $"SIGN (${card.price})";
                 elem.buyButtonText.color = goldColor;
             }
             else
             {
-                elem.buyButtonText.text = $"NEED ${card.price}";
+                elem.buyButtonText.text = hasExternalPriceTag ? "SIGN CONTRACT" : $"NEED ${card.price}";
                 elem.buyButtonText.color = new Color(0.85f, 0.45f, 0.45f);
             }
         }
@@ -947,6 +1097,10 @@ public class SaloonShopUI : MonoBehaviour
                 cardRt.localScale = Vector3.Lerp(cardRestScale, pressedScale, t);
                 cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, -3.2f, t));
             }
+            if (priceTagRect != null)
+            {
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ - 4f * t);
+            }
             yield return null;
         }
 
@@ -967,6 +1121,10 @@ public class SaloonShopUI : MonoBehaviour
                 cardRt.localScale = mid;
                 cardRt.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(-3.2f, 0f, springT));
             }
+            if (priceTagRect != null)
+            {
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ + Mathf.Sin(t * Mathf.PI) * 9f);
+            }
             yield return null;
         }
 
@@ -974,6 +1132,27 @@ public class SaloonShopUI : MonoBehaviour
         {
             cardRt.localScale = cardRestScale;
             cardRt.localEulerAngles = Vector3.zero;
+        }
+        if (priceTagRect != null)
+        {
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ);
+        }
+
+        // Let the CashVault odometer finish rolling down cleanly before sliding off-screen
+        float rollWait = 0f;
+        while (shopVaultUI != null && shopVaultUI.IsVaultRolling && rollWait < 0.50f)
+        {
+            rollWait += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        if (shopVaultUI != null && rollWait > 0f)
+        {
+            float settleBeat = 0f;
+            while (settleBeat < 0.12f)
+            {
+                settleBeat += Time.unscaledDeltaTime;
+                yield return null;
+            }
         }
 
         yield return StartCoroutine(SlideUIOutThenExecute(() =>
@@ -1011,9 +1190,9 @@ public class SaloonShopUI : MonoBehaviour
         public Color originalColor;
         public float normY;
         public CanvasGroup canvasGroup;
-        public Text textComponent;
+        public TMP_Text textComponent;
         public string originalText;
-        public bool originalSupportRichText;
+        public bool originalRichText;
         public bool originalEnabled;
     }
 
@@ -1065,20 +1244,20 @@ public class SaloonShopUI : MonoBehaviour
                 cg = g.gameObject.AddComponent<CanvasGroup>();
             }
 
-            Text txt = g as Text;
+            TMP_Text txt = g as TMP_Text;
             string origTxt = null;
             bool origRich = true;
             if (txt != null)
             {
                 origTxt = txt.text;
-                origRich = txt.supportRichText;
+                origRich = txt.richText;
                 // Strip all rich text color and formatting tags so that the entire text body
                 // responds 100% to vertex tinting (charring, ember sparks, and alpha decay).
                 if (!string.IsNullOrEmpty(txt.text))
                 {
                     txt.text = System.Text.RegularExpressions.Regex.Replace(txt.text, "<.*?>", string.Empty);
                 }
-                txt.supportRichText = false;
+                txt.richText = false;
             }
 
             burnEntries.Add(new GraphicBurnEntry
@@ -1089,7 +1268,7 @@ public class SaloonShopUI : MonoBehaviour
                 canvasGroup = cg,
                 textComponent = txt,
                 originalText = origTxt,
-                originalSupportRichText = origRich,
+                originalRichText = origRich,
                 originalEnabled = g.enabled
             });
         }
@@ -1108,7 +1287,8 @@ public class SaloonShopUI : MonoBehaviour
             if (elem.descText != null) RegisterBurnGraphic(elem.descText, 0.35f);
             if (elem.titleText != null) RegisterBurnGraphic(elem.titleText, 0.78f);
             if (elem.iconText != null) RegisterBurnGraphic(elem.iconText, 0.60f);
-            if (elem.priceText != null) RegisterBurnGraphic(elem.priceText, 0.18f);
+            if (elem.priceText != null && cardRt != null && elem.priceText.transform.IsChildOf(cardRt))
+                RegisterBurnGraphic(elem.priceText, 0.18f);
         }
 
         float burnDuration = 0.50f;
@@ -1225,7 +1405,7 @@ public class SaloonShopUI : MonoBehaviour
                 if (entry.textComponent != null)
                 {
                     if (entry.originalText != null) entry.textComponent.text = entry.originalText;
-                    entry.textComponent.supportRichText = entry.originalSupportRichText;
+                    entry.textComponent.richText = entry.originalRichText;
                 }
             }
         }
@@ -1306,6 +1486,11 @@ public class SaloonShopUI : MonoBehaviour
                 cardRt.localEulerAngles = new Vector3(4f * t, angleY, -3f * t);
                 cardRt.localScale = new Vector3(cardRestScale.x * liftScale, cardRestScale.y * liftScale, cardRestScale.z);
             }
+            if (priceTagRect != null)
+            {
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ - 8f * t);
+                priceTagRect.localScale = priceTagRestScale * Mathf.Lerp(1f, 0.94f, t);
+            }
             if (cardFeel != null)
             {
                 cardFeel.SetFlipShaderTilt(t);
@@ -1342,6 +1527,13 @@ public class SaloonShopUI : MonoBehaviour
                 cardRt.localEulerAngles = new Vector3(4f * damper, angleY, 3f * damper);
                 cardRt.localScale = new Vector3(cardRestScale.x * settleScale, cardRestScale.y * settleScale, cardRestScale.z);
             }
+            if (priceTagRect != null)
+            {
+                float damper = (1f - t) * (1f - t);
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ + 18f * Mathf.Cos(t * Mathf.PI * 2.0f) * damper);
+                float pop = 1f + Mathf.Sin(t * Mathf.PI) * 0.12f;
+                priceTagRect.localScale = priceTagRestScale * pop;
+            }
             if (cardFeel != null)
             {
                 cardFeel.SetFlipShaderTilt(1f - t);
@@ -1354,6 +1546,11 @@ public class SaloonShopUI : MonoBehaviour
             cardRt.localEulerAngles = Vector3.zero;
             cardRt.localScale = cardRestScale;
         }
+        if (priceTagRect != null)
+        {
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ);
+            priceTagRect.localScale = priceTagRestScale;
+        }
         if (cardFeel != null)
         {
             cardFeel.CaptureRestTransform(cardRestScale);
@@ -1363,7 +1560,7 @@ public class SaloonShopUI : MonoBehaviour
         isTransitioning = false;
     }
 
-    public void TriggerInsufficientCashFeedback(Button targetBtn, Text targetBtnText, bool shakeCardToo)
+    public void TriggerInsufficientCashFeedback(Button targetBtn, TMP_Text targetBtnText, bool shakeCardToo)
     {
         AudioManager.Play(SoundId.UiError);
         if (shakeCardToo && cardElements != null && cardElements.Length > 0 && cardElements[0] != null && cardElements[0].cardRoot != null)
@@ -1378,16 +1575,23 @@ public class SaloonShopUI : MonoBehaviour
             if (juicyBtn != null) juicyBtn.TriggerErrorShake();
         }
 
+        if (shopVaultUI != null)
+        {
+            shopVaultUI.TriggerWarningFeedback();
+        }
+
         if (vaultWarningRoutine != null) StopCoroutine(vaultWarningRoutine);
         vaultWarningRoutine = StartCoroutine(FlashVaultWarningRoutine(targetBtnText));
     }
 
-    private IEnumerator FlashVaultWarningRoutine(Text secondaryText)
+    private IEnumerator FlashVaultWarningRoutine(TMP_Text secondaryText)
     {
         RectTransform vaultRt = vaultLabel != null ? vaultLabel.rectTransform : null;
         Vector2 vaultBasePos = vaultRt != null ? vaultRt.anchoredPosition : Vector2.zero;
         Color vaultBaseColor = goldColor;
         Color secBaseColor = secondaryText != null ? secondaryText.color : goldColor;
+        TMP_Text priceLabel = (cardElements != null && cardElements.Length > 0 && cardElements[0] != null) ? cardElements[0].priceText : null;
+        Color priceBaseColor = priceLabel != null ? priceLabel.color : failRed;
 
         float duration = 0.42f;
         float elapsed = 0f;
@@ -1410,6 +1614,19 @@ public class SaloonShopUI : MonoBehaviour
                 }
             }
 
+            if (priceTagRect != null)
+            {
+                float shakeRot = Mathf.Sin(elapsed * 52f) * 14f * damper;
+                float tagPunch = 1f + Mathf.Sin(t * Mathf.PI) * 0.08f;
+                priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ + shakeRot);
+                priceTagRect.localScale = priceTagRestScale * tagPunch;
+            }
+
+            if (priceLabel != null && priceLabel != secondaryText)
+            {
+                priceLabel.color = Color.Lerp(priceBaseColor, failRed, flashWave * damper);
+            }
+
             if (secondaryText != null)
             {
                 secondaryText.color = Color.Lerp(secBaseColor, failRed, flashWave * damper);
@@ -1426,6 +1643,15 @@ public class SaloonShopUI : MonoBehaviour
                 vaultRt.anchoredPosition = vaultBasePos;
                 vaultRt.localScale = Vector3.one;
             }
+        }
+        if (priceTagRect != null)
+        {
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ);
+            priceTagRect.localScale = priceTagRestScale;
+        }
+        if (priceLabel != null && priceLabel != secondaryText)
+        {
+            priceLabel.color = priceBaseColor;
         }
         if (secondaryText != null)
         {
@@ -1493,6 +1719,14 @@ public class SaloonShopUI : MonoBehaviour
             }
         }
 
+        // Gentle idle hang-tag sway around its left hole pivot
+        if (!isTransitioning && vaultWarningRoutine == null && !PauseMenu.GameIsPaused && priceTagRect != null && priceTagRestCached)
+        {
+            float sway = Mathf.Sin(Time.unscaledTime * 2.1f) * 1.6f;
+            priceTagRect.localEulerAngles = new Vector3(0f, 0f, priceTagRestRotZ + sway);
+            priceTagRect.localScale = priceTagRestScale;
+        }
+
         // บล็อกปุ่มถ้ากำลังสไลด์จออยู่
         if (isTransitioning || PauseMenu.GameIsPaused) return;
 
@@ -1511,208 +1745,59 @@ public class SaloonShopUI : MonoBehaviour
         }
     }
 
-    private void ApplyFonts()
-    {
-        Font tf = titlePixelFont != null ? titlePixelFont : bodyPixelFont;
-        Font bf = bodyPixelFont != null ? bodyPixelFont : tf;
-
-        ApplyFontToText(titleLabel, tf);
-        ApplyFontToText(vaultLabel, tf);
-        ApplyFontToText(noticeLabel, bf);
-        ApplyFontToText(nextDayButtonText, tf);
-        ApplyFontToText(rerollButtonText, tf);
-
-        for (int i = 0; i < cardElements.Length; i++)
-        {
-            if (cardElements[i] == null) continue;
-            ApplyFontToText(cardElements[i].titleText, tf);
-            ApplyFontToText(cardElements[i].descText, bf);
-            ApplyFontToText(cardElements[i].priceText, tf);
-            ApplyFontToText(cardElements[i].buyButtonText, tf);
-        }
-    }
-
-    private void ApplyFontToText(Text label, Font fallbackFont)
-    {
-        if (label == null) return;
-        if (overrideExistingFonts || label.font == null)
-        {
-            if (fallbackFont != null) label.font = fallbackFont;
-        }
-        MakeFontPixelCrisp(label.font);
-    }
-
-    // ฟังก์ชันช่วยหา Object ที่ซ้อนกันอยู่ลึกๆ
-    private Transform FindDeepChild(Transform parent, string name)
-    {
-        Transform result = parent.Find(name);
-        if (result != null) return result;
-        foreach (Transform child in parent)
-        {
-            result = FindDeepChild(child, name);
-            if (result != null) return result;
-        }
-        return null;
-    }
-
     public void EnsureUIComponents()
     {
         if (this == null || gameObject == null) return;
 
-        Canvas canvas = GetComponentInParent<Canvas>() ?? UnityEngine.Object.FindAnyObjectByType<Canvas>();
-        if (canvas == null) return;
-
-        Transform shopTr = (shopPanel != null) ? shopPanel.transform : null;
-        if (shopTr == null)
+        if (shopPanel != null)
         {
-            shopTr = FindDeepChild(canvas.transform, "SaloonShopPanel");
-            if (shopTr == null)
+            SetupVignetteImage();
+        }
+
+        ShopCardUIElement existingElem = (cardElements != null && cardElements.Length > 0) ? cardElements[0] : null;
+        if (existingElem != null)
+        {
+            if (existingElem.cardRoot != null)
             {
-                Transform[] allTransforms = canvas.GetComponentsInChildren<Transform>(true);
-                for (int i = 0; i < allTransforms.Length; i++)
+                Image rootImg = existingElem.cardRoot.GetComponent<Image>();
+                if (rootImg != null)
                 {
-                    if (allTransforms[i] != null && allTransforms[i].name == "SaloonShopPanel")
+                    rootImg.color = new Color(0.16f, 0.10f, 0.06f, 1.0f);
+                }
+
+                // Disable redundant child UICardInteractiveFeel components so only the card root tilts
+                UICardInteractiveFeel[] childFeels = existingElem.cardRoot.GetComponentsInChildren<UICardInteractiveFeel>(true);
+                for (int i = 0; i < childFeels.Length; i++)
+                {
+                    if (childFeels[i].gameObject != existingElem.cardRoot)
                     {
-                        shopTr = allTransforms[i];
-                        break;
+                        childFeels[i].enabled = false;
                     }
                 }
             }
-        }
 
-        if (shopTr == null) return;
-        shopPanel = shopTr.gameObject;
-        SetupVignetteImage();
-
-        Transform titleTr = FindDeepChild(shopTr, "ShopTitle");
-        if (titleTr != null) titleLabel = titleTr.GetComponent<Text>();
-
-        Transform vaultTr = FindDeepChild(shopTr, "VaultLabel");
-        if (vaultTr != null) vaultLabel = vaultTr.GetComponent<Text>();
-
-        Transform noticeTr = FindDeepChild(shopTr, "NoticeLabel");
-        if (noticeTr != null) noticeLabel = noticeTr.GetComponent<Text>();
-
-        ShopCardUIElement existingElem = (cardElements != null && cardElements.Length > 0) ? cardElements[0] : null;
-
-        string cardName = "ShopCard_0";
-        Transform cTr = (existingElem != null && existingElem.cardRoot != null)
-            ? existingElem.cardRoot.transform
-            : FindDeepChild(shopTr, cardName);
-
-        if (cTr != null)
-        {
-            GameObject cGo = cTr.gameObject;
-            Image rootImg = cGo.GetComponent<Image>();
-
-            // Solid dark leather backplate behind everything so the saloon wall never peeks through
-            if (rootImg != null)
+            if (existingElem.ownedBadge != null)
             {
-                rootImg.color = new Color(0.16f, 0.10f, 0.06f, 1.0f);
+                existingElem.ownedBadge.SetActive(false);
             }
 
-            // Bind directly to ShopCardBG created manually by user in the scene
-            // (or fallback to CardFrame / CardBG / rootImg if named differently)
-            Transform bgTr = cGo.transform.Find("ShopCardBG")
-                          ?? cGo.transform.Find("CardFrame")
-                          ?? cGo.transform.Find("CardBG");
-            Image bgImg = (existingElem != null && existingElem.cardBg != null)
-                ? existingElem.cardBg
-                : (bgTr != null ? bgTr.GetComponent<Image>() : rootImg);
-
-            // If redundant UICardInteractiveFeel components are on child objects (e.g. ShopCardBG or ShopCardBGBG),
-            // disable them so only the root ShopCard_0 handles the 3D tilt and tilts the whole card together
-            UICardInteractiveFeel[] childFeels = cGo.GetComponentsInChildren<UICardInteractiveFeel>(true);
-            for (int i = 0; i < childFeels.Length; i++)
+            if (existingElem.buyButton != null)
             {
-                if (childFeels[i].gameObject != cGo)
-                {
-                    childFeels[i].enabled = false;
-                }
-            }
-
-            Transform ctTr = FindDeepChild(cGo.transform, "Title");
-            Text cText = (existingElem != null && existingElem.titleText != null)
-                ? existingElem.titleText
-                : (ctTr != null ? ctTr.GetComponent<Text>() : null);
-
-            Transform iconBgTr = FindDeepChild(cGo.transform, "IconBG");
-            Image iconBgImg = (existingElem != null && existingElem.iconImage != null)
-                ? existingElem.iconImage
-                : (iconBgTr != null ? iconBgTr.GetComponent<Image>() : null);
-
-            Transform ciTr = FindDeepChild(cGo.transform, "Icon");
-            if (ciTr != null && (existingElem == null || existingElem.iconImage == null || ciTr.gameObject != existingElem.iconImage.gameObject))
-            {
-                ciTr.gameObject.SetActive(false);
-            }
-
-            Transform cdTr = FindDeepChild(cGo.transform, "Desc");
-            Text cdText = (existingElem != null && existingElem.descText != null)
-                ? existingElem.descText
-                : (cdTr != null ? cdTr.GetComponent<Text>() : null);
-
-            Transform btnTr = FindDeepChild(shopTr, "BuyBtn");
-            Button btn = (existingElem != null && existingElem.buyButton != null)
-                ? existingElem.buyButton
-                : (btnTr != null ? btnTr.GetComponent<Button>() : null);
-            Text btnText = (existingElem != null && existingElem.buyButtonText != null)
-                ? existingElem.buyButtonText
-                : (btn != null ? btn.GetComponentInChildren<Text>() : null);
-
-            if (btn != null)
-            {
-                btn.onClick.RemoveAllListeners();
-                btn.onClick.AddListener(() => BuyCard(0));
-            }
-
-            Transform obTr = FindDeepChild(cGo.transform, "OwnedBadge");
-            GameObject obGo = (existingElem != null && existingElem.ownedBadge != null)
-                ? existingElem.ownedBadge
-                : (obTr != null ? obTr.gameObject : null);
-            if (obGo != null) obGo.SetActive(false);
-
-            cardElements[0] = new ShopCardUIElement
-            {
-                cardRoot = cGo,
-                cardBg = bgImg != null ? bgImg : rootImg,
-                titleText = cText,
-                iconText = null,
-                iconImage = iconBgImg,
-                descText = cdText,
-                priceText = null,
-                buyButton = btn,
-                buyButtonText = btnText,
-                ownedBadge = obGo
-            };
-        }
-
-        Transform nextTr = FindDeepChild(shopTr, "NextDayBtn");
-        if (nextTr != null)
-        {
-            nextDayButton = nextTr.GetComponent<Button>();
-            Transform nttTr = nextTr.Find("Text");
-            nextDayButtonText = nttTr != null ? nttTr.GetComponent<Text>() : nextTr.GetComponentInChildren<Text>();
-
-            if (nextDayButton != null)
-            {
-                nextDayButton.onClick.RemoveAllListeners();
-                nextDayButton.onClick.AddListener(StartWithoutContract);
+                existingElem.buyButton.onClick.RemoveAllListeners();
+                existingElem.buyButton.onClick.AddListener(() => BuyCard(0));
             }
         }
 
-        Transform reTr = FindDeepChild(shopTr, "RerollBtn");
-        if (reTr != null)
+        if (nextDayButton != null)
         {
-            rerollButton = reTr.GetComponent<Button>();
-            Transform rttTr = reTr.Find("Text");
-            rerollButtonText = rttTr != null ? rttTr.GetComponent<Text>() : reTr.GetComponentInChildren<Text>();
+            nextDayButton.onClick.RemoveAllListeners();
+            nextDayButton.onClick.AddListener(StartWithoutContract);
+        }
 
-            if (rerollButton != null)
-            {
-                rerollButton.onClick.RemoveAllListeners();
-                rerollButton.onClick.AddListener(RerollCards);
-            }
+        if (rerollButton != null)
+        {
+            rerollButton.onClick.RemoveAllListeners();
+            rerollButton.onClick.AddListener(RerollCards);
         }
     }
 

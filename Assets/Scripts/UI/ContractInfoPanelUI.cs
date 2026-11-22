@@ -41,45 +41,6 @@ public class ContractInfoPanelUI : MonoBehaviour
 
     public bool IsOpen => isOpen;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void AutoEnsureOnStart()
-    {
-        if (_instance == null)
-        {
-            ContractInfoPanelUI found = Object.FindAnyObjectByType<ContractInfoPanelUI>(FindObjectsInactive.Include);
-            if (found == null)
-            {
-                GameObject panelGo = GameObject.Find("ContractInfoPanel");
-                if (panelGo == null)
-                {
-                    GameObject[] allGos = Resources.FindObjectsOfTypeAll<GameObject>();
-                    for (int i = 0; i < allGos.Length; i++)
-                    {
-                        if (allGos[i] != null && allGos[i].name == "ContractInfoPanel" && allGos[i].scene.isLoaded)
-                        {
-                            panelGo = allGos[i];
-                            break;
-                        }
-                    }
-                }
-
-                if (panelGo != null)
-                {
-                    found = panelGo.AddComponent<ContractInfoPanelUI>();
-                }
-            }
-
-            if (found != null)
-            {
-                _instance = found;
-                if (!found.isOpen)
-                {
-                    found.gameObject.SetActive(false);
-                }
-            }
-        }
-    }
-
     private void Awake()
     {
         if (_instance == null) _instance = this;
