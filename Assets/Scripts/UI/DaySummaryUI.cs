@@ -610,7 +610,14 @@ public class DaySummaryUI : MonoBehaviour
                     isShowingSummary = false;
                     if (summaryPanel != null) summaryPanel.SetActive(false);
                     CameraFollow2D.Instance?.SetFocusDolly(false);
-                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                    if (LoseSceneController.Instance != null)
+                    {
+                        LoseSceneController.Instance.PlayLoseCutscene();
+                    }
+                    else if (DayManager.Instance != null)
+                    {
+                        DayManager.Instance.RestartRun();
+                    }
                 }));
             }
         }
@@ -634,7 +641,14 @@ public class DaySummaryUI : MonoBehaviour
                     isShowingSummary = false;
                     if (summaryPanel != null) summaryPanel.SetActive(false);
                     CameraFollow2D.Instance?.SetFocusDolly(false);
-                    if (DayManager.Instance != null) DayManager.Instance.RestartRun();
+                    if (LoseSceneController.Instance != null)
+                    {
+                        LoseSceneController.Instance.PlayLoseCutscene();
+                    }
+                    else if (DayManager.Instance != null)
+                    {
+                        DayManager.Instance.RestartRun();
+                    }
                 }));
             }
         }
