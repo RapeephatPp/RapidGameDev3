@@ -25,6 +25,8 @@ public class DialogueSequen : MonoBehaviour
 
     [Tooltip("ให้กด SPACE คุยกับบาร์เทนเดอร์ก่อนเปิดร้านทุกวัน (วันที่ 2 ขึ้นไป หรือวันแรกที่ไม่มี Tutorial)")]
     [SerializeField] private bool enableDailyTalk = true;
+    [Tooltip("ติ๊ก = คุยซ้ำได้กี่ครั้งก็ได้จนกว่าจะเปิดร้าน / ไม่ติ๊ก = คุยได้วันละครั้ง")]
+    [SerializeField] private bool allowRepeatTalk = true;
 
     public DialogueTree tree;
     public DialogueNode currentNode;
@@ -76,11 +78,11 @@ public class DialogueSequen : MonoBehaviour
         shiftStartedToday = false;
     }
 
-    /// <summary>Tutorial เรียกตอนจบ วันแรกจะได้ไม่ขึ้นป้ายคุยซ้ำ</summary>
+    /// <summary>Tutorial เรียกตอนจบ (ถ้าเปิด allowRepeatTalk ไว้ หลังจบ Tutorial ก็ยังกดคุยซ้ำได้)</summary>
     public void MarkTalkedToday()
     {
         talkedToday = true;
-        SetTalkPrompt(false);
+        if (!allowRepeatTalk) SetTalkPrompt(false);
     }
 
     /// <summary>ปุ่มคุยกับบาร์เทนเดอร์: SPACE (จอย: ปุ่ม A / กากบาท)</summary>
@@ -107,7 +109,8 @@ public class DialogueSequen : MonoBehaviour
 
     private bool IsDailyTalkAvailable()
     {
-        if (!enableDailyTalk || talkedToday || isRunning) return false;
+        if (!enableDailyTalk || IsDialogueOpen) return false; // IsDialogueOpen กัน SPACE ที่กดปิดแล้วเปิดใหม่ทันที
+        if (talkedToday && !allowRepeatTalk) return false;
         if (PauseMenu.GameIsPaused) return false;
         if (BartenderCounter.Instance == null) return false;
 
