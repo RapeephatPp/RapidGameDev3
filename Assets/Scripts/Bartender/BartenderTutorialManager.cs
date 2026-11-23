@@ -403,9 +403,39 @@ public class BartenderTutorialManager : MonoBehaviour
         if (tutorialFontMaterial != null) tmp.fontSharedMaterial = tutorialFontMaterial;
     }
 
+    // ---------- ฟอนต์ 2 ภาษาให้ข้อความลอยในฉาก ----------
+    private LocalizationManager.CachedTMPFontState mainFontState, mainShadowFontState, subFontState, subShadowFontState;
+
+    private void ApplyLocalizedFonts()
+    {
+        ApplyLocalizedFont(mainTextMesh, ref mainFontState);
+        ApplyLocalizedFont(mainShadowMesh, ref mainShadowFontState);
+        ApplyLocalizedFont(subTextMesh, ref subFontState);
+        ApplyLocalizedFont(subShadowMesh, ref subShadowFontState);
+    }
+
+    private static void ApplyLocalizedFont(TMP_Text tmp, ref LocalizationManager.CachedTMPFontState state)
+    {
+        if (tmp == null) return;
+        if (!state.captured) state = LocalizationManager.CachedTMPFontState.Capture(tmp);
+        LocalizationManager.ApplyFontStyle(tmp, in state);
+    }
+
+    /// <summary>ป้ายลอยเหนือบาร์ เช่น [SPACE] Talk to the Bartender (ใช้โดย DialogueSequen)</summary>
+    public void ShowWorldPrompt(LocText text)
+    {
+        SetFloatingText(text.Resolve(), "");
+    }
+
+    public void HideWorldPrompt()
+    {
+        if (!isTutorialRunning) HideFloatingText();
+    }
+
     private void SetFloatingText(string mainText, string subText = "")
     {
         EnsureFloatingTextObjects();
+        ApplyLocalizedFonts();
 
         if (activeTypewriterRoutine != null)
         {
@@ -592,6 +622,9 @@ public class BartenderTutorialManager : MonoBehaviour
 
     private void ExecuteMischiefReaction(MischiefType type)
     {
+        // ระหว่างคุยในหน้าต่าง VN ไม่ต้องขัดจังหวะ
+        if (DialogueSequen.IsDialogueOpen) return;
+
         if (type == MischiefType.CustomerShot || type == MischiefType.BartenderShot)
         {
             lastShotCharacterTime = Time.time;
@@ -615,7 +648,9 @@ public class BartenderTutorialManager : MonoBehaviour
         int levelIndex = Mathf.Clamp(count - 1, 0, 2);
 
         if (!MischiefDialogues.TryGetValue(type, out string[] lines) || lines.Length == 0) return;
-        string dialogue = lines[levelIndex];
+        // key ใน CSV เช่น dlg.mischief.cupbroken.0 (ถ้าไม่มี ใช้ภาษาอังกฤษในตารางด้านบน)
+        LocText dialogueLoc = new LocText($"dlg.mischief.{type.ToString().ToLowerInvariant()}.{levelIndex}", lines[levelIndex]);
+        string dialogue = dialogueLoc.Resolve();
 
         // Trigger startled visual animation
         switch (type)
@@ -640,19 +675,29 @@ public class BartenderTutorialManager : MonoBehaviour
         // Tutorial soft-lock recovery
         if (isTutorialRunning)
         {
-            string subPrompt = "[TAB] Skip Tutorial";
+            LocText subPrompt = BartenderDialogues.SkipTutorial;
             if (type == MischiefType.CupBroken || type == MischiefType.CupThrown)
             {
-                subPrompt = "[E] Grab replacement drink   [TAB] Skip";
+                subPrompt = BartenderDialogues.MischiefHintReplacement;
                 if (cachedPlayerTray == null) cachedPlayerTray = FindAnyObjectByType<PlayerTray>();
                 TryRespawnTutorialDrinkIfLost(cachedPlayerTray, currentStarterDrink);
             }
             else if (type == MischiefType.CustomerShot && currentTutorialStep >= 3)
             {
-                subPrompt = "Wait for next patron...   [TAB] Skip";
+                subPrompt = BartenderDialogues.MischiefHintNextPatron;
             }
 
-            SetFloatingText(dialogue, subPrompt);
+            if (DialogueSequen.Instance != null && !isWaitingForTalk)
+            {
+                // บ่นในกล่อง VN แล้วค่อยกลับมาโชว์คำสั่งของ Step เดิม
+                DialogueSequen.Instance.ShowInstruction(dialogueLoc, subPrompt);
+                if (restoreStepRoutine != null) StopCoroutine(restoreStepRoutine);
+                restoreStepRoutine = StartCoroutine(RestoreStepAfter(3.5f, currentTutorialStep));
+            }
+            else
+            {
+                SetFloatingText(dialogue, subPrompt.Resolve());
+            }
         }
         else
         {
@@ -677,11 +722,57 @@ public class BartenderTutorialManager : MonoBehaviour
         }
     }
 
+    // ===================== Tutorial (กล่อง VN) =====================
+    // (ข้อความทั้งหมดย้ายไปอยู่ใน BartenderDialogues.cs + CSV แล้ว)
+
+    private bool isWaitingForTalk = false;
+    /// <summary>true ตอนรอผู้เล่นกด SPACE คุยครั้งแรก</summary>
+    public bool IsWaitingForTalk => isWaitingForTalk;
+
+    private LocText currentStepText = LocText.Empty;
+    private LocText currentStepHint = LocText.Empty;
+    private Coroutine restoreStepRoutine = null;
+
+    /// <summary>แสดงคำสั่งของ Step ปัจจุบันในกล่อง VN (ไม่ล็อกการเล่น)</summary>
+    private void ShowStep(LocText text, LocText hint)
+    {
+        currentStepText = text;
+        currentStepHint = hint;
+        if (restoreStepRoutine != null) { StopCoroutine(restoreStepRoutine); restoreStepRoutine = null; }
+
+        if (DialogueSequen.Instance != null) DialogueSequen.Instance.ShowInstruction(text, hint);
+        else SetFloatingText(text.Resolve(), hint.Resolve()); // สำรอง ถ้าใน Scene ไม่มีระบบไดอาล็อก
+    }
+
+    private void HideStep()
+    {
+        currentStepText = LocText.Empty;
+        currentStepHint = LocText.Empty;
+        if (restoreStepRoutine != null) { StopCoroutine(restoreStepRoutine); restoreStepRoutine = null; }
+        DialogueSequen.Instance?.HideInstruction();
+        HideFloatingText();
+    }
+
+    /// <summary>หลังบาร์เทนเดอร์บ่นเรื่องป่วน กลับมาโชว์คำสั่งของ Step เดิม</summary>
+    private IEnumerator RestoreStepAfter(float delay, int step)
+    {
+        yield return new WaitForSeconds(delay);
+        restoreStepRoutine = null;
+        if (!isTutorialRunning || currentTutorialStep != step || DialogueSequen.IsDialogueOpen) yield break;
+
+        if (currentStepText.IsEmpty) DialogueSequen.Instance?.HideInstruction();
+        else DialogueSequen.Instance?.ShowInstruction(currentStepText, currentStepHint);
+    }
+
+    // ปุ่มคุยใช้ตัวเดียวกับ DialogueSequen (SPACE) จะได้ตรงกันทุกวัน
+    private static bool TalkPressed() => DialogueSequen.TalkPressed();
+
     public IEnumerator RunTutorialRoutine()
     {
         isTutorialRunning = true;
         isSkipped = false;
         currentTutorialStep = 1;
+        currentStepText = LocText.Empty;
         OnTutorialStateChanged?.Invoke();
 
         if (cachedPlayerTray == null)
@@ -695,7 +786,7 @@ public class BartenderTutorialManager : MonoBehaviour
             CustomerSpawner.Instance.AutoSpawn = false;
         }
 
-        // STEP 1: Camera Focus on Bartender & Welcome Speech
+        // ---------- STEP 1: เดินไปกด SPACE คุยกับบาร์เทนเดอร์ ----------
         Transform bartenderFocusTrans = (BartenderCounter.Instance != null && BartenderCounter.Instance.Visuals != null)
             ? BartenderCounter.Instance.Visuals.transform
             : (BartenderCounter.Instance != null ? BartenderCounter.Instance.transform : null);
@@ -705,33 +796,25 @@ public class BartenderTutorialManager : MonoBehaviour
             CameraFollow2D.Instance.FocusOn(bartenderFocusTrans, 5.8f);
         }
 
-        // Attention Juice: small pop over bartender's head before speaking
         Vector3 bartenderHeadPos = (BartenderCounter.Instance != null) ? BartenderCounter.Instance.BartenderWorldPosition : transform.position;
         ServeJuiceManager.Instance?.SpawnFloatingText(bartenderHeadPos + new Vector3(0f, 1.4f, 0f), "!", new Color(1f, 0.88f, 0.35f), 1.3f);
         yield return new WaitForSeconds(0.35f);
 
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
-        SetFloatingText("U-um, over here! Please walk gently... [A / D]", "[TAB] Skip Tutorial");
+        isWaitingForTalk = true;
+        SetFloatingText(BartenderDialogues.TalkPrompt.Resolve(), BartenderDialogues.SkipTutorial.Resolve()); // ป้ายลอยเล็กๆ เหนือบาร์ (ไม่ใช่บทพูด)
 
-        // Wait while typewriter is typing
-        while (activeTypewriterRoutine != null && !isSkipped)
-        {
-            if (CheckSkipInput()) break;
-            yield return null;
-        }
-
-        // Allow reading pause (~1.0s) while camera is focused on Bartender, or advance if player starts moving
+        // ให้กล้องค้างที่บาร์เทนเดอร์แป๊บนึง หรือจนผู้เล่นเริ่มเดิน
         float readWaitTimer = 0f;
         while (readWaitTimer < 1.0f && !isSkipped)
         {
             if (CheckSkipInput()) break;
 
-            bool playerMoved = Input.GetAxisRaw("Horizontal") != 0f || Input.GetKeyDown(KeyCode.Space);
+            bool playerMoved = false;
             if (Keyboard.current != null)
             {
-                playerMoved |= Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed ||
-                               Keyboard.current.leftArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed ||
-                               Keyboard.current.spaceKey.wasPressedThisFrame;
+                playerMoved = Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed ||
+                              Keyboard.current.leftArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed;
             }
             if (playerMoved) break;
 
@@ -739,22 +822,20 @@ public class BartenderTutorialManager : MonoBehaviour
             yield return null;
         }
 
-        // Release camera focus back to Player so they can see where they are walking!
         CameraFollow2D.Instance?.ReleaseFocus();
 
-        // Wait until player actually reaches the bar
         while (!isSkipped)
         {
             if (CheckSkipInput()) break;
 
-            if (BartenderCounter.Instance != null && BartenderCounter.Instance.IsPlayerInRange)
-            {
-                break;
-            }
+            bool inRange = BartenderCounter.Instance != null && BartenderCounter.Instance.IsPlayerInRange;
+            if (inRange && TalkPressed()) break;
             yield return null;
         }
 
-        CompleteTypewriterImmediately();
+        isWaitingForTalk = false;
+        HideFloatingText();
+        yield return null; // กัน SPACE ที่กดคุยไหลไปโดนอย่างอื่นในเฟรมเดียวกัน
 
         if (isSkipped)
         {
@@ -762,7 +843,33 @@ public class BartenderTutorialManager : MonoBehaviour
             yield break;
         }
 
-        // STEP 2: Grab the Drink from Counter
+        // ---------- STEP 2: บทสนทนาเปิดร้าน (มีตัวเลือก) ----------
+        DialogueSequen dialogue = DialogueSequen.Instance;
+        if (dialogue == null)
+        {
+            Debug.LogWarning("[BartenderTutorialManager] ไม่พบ DialogueSequen ใน Scene — ข้ามบทสนทนา เข้า Tutorial เลย");
+        }
+        else
+        {
+            if (CameraFollow2D.Instance != null && bartenderFocusTrans != null)
+            {
+                CameraFollow2D.Instance.FocusOn(bartenderFocusTrans, 5.8f);
+            }
+
+            yield return dialogue.PlayOpeningAndWait();
+            yield return null;
+
+            CameraFollow2D.Instance?.ReleaseFocus();
+
+            // ไม่ได้ถามวิธีเล่น -> ออกจากไดอาล็อก จบ Tutorial รอผู้เล่นไปตีระฆัง/เปิดร้านเอง
+            if (!dialogue.PlayerWantsTutorial)
+            {
+                CompleteTutorial();
+                yield break;
+            }
+        }
+
+        // ---------- STEP 3: หยิบแก้วจากเคาน์เตอร์ ----------
         currentTutorialStep = 2;
         CupData starterDrink = null;
         if (BartenderCounter.Instance != null && BartenderCounter.Instance.StandardMenu != null && BartenderCounter.Instance.StandardMenu.Length > 0)
@@ -774,7 +881,7 @@ public class BartenderTutorialManager : MonoBehaviour
 
         BartenderCounter.Instance?.PlaceTutorialStarterDrink(starterDrink, currentStarterColor);
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Serve);
-        SetFloatingText("I-I poured a drink... take it carefully, okay?! [E]", "[TAB] Skip Tutorial");
+        ShowStep(BartenderDialogues.StepGrabDrink, BartenderDialogues.StepGrabDrinkHint);
 
         PlayerTray playerTray = FindAnyObjectByType<PlayerTray>();
         while (!isSkipped)
@@ -782,21 +889,13 @@ public class BartenderTutorialManager : MonoBehaviour
             if (CheckSkipInput()) break;
 
             if (playerTray == null) playerTray = FindAnyObjectByType<PlayerTray>();
-
-            // Auto-recovery: only refill if player has no drink and all counter slots are empty
             if (playerTray != null)
             {
                 TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
-            }
-
-            if (playerTray != null && playerTray.HasDrinks)
-            {
-                break;
+                if (playerTray.HasDrinks) break;
             }
             yield return null;
         }
-
-        CompleteTypewriterImmediately();
 
         if (isSkipped)
         {
@@ -804,13 +903,13 @@ public class BartenderTutorialManager : MonoBehaviour
             yield break;
         }
 
-        // STEP 3 & 4: Spawn tutorial customer immediately on pickup while giving caution
+        // ---------- STEP 4: เสิร์ฟให้ลูกค้า ----------
         currentTutorialStep = 3;
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
-        SetFloatingText("D-don't run around! Broken glass comes out of our pay!", "[SPACE to Continue]   [TAB] Skip");
 
         CustomerNPC tutorialCustomer = SpawnTutorialCustomerLogged(starterDrink);
         currentTutorialCustomer = tutorialCustomer;
+        ShowStep(BartenderDialogues.StepServe, BartenderDialogues.StepServeHint);
 
         bool customerServed = false;
         Action<CupData, int, int, int, int> onServedHandler = (cup, basePrice, tip, qd, total) =>
@@ -819,46 +918,16 @@ public class BartenderTutorialManager : MonoBehaviour
         };
         CustomerNPC.OnAnyCustomerServed += onServedHandler;
 
-        float step3Timer = 0f;
-        while (!isSkipped && !customerServed && step3Timer < 2.5f)
+        while (!isSkipped && !customerServed)
         {
             if (CheckSkipInput()) break;
 
             TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
             EnsureTutorialCustomerAlive(ref tutorialCustomer, starterDrink);
-
-            bool space = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return);
-            if (Keyboard.current != null)
-            {
-                space |= Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame;
-            }
-
-            if (space) break;
-
-            step3Timer += Time.deltaTime;
             yield return null;
         }
 
-        CompleteTypewriterImmediately();
-
-        if (!isSkipped && !customerServed)
-        {
-            currentTutorialStep = 4;
-            SetFloatingText("Eep, a customer! P-please serve them before they get mad! [E]", "[TAB] Skip Tutorial");
-
-            while (!isSkipped && !customerServed)
-            {
-                if (CheckSkipInput()) break;
-
-                TryRespawnTutorialDrinkIfLost(playerTray, starterDrink);
-                EnsureTutorialCustomerAlive(ref tutorialCustomer, starterDrink);
-
-                yield return null;
-            }
-        }
-
         CustomerNPC.OnAnyCustomerServed -= onServedHandler;
-        CompleteTypewriterImmediately();
 
         if (isSkipped)
         {
@@ -866,15 +935,15 @@ public class BartenderTutorialManager : MonoBehaviour
             yield break;
         }
 
-        // STEP 5: Daily Rent Quota & Card Contracts Intro
+        // ---------- STEP 5: ปิดท้าย กลับมาคุยในหน้าต่าง VN ----------
         currentTutorialStep = 5;
-        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise, 3.0f);
-        SetFloatingText("Y-you didn't smash it?! Let's make rent and survive today!", "");
-        float step5Timer = 0f;
-        while (!isSkipped && step5Timer < 3.0f)
+        HideStep();
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
+
+        if (dialogue != null)
         {
-            if (CheckSkipInput()) break;
-            step5Timer += Time.deltaTime;
+            yield return dialogue.PlayLineAndWait(BartenderDialogues.TutorialPraise);
+            yield return dialogue.PlayReadyToOpenAndWait();
             yield return null;
         }
 
@@ -889,7 +958,9 @@ public class BartenderTutorialManager : MonoBehaviour
         currentTutorialStep = 0;
         currentStarterDrink = null;
         currentTutorialCustomer = null;
-        HideFloatingText();
+        isWaitingForTalk = false;
+        HideStep();
+        DialogueSequen.Instance?.MarkTalkedToday(); // วันแรกคุยไปแล้ว ไม่ต้องขึ้นป้ายคุยซ้ำ
 
         CameraFollow2D.Instance?.ReleaseFocus();
 

@@ -1,69 +1,235 @@
-using System.Collections.Generic;
+using System;
+using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
+/// <summary>
+/// ตัวคุมบทสนทนา + การกด SPACE คุยกับบาร์เทนเดอร์ก่อนเปิดร้านทุกวัน
+/// (ชื่อคลาสเดิม เพื่อไม่ให้ Component ใน Scene หลุด)
+/// บทพูดอยู่ใน BartenderDialogues.cs
+/// </summary>
 public class DialogueSequen : MonoBehaviour
 {
+    public static DialogueSequen Instance { get; private set; }
+
+    /// <summary>
+    /// true ระหว่างคุย (และเฟรมที่เพิ่งปิด กันปุ่มที่กดปิดไหลไปโดนอย่างอื่น)
+    /// ให้สคริปต์เดิน/ยิง/เคาน์เตอร์เช็คค่านี้
+    /// </summary>
+    public static bool IsDialogueOpen => Instance != null && (Instance.isRunning || Time.frameCount <= Instance.closedFrame);
+
+    /// <summary>true ตอนคุย หรือตอนป้าย [SPACE] Talk ขึ้นอยู่</summary>
+    public static bool BlocksCounterInput => IsDialogueOpen || (Instance != null && Instance.talkPromptActive);
+
+    public DialogueUI dialogueUI; // ชื่อเดิม ค่าใน Inspector ไม่หาย
+
+    [Tooltip("ให้กด SPACE คุยกับบาร์เทนเดอร์ก่อนเปิดร้านทุกวัน (วันที่ 2 ขึ้นไป หรือวันแรกที่ไม่มี Tutorial)")]
+    [SerializeField] private bool enableDailyTalk = true;
+
     public DialogueTree tree;
     public DialogueNode currentNode;
-    public DialogueUI dialogueUI; 
 
-    void Start()
+    /// <summary>ผลจากตัวเลือกวันแรก: ผู้เล่นถามวิธีเล่นไหม</summary>
+    public bool PlayerWantsTutorial { get; private set; }
+    public bool HasTalkedToday => talkedToday;
+
+    public event Action OnDialogueEnded;
+
+    private bool isRunning;
+    private int closedFrame = -1;
+    private Action onFinished;
+
+    private bool talkedToday = false;
+    private bool shiftStartedToday = false;
+    private bool talkPromptActive = false;
+
+    private void Awake()
     {
-        LoadConversations();
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+        Instance = this;
 
-        // เริ่มต้นบทสนทนาที่ Node แรกสุด
-        currentNode = tree.root;
-        dialogueUI.ShowDialogue(currentNode);
+        if (dialogueUI == null) dialogueUI = FindAnyObjectByType<DialogueUI>(FindObjectsInactive.Include);
     }
 
-    private void LoadConversations()
+    private void OnEnable()
     {
-        //beta
-        DialogueNode greeting = new DialogueNode("Ready for our first day, Sadie? Rent is due at the end of the month, so we need to get to work.");
+        DayManager.OnDayStarted += HandleDayStarted;
+    }
 
-        // สายถามวิธีเล่น (Tutorial)
-        DialogueNode tutorial_1 = new DialogueNode("Sure thing. Customers will sit at the tables. You go take their orders, come back to the bar to get the drinks from me, and serve them.");
-        DialogueNode tutorial_2 = new DialogueNode("Time is everything. If you keep them waiting too long, they'll get mad and storm out. No customers means no money... and no money means no saloon.");
+    private void OnDisable()
+    {
+        DayManager.OnDayStarted -= HandleDayStarted;
+    }
 
-        // สายเตรียมเปิดร้าน (จบไดอาล็อก)
-        DialogueNode ready_to_open = new DialogueNode("That's the spirit! Go flip the sign on the door when you're ready. Let's hope for a full house today, boss.");
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
 
-        // 2. สร้างการเชื่อมโยง (Choices)
+    private void HandleDayStarted(int day)
+    {
+        talkedToday = false;
+        shiftStartedToday = false;
+    }
 
-        // ทางเลือกจากจุดเริ่มต้น (ถามวิธีเล่น หรือ ข้าม)
-        greeting.AddNext(tutorial_1, "Remind me how this works again, Bartender.");
-        greeting.AddNext(ready_to_open, "I've got this. No need to worry. Let's open the saloon!");
+    /// <summary>Tutorial เรียกตอนจบ วันแรกจะได้ไม่ขึ้นป้ายคุยซ้ำ</summary>
+    public void MarkTalkedToday()
+    {
+        talkedToday = true;
+        SetTalkPrompt(false);
+    }
 
-        // ทางเลือกในโหมด Tutorial
-        tutorial_1.AddNext(tutorial_2, "Take orders, serve drinks... Anything else I should look out for?");
-        tutorial_2.AddNext(ready_to_open, "Got it. I won't let a single customer slip away!");
+    /// <summary>ปุ่มคุยกับบาร์เทนเดอร์: SPACE (จอย: ปุ่ม A / กากบาท)</summary>
+    public static bool TalkPressed()
+    {
+        bool pressed = false;
+        if (Keyboard.current != null) pressed |= Keyboard.current.spaceKey.wasPressedThisFrame;
+        if (Gamepad.current != null) pressed |= Gamepad.current.buttonSouth.wasPressedThisFrame;
+        return pressed;
+    }
 
-        // 3. กำหนด Root (จุดเริ่มต้นของ Tree)
-        tree = new DialogueTree(greeting);
+    // ===================== คุยประจำวัน =====================
+
+    private void Update()
+    {
+        bool available = IsDailyTalkAvailable();
+        SetTalkPrompt(available);
+
+        if (available && BartenderCounter.Instance.IsPlayerInRange && TalkPressed())
+        {
+            StartDailyTalk();
+        }
+    }
+
+    private bool IsDailyTalkAvailable()
+    {
+        if (!enableDailyTalk || talkedToday || isRunning) return false;
+        if (PauseMenu.GameIsPaused) return false;
+        if (BartenderCounter.Instance == null) return false;
+
+        // วันแรกที่ Tutorial ยังไม่จบ ให้ Tutorial จัดการเอง
+        BartenderTutorialManager tm = BartenderTutorialManager.Instance;
+        if (tm != null && (tm.IsTutorialRunning || tm.ShouldRunTutorial)) return false;
+
+        DayManager dm = DayManager.Instance;
+        if (dm == null) return false;
+
+        // คุยได้เฉพาะก่อนเปิดร้าน
+        if (dm.CurrentPhase == DayPhase.ActiveShift || dm.CurrentPhase == DayPhase.LastCall)
+        {
+            shiftStartedToday = true;
+            return false;
+        }
+        return !shiftStartedToday;
+    }
+
+    private void SetTalkPrompt(bool on)
+    {
+        if (talkPromptActive == on) return;
+        talkPromptActive = on;
+
+        BartenderTutorialManager tm = BartenderTutorialManager.Instance;
+        if (tm == null) return;
+        if (on) tm.ShowWorldPrompt(BartenderDialogues.TalkPrompt);
+        else tm.HideWorldPrompt();
+    }
+
+    private void StartDailyTalk()
+    {
+        talkedToday = true;
+        SetTalkPrompt(false);
+
+        int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
+        StartDialogue(BartenderDialogues.BuildForDay(day));
+    }
+
+    // ===================== API ให้ Tutorial ใช้ =====================
+
+    /// <summary>บทสนทนาวันแรก (มีตัวเลือกถามวิธีเล่น) แล้วรอจนปิด</summary>
+    public IEnumerator PlayOpeningAndWait()
+    {
+        StartDialogue(BartenderDialogues.BuildDay1Tutorial(wants => PlayerWantsTutorial = wants));
+        while (isRunning) yield return null;
+    }
+
+    public IEnumerator PlayReadyToOpenAndWait()
+    {
+        StartDialogue(new DialogueTree(BartenderDialogues.ReadyToOpen()));
+        while (isRunning) yield return null;
+    }
+
+    /// <summary>พูดบรรทัดเดียวแล้วรอผู้เล่นกดต่อ</summary>
+    public IEnumerator PlayLineAndWait(LocText line)
+    {
+        StartDialogue(BartenderDialogues.SingleLine(line));
+        while (isRunning) yield return null;
+    }
+
+    /// <summary>กล่องคำพูดค้างระหว่าง Tutorial (ไม่ล็อกการเล่น)</summary>
+    public void ShowInstruction(LocText text, LocText hint)
+    {
+        if (isRunning || dialogueUI == null) return;
+        dialogueUI.ShowInstruction(BartenderDialogues.Speaker, text, hint);
+    }
+
+    public void HideInstruction()
+    {
+        if (dialogueUI != null) dialogueUI.HideInstruction();
+    }
+
+    // ===================== แกนหลัก =====================
+
+    public void StartDialogue(DialogueTree conversation, Action onFinished = null)
+    {
+        if (dialogueUI == null || conversation == null || conversation.root == null)
+        {
+            Debug.LogError("[DialogueSequen] ยังไม่ได้ใส่ DialogueUI ใน Inspector หรือบทสนทนาว่าง", this);
+            onFinished?.Invoke();
+            return;
+        }
+
+        dialogueUI.HideInstruction(); // ถ้ามีกล่อง Tutorial ค้างอยู่ ปิดก่อน
+        tree = conversation;
+        PlayerWantsTutorial = false;
+        this.onFinished = onFinished;
+        isRunning = true;
+        GoTo(tree.root);
+    }
+
+    private void GoTo(DialogueNode node)
+    {
+        currentNode = node;
+        node.onEnter?.Invoke();
+        dialogueUI.ShowNode(node, SelectChoice, EndDialogue);
     }
 
     public void SelectChoice(int index)
     {
-        var choiceTextKeys = new List<string>(currentNode.nexts.Keys);
+        if (!isRunning || currentNode == null) return;
+        if (index < 0 || index >= currentNode.choices.Count) return;
 
-        if (index >= 0 && index < choiceTextKeys.Count)
-        {
-            string choiceKey = choiceTextKeys[index];
+        DialogueChoice choice = currentNode.choices[index];
+        choice.onSelected?.Invoke();
 
-            // เลื่อนไปยัง Dialogue Node ถัดไป
-            currentNode = currentNode.nexts[choiceKey];
+        if (choice.next != null) GoTo(choice.next);
+        else dialogueUI.Close(); // Close จะเรียก EndDialogue ให้เอง
+    }
 
-            // ตรวจสอบว่ามีตัวเลือกถัดไปหรือไม่ (จบการสนทนาหรือยัง)
-            if (currentNode.nexts.Count > 0)
-            {
-                dialogueUI.ShowDialogue(currentNode); // แสดง Node ถัดไป
-            }
-            else
-            {
-                // ไม่มีตัวเลือกถัดไป ถือว่าจบบทสนทนา
-                dialogueUI.ShowDialogue(currentNode);
-                dialogueUI.ShowCloseButtonDialog();
-            }
-        }
+    private void EndDialogue()
+    {
+        if (!isRunning) return;
+        isRunning = false;
+        closedFrame = Time.frameCount;
+        currentNode = null;
+
+        Action cb = onFinished;
+        onFinished = null;
+        cb?.Invoke();
+        OnDialogueEnded?.Invoke();
     }
 }

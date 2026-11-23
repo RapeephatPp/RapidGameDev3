@@ -812,7 +812,8 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Slots where the bartender places finished drinks lined up along the counter")]
     [SerializeField] private CounterSlot[] counterSlots;
     [Tooltip("Local position offsets for auto-generated counter slots")]
-    [SerializeField] private Vector3[] slotOffsets = new Vector3[]
+    [SerializeField]
+    private Vector3[] slotOffsets = new Vector3[]
     {
         new Vector3(-1.5f, 2.0f, 0f),
         new Vector3( 0.0f, 2.0f, 0f),
@@ -1479,6 +1480,8 @@ public class BartenderCounter : MonoBehaviour
     private void HandlePlayerInput()
     {
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+        if (DialogueSequen.BlocksCounterInput) return; // ปุ่ม 1/2/3/E ใช้กับไดอาล็อก / กดคุยอยู่
+        if (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsWaitingForTalk) return; // E ใช้กดคุย (Tutorial)
         if (!isPlayerInRange || playerTrayInRange == null) return;
         if (Time.time < nextDispenseTime) return;
 
@@ -1816,7 +1819,11 @@ public class BartenderCounter : MonoBehaviour
             interactPrompt.SetActive(true);
         }
 
-        SaloonHUD.ShowNotification("PRESS [1], [2], [3] OR [E] TO PICK UP / RETURN DRINKS", new Color(1f, 0.95f, 0.45f));
+        bool waitingForTalk = BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsWaitingForTalk;
+        if (!waitingForTalk && !DialogueSequen.BlocksCounterInput)
+        {
+            SaloonHUD.ShowNotification("PRESS [1], [2], [3] OR [E] TO PICK UP / RETURN DRINKS", new Color(1f, 0.95f, 0.45f));
+        }
     }
 
     private void OnTriggerStay2D(Collider2D other)
