@@ -25,6 +25,8 @@ public class HUDTransitionController : MonoBehaviour
     [SerializeField] private RectTransform pocketwatchRect;
     [Tooltip("Optional; auto-resolved from Pocketwatch Rect in Awake if left empty")]
     [SerializeField] private PocketwatchClockUI pocketwatchClock;
+    [Tooltip("Optional: 'Day N' text under the clock. Slides together with the Pocketwatch")]
+    [SerializeField] private RectTransform dayTextRect;
     [SerializeField] private RectTransform cycleZoneRect;
     [SerializeField] private RectTransform phaseTextRect;
     [SerializeField] private RectTransform topRightRect;
@@ -49,6 +51,7 @@ public class HUDTransitionController : MonoBehaviour
     [SerializeField] private float exitAnticipation = 1.1f;
 
     private Vector2 pocketwatchRestPos;
+    private Vector2 dayTextRestPos;
     private Vector2 cycleZoneRestPos;
     private Vector2 phaseTextRestPos;
     private Vector2 topRightRestPos;
@@ -77,6 +80,7 @@ public class HUDTransitionController : MonoBehaviour
         Instance = this;
 
         if (pocketwatchRect != null) pocketwatchRestPos = pocketwatchRect.anchoredPosition;
+        if (dayTextRect != null) dayTextRestPos = dayTextRect.anchoredPosition;
         if (cycleZoneRect != null) cycleZoneRestPos = cycleZoneRect.anchoredPosition;
         if (phaseTextRect != null) phaseTextRestPos = phaseTextRect.anchoredPosition;
         if (topRightRect != null) topRightRestPos = topRightRect.anchoredPosition;
@@ -326,6 +330,11 @@ public class HUDTransitionController : MonoBehaviour
         else if (pocketwatchRect != null)
         {
             pocketwatchRect.anchoredPosition = pocketwatchRestPos + pocketwatchTrack.currentOffset;
+        }
+
+        if (dayTextRect != null)
+        {
+            dayTextRect.anchoredPosition = dayTextRestPos + pocketwatchTrack.currentOffset;
         }
 
         if (cycleZoneRect != null)
