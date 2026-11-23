@@ -19,8 +19,8 @@ MonoBehaviour:
   maxLevel: 3
   levelCosts: 3700000078000000d2000000
   levelDescriptions:
-  - Warm lanterns and polished brass (+10% Bonus Tips per drink).
-  - Antler chandeliers and mirrors (+20% Bonus Tips per drink).
-  - Luxurious frontier ambience (+35% Bonus Tips per drink).
+  - Barrels, crates & cacti (+10% Bonus Tips per drink).
+  - Paintings, wall hats & small tables/stools (+20% Bonus Tips per drink).
+  - Trophy deer heads & upstairs decor (+35% Bonus Tips per drink).
   defaultIcon: {fileID: -1070463652103818123, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

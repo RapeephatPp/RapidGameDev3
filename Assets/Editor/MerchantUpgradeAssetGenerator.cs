@@ -60,22 +60,37 @@ public static class MerchantUpgradeAssetGenerator
             return null;
         }
 
+        Sprite jukeboxSprite = LoadNamedSprite("Assets/Sprites/PROP.ase", "PROP_7");
+        Sprite secondFloorSprite = LoadNamedSprite("Assets/Sprites/Sprite-awdwdw2222.aseprite", "Sprite-awdwdw2222_11");
+
         CreateOrUpdateUpgrade(
             "Upgrade_TableExpansion",
             "table_expansion",
             "Table Expansion",
             MerchantUpgradeCategory.Saloon,
             "Expands dining tables in the saloon to seat more paying patrons.",
-            5,
-            new int[] { 50, 100, 180, 280, 420 },
+            4,
+            new int[] { 50, 100, 200, 320 },
             new string[] {
-                "Unlocks Table Set 2 (2 additional customer tables).",
-                "Unlocks Table Set 3 (Expands dining capacity).",
-                "Unlocks Table Set 4 (Accommodates larger crowds).",
-                "Unlocks Table Set 5 (Grand saloon layout).",
-                "Unlocks Table Set 6 (Maximum saloon capacity)."
+                "Unlocks Table Set 2 on Floor 1 (2 additional customer tables).",
+                "Unlocks Table Set 3 on Floor 1 (Expands ground floor dining capacity).",
+                "Unlocks Table Set 5 on Floor 2 Left (Requires 2nd Floor Expansion).",
+                "Unlocks Table Set 6 on Floor 2 Center (Maximum saloon capacity)."
             },
             GetSprite(0));
+
+        CreateOrUpdateUpgrade(
+            "Upgrade_SecondFloor",
+            "second_floor",
+            "2nd Floor Expansion",
+            MerchantUpgradeCategory.Saloon,
+            "Clears the wooden barricades off the stairs, opening the 2nd floor and its first dining tables.",
+            1,
+            new int[] { 150 },
+            new string[] {
+                "Unlocks both staircases to the 2nd Floor and immediately opens Table Set 4 upstairs!"
+            },
+            secondFloorSprite != null ? secondFloorSprite : GetSprite(7));
 
         CreateOrUpdateUpgrade(
             "Upgrade_StandingSpots",
@@ -94,17 +109,17 @@ public static class MerchantUpgradeAssetGenerator
         CreateOrUpdateUpgrade(
             "Upgrade_UprightPiano",
             "upright_piano",
-            "Upright Piano",
+            "Vintage Jukebox",
             MerchantUpgradeCategory.Saloon,
-            "Lively piano tunes keep patrons relaxed and patient.",
+            "Classic saloon jukeboxes play upbeat frontier tunes that keep patrons patient.",
             3,
             new int[] { 65, 140, 240 },
             new string[] {
-                "Lively honky-tonk tunes soothe customers (+15% Customer Patience).",
-                "Upbeat melodies keep the saloon calm (+30% Customer Patience).",
-                "Masterful ragtime harmonies (+50% Customer Patience)."
+                "Places 1st Floor Left Jukebox (+15% Customer Patience).",
+                "Places 1st Floor Right Jukebox (+30% Customer Patience).",
+                "Places 2nd Floor Jukebox (+50% Customer Patience)."
             },
-            GetSprite(2));
+            jukeboxSprite != null ? jukeboxSprite : GetSprite(2));
 
         CreateOrUpdateUpgrade(
             "Upgrade_SaloonDecor",
@@ -115,9 +130,9 @@ public static class MerchantUpgradeAssetGenerator
             3,
             new int[] { 55, 120, 210 },
             new string[] {
-                "Warm lanterns and polished brass (+10% Bonus Tips per drink).",
-                "Antler chandeliers and mirrors (+20% Bonus Tips per drink).",
-                "Luxurious frontier ambience (+35% Bonus Tips per drink)."
+                "Barrels, crates & cacti (+10% Bonus Tips per drink).",
+                "Paintings, wall hats & small tables/stools (+20% Bonus Tips per drink).",
+                "Trophy deer heads & upstairs decor (+35% Bonus Tips per drink)."
             },
             GetSprite(3));
 
@@ -130,9 +145,9 @@ public static class MerchantUpgradeAssetGenerator
             3,
             new int[] { 45, 95, 160 },
             new string[] {
-                "Grippy gloves reduce tray wobble and inertia (-20% Wobble Rate).",
-                "Firm balance reduces glass tremors (-40% Wobble Rate).",
-                "Iron-still posture withstands chaotic bumps (-60% Wobble Rate)."
+                "Grippy gloves steady your grip (-10% Tray Wobble).",
+                "Firm wrist control (-20% Tray Wobble).",
+                "Master frontier poise (-40% Tray Wobble)."
             },
             GetSprite(4));
 
@@ -168,7 +183,22 @@ public static class MerchantUpgradeAssetGenerator
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[MerchantUpgradeAssetGenerator] Successfully generated 7 Merchant Upgrade assets in " + UPGRADES_DIR);
+        Debug.Log("[MerchantUpgradeAssetGenerator] Successfully generated 8 Merchant Upgrade assets in " + UPGRADES_DIR);
+    }
+
+    private static Sprite LoadNamedSprite(string assetPath, string spriteName)
+    {
+        Object[] assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+        if (assets == null) return null;
+
+        for (int i = 0; i < assets.Length; i++)
+        {
+            if (assets[i] is Sprite s && s.name == spriteName)
+            {
+                return s;
+            }
+        }
+        return null;
     }
 
     private static int ExtractFrameIndex(string name)

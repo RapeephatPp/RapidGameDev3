@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_SecondFloor
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: second_floor
+  title: 2nd Floor Expansion
+  category: 2
+  baseDescription: Clears the wooden barricades off the stairs, opening the 2nd floor
+    and its first dining tables.
+  maxLevel: 1
+  levelCosts: 96000000
+  levelDescriptions:
+  - Unlocks both staircases to the 2nd Floor and immediately opens Table Set 4 upstairs!
+  defaultIcon: {fileID: 227442692496438958, guid: 9256f4ab2d5e2934c92dd5717244c54f, type: 3}
+  levelIcons: []

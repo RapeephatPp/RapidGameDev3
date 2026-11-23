@@ -33,6 +33,7 @@ public static class GameSaveSystem
     public static readonly string[] KnownMerchantUpgradeIds =
     {
         "table_expansion",
+        "second_floor",
         "standing_spots",
         "upright_piano",
         "saloon_decor",

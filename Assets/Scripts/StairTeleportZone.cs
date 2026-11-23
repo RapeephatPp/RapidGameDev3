@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Collider2D))]
@@ -7,6 +8,18 @@ public class StairTeleportZone : MonoBehaviour
     [Header("Destination Link")]
     [Tooltip("จุดหมายปลายทางที่ผู้เล่นจะไปโผล่ (ลากจุดบันไดอีกชั้นมาใส่ที่นี่)")]
     [SerializeField] private Transform destinationPoint;
+
+    [Header("2nd Floor Lock / Barricade")]
+    [Tooltip("ล็อคบันไดชั่วคราวจนกว่าจะซื้อปลดล็อคชั้น 2 จาก Merchant")]
+    [SerializeField] private bool isLocked = false;
+    [Tooltip("Sprite บันไดปกติเมื่อปลดล็อคแล้ว (เช่น Sprite-awdwdw2222_11)")]
+    [SerializeField] private Sprite unlockedStairSprite;
+    [Tooltip("Sprite บันไดที่มีไม้กั้นเมื่อยังล็อคอยู่ (เช่น Sprite-awdwdw2222_0)")]
+    [SerializeField] private Sprite lockedBarricadeSprite;
+    [Tooltip("GameObject ไม้กั้นเสริมที่เปิดตอนล็อคและซ่อนตอนปลดล็อค (ไม่บังคับ)")]
+    [SerializeField] private GameObject lockedBarricadeObject;
+    [SerializeField] private string lockedNotificationMessage = "2ND FLOOR LOCKED - Buy '2nd Floor Expansion' at the Merchant!";
+    [SerializeField] private Color lockedNotificationColor = new Color(1f, 0.72f, 0.25f, 1f);
 
     [Header("Spawn & Offset Settings")]
     [Tooltip("ถ้าติ๊กถูก: จุดวาร์ปจะยึดตามขอบล่างสุด (พื้น) ของกรอบ Collider อัตโนมัติ")]
@@ -36,9 +49,62 @@ public class StairTeleportZone : MonoBehaviour
 
     public Transform DestinationPoint => destinationPoint;
     public AudioClip StairsSfx => stairsSfx;
+    public bool IsLocked => isLocked;
 
     // Static ตัวแปรคุมคูลดาวน์ร่วมกันของบันไดทุกจุด
     private static float lastTeleportTime = -1f;
+
+    private SpriteRenderer stairRenderer;
+    private Transform shakeTarget;
+    private Vector3 shakeBaseLocalPos;
+    private bool visualCached = false;
+    private Coroutine lockShakeRoutine;
+    private float lastLockedFeedbackTime = -10f;
+
+    private void EnsureVisualCache()
+    {
+        if (visualCached) return;
+        visualCached = true;
+
+        stairRenderer = GetComponent<SpriteRenderer>();
+        if (unlockedStairSprite == null && stairRenderer != null && stairRenderer.sprite != lockedBarricadeSprite)
+        {
+            unlockedStairSprite = stairRenderer.sprite;
+        }
+
+        shakeTarget = lockedBarricadeObject != null ? lockedBarricadeObject.transform : transform;
+        shakeBaseLocalPos = shakeTarget != null ? shakeTarget.localPosition : Vector3.zero;
+    }
+
+    public void SetLocked(bool locked)
+    {
+        EnsureVisualCache();
+        isLocked = locked;
+
+        if (lockedBarricadeObject != null)
+        {
+            lockedBarricadeObject.SetActive(isLocked);
+        }
+
+        if (stairRenderer != null)
+        {
+            Sprite targetSprite = isLocked ? lockedBarricadeSprite : unlockedStairSprite;
+            if (targetSprite != null)
+            {
+                stairRenderer.sprite = targetSprite;
+            }
+        }
+
+        if (interactPrompt != null)
+        {
+            interactPrompt.SetActive(!isLocked && isPlayerInside && requireInteractInput);
+        }
+
+        if (playerMovement != null)
+        {
+            playerMovement.IsInStairZone = !isLocked && isPlayerInside;
+        }
+    }
 
     /// <summary>
     /// คำนวณจุดยืน (Landing Position) ของบันไดตัวนี้ (ขอบล่าง Collider + landingOffset)
@@ -98,7 +164,10 @@ public class StairTeleportZone : MonoBehaviour
 
         foreach (var stair in allStairs)
         {
-            if (stair == null || stair.destinationPoint == null) continue;
+            if (stair == null || stair.IsLocked || stair.destinationPoint == null) continue;
+
+            StairTeleportZone destZone = stair.destinationPoint.GetComponent<StairTeleportZone>();
+            if (destZone != null && destZone.IsLocked) continue;
 
             Vector3 stairStartPos = stair.GetLandingWorldPosition();
             Vector3 stairDestPos = stair.GetTargetDestinationWorldPosition();
@@ -137,6 +206,9 @@ public class StairTeleportZone : MonoBehaviour
         Collider2D col = GetComponent<Collider2D>();
         col.isTrigger = true;
 
+        EnsureVisualCache();
+        SetLocked(isLocked);
+
         if (interactPrompt != null)
         {
             interactPrompt.SetActive(false);
@@ -160,7 +232,14 @@ public class StairTeleportZone : MonoBehaviour
 
             if (inputPressed)
             {
-                TeleportPlayer();
+                if (isLocked)
+                {
+                    TriggerLockedFeedback();
+                }
+                else
+                {
+                    TeleportPlayer();
+                }
             }
         }
     }
@@ -179,15 +258,15 @@ public class StairTeleportZone : MonoBehaviour
 
         if (playerMovement != null)
         {
-            playerMovement.IsInStairZone = true;
+            playerMovement.IsInStairZone = !isLocked;
         }
 
-        if (interactPrompt != null && requireInteractInput)
+        if (interactPrompt != null && requireInteractInput && !isLocked)
         {
             interactPrompt.SetActive(true);
         }
 
-        if (!requireInteractInput && Time.time >= lastTeleportTime + teleportCooldown)
+        if (!isLocked && !requireInteractInput && Time.time >= lastTeleportTime + teleportCooldown)
         {
             TeleportPlayer();
         }
@@ -216,9 +295,67 @@ public class StairTeleportZone : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        if (lockShakeRoutine != null)
+        {
+            StopCoroutine(lockShakeRoutine);
+            lockShakeRoutine = null;
+        }
+        if (visualCached && shakeTarget != null)
+        {
+            shakeTarget.localPosition = shakeBaseLocalPos;
+        }
+    }
+
+    private void TriggerLockedFeedback()
+    {
+        if (Time.time < lastLockedFeedbackTime + 0.6f) return;
+        lastLockedFeedbackTime = Time.time;
+
+        AudioManager.Play(SoundId.UiError);
+
+        if (!string.IsNullOrEmpty(lockedNotificationMessage))
+        {
+            SaloonHUD.ShowNotification(lockedNotificationMessage, lockedNotificationColor);
+        }
+
+        EnsureVisualCache();
+        if (shakeTarget != null && gameObject.activeInHierarchy)
+        {
+            if (lockShakeRoutine != null)
+            {
+                StopCoroutine(lockShakeRoutine);
+            }
+            lockShakeRoutine = StartCoroutine(ShakeBarricadeRoutine());
+        }
+    }
+
+    private IEnumerator ShakeBarricadeRoutine()
+    {
+        const float duration = 0.22f;
+        float elapsed = 0f;
+
+        while (elapsed < duration && shakeTarget != null)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float damp = 1f - t;
+            float offsetX = Mathf.Sin(t * Mathf.PI * 6f) * 0.08f * damp;
+            shakeTarget.localPosition = shakeBaseLocalPos + new Vector3(offsetX, 0f, 0f);
+            yield return null;
+        }
+
+        if (shakeTarget != null)
+        {
+            shakeTarget.localPosition = shakeBaseLocalPos;
+        }
+        lockShakeRoutine = null;
+    }
+
     private void TeleportPlayer()
     {
-        if (destinationPoint == null || playerTransform == null) return;
+        if (isLocked || destinationPoint == null || playerTransform == null) return;
 
         lastTeleportTime = Time.time;
 

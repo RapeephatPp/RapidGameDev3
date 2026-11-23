@@ -34,6 +34,15 @@ public class MerchantShopManager : MonoBehaviour
     [SerializeField] private GameObject standingSpotL;
     [SerializeField] private GameObject standingSpotR;
 
+    [Header("2nd Floor, Decor & Jukebox World References")]
+    [SerializeField] private StairTeleportZone[] secondFloorStairs;
+    [SerializeField] private GameObject saloonDecorLv1;
+    [SerializeField] private GameObject saloonDecorLv2;
+    [SerializeField] private GameObject saloonDecorLv3;
+    [SerializeField] private GameObject jukeboxLv1;
+    [SerializeField] private GameObject jukeboxLv2;
+    [SerializeField] private GameObject jukeboxLv3;
+
     [Header("Shop UI References (Assign in Inspector)")]
     [Tooltip("Drop zone UI placed in the ShopPanel on the left side")]
     [SerializeField] private MerchantCheckoutDropZone checkoutDropZone;
@@ -99,8 +108,19 @@ public class MerchantShopManager : MonoBehaviour
     private readonly Dictionary<string, int> upgradeLevels = new Dictionary<string, int>();
 
     // Multipliers for other game systems
+    public bool IsSecondFloorUnlocked => GetUpgradeLevel("second_floor") >= 1;
     public float BootSpeedMultiplier => 1.0f + 0.12f * GetUpgradeLevel("cowboy_boots");
-    public float TrayWobbleMultiplier => Mathf.Max(0.35f, 1.0f - 0.20f * GetUpgradeLevel("steady_hands"));
+    public float TrayWobbleMultiplier
+    {
+        get
+        {
+            int lvl = GetUpgradeLevel("steady_hands");
+            if (lvl == 1) return 0.90f;
+            if (lvl == 2) return 0.80f;
+            if (lvl >= 3) return 0.60f;
+            return 1.0f;
+        }
+    }
     public float CustomerPatienceMultiplier
     {
         get
@@ -306,15 +326,38 @@ public class MerchantShopManager : MonoBehaviour
     public void ApplyWorldUpgrades()
     {
         int tableLvl = GetUpgradeLevel("table_expansion");
+        bool floor2Unlocked = IsSecondFloorUnlocked;
+
         if (tableSet2 != null) tableSet2.SetActive(tableLvl >= 1);
         if (tableSet3 != null) tableSet3.SetActive(tableLvl >= 2);
-        if (tableSet4 != null) tableSet4.SetActive(tableLvl >= 3);
-        if (tableSet5 != null) tableSet5.SetActive(tableLvl >= 4);
-        if (tableSet6 != null) tableSet6.SetActive(tableLvl >= 5);
+        if (tableSet4 != null) tableSet4.SetActive(floor2Unlocked);
+        if (tableSet5 != null) tableSet5.SetActive(floor2Unlocked && tableLvl >= 3);
+        if (tableSet6 != null) tableSet6.SetActive(floor2Unlocked && tableLvl >= 4);
+
+        if (secondFloorStairs != null)
+        {
+            for (int i = 0; i < secondFloorStairs.Length; i++)
+            {
+                if (secondFloorStairs[i] != null)
+                {
+                    secondFloorStairs[i].SetLocked(!floor2Unlocked);
+                }
+            }
+        }
 
         int spotLvl = GetUpgradeLevel("standing_spots");
         if (standingSpotL != null) standingSpotL.SetActive(spotLvl >= 1);
         if (standingSpotR != null) standingSpotR.SetActive(spotLvl >= 2);
+
+        int decorLvl = GetUpgradeLevel("saloon_decor");
+        if (saloonDecorLv1 != null) saloonDecorLv1.SetActive(decorLvl >= 1);
+        if (saloonDecorLv2 != null) saloonDecorLv2.SetActive(decorLvl >= 2);
+        if (saloonDecorLv3 != null) saloonDecorLv3.SetActive(decorLvl >= 3);
+
+        int jukeboxLvl = GetUpgradeLevel("upright_piano");
+        if (jukeboxLv1 != null) jukeboxLv1.SetActive(jukeboxLvl >= 1);
+        if (jukeboxLv2 != null) jukeboxLv2.SetActive(jukeboxLvl >= 2);
+        if (jukeboxLv3 != null) jukeboxLv3.SetActive(jukeboxLvl >= 3);
 
         if (PlayerTray.Instance != null)
         {
@@ -322,8 +365,17 @@ public class MerchantShopManager : MonoBehaviour
         }
     }
 
+    private bool IsUpgradeEligibleForRoll(MerchantUpgradeData data)
+    {
+        if (data == null) return false;
+        int lvl = GetUpgradeLevel(data.upgradeId);
+        if (lvl >= data.maxLevel) return false;
+        if (data.upgradeId == "table_expansion" && lvl >= 2 && !IsSecondFloorUnlocked) return false;
+        return true;
+    }
+
     /// <summary>
-    /// Rolls 3 daily items for the merchant ensuring category variety.
+    /// Rolls 3 daily items prioritizing shop upgrades (up to 2 Saloon/Bartender + 1 Player).
     /// </summary>
     public void RollDailyOfferings(int currentDay = 1)
     {
@@ -337,41 +389,32 @@ public class MerchantShopManager : MonoBehaviour
             shopReceiptUI.HideImmediate();
         }
 
-        List<MerchantUpgradeData> saloonPool = new List<MerchantUpgradeData>();
-        List<MerchantUpgradeData> bartenderPool = new List<MerchantUpgradeData>();
+        List<MerchantUpgradeData> shopPool = new List<MerchantUpgradeData>();
         List<MerchantUpgradeData> playerPool = new List<MerchantUpgradeData>();
 
         foreach (var data in upgradeDatabase)
         {
-            if (data == null) continue;
-            int lvl = GetUpgradeLevel(data.upgradeId);
-            if (lvl < data.maxLevel)
+            if (!IsUpgradeEligibleForRoll(data)) continue;
+
+            if (data.category == MerchantUpgradeCategory.Player)
             {
-                if (data.category == MerchantUpgradeCategory.Saloon)
-                    saloonPool.Add(data);
-                else if (data.category == MerchantUpgradeCategory.Bartender)
-                    bartenderPool.Add(data);
-                else
-                    playerPool.Add(data);
+                playerPool.Add(data);
+            }
+            else
+            {
+                shopPool.Add(data);
             }
         }
 
-        ShuffleList(saloonPool);
-        ShuffleList(bartenderPool);
+        ShuffleList(shopPool);
         ShuffleList(playerPool);
 
         int slot = 0;
-        if (saloonPool.Count > 0 && slot < 3)
+        int shopDesired = 2;
+        while (shopPool.Count > 0 && slot < shopDesired && slot < 3)
         {
-            dailyOfferings[slot] = saloonPool[0];
-            saloonPool.RemoveAt(0);
-            slot++;
-        }
-
-        if (bartenderPool.Count > 0 && slot < 3)
-        {
-            dailyOfferings[slot] = bartenderPool[0];
-            bartenderPool.RemoveAt(0);
+            dailyOfferings[slot] = shopPool[0];
+            shopPool.RemoveAt(0);
             slot++;
         }
 
@@ -383,8 +426,7 @@ public class MerchantShopManager : MonoBehaviour
         }
 
         List<MerchantUpgradeData> remainingPool = new List<MerchantUpgradeData>();
-        remainingPool.AddRange(saloonPool);
-        remainingPool.AddRange(bartenderPool);
+        remainingPool.AddRange(shopPool);
         remainingPool.AddRange(playerPool);
         ShuffleList(remainingPool);
 
@@ -397,30 +439,45 @@ public class MerchantShopManager : MonoBehaviour
             }
             else
             {
-                MerchantUpgradeData fallback = null;
-                for (int d = 0; d < upgradeDatabase.Count; d++)
-                {
-                    MerchantUpgradeData candidate = upgradeDatabase[d];
-                    if (candidate == null) continue;
-                    bool alreadyUsed = false;
-                    for (int prev = 0; prev < slot; prev++)
-                    {
-                        if (dailyOfferings[prev] == candidate)
-                        {
-                            alreadyUsed = true;
-                            break;
-                        }
-                    }
-                    if (!alreadyUsed)
-                    {
-                        fallback = candidate;
-                        break;
-                    }
-                }
-                dailyOfferings[slot] = fallback;
+                dailyOfferings[slot] = FindFallbackOffering(slot);
             }
             slot++;
         }
+    }
+
+    private MerchantUpgradeData FindFallbackOffering(int filledCount)
+    {
+        MerchantUpgradeData anyUnpicked = null;
+        for (int d = 0; d < upgradeDatabase.Count; d++)
+        {
+            MerchantUpgradeData candidate = upgradeDatabase[d];
+            if (candidate == null) continue;
+
+            bool alreadyUsed = false;
+            for (int prev = 0; prev < filledCount; prev++)
+            {
+                if (dailyOfferings[prev] == candidate)
+                {
+                    alreadyUsed = true;
+                    break;
+                }
+            }
+            if (alreadyUsed) continue;
+
+            bool isFloor2Gated = candidate.upgradeId == "table_expansion"
+                && GetUpgradeLevel(candidate.upgradeId) >= 2
+                && !IsSecondFloorUnlocked;
+            if (!isFloor2Gated)
+            {
+                return candidate;
+            }
+
+            if (anyUnpicked == null)
+            {
+                anyUnpicked = candidate;
+            }
+        }
+        return anyUnpicked;
     }
 
     private void RollDailyOfferingsIfNeeded()
@@ -543,7 +600,7 @@ public class MerchantShopManager : MonoBehaviour
                 {
                     MerchantUpgradeData data = dailyOfferings[i];
                     int lvl = (data != null) ? GetUpgradeLevel(data.upgradeId) : 0;
-                    bool isSold = dailySoldStatus[i] || (data != null && lvl >= data.maxLevel);
+                    bool isSold = dailySoldStatus[i] || (data != null && (lvl >= data.maxLevel || !IsUpgradeEligibleForRoll(data)));
 
                     hangingItemSlots[i].BindUpgrade(data, lvl, isSold);
 

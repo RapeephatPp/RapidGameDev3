@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: Upgrade_UprightPiano
   m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
   upgradeId: upright_piano
-  title: Upright Piano
+  title: Vintage Jukebox
   category: 2
-  baseDescription: Lively piano tunes keep patrons relaxed and patient.
+  baseDescription: Classic saloon jukeboxes play upbeat frontier tunes that keep
+    patrons patient.
   maxLevel: 3
   levelCosts: 410000008c000000f0000000
   levelDescriptions:
-  - Lively honky-tonk tunes soothe customers (+15% Customer Patience).
-  - Upbeat melodies keep the saloon calm (+30% Customer Patience).
-  - Masterful ragtime harmonies (+50% Customer Patience).
-  defaultIcon: {fileID: -5083674845990350414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  - Places 1st Floor Left Jukebox (+15% Customer Patience).
+  - Places 1st Floor Right Jukebox (+30% Customer Patience).
+  - Places 2nd Floor Jukebox (+50% Customer Patience).
+  defaultIcon: {fileID: -5037166144564920227, guid: 76bd9542d0ba5d445afbad24c8d1eee6, type: 3}
   levelIcons: []

@@ -16,13 +16,12 @@ MonoBehaviour:
   title: Table Expansion
   category: 2
   baseDescription: Expands dining tables in the saloon to seat more paying patrons.
-  maxLevel: 5
-  levelCosts: 3200000064000000b400000018010000a4010000
+  maxLevel: 4
+  levelCosts: 3200000064000000c800000040010000
   levelDescriptions:
-  - Unlocks Table Set 2 (2 additional customer tables).
-  - Unlocks Table Set 3 (Expands dining capacity).
-  - Unlocks Table Set 4 (Accommodates larger crowds).
-  - Unlocks Table Set 5 (Grand saloon layout).
-  - Unlocks Table Set 6 (Maximum saloon capacity).
+  - Unlocks Table Set 2 on Floor 1 (2 additional customer tables).
+  - Unlocks Table Set 3 on Floor 1 (Expands ground floor dining capacity).
+  - Unlocks Table Set 5 on Floor 2 Left (Requires 2nd Floor Expansion).
+  - Unlocks Table Set 6 on Floor 2 Center (Maximum saloon capacity).
   defaultIcon: {fileID: -2893639338162245579, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []
