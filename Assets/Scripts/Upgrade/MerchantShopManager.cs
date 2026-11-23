@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -50,15 +52,48 @@ public class MerchantShopManager : MonoBehaviour
     [Tooltip("Pre-authored material asset for coat spotlight (Custom/UISaloonSpotlight)")]
     [SerializeField] private Material coatSpotlightMaterial;
 
+    [Header("Void Backdrop & Custom Shop HUD (Assign in Inspector)")]
+    [Tooltip("Backdrop Image (e.g. ShopPanel itself) using M_ShopVoidBackdrop.mat")]
+    [SerializeField] private Image voidBackdropImage;
+    [SerializeField] private Material voidBackdropMaterial;
+    [Tooltip("Optional custom Close button inside ShopPanel")]
+    [SerializeField] private Button closeShopButton;
+    [Tooltip("Optional secondary CashVaultHUDUI inside ShopPanel")]
+    [SerializeField] private CashVaultHUDUI shopVaultUI;
+    [Tooltip("Optional simple $XXX bank readout text inside ShopPanel")]
+    [SerializeField] private TMP_Text shopBankText;
+    [Tooltip("Optional floating -$XX popup text near the bank readout")]
+    [SerializeField] private TMP_Text spentDeltaText;
+    [Tooltip("Optional Expense receipt printer inside ShopPanel/BillMask")]
+    [SerializeField] private MerchantShopReceiptUI shopReceiptUI;
+    [SerializeField] private float itemEntranceStagger = 0.06f;
+
     // Daily offering state
     private readonly MerchantUpgradeData[] dailyOfferings = new MerchantUpgradeData[3];
     private readonly bool[] dailySoldStatus = new bool[3];
+    private readonly List<MerchantShopPurchaseEntry> dailyPurchases = new List<MerchantShopPurchaseEntry>();
+    private int dailyTotalSpent = 0;
     private int lastRolledDay = -1;
 
     // Coat breathing & shake state
     private Coroutine coatBreathingRoutine = null;
     private Coroutine coatShakeRoutine = null;
     private Vector2 coatShakeOffset = Vector2.zero;
+    private int hoveredSlotIndex = -1;
+    private Color shopBankBaseColor = Color.white;
+    private Vector3 shopBankBaseScale = Vector3.one;
+    private Vector2 shopBankBasePos = Vector2.zero;
+    private Vector3 spentDeltaBaseLocalPos = Vector3.zero;
+    private bool hasSpentDeltaBasePos = false;
+    private Vector2 coatBaseAnimPos = Vector2.zero;
+    private Vector2 coatBasePivotPos = Vector2.zero;
+    private bool hasCapturedCoatBasePos = false;
+    private Coroutine bankPunchRoutine = null;
+    private Coroutine spentDeltaRoutine = null;
+    private Vector2 smoothedVoidPointerUV = new Vector2(0.5f, 0.5f);
+
+    private static readonly int PropShopVoidTime = Shader.PropertyToID("_ShopVoidTime");
+    private static readonly int PropShopVoidPointerUV = Shader.PropertyToID("_ShopVoidPointerUV");
 
     // Level storage
     private readonly Dictionary<string, int> upgradeLevels = new Dictionary<string, int>();
@@ -93,6 +128,8 @@ public class MerchantShopManager : MonoBehaviour
 
     public Sprite FallbackItemSprite => (itemSprites != null && itemSprites.Length > 0 && itemSprites[0] != null) ? itemSprites[0] : null;
 
+    private bool HasIndependentBankText => shopBankText != null && (shopVaultUI == null || !shopVaultUI.OwnsText(shopBankText));
+
     private void Awake()
     {
         if (_instance != null && _instance != this)
@@ -105,6 +142,41 @@ public class MerchantShopManager : MonoBehaviour
         if (coatEndImage != null && coatSpotlightMaterial != null && coatEndImage.material != coatSpotlightMaterial)
         {
             coatEndImage.material = coatSpotlightMaterial;
+        }
+
+        ApplyVoidBackdropSetup();
+
+        if (shopVaultUI != null)
+        {
+            shopVaultUI.ConfigureForSecondaryOverlay(true);
+        }
+
+        if (closeShopButton != null)
+        {
+            UIJuicyButton.AttachIfNeeded(closeShopButton);
+            closeShopButton.onClick.RemoveListener(HandleCloseButtonClicked);
+            closeShopButton.onClick.AddListener(HandleCloseButtonClicked);
+        }
+
+        if (HasIndependentBankText)
+        {
+            shopBankBaseColor = shopBankText.color;
+            shopBankBaseScale = shopBankText.rectTransform.localScale;
+            shopBankBasePos = shopBankText.rectTransform.anchoredPosition;
+        }
+
+        if (shopAnimRect != null && !hasCapturedCoatBasePos)
+        {
+            coatBaseAnimPos = shopAnimRect.anchoredPosition;
+            coatBasePivotPos = itemPivotRect != null ? itemPivotRect.anchoredPosition : Vector2.zero;
+            hasCapturedCoatBasePos = true;
+        }
+
+        if (spentDeltaText != null)
+        {
+            spentDeltaBaseLocalPos = spentDeltaText.transform.localPosition;
+            hasSpentDeltaBasePos = true;
+            spentDeltaText.gameObject.SetActive(false);
         }
 
         LoadAllProgress();
@@ -120,7 +192,19 @@ public class MerchantShopManager : MonoBehaviour
     private void OnDestroy()
     {
         DayManager.OnDayStarted -= HandleDayStarted;
+        if (closeShopButton != null)
+        {
+            closeShopButton.onClick.RemoveListener(HandleCloseButtonClicked);
+        }
         if (_instance == this) _instance = null;
+    }
+
+    private void HandleCloseButtonClicked()
+    {
+        if (MerchantNPCInteractable.Instance != null)
+        {
+            MerchantNPCInteractable.Instance.CloseShop();
+        }
     }
 
     private void HandleDayStarted(int day)
@@ -182,6 +266,13 @@ public class MerchantShopManager : MonoBehaviour
             dailySoldStatus[i] = false;
         }
 
+        dailyPurchases.Clear();
+        dailyTotalSpent = 0;
+        if (shopReceiptUI != null)
+        {
+            shopReceiptUI.HideImmediate();
+        }
+
         ApplyWorldUpgrades();
     }
 
@@ -239,6 +330,12 @@ public class MerchantShopManager : MonoBehaviour
         lastRolledDay = currentDay;
 
         for (int i = 0; i < 3; i++) dailySoldStatus[i] = false;
+        dailyPurchases.Clear();
+        dailyTotalSpent = 0;
+        if (shopReceiptUI != null)
+        {
+            shopReceiptUI.HideImmediate();
+        }
 
         List<MerchantUpgradeData> saloonPool = new List<MerchantUpgradeData>();
         List<MerchantUpgradeData> bartenderPool = new List<MerchantUpgradeData>();
@@ -381,10 +478,34 @@ public class MerchantShopManager : MonoBehaviour
     /// </summary>
     public void PrepareShopBeforeAnim()
     {
+        ApplyVoidBackdropSetup();
+        UpdateVoidShaderGlobals();
+        hoveredSlotIndex = -1;
+        RefreshHoverDimState();
+
         if (itemPivotRect != null)
         {
             itemPivotRect.gameObject.SetActive(false);
         }
+
+        if (checkoutDropZone != null)
+        {
+            checkoutDropZone.ResetToHiddenState();
+        }
+
+        if (spentDeltaText != null)
+        {
+            spentDeltaText.gameObject.SetActive(false);
+        }
+
+        if (shopReceiptUI != null)
+        {
+            int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+            int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+            shopReceiptUI.SyncImmediate(dailyPurchases, dailyTotalSpent, day, bank);
+        }
+
+        SyncShopBankDisplay();
     }
 
     /// <summary>
@@ -394,11 +515,15 @@ public class MerchantShopManager : MonoBehaviour
     public void OnShopOpened(GameObject shopPanelRoot)
     {
         RollDailyOfferingsIfNeeded();
+        ApplyVoidBackdropSetup();
 
         if (coatEndImage != null && coatSpotlightMaterial != null && coatEndImage.material != coatSpotlightMaterial)
         {
             coatEndImage.material = coatSpotlightMaterial;
         }
+
+        hoveredSlotIndex = -1;
+        RefreshHoverDimState();
 
         if (itemPivotRect != null)
         {
@@ -407,7 +532,7 @@ public class MerchantShopManager : MonoBehaviour
 
         if (checkoutDropZone != null)
         {
-            checkoutDropZone.ResetToHiddenState();
+            checkoutDropZone.ShowRestingPeek();
         }
 
         if (hangingItemSlots != null)
@@ -423,9 +548,17 @@ public class MerchantShopManager : MonoBehaviour
                     hangingItemSlots[i].BindUpgrade(data, lvl, isSold);
 
                     float kick = (i % 2 == 0) ? 14f : -14f;
-                    hangingItemSlots[i].TriggerInitialImpulse(kick);
+                    hangingItemSlots[i].PlayEntrancePop(i * itemEntranceStagger, kick);
                 }
             }
+        }
+
+        SyncShopBankDisplay();
+        if (shopReceiptUI != null)
+        {
+            int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+            int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+            shopReceiptUI.SyncImmediate(dailyPurchases, dailyTotalSpent, day, bank);
         }
 
         if (shopPanelRoot != null)
@@ -436,9 +569,114 @@ public class MerchantShopManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Resets active shop HUD coroutines and hides dangling items as the coat begins folding shut.
+    /// </summary>
+    public void OnShopClosing()
+    {
+        if (coatBreathingRoutine != null)
+        {
+            StopCoroutine(coatBreathingRoutine);
+            coatBreathingRoutine = null;
+        }
+        if (coatShakeRoutine != null)
+        {
+            StopCoroutine(coatShakeRoutine);
+            coatShakeRoutine = null;
+        }
+        if (bankPunchRoutine != null)
+        {
+            StopCoroutine(bankPunchRoutine);
+            bankPunchRoutine = null;
+        }
+        if (spentDeltaRoutine != null)
+        {
+            StopCoroutine(spentDeltaRoutine);
+            spentDeltaRoutine = null;
+        }
+
+        coatShakeOffset = Vector2.zero;
+        hoveredSlotIndex = -1;
+        RefreshHoverDimState();
+
+        if (hasCapturedCoatBasePos)
+        {
+            if (shopAnimRect != null)
+            {
+                shopAnimRect.localScale = Vector3.one;
+                shopAnimRect.localRotation = Quaternion.identity;
+                shopAnimRect.anchoredPosition = coatBaseAnimPos;
+            }
+            if (itemPivotRect != null)
+            {
+                itemPivotRect.anchoredPosition = coatBasePivotPos;
+            }
+        }
+
+        if (HasIndependentBankText)
+        {
+            shopBankText.color = shopBankBaseColor;
+            shopBankText.rectTransform.localScale = shopBankBaseScale;
+            shopBankText.rectTransform.anchoredPosition = shopBankBasePos;
+        }
+
+        if (itemPivotRect != null)
+        {
+            itemPivotRect.gameObject.SetActive(false);
+        }
+
+        if (checkoutDropZone != null)
+        {
+            checkoutDropZone.ResetToHiddenState();
+        }
+
+        if (spentDeltaText != null)
+        {
+            spentDeltaText.gameObject.SetActive(false);
+        }
+
+        if (shopReceiptUI != null)
+        {
+            shopReceiptUI.StopActiveAnimation();
+        }
+    }
+
+    public void SetHoveredSlot(int slotIndex)
+    {
+        if (hoveredSlotIndex == slotIndex) return;
+        hoveredSlotIndex = slotIndex;
+        RefreshHoverDimState();
+    }
+
+    public void ClearHoveredSlot(int slotIndex)
+    {
+        if (hoveredSlotIndex != slotIndex) return;
+        hoveredSlotIndex = -1;
+        RefreshHoverDimState();
+    }
+
+    public void OnReceiptTornOff()
+    {
+        dailyPurchases.Clear();
+        dailyTotalSpent = 0;
+    }
+
+    private void RefreshHoverDimState()
+    {
+        if (hangingItemSlots == null) return;
+        for (int i = 0; i < hangingItemSlots.Length && i < 3; i++)
+        {
+            if (hangingItemSlots[i] != null)
+            {
+                bool shouldDim = hoveredSlotIndex >= 0 && hangingItemSlots[i].SlotIndex != hoveredSlotIndex;
+                hangingItemSlots[i].SetFocusDimmed(shouldDim);
+            }
+        }
+    }
+
+    /// <summary>
     /// Triggers coat shake and sympathetic rope impulses when an item is purchased.
     /// </summary>
-    public void TriggerPurchaseImpact(int purchasedSlotIndex)
+    public void TriggerPurchaseImpact(int purchasedSlotIndex, int spentCost = 0)
     {
         if (hangingItemSlots != null)
         {
@@ -456,18 +694,200 @@ public class MerchantShopManager : MonoBehaviour
             }
         }
 
+        SyncShopBankDisplay(syncVaultImmediate: false);
+        if (HasIndependentBankText)
+        {
+            if (bankPunchRoutine != null) StopCoroutine(bankPunchRoutine);
+            bankPunchRoutine = StartCoroutine(BankFeedbackRoutine(new Color(0.35f, 0.92f, 0.45f, 1f), shake: false));
+        }
+        if (spentCost > 0)
+        {
+            MerchantUpgradeData purchasedData = null;
+            if (hangingItemSlots != null)
+            {
+                for (int i = 0; i < hangingItemSlots.Length; i++)
+                {
+                    if (hangingItemSlots[i] != null && hangingItemSlots[i].SlotIndex == purchasedSlotIndex)
+                    {
+                        purchasedData = hangingItemSlots[i].BoundData;
+                        break;
+                    }
+                }
+            }
+            if (purchasedData == null && purchasedSlotIndex >= 0 && purchasedSlotIndex < dailyOfferings.Length)
+            {
+                purchasedData = dailyOfferings[purchasedSlotIndex];
+            }
+
+            string itemTitle = (purchasedData != null && !string.IsNullOrEmpty(purchasedData.title))
+                ? purchasedData.title
+                : "Upgrade";
+            dailyPurchases.Add(new MerchantShopPurchaseEntry(itemTitle, spentCost));
+            dailyTotalSpent += spentCost;
+
+            if (shopReceiptUI != null)
+            {
+                int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+                int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+                shopReceiptUI.PlayPrintNewEntry(dailyPurchases, dailyTotalSpent, day, bank, dailyPurchases.Count == 1);
+            }
+        }
+
+        if (spentCost > 0 && spentDeltaText != null)
+        {
+            if (spentDeltaRoutine != null) StopCoroutine(spentDeltaRoutine);
+            spentDeltaRoutine = StartCoroutine(SpentDeltaRoutine(spentCost));
+        }
+
         if (coatShakeRoutine != null) StopCoroutine(coatShakeRoutine);
         coatShakeRoutine = StartCoroutine(CoatPurchaseShakeRoutine());
     }
 
+    public void TriggerBankWarningFeedback()
+    {
+        if (shopVaultUI != null)
+        {
+            shopVaultUI.TriggerWarningFeedback();
+        }
+
+        if (HasIndependentBankText)
+        {
+            if (bankPunchRoutine != null) StopCoroutine(bankPunchRoutine);
+            bankPunchRoutine = StartCoroutine(BankFeedbackRoutine(new Color(1.0f, 0.30f, 0.28f, 1f), shake: true));
+        }
+    }
+
+    private void ApplyVoidBackdropSetup()
+    {
+        if (voidBackdropImage == null) return;
+        if (voidBackdropMaterial != null && voidBackdropImage.material != voidBackdropMaterial)
+        {
+            voidBackdropImage.material = voidBackdropMaterial;
+        }
+        if (voidBackdropMaterial != null)
+        {
+            voidBackdropImage.color = Color.white;
+        }
+    }
+
+    private void UpdateVoidShaderGlobals()
+    {
+        Shader.SetGlobalFloat(PropShopVoidTime, Time.unscaledTime);
+
+        Vector2 targetUV = new Vector2(0.5f, 0.5f);
+        if (Mouse.current != null && Screen.width > 0 && Screen.height > 0)
+        {
+            Vector2 pos = Mouse.current.position.ReadValue();
+            targetUV = new Vector2(
+                Mathf.Clamp01(pos.x / Screen.width),
+                Mathf.Clamp01(pos.y / Screen.height));
+        }
+
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        smoothedVoidPointerUV = Vector2.Lerp(smoothedVoidPointerUV, targetUV, Mathf.Min(1f, dt * 8f));
+        Shader.SetGlobalVector(PropShopVoidPointerUV, new Vector4(smoothedVoidPointerUV.x, smoothedVoidPointerUV.y, 0f, 1f));
+    }
+
+    private void SyncShopBankDisplay(bool syncVaultImmediate = true)
+    {
+        if (syncVaultImmediate && shopVaultUI != null)
+        {
+            shopVaultUI.SyncFromCurrentBankImmediate();
+        }
+
+        if (HasIndependentBankText)
+        {
+            int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+            shopBankText.text = $"${bank}";
+        }
+    }
+
+    private IEnumerator BankFeedbackRoutine(Color flashColor, bool shake)
+    {
+        if (shopBankText == null) yield break;
+
+        RectTransform rt = shopBankText.rectTransform;
+        Vector2 origPos = shopBankBasePos;
+        rt.anchoredPosition = origPos;
+        float duration = 0.28f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float ease = 1f - t;
+
+            shopBankText.color = Color.Lerp(shopBankBaseColor, flashColor, ease);
+            float scalePulse = 1f + Mathf.Sin(t * Mathf.PI) * 0.14f;
+            rt.localScale = shopBankBaseScale * scalePulse;
+
+            if (shake)
+            {
+                rt.anchoredPosition = origPos + new Vector2(Mathf.Sin(t * Mathf.PI * 5f) * 6f * ease, 0f);
+            }
+
+            yield return null;
+        }
+
+        shopBankText.color = shopBankBaseColor;
+        rt.localScale = shopBankBaseScale;
+        if (shake)
+        {
+            rt.anchoredPosition = origPos;
+        }
+        bankPunchRoutine = null;
+    }
+
+    private IEnumerator SpentDeltaRoutine(int spentCost)
+    {
+        if (spentDeltaText == null) yield break;
+
+        if (!hasSpentDeltaBasePos)
+        {
+            spentDeltaBaseLocalPos = spentDeltaText.transform.localPosition;
+            hasSpentDeltaBasePos = true;
+        }
+
+        spentDeltaText.text = $"-${spentCost}";
+        spentDeltaText.transform.localPosition = spentDeltaBaseLocalPos;
+        Color baseColor = spentDeltaText.color;
+        spentDeltaText.color = new Color(baseColor.r, baseColor.g, baseColor.b, 1f);
+        spentDeltaText.gameObject.SetActive(true);
+
+        float duration = 0.85f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            spentDeltaText.transform.localPosition = spentDeltaBaseLocalPos + new Vector3(0f, t * 24f, 0f);
+            float alpha = t < 0.55f ? 1f : Mathf.Lerp(1f, 0f, (t - 0.55f) / 0.45f);
+            spentDeltaText.color = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
+            yield return null;
+        }
+
+        spentDeltaText.transform.localPosition = spentDeltaBaseLocalPos;
+        spentDeltaText.color = new Color(baseColor.r, baseColor.g, baseColor.b, 1f);
+        spentDeltaText.gameObject.SetActive(false);
+        spentDeltaRoutine = null;
+    }
+
     private IEnumerator CoatBreathingRoutine(GameObject shopPanelRoot)
     {
-        Vector2 baseAnimPos = shopAnimRect != null ? shopAnimRect.anchoredPosition : Vector2.zero;
-        Vector2 basePivotPos = itemPivotRect != null ? itemPivotRect.anchoredPosition : Vector2.zero;
+        if (!hasCapturedCoatBasePos)
+        {
+            coatBaseAnimPos = shopAnimRect != null ? shopAnimRect.anchoredPosition : Vector2.zero;
+            coatBasePivotPos = itemPivotRect != null ? itemPivotRect.anchoredPosition : Vector2.zero;
+            hasCapturedCoatBasePos = true;
+        }
+        Vector2 baseAnimPos = coatBaseAnimPos;
+        Vector2 basePivotPos = coatBasePivotPos;
         float timer = 0f;
 
         while (shopPanelRoot != null && shopPanelRoot.activeInHierarchy)
         {
+            UpdateVoidShaderGlobals();
             timer += Time.unscaledDeltaTime;
             float breath = Mathf.Sin(timer * 1.6f);
             float slowSway = Mathf.Sin(timer * 0.85f);
@@ -565,10 +985,14 @@ public class MerchantShopManager : MonoBehaviour
 
         if (shopPanelRoot != null)
         {
+            if (voidBackdropImage == null)
+                voidBackdropImage = shopPanelRoot.GetComponent<Image>();
             if (checkoutDropZone == null)
                 checkoutDropZone = shopPanelRoot.GetComponentInChildren<MerchantCheckoutDropZone>(true);
             if (tooltipUI == null)
                 tooltipUI = shopPanelRoot.GetComponentInChildren<MerchantTooltipUI>(true);
+            if (shopReceiptUI == null)
+                shopReceiptUI = shopPanelRoot.GetComponentInChildren<MerchantShopReceiptUI>(true);
 
             if (hangingItemSlots == null || hangingItemSlots.Length != 3)
                 hangingItemSlots = new MerchantHangingItemUI[3];

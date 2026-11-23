@@ -38,6 +38,7 @@ public class CashVaultHUDUI : MonoBehaviour
 
     public static CashVaultHUDUI Instance { get; private set; }
     public bool HandlesVaultText => isActiveAndEnabled && vaultCurrentText != null;
+    public bool OwnsText(TMP_Text target) => target != null && (target == vaultCurrentText || target == vaultIncomingText);
     public bool IsVaultRolling
     {
         get
@@ -105,6 +106,7 @@ public class CashVaultHUDUI : MonoBehaviour
     private Color vaultBaseColor = Color.white;
     private Vector2 vaultShakeBasePos = Vector2.zero;
     private float vaultShakeBaseRotZ = 0f;
+    private bool restPoseCaptured = false;
     private int lastCommittedCash = 0;
     private bool cashInitialized = false;
     private float cashFlashTimer = 0f;
@@ -126,12 +128,10 @@ public class CashVaultHUDUI : MonoBehaviour
     private float billScaleVel = 0f;
     private bool goalMetCelebratedThisDay = false;
 
-    private void Awake()
+    private void CaptureRestPoseIfNeeded()
     {
-        if (isPrimaryHUD)
-        {
-            Instance = this;
-        }
+        if (restPoseCaptured) return;
+        restPoseCaptured = true;
 
         if (vaultCurrentText != null)
         {
@@ -155,9 +155,22 @@ public class CashVaultHUDUI : MonoBehaviour
             billRestRotZ = billRect.localEulerAngles.z;
             billHiddenOffsetY = Mathf.Max(40f, billRect.rect.height) + billHiddenExtraMargin;
         }
+    }
+
+    private void Awake()
+    {
+        if (isPrimaryHUD)
+        {
+            Instance = this;
+        }
+
+        CaptureRestPoseIfNeeded();
 
         CaptureSlotCenters();
-        SetVaultValueImmediate(0);
+        if (!cashInitialized)
+        {
+            SetVaultValueImmediate(0);
+        }
 
         DayManager.OnDayStarted += HandleDayStarted;
         DayManager.OnEarningsUpdated += HandleEarningsUpdated;
@@ -265,6 +278,7 @@ public class CashVaultHUDUI : MonoBehaviour
 
     public void SyncFromCurrentBankImmediate()
     {
+        CaptureRestPoseIfNeeded();
         if (DayManager.Instance == null) return;
         cashInitialized = true;
         int bank = DayManager.Instance.CumulativeBank;
@@ -287,6 +301,7 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private void SetVaultValueImmediate(int cash)
     {
+        CaptureRestPoseIfNeeded();
         int safeCash = Mathf.Max(0, cash);
         lastCommittedCash = safeCash;
         cashFlashTimer = 0f;
@@ -458,6 +473,7 @@ public class CashVaultHUDUI : MonoBehaviour
     private void UpdateVaultReels(float dt)
     {
         if (vaultCurrentText == null) return;
+        CaptureRestPoseIfNeeded();
 
         bool anyRolling = false;
         bool anySettling = false;
@@ -783,6 +799,7 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private void BeginWaitingToPrint()
     {
+        CaptureRestPoseIfNeeded();
         if (billRect == null) return;
 
         billBounceY = 0f;

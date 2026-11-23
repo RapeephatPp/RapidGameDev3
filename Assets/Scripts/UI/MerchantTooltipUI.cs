@@ -54,6 +54,11 @@ public class MerchantTooltipUI : MonoBehaviour
     [SerializeField] private Vector2 offsetFromPointer = new Vector2(16f, -16f);
     [SerializeField] private float fadeDuration = 0.12f;
 
+    [Header("Smooth Follow & Progress Display")]
+    [SerializeField] private float followSmoothSpeed = 18f;
+    [SerializeField] private TextMeshProUGUI itemLevelText;
+    [SerializeField] private TextMeshProUGUI itemStatusText;
+
     private Coroutine activeFadeRoutine = null;
     private bool isVisible = false;
 
@@ -102,7 +107,7 @@ public class MerchantTooltipUI : MonoBehaviour
     private void Update()
     {
         if (!isVisible) return;
-        UpdatePositionToPointer();
+        UpdatePositionToPointer(false);
     }
 
     /// <summary>
@@ -162,12 +167,41 @@ public class MerchantTooltipUI : MonoBehaviour
             }
         }
 
-        // 4. Item Description
+        // 4. Level Progress, Description & Buy Status
+        string levelProgress = BuildLevelProgressString(data, currentLevel, targetLevel, isMax);
+        string buyStatus = BuildBuyStatusString(isMax, isSoldOutToday, canAfford, cost, currentBank);
+
+        if (itemLevelText != null)
+        {
+            itemLevelText.text = levelProgress;
+        }
+        if (itemStatusText != null)
+        {
+            itemStatusText.text = buyStatus;
+        }
+
         if (itemDescText != null)
         {
-            itemDescText.text = isMax
+            string baseDesc = isMax
                 ? "This upgrade is fully mastered!"
                 : data.GetDescriptionForLevel(targetLevel);
+
+            if (itemLevelText == null && itemStatusText == null)
+            {
+                itemDescText.text = $"<size=85%>{levelProgress}</size>\n{baseDesc}\n<size=85%>{buyStatus}</size>";
+            }
+            else if (itemLevelText == null)
+            {
+                itemDescText.text = $"<size=85%>{levelProgress}</size>\n{baseDesc}";
+            }
+            else if (itemStatusText == null)
+            {
+                itemDescText.text = $"{baseDesc}\n<size=85%>{buyStatus}</size>";
+            }
+            else
+            {
+                itemDescText.text = baseDesc;
+            }
         }
 
         // 5. Item Price
@@ -187,7 +221,7 @@ public class MerchantTooltipUI : MonoBehaviour
         // 6. Dynamic Auto-Resize to fit inner elements
         AdjustLayoutHeight();
 
-        UpdatePositionToPointer();
+        UpdatePositionToPointer(true);
 
         isVisible = true;
         if (canvasGroup != null)
@@ -301,7 +335,7 @@ public class MerchantTooltipUI : MonoBehaviour
             float descAvailableWidth = width - (horizontalPadding * 2f);
             itemDescText.textWrappingMode = TextWrappingModes.Normal;
             Vector2 preferred = itemDescText.GetPreferredValues(itemDescText.text, descAvailableWidth, 0f);
-            descHeight = Mathf.Max(24f, preferred.y);
+            descHeight = Mathf.Max(24f, preferred.y + 4f);
             rt.sizeDelta = new Vector2(descAvailableWidth, descHeight);
         }
 
@@ -344,11 +378,48 @@ public class MerchantTooltipUI : MonoBehaviour
         }
     }
 
-    private void UpdatePositionToPointer()
+    private static string BuildLevelProgressString(MerchantUpgradeData data, int currentLevel, int targetLevel, bool isMax)
+    {
+        int maxLvl = Mathf.Max(1, data.maxLevel);
+        int filled = Mathf.Clamp(currentLevel, 0, maxLvl);
+        string filledBars = new string('#', filled);
+        string emptyBars = new string('-', Mathf.Max(0, maxLvl - filled));
+        string pips = $"[<color=#C98A1A>{filledBars}</color><color=#8A7D6D>{emptyBars}</color>]";
+
+        if (isMax)
+        {
+            return $"<color=#B8860B>MAX LEVEL</color> (Lv.{maxLvl}/{maxLvl}) {pips}";
+        }
+
+        return $"Lv.{currentLevel} -> Lv.{targetLevel}  {pips}";
+    }
+
+    private static string BuildBuyStatusString(bool isMax, bool isSoldOutToday, bool canAfford, int cost, int currentBank)
+    {
+        if (isMax)
+        {
+            return "<color=#8A6D1B>Fully upgraded</color>";
+        }
+        if (isSoldOutToday)
+        {
+            return "<color=#777777>Sold out for today</color>";
+        }
+        if (canAfford)
+        {
+            return "<color=#1B7A2B>Drag to pocket to buy</color>";
+        }
+
+        int missing = Mathf.Max(1, cost - currentBank);
+        return $"<color=#B82020>Need ${missing} more</color>";
+    }
+
+    private void UpdatePositionToPointer(bool snapImmediate)
     {
         if (rectTransform == null) return;
 
         Vector2 mousePos = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        float lerpT = (snapImmediate || followSmoothSpeed <= 0f) ? 1f : (1f - Mathf.Exp(-followSmoothSpeed * dt));
 
         if (parentCanvas != null && parentCanvas.renderMode != RenderMode.WorldSpace)
         {
@@ -381,12 +452,18 @@ public class MerchantTooltipUI : MonoBehaviour
                 posX = Mathf.Clamp(posX, -halfW + 10f, halfW - size.x - 10f);
                 posY = Mathf.Clamp(posY, -halfH + size.y + 10f, halfH - 10f);
 
-                rectTransform.localPosition = new Vector3(posX, posY, 0f);
+                Vector3 targetLocal = new Vector3(posX, posY, 0f);
+                rectTransform.localPosition = snapImmediate
+                    ? targetLocal
+                    : Vector3.Lerp(rectTransform.localPosition, targetLocal, lerpT);
                 return;
             }
         }
 
-        rectTransform.position = mousePos + offsetFromPointer;
+        Vector3 targetWorld = mousePos + offsetFromPointer;
+        rectTransform.position = snapImmediate
+            ? targetWorld
+            : Vector3.Lerp(rectTransform.position, targetWorld, lerpT);
     }
 
     private IEnumerator FadeRoutine(float targetAlpha)

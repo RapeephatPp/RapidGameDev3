@@ -74,6 +74,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
     [SerializeField] private List<GameObject> shopAnimFrames = new List<GameObject>();
     [Tooltip("Display duration per animation frame in seconds")]
     [SerializeField] private float shopAnimFrameDuration = 0.07f;
+    [Tooltip("Display duration per reverse closing frame when folding the coat shut")]
+    [SerializeField] private float shopCloseAnimFrameDuration = 0.04f;
     [Tooltip("Fade-in duration of the ShopPanel CanvasGroup")]
     [SerializeField] private float shopFadeInDuration = 0.22f;
     [Tooltip("Fade-out duration of the ShopPanel CanvasGroup")]
@@ -519,13 +521,61 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
             MerchantTooltipUI.Instance.Hide();
         }
 
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.OnShopClosing();
+        }
+
         if (shopPanel != null && shopCanvasGroup != null)
         {
             shopCanvasGroup.blocksRaycasts = false;
             shopCanvasGroup.interactable = false;
-            activeFadeRoutine = StartCoroutine(FadeCanvasGroup(shopCanvasGroup, shopCanvasGroup.alpha, 0f, shopFadeOutDuration));
-            yield return activeFadeRoutine;
-            activeFadeRoutine = null;
+
+            if (shopAnimFrames != null && shopAnimFrames.Count > 0 && shopPanel.activeSelf)
+            {
+                int startIdx = -1;
+                for (int i = shopAnimFrames.Count - 1; i >= 0; i--)
+                {
+                    if (shopAnimFrames[i] != null && shopAnimFrames[i].activeSelf)
+                    {
+                        startIdx = i;
+                        break;
+                    }
+                }
+                if (startIdx < 0) startIdx = shopAnimFrames.Count - 1;
+
+                float closeDuration = Mathf.Max(shopFadeOutDuration, (startIdx + 1) * shopCloseAnimFrameDuration);
+                activeFadeRoutine = StartCoroutine(FadeCanvasGroup(shopCanvasGroup, shopCanvasGroup.alpha, 0f, closeDuration));
+
+                for (int i = startIdx; i >= 0; i--)
+                {
+                    for (int j = 0; j < shopAnimFrames.Count; j++)
+                    {
+                        if (shopAnimFrames[j] != null)
+                        {
+                            shopAnimFrames[j].SetActive(j == i);
+                        }
+                    }
+
+                    if (i > 0)
+                    {
+                        yield return new WaitForSecondsRealtime(shopCloseAnimFrameDuration);
+                    }
+                }
+
+                if (activeFadeRoutine != null)
+                {
+                    yield return activeFadeRoutine;
+                    activeFadeRoutine = null;
+                }
+            }
+            else
+            {
+                activeFadeRoutine = StartCoroutine(FadeCanvasGroup(shopCanvasGroup, shopCanvasGroup.alpha, 0f, shopFadeOutDuration));
+                yield return activeFadeRoutine;
+                activeFadeRoutine = null;
+            }
+
             shopPanel.SetActive(false);
         }
         else if (shopPanel != null)

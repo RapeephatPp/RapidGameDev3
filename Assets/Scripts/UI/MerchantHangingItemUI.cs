@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// Features a 2-bone rope chain (UIElements_17), auto-bounds price tag (UIElements_30),
 /// dynamic elevation drop shadow, hover outline/gleam shader, and tactile drag-to-buy physics.
 /// </summary>
-public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [Header("Slot Identification")]
     [SerializeField] private int slotIndex = 0;
@@ -57,6 +57,33 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     [SerializeField] private float dragTiltSensitivity = 0.45f;
     [SerializeField] private float maxDragTilt = 24.0f;
 
+    [Header("Shop Polish & Feel")]
+    [Range(0f, 0.7f)]
+    [SerializeField] private float pocketMagnetStrength = 0.28f;
+    [SerializeField] private float pocketMagnetRadiusPx = 190f;
+    [SerializeField] private Color unaffordableItemTint = new Color(0.68f, 0.62f, 0.60f, 1f);
+    [SerializeField] private Color nonHoveredFocusTint = new Color(0.72f, 0.68f, 0.65f, 1f);
+    [SerializeField] private Color affordableOutlineColor = new Color(1.0f, 0.90f, 0.42f, 1f);
+    [SerializeField] private Color unaffordableOutlineColor = new Color(1.0f, 0.42f, 0.35f, 1f);
+
+    [Header("Zero-G Space Float Mode")]
+    [SerializeField] private bool useSpaceFloatMode = true;
+    [SerializeField] private Image rootPegImage;
+    [SerializeField] private GameObject pegVisualObj;
+    [SerializeField] private GameObject ropeVisual1Obj;
+    [SerializeField] private GameObject ropeVisual2Obj;
+    [SerializeField] private GameObject tagStringObj;
+    [SerializeField] private float spaceFloatAmpX = 11f;
+    [SerializeField] private float spaceFloatAmpY = 16f;
+    [SerializeField] private float spaceFloatFreqX = 0.72f;
+    [SerializeField] private float spaceFloatFreqY = 1.05f;
+    [SerializeField] private float spaceFloatTiltAmp = 5.5f;
+    [SerializeField] private float spaceFloatTiltFreq = 0.65f;
+    [Range(0f, 1f)]
+    [SerializeField] private float spaceHoverDampen = 0.35f;
+    [SerializeField] private float spaceTagRestAngle = -8f;
+    [SerializeField] private float spaceTagBadgeRestAngle = -6f;
+
     [Header("Dynamic Drop Shadow Settings")]
     [SerializeField] private Vector2 restingShadowOffset = new Vector2(5f, -7f);
     [SerializeField] private Vector2 hoveredShadowOffset = new Vector2(7f, -10f);
@@ -71,7 +98,9 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private MerchantUpgradeData boundData = null;
     private int currentUpgradeLevel = 0;
     private bool isSoldOut = false;
+    private bool isUnaffordable = false;
     private bool isHovered = false;
+    private bool isDimmedByOtherHover = false;
     private bool isDragging = false;
     private bool isSpringingBack = false;
 
@@ -95,6 +124,9 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private float dragTargetTagTilt = 0f;
     private float dragTargetBadgeTilt = 0f;
     private float phaseOffset = 0f;
+    private Vector2 spaceImpulsePos = Vector2.zero;
+    private Vector2 spaceImpulseVel = Vector2.zero;
+    private float spaceHoverCalm = 1f;
 
     // Hierarchy cache for detaching ItemHook during drag & drop
     private Transform itemOriginalParent = null;
@@ -118,6 +150,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private Coroutine hoverScaleRoutine = null;
     private Coroutine flashRoutine = null;
     private Coroutine springBackRoutine = null;
+    private Coroutine entranceRoutine = null;
 
     private static readonly int PropOutlineAmount = Shader.PropertyToID("_OutlineAmount");
     private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
@@ -167,8 +200,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         }
 
         phaseOffset = slotIndex * 1.35f;
-        angleTag = priceTagRestAngle;
-        angleTagBadge = priceTagBadgeRestAngle;
+        angleTag = useSpaceFloatMode ? spaceTagRestAngle : priceTagRestAngle;
+        angleTagBadge = useSpaceFloatMode ? spaceTagBadgeRestAngle : priceTagBadgeRestAngle;
+
+        CacheSpaceFloatVisualRefs();
+        ApplySpaceFloatVisualMode();
 
         if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();
         if (rootCanvas != null && canvasRectTransform == null)
@@ -273,10 +309,21 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private void OnDisable()
     {
         isHovered = false;
+        isDimmedByOtherHover = false;
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.ClearHoveredSlot(slotIndex);
+        }
         StopAllCoroutines();
         hoverScaleRoutine = null;
         flashRoutine = null;
         springBackRoutine = null;
+        entranceRoutine = null;
+
+        if (itemHook != null && !isDragging)
+        {
+            itemHook.localScale = itemOriginalLocalScale;
+        }
 
         if (isDragging || isSpringingBack)
         {
@@ -337,16 +384,34 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             badgeShadow.effectDistance = Vector2.Lerp(badgeShadow.effectDistance, targetBadgeOffset, dt * 14f);
         }
 
-        // 2. Shader Outline & Gleam
+        // 2. Shader Outline & Gleam + Affordability / Focus Dim
+        if (!isSoldOut && itemIconImage != null)
+        {
+            Color targetIconColor = Color.white;
+            if (!isHovered && !isDragging)
+            {
+                if (isUnaffordable)
+                {
+                    targetIconColor = unaffordableItemTint;
+                }
+                else if (isDimmedByOtherHover)
+                {
+                    targetIconColor = nonHoveredFocusTint;
+                }
+            }
+            itemIconImage.color = Color.Lerp(itemIconImage.color, targetIconColor, Mathf.Min(1f, dt * 12f));
+        }
+
         if (itemJuiceMaterial != null)
         {
             float targetOutline = (!isSoldOut && (isHovered || isDragging)) ? 1f : 0f;
-            float targetGleam = (!isSoldOut && (isHovered || isDragging)) ? 0.42f : 0f;
+            float targetGleam = (!isSoldOut && !isUnaffordable && (isHovered || isDragging)) ? 0.42f : 0f;
 
             currentOutlineAmount = Mathf.Lerp(currentOutlineAmount, targetOutline, dt * 14f);
             currentGleamAmount = Mathf.Lerp(currentGleamAmount, targetGleam, dt * 12f);
 
             itemJuiceMaterial.SetFloat(PropOutlineAmount, currentOutlineAmount);
+            itemJuiceMaterial.SetColor(PropOutlineColor, isUnaffordable ? unaffordableOutlineColor : affordableOutlineColor);
             itemJuiceMaterial.SetFloat(PropGleamIntensity, currentGleamAmount);
         }
     }
@@ -360,6 +425,12 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     {
         float dt = Time.unscaledDeltaTime;
         if (dt <= 0f || dt > 0.05f) dt = 0.016f;
+
+        if (useSpaceFloatMode)
+        {
+            UpdateSpaceFloatPhysics(dt);
+            return;
+        }
 
         float w0 = oscillationFrequency;
         float damp = oscillationDamping;
@@ -483,11 +554,170 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         }
     }
 
+    private void UpdateSpaceFloatPhysics(float dt)
+    {
+        if (ropeBone1 != null) ropeBone1.localRotation = Quaternion.identity;
+        if (ropeBone2 != null) ropeBone2.localRotation = Quaternion.identity;
+
+        float targetCalm = (isHovered || isDragging) ? spaceHoverDampen : 1f;
+        spaceHoverCalm = Mathf.Lerp(spaceHoverCalm, targetCalm, Mathf.Min(1f, dt * 6.5f));
+
+        if (isDragging)
+        {
+            spaceImpulsePos = Vector2.Lerp(spaceImpulsePos, Vector2.zero, Mathf.Min(1f, dt * 10f));
+            spaceImpulseVel = Vector2.zero;
+        }
+        else
+        {
+            const float wPos = 4.2f;
+            const float dampPos = 2.6f;
+            Vector2 springAccel = -spaceImpulsePos * (wPos * wPos) - spaceImpulseVel * dampPos;
+            spaceImpulseVel += springAccel * dt;
+            spaceImpulsePos += spaceImpulseVel * dt;
+        }
+
+        float t = Time.unscaledTime;
+        ComputeSpaceFloatTarget(t, spaceHoverCalm, out Vector2 floatOffset, out float floatTilt);
+
+        if (!isSpringingBack && itemHook != null)
+        {
+            if (isDragging)
+            {
+                float wDrag = 8.4f;
+                float accelDrag = -(angleItem - dragTargetTilt) * (wDrag * wDrag) - velItem * 4.5f;
+                velItem += accelDrag * dt;
+                angleItem += velItem * dt;
+                dragTargetTilt = Mathf.Lerp(dragTargetTilt, 0f, dt * 10f);
+                itemHook.rotation = Quaternion.Euler(0f, 0f, angleItem);
+            }
+            else
+            {
+                itemHook.localPosition = itemOriginalLocalPos + new Vector3(
+                    floatOffset.x + spaceImpulsePos.x,
+                    floatOffset.y + spaceImpulsePos.y,
+                    0f);
+
+                const float wRot = 4.2f;
+                const float dampRot = 2.4f;
+                float accelRot = -(angleItem - floatTilt) * (wRot * wRot) - velItem * dampRot;
+                velItem += accelRot * dt;
+                angleItem += velItem * dt;
+                itemHook.localRotation = Quaternion.Euler(0f, 0f, angleItem);
+            }
+        }
+
+        float targetTagRoot;
+        float targetTagBadge;
+        if (isDragging)
+        {
+            dragTargetTagTilt = Mathf.Lerp(dragTargetTagTilt, 0f, dt * 6.5f);
+            dragTargetBadgeTilt = Mathf.Lerp(dragTargetBadgeTilt, 0f, dt * 5.5f);
+            targetTagRoot = spaceTagRestAngle + dragTargetTagTilt - (angleItem * 0.2f);
+            targetTagBadge = spaceTagBadgeRestAngle + dragTargetBadgeTilt - (velTag * 0.05f);
+        }
+        else
+        {
+            float tagWave = Mathf.Sin(t * 1.45f + phaseOffset + 0.9f) * 3.5f * spaceHoverCalm;
+            float badgeWave = Mathf.Cos(t * 1.85f + phaseOffset + 1.5f) * 4.2f * spaceHoverCalm;
+            targetTagRoot = spaceTagRestAngle + tagWave - (angleItem * 0.35f) - Mathf.Clamp(velItem * 0.04f, -10f, 10f);
+            targetTagBadge = spaceTagBadgeRestAngle + badgeWave + ((angleTag - spaceTagRestAngle) * 0.45f);
+        }
+
+        const float wTag = 5.2f;
+        const float dampTag = 3.0f;
+        float accelTag = -(angleTag - targetTagRoot) * (wTag * wTag) - velTag * dampTag;
+        velTag += accelTag * dt;
+        angleTag += velTag * dt;
+        angleTag = Mathf.Clamp(angleTag, spaceTagRestAngle - 20f, spaceTagRestAngle + 20f);
+
+        float accelBadge = -(angleTagBadge - targetTagBadge) * (wTag * 1.15f * wTag * 1.15f) - velTagBadge * dampTag;
+        velTagBadge += accelBadge * dt;
+        angleTagBadge += velTagBadge * dt;
+        angleTagBadge = Mathf.Clamp(angleTagBadge, spaceTagBadgeRestAngle - 20f, spaceTagBadgeRestAngle + 20f);
+
+        if (priceTagRootRect != null)
+        {
+            priceTagRootRect.localRotation = Quaternion.Euler(0f, 0f, angleTag);
+        }
+        if (priceTagBadgeRect != null)
+        {
+            priceTagBadgeRect.localRotation = Quaternion.Euler(0f, 0f, angleTagBadge);
+        }
+    }
+
+    private void ComputeSpaceFloatTarget(float t, float calm, out Vector2 posOffset, out float tiltDeg)
+    {
+        float p = phaseOffset * 1.4f;
+        float x = (Mathf.Sin(t * spaceFloatFreqX + p) * 0.72f + Mathf.Sin(t * (spaceFloatFreqX * 1.67f) + p * 1.3f) * 0.28f) * spaceFloatAmpX;
+        float y = (Mathf.Sin(t * spaceFloatFreqY + p * 0.8f + 1.1f) * 0.78f + Mathf.Cos(t * (spaceFloatFreqY * 1.53f) + p * 0.5f) * 0.22f) * spaceFloatAmpY;
+        posOffset = new Vector2(x, y) * calm;
+
+        float rotA = Mathf.Sin(t * spaceFloatTiltFreq + p * 1.1f + 0.4f) * 0.75f;
+        float rotB = Mathf.Cos(t * (spaceFloatTiltFreq * 1.41f) + p * 0.7f) * 0.25f;
+        tiltDeg = (rotA + rotB) * spaceFloatTiltAmp * calm;
+    }
+
+    private void CacheSpaceFloatVisualRefs()
+    {
+        if (rootPegImage == null)
+        {
+            rootPegImage = GetComponent<Image>();
+        }
+        if (pegVisualObj == null)
+        {
+            Transform pv = transform.Find("PegVisual");
+            if (pv != null) pegVisualObj = pv.gameObject;
+        }
+        if (ropeVisual1Obj == null && ropeBone1 != null)
+        {
+            Transform rv1 = ropeBone1.Find("RopeVisual_1");
+            if (rv1 == null) rv1 = ropeBone1.Find("RopeVisual1");
+            if (rv1 != null) ropeVisual1Obj = rv1.gameObject;
+        }
+        if (ropeVisual2Obj == null && ropeBone2 != null)
+        {
+            Transform rv2 = ropeBone2.Find("RopeVisual_2");
+            if (rv2 == null) rv2 = ropeBone2.Find("RopeVisual2");
+            if (rv2 != null) ropeVisual2Obj = rv2.gameObject;
+        }
+        if (tagStringObj == null && priceTagRootRect != null)
+        {
+            Transform ts = priceTagRootRect.Find("TagString");
+            if (ts != null) tagStringObj = ts.gameObject;
+        }
+    }
+
+    private void ApplySpaceFloatVisualMode()
+    {
+        bool showRopesAndPeg = !useSpaceFloatMode;
+        if (rootPegImage != null) rootPegImage.enabled = showRopesAndPeg;
+        if (pegVisualObj != null) pegVisualObj.SetActive(showRopesAndPeg);
+        if (ropeVisual1Obj != null) ropeVisual1Obj.SetActive(showRopesAndPeg);
+        if (ropeVisual2Obj != null) ropeVisual2Obj.SetActive(showRopesAndPeg);
+        if (tagStringObj != null) tagStringObj.SetActive(showRopesAndPeg);
+
+        if (useSpaceFloatMode)
+        {
+            if (ropeBone1 != null) ropeBone1.localRotation = Quaternion.identity;
+            if (ropeBone2 != null) ropeBone2.localRotation = Quaternion.identity;
+        }
+    }
+
     /// <summary>
     /// Kicks the rope chain and price tag with an initial angular impulse (e.g. when coat snaps open).
     /// </summary>
     public void TriggerInitialImpulse(float impulseDegrees)
     {
+        if (useSpaceFloatMode)
+        {
+            float sign = impulseDegrees >= 0f ? 1f : -1f;
+            spaceImpulseVel += new Vector2(impulseDegrees * 1.8f, Mathf.Abs(impulseDegrees) * 2.2f);
+            velItem += impulseDegrees * 2.2f;
+            velTag -= sign * 18f;
+            velTagBadge -= sign * 24f;
+            return;
+        }
+
         angleBone1 = impulseDegrees;
         velBone1 = impulseDegrees * 4.2f;
 
@@ -502,15 +732,72 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     }
 
     /// <summary>
+    /// Pops this hanging slot in after a short stagger delay with an initial rope swing.
+    /// </summary>
+    public void PlayEntrancePop(float delay, float impulseDegrees)
+    {
+        if (entranceRoutine != null) StopCoroutine(entranceRoutine);
+        if (!gameObject.activeInHierarchy || itemHook == null)
+        {
+            TriggerInitialImpulse(impulseDegrees);
+            return;
+        }
+        entranceRoutine = StartCoroutine(EntrancePopRoutine(delay, impulseDegrees));
+    }
+
+    private IEnumerator EntrancePopRoutine(float delay, float impulseDegrees)
+    {
+        itemHook.localScale = Vector3.zero;
+        if (delay > 0f)
+        {
+            float waitElapsed = 0f;
+            while (waitElapsed < delay)
+            {
+                waitElapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
+        TriggerInitialImpulse(impulseDegrees);
+
+        float duration = 0.24f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (isDragging) yield break;
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float u = t - 1f;
+            float easeOutBack = 1f + 2.70158f * u * u * u + 1.70158f * u * u;
+            itemHook.localScale = itemOriginalLocalScale * Mathf.Max(0f, easeOutBack);
+            yield return null;
+        }
+
+        if (!isDragging)
+        {
+            itemHook.localScale = itemOriginalLocalScale;
+        }
+        entranceRoutine = null;
+    }
+
+    public void SetFocusDimmed(bool dimmed)
+    {
+        isDimmedByOtherHover = dimmed;
+    }
+
+    /// <summary>
     /// Binds an upgrade ScriptableObject to this slot.
     /// </summary>
     public void BindUpgrade(MerchantUpgradeData data, int currentLevel, bool sold)
     {
         EnsureShadowsAndShaderMaterial();
+        CacheSpaceFloatVisualRefs();
+        ApplySpaceFloatVisualMode();
 
         boundData = data;
         currentUpgradeLevel = currentLevel;
         isSoldOut = sold;
+        isDimmedByOtherHover = false;
 
         if (data == null)
         {
@@ -557,10 +844,16 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     /// </summary>
     public void RefreshPriceTagTextAndColor()
     {
-        if (boundData == null || priceTagText == null) return;
+        if (boundData == null) return;
 
         int nextLevel = currentUpgradeLevel + 1;
         bool isMax = nextLevel > boundData.maxLevel;
+        int cost = isMax ? 0 : boundData.GetCostForLevel(nextLevel);
+        int bank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 0;
+        bool canAfford = isMax || bank >= cost;
+        isUnaffordable = !isMax && !canAfford;
+
+        if (priceTagText == null) return;
 
         if (isMax)
         {
@@ -569,10 +862,6 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         }
         else
         {
-            int cost = boundData.GetCostForLevel(nextLevel);
-            int bank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 0;
-            bool canAfford = bank >= cost;
-
             priceTagText.text = $"${cost}";
             priceTagText.color = canAfford
                 ? new Color(0.10f, 0.42f, 0.16f, 1f)  // Crisp Dark Forest Green (#1A6B29)
@@ -618,7 +907,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             }
             else
             {
-                itemIconImage.color = Color.white;
+                itemIconImage.color = isUnaffordable ? unaffordableItemTint : Color.white;
                 itemIconImage.raycastTarget = true;
             }
         }
@@ -696,6 +985,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         Quaternion targetRot = Quaternion.Euler(0f, 0f, -16f);
         Vector3 mouthScale = startScale * 0.85f;
         Vector3 insideScale = startScale * 0.30f;
+
+        TriggerShaderFlash(new Color(1f, 0.88f, 0.35f, 1f), 0.7f, 0.22f);
 
         // Phase 1: Guide into the open pocket mouth (Frame_5)
         float mouthDuration = 0.11f;
@@ -807,6 +1098,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             hoverScaleRoutine = StartCoroutine(HoverScalePunchRoutine(true));
         }
 
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.SetHoveredSlot(slotIndex);
+        }
+
         // Refresh price tag color & show Tooltip
         RefreshPriceTagTextAndColor();
         if (boundData != null && MerchantTooltipUI.Instance != null)
@@ -820,6 +1116,11 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     {
         isHovered = false;
 
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.ClearHoveredSlot(slotIndex);
+        }
+
         if (!isDragging && !isSpringingBack && itemHook != null)
         {
             if (hoverScaleRoutine != null) StopCoroutine(hoverScaleRoutine);
@@ -829,6 +1130,32 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (MerchantTooltipUI.Instance != null)
         {
             MerchantTooltipUI.Instance.Hide();
+        }
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData == null || eventData.dragging || isDragging || isSpringingBack) return;
+        if (isSoldOut || boundData == null) return;
+
+        float dir = (slotIndex % 2 == 0) ? 1f : -1f;
+        if (useSpaceFloatMode)
+        {
+            spaceImpulseVel += new Vector2(dir * 26f, 34f);
+            velItem += dir * 18f;
+            velTag -= dir * 24f;
+            velTagBadge -= dir * 32f;
+        }
+        else
+        {
+            velItem += dir * 28f;
+            velTag -= dir * 60f;
+            velTagBadge -= dir * 85f;
+        }
+
+        if (MerchantCheckoutDropZone.Instance != null)
+        {
+            MerchantCheckoutDropZone.Instance.PlayBeckonHint(this);
         }
     }
 
@@ -877,6 +1204,17 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         if (itemIconImage != null)
         {
             itemIconImage.raycastTarget = false;
+        }
+
+        if (MerchantShopManager.Instance != null)
+        {
+            MerchantShopManager.Instance.ClearHoveredSlot(slotIndex);
+        }
+
+        if (entranceRoutine != null)
+        {
+            StopCoroutine(entranceRoutine);
+            entranceRoutine = null;
         }
 
         if (hoverScaleRoutine != null)
@@ -960,11 +1298,23 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         dragTargetTagTilt = Mathf.Clamp((-eventData.delta.x * 0.55f) - (eventData.delta.y * 0.25f), -18f, 18f);
         dragTargetBadgeTilt = Mathf.Clamp((-eventData.delta.x * 0.85f) - (eventData.delta.y * 0.40f), -22f, 22f);
 
-        // Check hover over checkout drop zone
+        // Check hover over checkout drop zone & apply subtle magnetic pull toward pocket mouth
         if (MerchantCheckoutDropZone.Instance != null)
         {
             bool isOverZone = MerchantCheckoutDropZone.Instance.ContainsScreenPoint(eventData.position, uiCam);
             MerchantCheckoutDropZone.Instance.OnItemDragHover(isOverZone, this);
+
+            if (!isUnaffordable && pocketMagnetStrength > 0.001f)
+            {
+                Vector3 pocketMouth = MerchantCheckoutDropZone.Instance.PocketMouthWorldPosition;
+                Vector2 pocketScreen = RectTransformUtility.WorldToScreenPoint(uiCam, pocketMouth);
+                float screenDist = Vector2.Distance(eventData.position, pocketScreen);
+                if (isOverZone || (pocketMagnetRadiusPx > 0f && screenDist < pocketMagnetRadiusPx))
+                {
+                    float prox = isOverZone ? 1f : Mathf.Clamp01(1f - (screenDist / pocketMagnetRadiusPx));
+                    dragTarget.position = Vector3.Lerp(dragTarget.position, pocketMouth, prox * prox * pocketMagnetStrength);
+                }
+            }
         }
     }
 
@@ -1011,6 +1361,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         angleItem = 0f;
         velItem = 0f;
+        spaceImpulsePos = Vector2.zero;
+        spaceImpulseVel = Vector2.zero;
 
         // Subtle snap impulse on the rope when item re-attaches
         float kick = (slotIndex % 2 == 0) ? 22f : -22f;
@@ -1031,6 +1383,42 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
         Vector3 startLocalPos = dragTarget.localPosition;
         Vector3 targetLocalPos = itemOriginalLocalPos;
         Quaternion startRot = dragTarget.localRotation;
+
+        if (useSpaceFloatMode)
+        {
+            float floatDur = 0.36f;
+            float floatElapsed = 0f;
+            while (floatElapsed < floatDur)
+            {
+                floatElapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(floatElapsed / floatDur);
+                float easeOut = 1f - Mathf.Pow(1f - t, 3f);
+
+                ComputeSpaceFloatTarget(Time.unscaledTime, spaceHoverCalm, out Vector2 floatOffset, out float floatTilt);
+                Vector3 liveTarget = itemOriginalLocalPos + new Vector3(floatOffset.x, floatOffset.y, 0f);
+                Quaternion liveRot = Quaternion.Euler(0f, 0f, floatTilt);
+
+                dragTarget.localPosition = Vector3.Lerp(startLocalPos, liveTarget, easeOut);
+                dragTarget.localRotation = Quaternion.Lerp(startRot, liveRot, easeOut);
+                dragTarget.localScale = Vector3.Lerp(Vector3.one * dragScaleMultiplier, itemOriginalLocalScale, easeOut);
+                yield return null;
+            }
+
+            ComputeSpaceFloatTarget(Time.unscaledTime, spaceHoverCalm, out Vector2 settleOffset, out float settleTilt);
+            dragTarget.localPosition = itemOriginalLocalPos + new Vector3(settleOffset.x, settleOffset.y, 0f);
+            dragTarget.localRotation = Quaternion.Euler(0f, 0f, settleTilt);
+            dragTarget.localScale = itemOriginalLocalScale;
+
+            float driftDir = (startLocalPos.x >= 0f) ? -1f : 1f;
+            spaceImpulsePos = Vector2.zero;
+            spaceImpulseVel = new Vector2(driftDir * 24f, 14f);
+            angleItem = settleTilt;
+            velItem = driftDir * 14f;
+
+            isSpringingBack = false;
+            springBackRoutine = null;
+            yield break;
+        }
 
         float duration = 0.28f;
         float elapsed = 0f;
@@ -1157,19 +1545,23 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (ropeBone1 == null)
         {
-            Transform b1 = transform.Find("RopeBone1");
+            Transform b1 = transform.Find("RopeBone_1");
+            if (b1 == null) b1 = transform.Find("RopeBone1");
             if (b1 != null) ropeBone1 = b1 as RectTransform;
         }
 
         if (ropeBone2 == null && ropeBone1 != null)
         {
-            Transform b2 = ropeBone1.Find("RopeBone2");
+            Transform b2 = ropeBone1.Find("RopeBone_2");
+            if (b2 == null) b2 = ropeBone1.Find("RopeBone2");
             if (b2 != null) ropeBone2 = b2 as RectTransform;
         }
 
         if (itemHook == null && ropeBone2 != null)
         {
             Transform hook = ropeBone2.Find("ItemImage");
+            if (hook == null) hook = ropeBone2.Find("ItemImage (1)");
+            if (hook == null) hook = ropeBone2.Find("ItemImage (2)");
             if (hook != null) itemHook = hook as RectTransform;
         }
 
@@ -1185,7 +1577,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (priceTagRootRect == null && itemHook != null)
         {
-            Transform tagRoot = itemHook.Find("PriceTagRoot");
+            Transform tagRoot = itemHook.Find("PriceTag_Root");
+            if (tagRoot == null) tagRoot = itemHook.Find("PriceTagRoot");
             if (tagRoot != null)
             {
                 priceTagRoot = tagRoot.gameObject;
@@ -1195,9 +1588,12 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (priceTagBadgeRect == null && priceTagRootRect != null)
         {
-            Transform badge = priceTagRootRect.Find("PriceBadge");
+            Transform badge = priceTagRootRect.Find("TagBadge");
+            if (badge == null) badge = priceTagRootRect.Find("PriceBadge");
             if (badge != null) priceTagBadgeRect = badge as RectTransform;
         }
+
+        CacheSpaceFloatVisualRefs();
 
         if (badgeShadow == null && priceTagBadgeRect != null)
         {

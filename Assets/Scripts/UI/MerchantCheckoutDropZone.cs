@@ -54,6 +54,15 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     [SerializeField] private float gulpPunchScale = 1.10f;
     [SerializeField] private float gulpPunchDuration = 0.18f;
 
+    [Header("Pocket Resting Peek & Feedback")]
+    [SerializeField] private Vector2 restingPocketOffset = new Vector2(0f, 80f);
+    [SerializeField] private Vector2 draggingPocketOffset = new Vector2(0f, 135f);
+    [SerializeField] private float peekEnterDuration = 0.26f;
+    [SerializeField] private Color normalPocketTint = Color.white;
+    [SerializeField] private Color affordablePocketTint = new Color(0.74f, 1.0f, 0.78f, 1f);
+    [SerializeField] private Color unaffordablePocketTint = new Color(1.0f, 0.58f, 0.58f, 1f);
+    [SerializeField] private float pocketTintLerpSpeed = 14f;
+
     [Header("Color Schemes")]
     [SerializeField] private Color normalOutlineColor = new Color(1.0f, 0.86f, 0.32f, 1.0f);
     [SerializeField] private Color normalGlowColor = new Color(1.0f, 0.82f, 0.25f, 0.28f);
@@ -76,12 +85,16 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private Coroutine punchRoutine = null;
     private Coroutine pocketSequenceRoutine = null;
     private Coroutine pocketSlideRoutine = null;
+    private Coroutine beckonTintRoutine = null;
+    private bool isShopSessionOpen = false;
     private bool isPointerOver = false;
     private bool isItemDragging = false;
     private bool isPocketOpen = false;
     private int currentOpenFrameIndex = -1;
     private int activeAbsorptionCount = 0;
     private float pendingRejectCloseDelay = 0f;
+    private Color currentPocketTint = Color.white;
+    private Color targetPocketTint = Color.white;
 
     private Vector2 pocketBaseAnchoredPos = Vector2.zero;
     private Vector3 pocketBaseScale = Vector3.one;
@@ -104,7 +117,9 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
     public bool ContainsScreenPoint(Vector2 screenPoint, Camera eventCamera)
     {
-        return rectTransform != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPoint, eventCamera);
+        bool inRoot = rectTransform != null && RectTransformUtility.RectangleContainsScreenPoint(rectTransform, screenPoint, eventCamera);
+        bool inPocket = PocketActive && pocketBackContainer.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(pocketBackContainer, screenPoint, eventCamera);
+        return inRoot || inPocket;
     }
 
     private void Awake()
@@ -243,6 +258,8 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         punchRoutine = null;
         pocketSequenceRoutine = null;
         pocketSlideRoutine = null;
+        beckonTintRoutine = null;
+        isShopSessionOpen = false;
         isItemDragging = false;
         currentDraggedItem = null;
         isPointerOver = false;
@@ -277,10 +294,17 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     {
         if (PocketActive)
         {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             if (pocketBackContainer.gameObject.activeSelf && Mathf.Abs(currentHoverScale - targetHoverScale) > 0.001f)
             {
-                currentHoverScale = Mathf.Lerp(currentHoverScale, targetHoverScale, Mathf.Min(1f, Time.unscaledDeltaTime * 14f));
+                currentHoverScale = Mathf.Lerp(currentHoverScale, targetHoverScale, Mathf.Min(1f, dt * 14f));
                 RefreshPocketTransform();
+            }
+
+            if (pocketBackContainer.gameObject.activeSelf)
+            {
+                currentPocketTint = Color.Lerp(currentPocketTint, targetPocketTint, Mathf.Min(1f, dt * pocketTintLerpSpeed));
+                ApplyPocketTint(currentPocketTint);
             }
             return;
         }
@@ -300,6 +324,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (!PocketActive) return;
 
         StopPocketRoutines();
+        isShopSessionOpen = false;
         isItemDragging = false;
         currentDraggedItem = null;
         isPointerOver = false;
@@ -313,6 +338,9 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         currentHoverScale = 1f;
         targetHoverScale = 1f;
         currentPunchScale = 1f;
+        currentPocketTint = normalPocketTint;
+        targetPocketTint = normalPocketTint;
+        ApplyPocketTint(normalPocketTint);
         RefreshPocketTransform();
 
         ApplyPocketSprite(pocketBackImage, closedPocketSprite);
@@ -347,6 +375,59 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         }
 
         ResetVisuals();
+    }
+
+    /// <summary>
+    /// Slides the pocket partway into view when the shop finishes opening so players know where to drop items.
+    /// </summary>
+    public void ShowRestingPeek()
+    {
+        if (!PocketActive) return;
+
+        StopPocketRoutines();
+        isShopSessionOpen = true;
+        isItemDragging = false;
+        currentDraggedItem = null;
+        isPointerOver = false;
+        isPocketOpen = false;
+        currentOpenFrameIndex = -1;
+        activeAbsorptionCount = 0;
+        pendingRejectCloseDelay = 0f;
+
+        currentSlideOffset = hiddenSlideOffset;
+        currentShakeOffset = Vector2.zero;
+        currentHoverScale = 1f;
+        targetHoverScale = 1f;
+        currentPunchScale = 1f;
+        currentPocketTint = normalPocketTint;
+        targetPocketTint = normalPocketTint;
+        ApplyPocketTint(normalPocketTint);
+        RefreshPocketTransform();
+
+        ApplyPocketSprite(pocketBackImage, closedPocketSprite);
+        pocketBackContainer.gameObject.SetActive(true);
+
+        if (pocketFrontContainer != null)
+        {
+            pocketFrontContainer.gameObject.SetActive(false);
+        }
+
+        if (contentCanvasGroup != null)
+        {
+            contentCanvasGroup.alpha = 0f;
+            contentCanvasGroup.blocksRaycasts = false;
+            contentCanvasGroup.interactable = false;
+        }
+
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        ResetVisuals();
+        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(restingPocketOffset, peekEnterDuration, easeOutBack: true));
     }
 
     /// <summary>
@@ -410,6 +491,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         else
         {
             targetHoverScale = 1f;
+            targetPocketTint = normalPocketTint;
             if (canvasGroup != null)
             {
                 canvasGroup.blocksRaycasts = false;
@@ -447,6 +529,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             if (canAfford)
             {
                 SetShaderColors(affordableOutlineColor, affordableGlowColor);
+                targetPocketTint = affordablePocketTint;
                 if (headerText != null)
                 {
                     headerText.text = "DROP HERE TO BUY";
@@ -468,6 +551,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             else
             {
                 SetShaderColors(unaffordableOutlineColor, unaffordableGlowColor);
+                targetPocketTint = unaffordablePocketTint;
                 if (headerText != null)
                 {
                     headerText.text = "NOT ENOUGH CASH!";
@@ -512,6 +596,65 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     }
 
     /// <summary>
+    /// Guides players who click an item instead of dragging it by bouncing the pocket with a hint.
+    /// </summary>
+    public void PlayBeckonHint(MerchantHangingItemUI item)
+    {
+        if (item == null || item.BoundData == null || item.IsSoldOut) return;
+
+        int targetLevel = item.TargetLevel;
+        if (targetLevel > item.BoundData.maxLevel)
+        {
+            ShowFeedback("<color=#FFDF6D>MAX LEVEL REACHED!</color>", 1.2f);
+            return;
+        }
+
+        int cost = item.BoundData.GetCostForLevel(targetLevel);
+        int currentBank = (DayManager.Instance != null) ? DayManager.Instance.CumulativeBank : 0;
+
+        if (currentBank >= cost)
+        {
+            ShowFeedback("<color=#FFE07A>DRAG TO POCKET TO BUY!</color>", 1.25f);
+            if (PocketActive && pocketBackContainer.gameObject.activeSelf)
+            {
+                if (punchRoutine != null) StopCoroutine(punchRoutine);
+                punchRoutine = StartCoroutine(ScalePunchPocketRoutine(1.12f, 0.22f));
+                if (beckonTintRoutine != null) StopCoroutine(beckonTintRoutine);
+                beckonTintRoutine = StartCoroutine(BeckonTintFlashRoutine(affordablePocketTint, 0.35f));
+            }
+        }
+        else
+        {
+            int missing = Mathf.Max(1, cost - currentBank);
+            AudioManager.Play(SoundId.UiError);
+            item.PlayRejectFeedback();
+            ShowFeedback($"<color=#FF5555>NEED ${missing} MORE!</color>", 1.35f);
+            if (MerchantShopManager.Instance != null)
+            {
+                MerchantShopManager.Instance.TriggerBankWarningFeedback();
+            }
+            if (PocketActive && pocketBackContainer.gameObject.activeSelf)
+            {
+                if (punchRoutine != null) StopCoroutine(punchRoutine);
+                punchRoutine = StartCoroutine(ShakePocketRoutine(0.05f, 0.16f));
+                if (beckonTintRoutine != null) StopCoroutine(beckonTintRoutine);
+                beckonTintRoutine = StartCoroutine(BeckonTintFlashRoutine(unaffordablePocketTint, 0.35f));
+            }
+        }
+    }
+
+    private IEnumerator BeckonTintFlashRoutine(Color tintColor, float duration)
+    {
+        targetPocketTint = tintColor;
+        yield return WaitUnscaled(duration);
+        if (!isPointerOver)
+        {
+            targetPocketTint = normalPocketTint;
+        }
+        beckonTintRoutine = null;
+    }
+
+    /// <summary>
     /// Validates and executes an upgrade purchase.
     /// </summary>
     public bool TryPurchase(MerchantHangingItemUI item)
@@ -538,6 +681,10 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         {
             AudioManager.Play(SoundId.UiError);
             item.PlayRejectFeedback();
+            if (MerchantShopManager.Instance != null)
+            {
+                MerchantShopManager.Instance.TriggerBankWarningFeedback();
+            }
             ShowFeedback($"<color=#FF4444>NOT ENOUGH CASH! (${cost})</color>", 1.5f);
             if (punchRoutine != null) StopCoroutine(punchRoutine);
             punchRoutine = StartCoroutine(PocketActive ? ShakePocketRoutine(0.06f, 0.16f) : ShakePunchRoutine(0.06f, 0.16f));
@@ -553,9 +700,10 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (MerchantShopManager.Instance != null)
         {
             MerchantShopManager.Instance.ApplyPurchase(item.BoundData);
-            MerchantShopManager.Instance.TriggerPurchaseImpact(item.SlotIndex);
+            MerchantShopManager.Instance.TriggerPurchaseImpact(item.SlotIndex, cost);
         }
 
+        targetPocketTint = normalPocketTint;
         AudioManager.Play(SoundId.Money);
         ShowFeedback($"<color=#55FF77>+ PURCHASED {item.BoundData.title.ToUpper()}!</color>", 1.8f);
 
@@ -687,7 +835,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         pocketBackContainer.gameObject.SetActive(true);
 
         if (pocketSlideRoutine != null) StopCoroutine(pocketSlideRoutine);
-        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(Vector2.zero, popInDuration, easeOutBack: true));
+        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(draggingPocketOffset, popInDuration, easeOutBack: true));
 
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeContentRoutine(1f, popInDuration * 0.75f));
@@ -780,11 +928,15 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeContentRoutine(0f, popOutDuration * 0.7f));
 
+        Vector2 slideTarget = isShopSessionOpen ? restingPocketOffset : hiddenSlideOffset;
         if (pocketSlideRoutine != null) StopCoroutine(pocketSlideRoutine);
-        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(hiddenSlideOffset, popOutDuration, easeOutBack: false));
+        pocketSlideRoutine = StartCoroutine(SlidePocketRoutine(slideTarget, popOutDuration, easeOutBack: false));
         yield return pocketSlideRoutine;
 
-        pocketBackContainer.gameObject.SetActive(false);
+        if (!isShopSessionOpen)
+        {
+            pocketBackContainer.gameObject.SetActive(false);
+        }
         if (pocketFrontContainer != null)
         {
             pocketFrontContainer.gameObject.SetActive(false);
@@ -877,7 +1029,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         }
 
         pocketBackContainer.gameObject.SetActive(true);
-        currentSlideOffset = Vector2.zero;
+        currentSlideOffset = draggingPocketOffset;
         currentPunchScale = 1f;
         RefreshPocketTransform();
 
@@ -911,6 +1063,23 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         {
             StopCoroutine(punchRoutine);
             punchRoutine = null;
+        }
+        if (beckonTintRoutine != null)
+        {
+            StopCoroutine(beckonTintRoutine);
+            beckonTintRoutine = null;
+        }
+    }
+
+    private void ApplyPocketTint(Color tint)
+    {
+        if (pocketBackImage != null)
+        {
+            pocketBackImage.color = tint;
+        }
+        if (pocketFrontImage != null)
+        {
+            pocketFrontImage.color = tint;
         }
     }
 
@@ -1024,6 +1193,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private void ResetVisuals()
     {
         SetShaderColors(normalOutlineColor, normalGlowColor);
+        targetPocketTint = normalPocketTint;
 
         if (headerText != null)
         {
