@@ -30,7 +30,8 @@ public enum SoundId
     MusicGame,
     Win2,
     NpcHit,         // added later: customer hit by bullet / bottle (separate from CustomerKicked)
-    TextBlip        // added later: typewriter tick while dialogue text is revealed
+    TextBlip,       // added later: typewriter tick while dialogue text is revealed
+    SaveGame        // added later: save icon / save confirmation
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

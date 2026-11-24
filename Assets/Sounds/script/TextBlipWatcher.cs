@@ -101,7 +101,7 @@ public class TextBlipWatcher : MonoBehaviour
     private void Refresh()
     {
         string[] parts = watchNameContains.ToLowerInvariant().Split('|');
-        var graphics = FindObjectsByType<Graphic>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var graphics = FindObjectsByType<Graphic>(FindObjectsInactive.Include);
 
         foreach (var g in graphics)
         {
