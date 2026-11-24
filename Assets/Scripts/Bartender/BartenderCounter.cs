@@ -1496,6 +1496,12 @@ public class BartenderCounter : MonoBehaviour
             CounterSlot closest = GetClosestSlot(playerTrayInRange.transform.position.x);
             if (closest != null && !closest.IsEmpty)
             {
+                if (MerchantShopManager.Instance != null && !MerchantShopManager.Instance.IsCupThrowUnlocked)
+                {
+                    MerchantShopManager.Instance.TryNotifyLockedFeature("Unlock Cup Toss at the Merchant first!");
+                    return;
+                }
+
                 ThrowDrinkFromSlot(closest);
                 return;
             }

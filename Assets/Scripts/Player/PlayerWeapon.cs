@@ -71,6 +71,7 @@ public class PlayerWeapon : MonoBehaviour
     public event Action<bool> OnAimStateChanged;
 
     public bool IsAiming => isAiming;
+    public bool IsGunUnlocked => MerchantShopManager.Instance == null || MerchantShopManager.Instance.IsGunUnlocked;
     public float AimMoveSpeedMultiplier => aimMoveSpeedMultiplier;
     public Vector2 AimDirection => aimDirection;
     public Transform FirePoint => firePoint;
@@ -199,6 +200,23 @@ public class PlayerWeapon : MonoBehaviour
     private void Update()
     {
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+
+        if (!IsGunUnlocked)
+        {
+            if (isAiming)
+            {
+                SetAimState(false);
+            }
+            if (gunRenderer != null && gunRenderer.enabled)
+            {
+                gunRenderer.enabled = false;
+            }
+            if (CheckAimInputTriggered() && MerchantShopManager.Instance != null)
+            {
+                MerchantShopManager.Instance.TryNotifyLockedFeature("Unlock Revolver at the Merchant first!");
+            }
+            return;
+        }
 
         UpdateAiming();
         HandleShooting();
@@ -342,6 +360,7 @@ public class PlayerWeapon : MonoBehaviour
     private void HandleShooting()
     {
         // Can only shoot when weapon is drawn and aiming!
+        if (!IsGunUnlocked) return;
         if (!isAiming) return;
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;

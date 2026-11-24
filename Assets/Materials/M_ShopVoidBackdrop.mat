@@ -29,32 +29,45 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BandCount: 5
+    - _BandCount: 8
     - _ColorMask: 15
     - _Contrast: 3.2
     - _DitherStrength: 0.25
-    - _DustDensity: 0.15
-    - _DustSpeed: 0.1
-    - _MasterAlpha: 0.96
+    - _DustDensity: 0.02
+    - _DustOilBlend: 1
+    - _DustOutlineWidth: 2
+    - _DustSize: 1
+    - _DustSpeed: 3.38
+    - _EdgeSpikeCount: 25
+    - _EdgeSpikeReach: 0.85
+    - _EdgeSpikeSharpness: 1.8
+    - _EdgeSpikeSpeed: 3.2
+    - _EdgeSpikeStrength: 0.3
+    - _InwardPulseSpeed: 1.5
+    - _InwardPulseStrength: 1
+    - _InwardWaveFreq: 16
+    - _MasterAlpha: 1
     - _OutlineStrength: 0.5
-    - _ParallaxAmount: 0.03
+    - _ParallaxAmount: 0
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
     - _StencilReadMask: 255
     - _StencilWriteMask: 255
-    - _SwirlScale: 2.1
+    - _SwirlScale: 3
     - _SwirlSpeed: 0.22
-    - _SwirlTwist: 1.6
+    - _SwirlTwist: 22
     - _UseUIAlphaClip: 0
-    - _VignetteStrength: 0.72
+    - _VignettePulseAmp: 0.6
+    - _VignetteStrength: 1
     m_Colors:
-    - _CenterGlowColor: {r: 0.62, g: 0.33, b: 0.16, a: 0.24}
+    - _CenterGlowColor: {r: 0.295, g: 0.10841879, b: 0, a: 0.24}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _DustColor: {r: 1, g: 0.9, b: 0.68, a: 0.65}
-    - _OutlineColor: {r: 0.015, g: 0.008, b: 0.032, a: 1}
+    - _DustColor: {r: 0.43925872, g: 0.21678165, b: 0.5773585, a: 1}
+    - _DustOutlineColor: {r: 0.43310967, g: 0, b: 0.5849056, a: 0.3254902}
+    - _OutlineColor: {r: 0.14866507, g: 0.058846533, b: 0.3283019, a: 1}
     - _PixelResolution: {r: 420, g: 236, b: 0, a: 0}
-    - _VoidAccentColor: {r: 0.29, g: 0.098, b: 0.259, a: 1}
+    - _VoidAccentColor: {r: 0.3962264, g: 0.05307939, b: 0.34020242, a: 1}
     - _VoidColorA: {r: 0.027, g: 0.02, b: 0.055, a: 1}
     - _VoidColorB: {r: 0.106, g: 0.063, b: 0.227, a: 1}
   m_BuildTextureStacks: []

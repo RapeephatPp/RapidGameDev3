@@ -430,6 +430,14 @@ public class UpgradeManager : MonoBehaviour
         OnDailyContractChanged?.Invoke(null);
     }
 
+    private static bool IsTroublemakerOrGunContract(UpgradeCardType type)
+    {
+        return type == UpgradeCardType.HotheadRiot
+            || type == UpgradeCardType.DineAndDashSpree
+            || type == UpgradeCardType.OutlawRaid
+            || type == UpgradeCardType.HighProofRecoil;
+    }
+
     /// <summary>
     /// Draws a random candidate contract without activating it, allowing the player to buy, reroll, or skip.
     /// </summary>
@@ -446,19 +454,29 @@ public class UpgradeManager : MonoBehaviour
         if (pool == null || pool.Count == 0) return null;
 
         bool traySupportsPyramid = (PlayerTray.Instance != null && PlayerTray.Instance.MaxSlots >= 3);
+        int currentDay = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+        bool allowTroublemakerCards = currentDay >= 3;
+        bool gunUnlocked = MerchantShopManager.Instance == null || MerchantShopManager.Instance.IsGunUnlocked;
+
+        List<UpgradeCardData> validPool = new List<UpgradeCardData>();
         List<UpgradeCardData> candidates = new List<UpgradeCardData>();
         foreach (var c in pool)
         {
             if (c == null) continue;
             if (c.cardType == UpgradeCardType.PartyNight && !traySupportsPyramid) continue;
+            if (!allowTroublemakerCards && IsTroublemakerOrGunContract(c.cardType)) continue;
+            if (!gunUnlocked && c.cardType == UpgradeCardType.HighProofRecoil) continue;
+
+            validPool.Add(c);
             if (!lastContractType.HasValue || c.cardType != lastContractType.Value)
             {
                 candidates.Add(c);
             }
         }
 
-        if (candidates.Count == 0) candidates = pool;
-        return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        if (candidates.Count > 0) return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        if (validPool.Count > 0) return validPool[UnityEngine.Random.Range(0, validPool.Count)];
+        return pool[UnityEngine.Random.Range(0, pool.Count)];
     }
 
     /// <summary>

@@ -17,9 +17,20 @@ public class MerchantShopManager : MonoBehaviour
     private static MerchantShopManager _instance;
     public static MerchantShopManager Instance => _instance;
 
+    public const string UpgradeIdRevolver = "revolver_unlock";
+    public const string UpgradeIdCupThrow = "cup_throw_unlock";
+
     [Header("Upgrade Database (ScriptableObjects)")]
     [Tooltip("All available MerchantUpgradeData assets assigned in the Inspector")]
     [SerializeField] private List<MerchantUpgradeData> upgradeDatabase = new List<MerchantUpgradeData>();
+
+    [Header("Priority / Story First Slots")]
+    [Tooltip("Upgrade IDs guaranteed to appear in the first shop slots until purchased/maxed (order preserved).")]
+    [SerializeField] private List<string> priorityUpgradeIds = new List<string>
+    {
+        UpgradeIdRevolver,
+        UpgradeIdCupThrow
+    };
 
     [Header("Sprites from ItemSprite.aseprite")]
     [Tooltip("Assigned sprites from ItemSprite.aseprite")]
@@ -104,10 +115,15 @@ public class MerchantShopManager : MonoBehaviour
     private static readonly int PropShopVoidTime = Shader.PropertyToID("_ShopVoidTime");
     private static readonly int PropShopVoidPointerUV = Shader.PropertyToID("_ShopVoidPointerUV");
 
+    public static event System.Action<string, int> OnUpgradePurchased;
+
     // Level storage
     private readonly Dictionary<string, int> upgradeLevels = new Dictionary<string, int>();
+    private float lockedFeatureHintCooldown = 0f;
 
     // Multipliers for other game systems
+    public bool IsGunUnlocked => GetUpgradeLevel(UpgradeIdRevolver) >= 1;
+    public bool IsCupThrowUnlocked => GetUpgradeLevel(UpgradeIdCupThrow) >= 1;
     public bool IsSecondFloorUnlocked => GetUpgradeLevel("second_floor") >= 1;
     public float BootSpeedMultiplier => 1.0f + 0.12f * GetUpgradeLevel("cowboy_boots");
     public float TrayWobbleMultiplier
@@ -216,7 +232,11 @@ public class MerchantShopManager : MonoBehaviour
         {
             closeShopButton.onClick.RemoveListener(HandleCloseButtonClicked);
         }
-        if (_instance == this) _instance = null;
+        if (_instance == this)
+        {
+            OnUpgradePurchased = null;
+            _instance = null;
+        }
     }
 
     private void HandleCloseButtonClicked()
@@ -255,6 +275,51 @@ public class MerchantShopManager : MonoBehaviour
         upgradeLevels[upgradeId] = Mathf.Max(0, level);
 
         ApplyWorldUpgrades();
+    }
+
+    public void TryNotifyLockedFeature(string message)
+    {
+        if (string.IsNullOrEmpty(message)) return;
+        if (DayManager.Instance == null || DayManager.Instance.CurrentDay < 2) return;
+        if (DialogueSequen.IsDialogueOpen) return;
+        if (Time.unscaledTime < lockedFeatureHintCooldown) return;
+
+        lockedFeatureHintCooldown = Time.unscaledTime + 2.2f;
+        SaloonHUD.ShowNotification(message, new Color(1f, 0.85f, 0.35f));
+    }
+
+    /// <summary>
+    /// Story hook: Unlocks a single-level upgrade cleanly from cutscenes or dialogue and saves progress.
+    /// </summary>
+    public bool UnlockUpgradeForStory(string upgradeId, bool saveRun = true)
+    {
+        if (string.IsNullOrEmpty(upgradeId) || GetUpgradeLevel(upgradeId) >= 1) return false;
+
+        SetUpgradeLevel(upgradeId, 1);
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (dailyOfferings[i] != null && dailyOfferings[i].upgradeId == upgradeId)
+            {
+                dailySoldStatus[i] = true;
+                if (hangingItemSlots != null && i < hangingItemSlots.Length && hangingItemSlots[i] != null)
+                {
+                    hangingItemSlots[i].MarkSoldOutPending();
+                }
+            }
+        }
+
+        if (saveRun)
+        {
+            int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
+            int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+            bool tutorialDone = (BartenderTutorialManager.Instance != null && !BartenderTutorialManager.Instance.ShouldRunTutorial)
+                || GameSaveSystem.HasCompletedTutorial;
+            GameSaveSystem.SaveRun(day, bank, upgradeLevels, tutorialDone);
+        }
+
+        OnUpgradePurchased?.Invoke(upgradeId, 1);
+        return true;
     }
 
     public Dictionary<string, int> GetUpgradeLevelsSnapshot()
@@ -374,8 +439,23 @@ public class MerchantShopManager : MonoBehaviour
         return true;
     }
 
+    private MerchantUpgradeData FindDatabaseUpgradeById(string upgradeId)
+    {
+        if (upgradeDatabase == null || string.IsNullOrEmpty(upgradeId)) return null;
+        for (int i = 0; i < upgradeDatabase.Count; i++)
+        {
+            MerchantUpgradeData data = upgradeDatabase[i];
+            if (data != null && data.upgradeId == upgradeId)
+            {
+                return data;
+            }
+        }
+        return null;
+    }
+
     /// <summary>
-    /// Rolls 3 daily items prioritizing shop upgrades (up to 2 Saloon/Bartender + 1 Player).
+    /// Rolls 3 daily items, locking eligible priority/story upgrades into the first slots
+    /// and filling remaining slots with shop upgrades (up to 2) + player buffs.
     /// </summary>
     public void RollDailyOfferings(int currentDay = 1)
     {
@@ -389,12 +469,32 @@ public class MerchantShopManager : MonoBehaviour
             shopReceiptUI.HideImmediate();
         }
 
+        int slot = 0;
+        HashSet<MerchantUpgradeData> pinnedSet = new HashSet<MerchantUpgradeData>();
+
+        if (priorityUpgradeIds != null && upgradeDatabase != null)
+        {
+            for (int p = 0; p < priorityUpgradeIds.Count && slot < 3; p++)
+            {
+                string targetId = priorityUpgradeIds[p];
+                if (string.IsNullOrEmpty(targetId)) continue;
+
+                MerchantUpgradeData match = FindDatabaseUpgradeById(targetId);
+                if (match != null && !pinnedSet.Contains(match) && IsUpgradeEligibleForRoll(match))
+                {
+                    dailyOfferings[slot] = match;
+                    pinnedSet.Add(match);
+                    slot++;
+                }
+            }
+        }
+
         List<MerchantUpgradeData> shopPool = new List<MerchantUpgradeData>();
         List<MerchantUpgradeData> playerPool = new List<MerchantUpgradeData>();
 
         foreach (var data in upgradeDatabase)
         {
-            if (!IsUpgradeEligibleForRoll(data)) continue;
+            if (pinnedSet.Contains(data) || !IsUpgradeEligibleForRoll(data)) continue;
 
             if (data.category == MerchantUpgradeCategory.Player)
             {
@@ -409,12 +509,13 @@ public class MerchantShopManager : MonoBehaviour
         ShuffleList(shopPool);
         ShuffleList(playerPool);
 
-        int slot = 0;
         int shopDesired = 2;
-        while (shopPool.Count > 0 && slot < shopDesired && slot < 3)
+        int shopFilled = 0;
+        while (shopPool.Count > 0 && shopFilled < shopDesired && slot < 3)
         {
             dailyOfferings[slot] = shopPool[0];
             shopPool.RemoveAt(0);
+            shopFilled++;
             slot++;
         }
 
@@ -528,6 +629,8 @@ public class MerchantShopManager : MonoBehaviour
         bool tutorialDone = (BartenderTutorialManager.Instance != null && !BartenderTutorialManager.Instance.ShouldRunTutorial)
             || GameSaveSystem.HasCompletedTutorial;
         GameSaveSystem.SaveRun(day, bank, upgradeLevels, tutorialDone);
+
+        OnUpgradePurchased?.Invoke(upgrade.upgradeId, nextLvl);
     }
 
     /// <summary>

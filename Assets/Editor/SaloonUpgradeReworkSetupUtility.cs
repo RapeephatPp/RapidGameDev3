@@ -21,6 +21,8 @@ public static class SaloonUpgradeReworkSetupUtility
 
     private static readonly string[] UpgradeAssetOrder =
     {
+        "Upgrade_Revolver.asset",
+        "Upgrade_CupThrow.asset",
         "Upgrade_TableExpansion.asset",
         "Upgrade_SecondFloor.asset",
         "Upgrade_StandingSpots.asset",

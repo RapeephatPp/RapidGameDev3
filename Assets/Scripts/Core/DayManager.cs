@@ -243,27 +243,27 @@ public class DayManager : MonoBehaviour
                 dayGroupChance
             );
 
-            // Configure archetype progression
-            float reg = 0.85f;
-            float hothead = 0.15f;
+            // Configure archetype progression (Day 1-2: regular customers only; troublemakers enter Day 3+)
+            float reg = 1.0f;
+            float hothead = 0f;
             float dash = 0f;
             float thug = 0f;
 
-            if (currentDay == 2)
+            if (currentDay == 3)
             {
                 reg = 0.60f;
                 hothead = 0.25f;
                 dash = 0.15f;
                 thug = 0f;
             }
-            else if (currentDay == 3)
+            else if (currentDay == 4)
             {
                 reg = 0.45f;
                 hothead = 0.25f;
                 dash = 0.15f;
                 thug = 0.15f;
             }
-            else if (currentDay >= 4)
+            else if (currentDay >= 5)
             {
                 reg = 0.35f;
                 hothead = 0.30f;

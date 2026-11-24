@@ -39,7 +39,9 @@ public static class GameSaveSystem
         "saloon_decor",
         "steady_hands",
         "bigger_tray",
-        "cowboy_boots"
+        "cowboy_boots",
+        "revolver_unlock",
+        "cup_throw_unlock"
     };
 
     private static RunSaveData cachedData;

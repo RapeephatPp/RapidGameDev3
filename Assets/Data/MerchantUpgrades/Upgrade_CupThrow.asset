@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_CupThrow
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: cup_throw_unlock
+  title: Quick Toss
+  category: 0
+  baseDescription: Lets you hurl carried or counter drinks across the saloon to serve
+    or distract in a pinch.
+  maxLevel: 1
+  levelCosts: 28000000
+  levelDescriptions:
+  - Unlocks tossing drinks with [Q] from your tray or the bar counter.
+  defaultIcon: {fileID: 4361109736153380668, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  levelIcons: []

@@ -155,6 +155,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private static readonly int PropOutlineAmount = Shader.PropertyToID("_OutlineAmount");
     private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
     private static readonly int PropSpriteUVRect = Shader.PropertyToID("_SpriteUVRect");
+    private static readonly int PropSpriteDrawnSize = Shader.PropertyToID("_SpriteDrawnSize");
+    private static readonly int PropSpriteBasis = Shader.PropertyToID("_SpriteBasis");
     private static readonly int PropGleamIntensity = Shader.PropertyToID("_GleamIntensity");
     private static readonly int PropFlashAmount = Shader.PropertyToID("_FlashAmount");
     private static readonly int PropFlashColor = Shader.PropertyToID("_FlashColor");
@@ -280,8 +282,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
                 itemJuiceMaterial.SetFloat(PropFlashAmount, 0f);
                 if (itemIconImage.sprite != null)
                 {
-                    Vector4 outerUV = UnityEngine.Sprites.DataUtility.GetOuterUV(itemIconImage.sprite);
-                    itemJuiceMaterial.SetVector(PropSpriteUVRect, outerUV);
+                    UpdateSpriteShaderMetrics(itemIconImage.sprite);
                 }
                 itemIconImage.material = itemJuiceMaterial;
             }
@@ -404,6 +405,8 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (itemJuiceMaterial != null)
         {
+            UpdateSpriteShaderBasis();
+
             float targetOutline = (!isSoldOut && (isHovered || isDragging)) ? 1f : 0f;
             float targetGleam = (!isSoldOut && !isUnaffordable && (isHovered || isDragging)) ? 0.42f : 0f;
 
@@ -827,16 +830,68 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             {
                 itemIconImage.sprite = icon;
                 itemIconImage.preserveAspect = true;
-                if (itemJuiceMaterial != null)
-                {
-                    Vector4 outerUV = UnityEngine.Sprites.DataUtility.GetOuterUV(icon);
-                    itemJuiceMaterial.SetVector(PropSpriteUVRect, outerUV);
-                }
+                UpdateSpriteShaderMetrics(icon);
             }
         }
 
         RefreshPriceTagTextAndColor();
         SetSoldOut(sold);
+    }
+
+    private void UpdateSpriteShaderMetrics(Sprite sprite)
+    {
+        if (itemJuiceMaterial == null || itemIconImage == null || sprite == null) return;
+
+        Vector4 outerUV = UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+        itemJuiceMaterial.SetVector(PropSpriteUVRect, outerUV);
+
+        RectTransform rt = itemIconImage.rectTransform;
+        float rectW = rt.rect.width > 1f ? rt.rect.width : Mathf.Abs(rt.sizeDelta.x);
+        float rectH = rt.rect.height > 1f ? rt.rect.height : Mathf.Abs(rt.sizeDelta.y);
+        if (rectW <= 1f) rectW = 300f;
+        if (rectH <= 1f) rectH = 300f;
+
+        float drawnW = rectW;
+        float drawnH = rectH;
+        if (itemIconImage.preserveAspect && sprite.rect.width > 0f && sprite.rect.height > 0f)
+        {
+            float spriteAspect = sprite.rect.width / sprite.rect.height;
+            float rectAspect = rectW / Mathf.Max(1f, rectH);
+            if (spriteAspect > rectAspect)
+            {
+                drawnH = rectW / spriteAspect;
+            }
+            else
+            {
+                drawnW = rectH * spriteAspect;
+            }
+        }
+
+        itemJuiceMaterial.SetVector(PropSpriteDrawnSize, new Vector4(Mathf.Max(1f, drawnW), Mathf.Max(1f, drawnH), 0f, 0f));
+        UpdateSpriteShaderBasis();
+    }
+
+    private void UpdateSpriteShaderBasis()
+    {
+        if (itemJuiceMaterial == null || itemIconImage == null) return;
+
+        if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();
+        if (rootCanvas != null && canvasRectTransform == null)
+        {
+            canvasRectTransform = rootCanvas.transform as RectTransform;
+        }
+
+        if (canvasRectTransform != null)
+        {
+            RectTransform rt = itemIconImage.rectTransform;
+            Vector3 axisX = canvasRectTransform.InverseTransformVector(rt.TransformVector(Vector3.right));
+            Vector3 axisY = canvasRectTransform.InverseTransformVector(rt.TransformVector(Vector3.up));
+            itemJuiceMaterial.SetVector(PropSpriteBasis, new Vector4(axisX.x, axisX.y, axisY.x, axisY.y));
+        }
+        else
+        {
+            itemJuiceMaterial.SetVector(PropSpriteBasis, new Vector4(1f, 0f, 0f, 1f));
+        }
     }
 
     /// <summary>

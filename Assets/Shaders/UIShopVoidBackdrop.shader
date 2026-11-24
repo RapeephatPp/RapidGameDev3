@@ -30,6 +30,23 @@ Shader "Custom/UIShopVoidBackdrop"
         _DustColor ("Star Dust Color", Color) = (1.0, 0.90, 0.68, 0.65)
         _DustDensity ("Dust Density", Range(0, 1)) = 0.40
         _DustSpeed ("Dust Drift Speed", Float) = 0.14
+        _DustSize ("Dust Orb Radius (Grid px)", Range(1.0, 4.0)) = 2.3
+        _DustOutlineWidth ("Dust Outline Width (Grid px)", Range(0.5, 2.0)) = 1.0
+        _DustOutlineColor ("Dust Outline Color", Color) = (0.05, 0.02, 0.11, 0.95)
+        _DustOilBlend ("Oil Merge Strength", Range(0, 1)) = 0.68
+
+        [Header(Inward Edge Pulse)]
+        _InwardPulseSpeed ("Inward Pulse Speed", Float) = 1.35
+        _InwardPulseStrength ("Inward Pulse Strength", Range(0, 1)) = 0.42
+        _InwardWaveFreq ("Inward Wave Frequency", Range(2.0, 16.0)) = 7.5
+        _VignettePulseAmp ("Vignette Breathing Amp", Range(0, 0.6)) = 0.22
+
+        [Header(Breathing Radial Edge Spikes)]
+        _EdgeSpikeCount ("Edge Spike Count", Range(8, 48)) = 24
+        _EdgeSpikeReach ("Edge Spike Reach", Range(0.05, 0.85)) = 0.50
+        _EdgeSpikeStrength ("Edge Spike Strength", Range(0, 1)) = 0.85
+        _EdgeSpikeSpeed ("Edge Spike Breath Speed", Float) = 1.15
+        _EdgeSpikeSharpness ("Edge Spike Sharpness", Range(1.0, 5.0)) = 2.4
 
         [Header(Focus and Framing)]
         _VignetteStrength ("Edge Vignette Strength", Range(0, 1)) = 0.72
@@ -126,7 +143,20 @@ Shader "Custom/UIShopVoidBackdrop"
             fixed4 _DustColor;
             float _DustDensity;
             float _DustSpeed;
+            float _DustSize;
+            float _DustOutlineWidth;
+            fixed4 _DustOutlineColor;
+            float _DustOilBlend;
+            float _InwardPulseSpeed;
+            float _InwardPulseStrength;
+            float _InwardWaveFreq;
+            float _VignettePulseAmp;
             float _VignetteStrength;
+            float _EdgeSpikeCount;
+            float _EdgeSpikeReach;
+            float _EdgeSpikeStrength;
+            float _EdgeSpikeSpeed;
+            float _EdgeSpikeSharpness;
             float _ParallaxAmount;
             float _MasterAlpha;
 
@@ -160,9 +190,13 @@ Shader "Custom/UIShopVoidBackdrop"
                 p.x *= 1.7778;
                 len = length(p);
 
+                float edgeWeight = smoothstep(0.06, 0.85, len);
+                float inwardWave = sin(len * _InwardWaveFreq + t * _InwardPulseSpeed);
+                float lenWarp = max(0.0, len + inwardWave * (0.045 * _InwardPulseStrength * edgeWeight));
+
                 float speed = t * _SwirlSpeed;
-                float angle = atan2(p.y, p.x) + (speed * 0.35) - (_SwirlTwist * 0.55 * (0.3 * len + 0.7));
-                float2 mid = len * float2(cos(angle), sin(angle)) * (_SwirlScale * 3.0);
+                float angle = atan2(p.y, p.x) + (speed * 0.35) - (_SwirlTwist * 0.55 * (0.3 * lenWarp + 0.7));
+                float2 mid = lenWarp * float2(cos(angle), sin(angle)) * (_SwirlScale * 3.0);
                 float2 uv2 = float2(mid.x + mid.y, mid.x + mid.y);
 
                 for (int i = 0; i < 5; i++)
@@ -181,6 +215,127 @@ Shader "Custom/UIShopVoidBackdrop"
                 float c2 = max(0.0, 1.0 - _Contrast * abs(paintRes));
                 float c3 = max(0.0, 1.0 - min(1.0, c1 + c2));
                 return (_VoidColorA.rgb * c2) + (_VoidColorB.rgb * c3) + (_VoidAccentColor.rgb * c1);
+            }
+
+            fixed3 ApplyOilStarDustLayer(
+                fixed3 rgb,
+                float2 pixelCoord,
+                float t,
+                float len,
+                float cellSize,
+                float2 driftDir,
+                float speedScale,
+                float sizeScale,
+                float densityScale,
+                float layerAlpha,
+                float seedOffset)
+            {
+                float mSpeed = max(0.05, _DustSpeed);
+                float2 currentDrift = driftDir * (t * mSpeed * 4.2 * speedScale);
+                float2 pGrid = (pixelCoord + 0.5) - currentDrift;
+                float2 baseCell = floor(pGrid / cellSize);
+
+                float threshold = 1.0 - saturate(_DustDensity * densityScale);
+                float baseOrbR = clamp(_DustSize, 1.0, 4.0) * sizeScale;
+                float outlineW = clamp(_DustOutlineWidth, 0.5, 2.0);
+                float neckMult = lerp(1.35, 3.20, saturate(_DustOilBlend));
+                float outerFade = 1.0 - smoothstep(0.62, 1.28, len) * 0.35;
+
+                float field = 0.0;
+                float2 grad = float2(0.0, 0.0);
+                float shimmerAccum = 0.0;
+
+                [unroll]
+                for (int oy = -1; oy <= 1; oy++)
+                {
+                    [unroll]
+                    for (int ox = -1; ox <= 1; ox++)
+                    {
+                        float2 c = baseCell + float2((float)ox, (float)oy);
+                        float h0 = Hash21(c + float2(seedOffset, seedOffset * 1.37));
+                        if (h0 > threshold)
+                        {
+                            float h1 = Hash21(c + float2(seedOffset + 13.7, 7.3));
+                            float h2 = Hash21(c + float2(29.1, seedOffset + 3.9));
+                            float h3 = Hash21(c + float2(seedOffset + 41.3, 19.8));
+
+                            // Oil droplet radius with slow organic breathing
+                            float breathR = 0.90 + 0.14 * sin(t * (0.95 + h3 * 0.65) + h0 * 62.8318);
+                            float orbR = baseOrbR * lerp(0.72, 1.24, h1) * breathR;
+                            float infR = min(max(orbR * neckMult, orbR + outlineW + 0.85), cellSize * 0.60);
+
+                            // Bounded Lissajous wander inside cell so neighbor oil droplets smoothly merge and snap apart
+                            float2 baseOff = lerp(float2(-0.13, -0.13), float2(0.13, 0.13), float2(h1, h2)) * cellSize;
+                            float2 wander = float2(
+                                sin(t * (0.85 + h2 * 0.70) + h0 * 62.8318) + 0.45 * cos(t * (0.42 + h1 * 0.35) + h3 * 62.8318),
+                                cos(t * (0.72 + h3 * 0.75) + h1 * 62.8318) + 0.45 * sin(t * (0.38 + h2 * 0.40) + h0 * 62.8318)
+                            ) * (cellSize * 0.18);
+                            float2 center = (c + 0.5) * cellSize + baseOff + wander;
+
+                            float2 diff = pGrid - center;
+                            float distSq = dot(diff, diff);
+                            float infSq = infR * infR;
+
+                            if (distSq < infSq)
+                            {
+                                float u = 1.0 - distSq / infSq;
+                                float u2 = u * u;
+                                float u0 = max(0.08, 1.0 - (orbR * orbR) / infSq);
+                                float scale = 1.0 / (u0 * u0 * u0);
+                                float w = scale * (u2 * u);
+
+                                field += w;
+                                grad += diff * ((-6.0 * scale * u2) / infSq);
+                                float tw = 0.58 + 0.42 * sin(t * (1.35 + h3 * 1.2) + h0 * 62.8318);
+                                shimmerAccum += w * tw;
+                            }
+                        }
+                    }
+                }
+
+                if (field < 0.002)
+                {
+                    return rgb;
+                }
+
+                float twinkle = saturate(shimmerAccum / max(field, 0.001));
+                // Floor gradient near saddles so approaching outlines fuse smoothly before gold fill connects
+                float gradMag = max(length(grad), 0.42 / max(baseOrbR, 1.0));
+                float sdf = (1.0 - field) / gradMag;
+
+                if (sdf <= 0.0)
+                {
+                    fixed3 orbCol = _DustColor.rgb;
+                    float coreThresh = -max(0.75, baseOrbR * 0.36);
+                    if (sdf < coreThresh)
+                    {
+                        orbCol = lerp(orbCol, fixed3(1.0, 0.98, 0.90), 0.38);
+                    }
+                    float fillAlpha = saturate(_DustColor.a * layerAlpha * (0.68 + 0.32 * twinkle) * outerFade);
+                    rgb = lerp(rgb, orbCol, fillAlpha);
+                }
+                else if (sdf <= outlineW)
+                {
+                    float outlineAlpha = saturate(_DustOutlineColor.a * layerAlpha * (0.78 + 0.22 * twinkle) * outerFade);
+                    rgb = lerp(rgb, _DustOutlineColor.rgb, outlineAlpha);
+                }
+
+                return rgb;
+            }
+
+            float PeriodicAngularNoise(float angle01, float count, float seed)
+            {
+                float nInt = max(4.0, floor(count + 0.5));
+                float x = frac(angle01) * nInt;
+                float i0 = floor(x);
+                float f = x - i0;
+                float u = f * f * (3.0 - 2.0 * f);
+                float i1 = fmod(i0 + 1.0, nInt);
+                i0 = fmod(i0, nInt);
+
+                float n0 = Hash21(float2(i0 + 1.0, seed));
+                float n1 = Hash21(float2(i1 + 1.0, seed));
+                return lerp(n0, n1, u);
             }
 
             v2f vert(appdata_t v)
@@ -244,28 +399,67 @@ Shader "Custom/UIShopVoidBackdrop"
                 float centerMask = exp(-len * len * 3.2);
                 rgb += _CenterGlowColor.rgb * (centerMask * _CenterGlowColor.a);
 
-                // Outer velvet vignette to make edges recede cleanly
-                float vig = smoothstep(0.32, 1.20, len);
-                rgb *= lerp(1.0, 1.0 - _VignetteStrength * 0.85, vig);
+                // Inward edge-to-center rhythmic pulse waves (dark dip + subtle abyss shimmer near edges)
+                if (_InwardPulseStrength > 0.001)
+                {
+                    float w1 = 0.5 + 0.5 * sin(len * _InwardWaveFreq + t * _InwardPulseSpeed);
+                    float w2 = 0.5 + 0.5 * sin(len * (_InwardWaveFreq * 0.55) + t * (_InwardPulseSpeed * 0.68) + 1.7);
+                    float pulseWave = saturate(w1 * 0.65 + w2 * 0.35);
+                    float pulseStepped = floor(saturate(pulseWave + bayer * 0.18) * 4.0) * 0.25;
+                    float pulseMask = smoothstep(0.05, 0.88, len);
+                    float darkDip = (1.0 - pulseStepped) * _InwardPulseStrength * pulseMask;
+                    rgb *= (1.0 - darkDip * 0.72);
+                    rgb += _VoidAccentColor.rgb * (pulseStepped * _InwardPulseStrength * pulseMask * 0.14);
+                }
 
-                // Sparse crisp 1-grid-pixel twinkling stars (no chunky blocks)
+                // Breathing radial inward-pointing sharp spikes around outer frame
+                float breath = 0.5 + 0.5 * sin(t * (_InwardPulseSpeed * 0.62));
+                if (_EdgeSpikeStrength > 0.001)
+                {
+                    float2 frameP = (pixelCoord + 0.5) / res - 0.5;
+                    float frameDist = lerp(length(frameP * 2.0), max(abs(frameP.x), abs(frameP.y)) * 2.0, 0.45);
+                    float angX = frameP.x * 1.7778;
+                    if (abs(angX) + abs(frameP.y) < 1e-5)
+                    {
+                        angX = 1e-4;
+                    }
+                    float baseAngle01 = frac(atan2(frameP.y, angX) * 0.15915494 + 1.0);
+
+                    float nCoarse = PeriodicAngularNoise(baseAngle01 + sin(t * (_EdgeSpikeSpeed * 0.37)) * 0.012, _EdgeSpikeCount, 19.3);
+                    float nMid    = PeriodicAngularNoise(baseAngle01 - t * (_EdgeSpikeSpeed * 0.006), _EdgeSpikeCount * 2.0, 53.7);
+                    float nFine   = PeriodicAngularNoise(baseAngle01 + t * (_EdgeSpikeSpeed * 0.011), _EdgeSpikeCount * 4.0, 97.1);
+                    float spikeRaw = nCoarse * 0.52 + nMid * 0.31 + nFine * 0.17;
+                    float spikeNorm = saturate((spikeRaw - 0.22) / 0.60);
+                    float spikePeak = pow(max(spikeNorm, 1e-4), _EdgeSpikeSharpness);
+
+                    float spikeGlobalBreath = lerp(0.54, 1.0, 0.5 + 0.5 * sin(t * _EdgeSpikeSpeed));
+                    float spikeLocalBreath = 0.85 + 0.15 * sin(t * (_EdgeSpikeSpeed * 1.45) + nCoarse * 12.566);
+                    float spikeReachDist = clamp(_EdgeSpikeReach, 0.05, 0.85) * 0.72 * spikePeak * spikeGlobalBreath * spikeLocalBreath;
+                    float spikeFront = 1.04 - spikeReachDist;
+
+                    float spikeDelta = (frameDist - spikeFront) + bayer * 0.032;
+                    float spikeMask = smoothstep(-0.025, 0.035, spikeDelta);
+                    float spikeRim = smoothstep(0.055, 0.015, abs(spikeDelta)) * saturate(spikePeak * 1.5);
+                    float outerRayMask = smoothstep(0.52, 0.96, frameDist);
+
+                    float valleyRay = pow(max(1.0 - spikeNorm, 1e-4), 1.4) * outerRayMask;
+                    rgb += _VoidAccentColor.rgb * (valleyRay * _EdgeSpikeStrength * 0.26);
+                    rgb = lerp(rgb, _DustOutlineColor.rgb * 0.50, spikeMask * _EdgeSpikeStrength * 0.86);
+                    rgb += _VoidAccentColor.rgb * (spikeRim * _EdgeSpikeStrength * 0.28);
+                }
+
+                // Breathing velvet vignette around outer frame
+                float vigStart = lerp(0.36, 0.20, breath * _VignettePulseAmp);
+                float vigEnd   = lerp(1.22, 0.96, breath * _VignettePulseAmp);
+                float vig = smoothstep(vigStart, vigEnd, len);
+                float vigDark = saturate(_VignetteStrength * (0.78 + breath * _VignettePulseAmp * 0.35));
+                rgb *= lerp(1.0, 1.0 - vigDark * 0.88, vig);
+
+                // 2-layer oil-in-water metaball star dust with crisp outline & liquid merge/split
                 if (_DustDensity > 0.001)
                 {
-                    float2 drift = floor(float2(sin(t * 0.35 + pixelCoord.y * 0.015) * 3.0, -t * _DustSpeed * 18.0));
-                    float2 starPos = pixelCoord + drift;
-                    float2 cell = floor(starPos / 3.0);
-                    float2 inCell = floor(starPos - cell * 3.0);
-                    if (inCell.x > 0.5 && inCell.x < 1.5 && inCell.y > 0.5 && inCell.y < 1.5)
-                    {
-                        float starRand = Hash21(cell);
-                        float threshold = 1.0 - (_DustDensity * 0.014);
-                        if (starRand > threshold)
-                        {
-                            float twinkle = pow(0.5 + 0.5 * sin(t * 2.6 + starRand * 62.8318), 4.0);
-                            float outerFade = 1.0 - smoothstep(0.45, 1.15, len) * 0.45;
-                            rgb = lerp(rgb, _DustColor.rgb, saturate(_DustColor.a * twinkle * outerFade));
-                        }
-                    }
+                    rgb = ApplyOilStarDustLayer(rgb, pixelCoord, t, len, 18.0, float2(-0.82, 0.57), 1.00, 0.70, 1.65, 0.72, 37.1);
+                    rgb = ApplyOilStarDustLayer(rgb, pixelCoord, t, len, 24.0, float2( 0.55, 0.83), 1.55, 1.00, 2.40, 1.00, 11.7);
                 }
 
                 // Ignore vertex RGB so legacy black ShopPanel tint does not crush the void; honor CanvasGroup & _Color alpha

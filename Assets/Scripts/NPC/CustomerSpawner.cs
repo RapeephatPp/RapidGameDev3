@@ -115,6 +115,11 @@ public class CustomerSpawner : MonoBehaviour
 
     private CustomerArchetype RollArchetype()
     {
+        if (DayManager.Instance != null && DayManager.Instance.CurrentDay <= 2)
+        {
+            return CustomerArchetype.Regular;
+        }
+
         if (UpgradeManager.Instance != null)
         {
             if (UpgradeManager.Instance.HasUpgrade(UpgradeCardType.HotheadRiot) && Random.value < 0.70f)

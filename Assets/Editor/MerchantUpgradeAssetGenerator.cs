@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Editor utility to generate MerchantUpgradeData ScriptableObject assets in Assets/Data/MerchantUpgrades/
@@ -62,6 +64,34 @@ public static class MerchantUpgradeAssetGenerator
 
         Sprite jukeboxSprite = LoadNamedSprite("Assets/Sprites/PROP.ase", "PROP_7");
         Sprite secondFloorSprite = LoadNamedSprite("Assets/Sprites/Sprite-awdwdw2222.aseprite", "Sprite-awdwdw2222_11");
+        Sprite revolverSprite = LoadNamedSprite("Assets/Sprites/GunnBullet.aseprite", "GunnBullet_0");
+        Sprite cupThrowSprite = LoadNamedSprite("Assets/Sprites/Cups.aseprite", "Cups_0");
+
+        CreateOrUpdateUpgrade(
+            "Upgrade_Revolver",
+            MerchantShopManager.UpgradeIdRevolver,
+            "Frontier Revolver",
+            MerchantUpgradeCategory.Player,
+            "Unlocks your trusty six-shooter to ward off troublemakers, thugs, and dine-and-dashers.",
+            1,
+            new int[] { 60 },
+            new string[] {
+                "Unlocks revolver aiming (Right-Click) and shooting (Left-Click)."
+            },
+            revolverSprite != null ? revolverSprite : GetSprite(7));
+
+        CreateOrUpdateUpgrade(
+            "Upgrade_CupThrow",
+            MerchantShopManager.UpgradeIdCupThrow,
+            "Quick Toss",
+            MerchantUpgradeCategory.Player,
+            "Lets you hurl carried or counter drinks across the saloon to serve or distract in a pinch.",
+            1,
+            new int[] { 35 },
+            new string[] {
+                "Unlocks tossing drinks with [Q] from your tray or the bar counter."
+            },
+            cupThrowSprite != null ? cupThrowSprite : GetSprite(8));
 
         CreateOrUpdateUpgrade(
             "Upgrade_TableExpansion",
@@ -183,7 +213,54 @@ public static class MerchantUpgradeAssetGenerator
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[MerchantUpgradeAssetGenerator] Successfully generated 8 Merchant Upgrade assets in " + UPGRADES_DIR);
+        SyncUpgradeDatabaseInActiveScene();
+        Debug.Log("[MerchantUpgradeAssetGenerator] Successfully generated 10 Merchant Upgrade assets in " + UPGRADES_DIR);
+    }
+
+    private static void SyncUpgradeDatabaseInActiveScene()
+    {
+        MerchantShopManager manager = Object.FindAnyObjectByType<MerchantShopManager>(FindObjectsInactive.Include);
+        if (manager == null)
+        {
+            Debug.LogWarning("[MerchantUpgradeAssetGenerator] No MerchantShopManager in active scene; open GameScene and run again to sync upgradeDatabase.");
+            return;
+        }
+
+        string[] assetNames =
+        {
+            "Upgrade_Revolver.asset",
+            "Upgrade_CupThrow.asset",
+            "Upgrade_TableExpansion.asset",
+            "Upgrade_SecondFloor.asset",
+            "Upgrade_StandingSpots.asset",
+            "Upgrade_UprightPiano.asset",
+            "Upgrade_SaloonDecor.asset",
+            "Upgrade_SteadyHands.asset",
+            "Upgrade_BiggerTray.asset",
+            "Upgrade_CowboyBoots.asset"
+        };
+
+        List<MerchantUpgradeData> loaded = new List<MerchantUpgradeData>(assetNames.Length);
+        for (int i = 0; i < assetNames.Length; i++)
+        {
+            string path = $"{UPGRADES_DIR}/{assetNames[i]}";
+            MerchantUpgradeData data = AssetDatabase.LoadAssetAtPath<MerchantUpgradeData>(path);
+            if (data != null) loaded.Add(data);
+        }
+
+        SerializedObject so = new SerializedObject(manager);
+        SerializedProperty dbProp = so.FindProperty("upgradeDatabase");
+        if (dbProp != null && dbProp.isArray)
+        {
+            dbProp.arraySize = loaded.Count;
+            for (int i = 0; i < loaded.Count; i++)
+            {
+                dbProp.GetArrayElementAtIndex(i).objectReferenceValue = loaded[i];
+            }
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(manager);
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        }
     }
 
     private static Sprite LoadNamedSprite(string assetPath, string spriteName)
