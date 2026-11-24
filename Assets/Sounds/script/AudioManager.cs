@@ -28,7 +28,9 @@ public enum SoundId
     BreakOdd,
     PauseOpen, PauseClose, Stamp,
     MusicGame,
-    Win2
+    Win2,
+    NpcHit,         // added later: customer hit by bullet / bottle (separate from CustomerKicked)
+    TextBlip        // added later: typewriter tick while dialogue text is revealed
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

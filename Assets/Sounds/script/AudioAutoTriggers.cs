@@ -18,7 +18,7 @@ using UnityEngine.SceneManagement;
 public class AudioAutoTriggers : MonoBehaviour
 {
     public enum Trigger { Appeared, Disappeared, Activated, Deactivated }
-    public enum Action { Play, PlayMusic, StopMusic, PlayLoop, StopLoop, RestartMusic }
+    public enum TriggerAction { Play, PlayMusic, StopMusic, PlayLoop, StopLoop, RestartMusic }
 
     [Serializable]
     public class Rule
@@ -26,12 +26,14 @@ public class AudioAutoTriggers : MonoBehaviour
         [Tooltip("Part of the GameObject name (not case sensitive)")]
         public string nameContains = "";
         public Trigger trigger = Trigger.Appeared;
-        public Action action = Action.Play;
+        public TriggerAction action = TriggerAction.Play;
         public SoundId sound;
         [Tooltip("Ignore repeats within this many seconds")]
         public float cooldown = 0.3f;
         [Tooltip("Wait this many seconds before playing (e.g. the stamp slams a moment after the notebook opens)")]
         public float delay = 0f;
+        [Tooltip("Tick to turn this rule OFF without deleting it (use it to stop a duplicate sound)")]
+        public bool muted = false;
         [NonSerialized] public float lastFired = -999f;
     }
 
@@ -61,11 +63,13 @@ public class AudioAutoTriggers : MonoBehaviour
     {
         [Tooltip("Text to look for in a Console line (not case sensitive). Use & to require several words, e.g. picked up&ceramic")]
         public string contains = "";
-        public Action action = Action.Play;
+        public TriggerAction action = TriggerAction.Play;
         public SoundId sound;
         public float cooldown = 0.2f;
         [Tooltip("Wait this many seconds before playing (e.g. a drink sound shortly after serving)")]
         public float delay = 0f;
+        [Tooltip("Tick to turn this log rule OFF without deleting it")]
+        public bool muted = false;
         [NonSerialized] public float lastFired = -999f;
     }
 
@@ -142,6 +146,10 @@ public class AudioAutoTriggers : MonoBehaviour
     public string menuSceneNames = "menu|title|main";
     public SoundId menuMusic = SoundId.MusicMenu;
 
+    [Header("Lose screen (scene name contains one of these parts, separate with |)")]
+    public string loseSceneNames = "lose|gameover";
+    public SoundId loseSound = SoundId.GameOver;
+
     private readonly Dictionary<Transform, Tracked> tracked = new Dictionary<Transform, Tracked>();
     private readonly HashSet<Transform> seen = new HashSet<Transform>();
     private readonly List<Transform> removed = new List<Transform>();
@@ -171,17 +179,16 @@ public class AudioAutoTriggers : MonoBehaviour
     {
         rules = new List<Rule>
         {
-            new Rule { nameContains = "Customer", trigger = Trigger.Appeared, action = Action.Play, sound = SoundId.DoorSwing, cooldown = 0.4f },
-            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.RestartMusic, sound = SoundId.MusicGame, cooldown = 0.5f },
-            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.DayStart, cooldown = 0.5f },
-            new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.Win, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = TriggerAction.RestartMusic, sound = SoundId.MusicGame, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Deactivated, action = TriggerAction.Play, sound = SoundId.DayStart, cooldown = 0.5f },
+            new Rule { nameContains = "DaySummaryPanel", trigger = Trigger.Activated, action = TriggerAction.Play, sound = SoundId.Win, cooldown = 0.5f },
             // stamp slam: set nameContains to the real stamp object name. If the stamp is never enabled/disabled, use nameContains = DaySummaryPanel with a delay instead
-            new Rule { nameContains = "Stamp", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.Stamp, cooldown = 0.5f },
-            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.CardFlip, cooldown = 0.5f },
-            new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.PauseOpen, cooldown = 0.3f },
-            new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Deactivated, action = Action.Play, sound = SoundId.PauseClose, cooldown = 0.3f },
-            new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = Action.StopMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
-            new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = Action.Play, sound = SoundId.GameOver, cooldown = 0.5f },
+            new Rule { nameContains = "Stamp", trigger = Trigger.Activated, action = TriggerAction.Play, sound = SoundId.Stamp, cooldown = 0.5f },
+            new Rule { nameContains = "SaloonShopPanel", trigger = Trigger.Activated, action = TriggerAction.Play, sound = SoundId.CardFlip, cooldown = 0.5f },
+            new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Activated, action = TriggerAction.Play, sound = SoundId.PauseOpen, cooldown = 0.3f },
+            new Rule { nameContains = "PauseMenuPanel", trigger = Trigger.Deactivated, action = TriggerAction.Play, sound = SoundId.PauseClose, cooldown = 0.3f },
+            new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = TriggerAction.StopMusic, sound = SoundId.MusicDay, cooldown = 0.5f },
+            new Rule { nameContains = "GameOver", trigger = Trigger.Activated, action = TriggerAction.Play, sound = SoundId.GameOver, cooldown = 0.5f },
         };
         keyRules = new List<KeyRule>
         {
@@ -248,6 +255,15 @@ public class AudioAutoTriggers : MonoBehaviour
             return;
         }
 
+        // Lose screen: stop the game music and play the result once
+        if (ContainsAny(sceneName.ToLowerInvariant(), loseSceneNames))
+        {
+            AudioManager.StopAllLoops();
+            AudioManager.StopMusic();
+            AudioManager.Play(loseSound);
+            return;
+        }
+
         // Any other scene = the game (use startMusic from Inspector, e.g. MusicGame for GameScene)
         if (playStartMusic) AudioManager.PlayMusic(startMusic);
         foreach (var id in startLoops) AudioManager.PlayLoop(id);
@@ -265,22 +281,22 @@ public class AudioAutoTriggers : MonoBehaviour
         Application.logMessageReceived -= OnLog;
     }
 
-    private IEnumerator RunLater(Action action, SoundId sound, float delay)
+    private IEnumerator RunLater(TriggerAction action, SoundId sound, float delay)
     {
         yield return new WaitForSecondsRealtime(delay);
         RunAction(action, sound);
     }
 
-    private static void RunAction(Action action, SoundId sound)
+    private static void RunAction(TriggerAction action, SoundId sound)
     {
         switch (action)
         {
-            case Action.Play: AudioManager.Play(sound); break;
-            case Action.PlayMusic: AudioManager.PlayMusic(sound); break;
-            case Action.StopMusic: AudioManager.StopMusic(); break;
-            case Action.PlayLoop: AudioManager.PlayLoop(sound); break;
-            case Action.StopLoop: AudioManager.StopLoop(sound); break;
-            case Action.RestartMusic: AudioManager.RestartMusic(sound); break;
+            case TriggerAction.Play: AudioManager.Play(sound); break;
+            case TriggerAction.PlayMusic: AudioManager.PlayMusic(sound); break;
+            case TriggerAction.StopMusic: AudioManager.StopMusic(); break;
+            case TriggerAction.PlayLoop: AudioManager.PlayLoop(sound); break;
+            case TriggerAction.StopLoop: AudioManager.StopLoop(sound); break;
+            case TriggerAction.RestartMusic: AudioManager.RestartMusic(sound); break;
         }
     }
 
@@ -293,7 +309,7 @@ public class AudioAutoTriggers : MonoBehaviour
         string lower = condition.ToLowerInvariant();
         foreach (var r in logRules)
         {
-            if (r == null || string.IsNullOrEmpty(r.contains)) continue;
+            if (r == null || r.muted || string.IsNullOrEmpty(r.contains)) continue;
             if (Time.unscaledTime - r.lastFired < r.cooldown) continue;
 
             bool all = true;
@@ -390,7 +406,7 @@ public class AudioAutoTriggers : MonoBehaviour
 
         foreach (var r in rules)
         {
-            if (r == null || r.trigger != trig || string.IsNullOrEmpty(r.nameContains)) continue;
+            if (r == null || r.muted || r.trigger != trig || string.IsNullOrEmpty(r.nameContains)) continue;
             if (!tr.lower.Contains(r.nameContains.ToLowerInvariant())) continue;
             if (Time.unscaledTime - r.lastFired < r.cooldown) continue;
 

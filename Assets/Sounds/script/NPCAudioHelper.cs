@@ -11,13 +11,16 @@ public class NPCAudioHelper : MonoBehaviour
     [Header("Sound IDs")]
     public SoundId punchSound = SoundId.PlayerHurt;     // เสียง Thug ต่อยผู้เล่น
     public SoundId deadSound = SoundId.CustomerKicked;  // เสียง NPC โดนยิง/ล้ม/โดนซัดพ่ายแพ้ (ไม่ใช้เสียงปืน)
-    public SoundId drinkSound = SoundId.Drink;          // เสียงเสิร์ฟ/ดื่มน้ำ
     public SoundId angrySound = SoundId.AngryScream;    // เสียงโกรธ
     public SoundId stunSound = SoundId.NpcStun;         // เสียงมึน/ดาวหมุนหลังโดนยิงหรือโดนตี
     public SoundId sitSound = SoundId.SitDown;          // เสียงนั่งเก้าอี้
 
+    [Header("Duplicate guards (ปิดไว้ถ้า CustomerNPC ของเพื่อนเล่นเสียงนี้อยู่แล้ว)")]
+    public bool playAngrySound = false;
+    public bool playSitSound = false;
+
     [Header("Shot / stun")]
-    public SoundId shotSound = SoundId.CustomerKicked;  // เสียงตอนโดนยิง/โดนแก้วฟาด (ตอนที่ NPC สะดุ้ง แต่ยังไม่ล้ม)
+    public SoundId shotSound = SoundId.NpcHit;          // เสียงตอนโดนยิง/โดนแก้วฟาด (ตอนที่ NPC สะดุ้ง แต่ยังไม่ล้ม)
     [Tooltip("ชื่อ State ที่ถือว่า 'มึน/สตัน' คั่นด้วย |  (ของเกมนี้คือ Staggered)")]
     public string stunStateNames = "stagger|stun|dizzy|dazed";
     [Tooltip("หน่วงเสียงมึนหลังเสียงโดนยิง (วินาที) เพื่อให้ได้ยินสองเสียงต่อกัน")]
@@ -163,11 +166,8 @@ public class NPCAudioHelper : MonoBehaviour
 
     private void OnStateChanged(CustomerState oldState, CustomerState newState)
     {
-        // เสียงดื่มน้ำ (จัดการใน CustomerNPC.DrinkingRoutine แล้วเพื่อไม่ให้เสียงซ้ำสองรอบ)
-        // if (newState == CustomerState.Drinking) AudioManager.Play(drinkSound);
-
         // เสียงโกรธ
-        if (oldState == CustomerState.WaitingForDrink &&
+        if (playAngrySound && oldState == CustomerState.WaitingForDrink &&
            (newState == CustomerState.StandingUp || newState == CustomerState.WalkingToExit || newState == CustomerState.DashingToExit))
         {
             AudioManager.Play(angrySound);
@@ -189,7 +189,7 @@ public class NPCAudioHelper : MonoBehaviour
         }
 
         // นั่งลงที่โต๊ะ
-        if (n.Contains("sitting") || n.Contains("seated") || n.Contains("sitdown"))
+        if (playSitSound && (n.Contains("sitting") || n.Contains("seated") || n.Contains("sitdown")))
         {
             AudioManager.Play(sitSound);
         }

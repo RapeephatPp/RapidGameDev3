@@ -615,10 +615,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCAudioHelper
   punchSound: 43
   deadSound: 27
-  drinkSound: 7
   angrySound: 13
   stunSound: 44
   sitSound: 12
+  playAngrySound: 0
+  playSitSound: 0
   shotSound: 16
   stunStateNames: stagger|stun|dizzy|dazed
   stunDelay: 0.12

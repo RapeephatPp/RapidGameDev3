@@ -1,0 +1,675 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2617123203283684702
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4681916442428370812}
+  - component: {fileID: 8675940763581055623}
+  - component: {fileID: 5003624073220001096}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4681916442428370812
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2617123203283684702}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8675940763581055623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2617123203283684702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fab899c96a2eeca4c8794d80045f0a41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  mixer: {fileID: 24100000, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  sfxGroup: {fileID: 2695514173396750298, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  uiGroup: {fileID: -4403495844339553125, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  musicGroup: {fileID: -7604863263532235198, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  ambienceGroup: {fileID: 5225446168863208483, guid: cc284f2d06485234a9c6add76a348a63, type: 2}
+  entries:
+  - name: GlassPickUp
+    id: 0
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 107722b622f91254ca08a7ffe3434635, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: GlassPutDown
+    id: 1
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: c07fac76c5ac26a42a73fc0b8bb95936, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: GlassWobble
+    id: 2
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 0d42b7d481a961343a1579a3eb9ff963, type: 3}
+    - {fileID: 8300000, guid: 8d867654be012e340a38bd03cf668783, type: 3}
+    - {fileID: 8300000, guid: 0692cee40f332e146b1e50003bfa73ec, type: 3}
+    volume: 0.35
+    pitchVariance: 0.05
+    minInterval: 0.2
+  - name: GlassBreak
+    id: 3
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: c9fd1840018634340ae1e9172a8f0497, type: 3}
+    - {fileID: 8300000, guid: f4d811e337a88754a9f065040c7b0698, type: 3}
+    - {fileID: 8300000, guid: 2ba3328bd655c7d4aa8e15e791083e50, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: Spill
+    id: 4
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a8d90340b973c494c965ad119b3ec67d, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: Slip
+    id: 5
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 21425b24b37e9eb4ea1bd21dfd225c8a, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: Footstep
+    id: 6
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 1027eac5b0cb81440aa284b8a53f13fa, type: 3}
+    volume: 0.25
+    pitchVariance: 0.06
+    minInterval: 0.12
+  - name: Drink
+    id: 7
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 1f71a1f607eb5db469be7ccea89ca8ee, type: 3}
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: Money
+    id: 8
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 101a196d34a70bd47a76c45663fc6229, type: 3}
+    volume: 0.9
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: Score
+    id: 9
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: aa69c6d269861a3429e8e1869dfbcdc3, type: 3}
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: DoorSwing
+    id: 10
+    bus: 0
+    clips: []
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0.1
+  - name: DoorBell
+    id: 11
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: f27c98a7a34794846976f52b4f0ca51a, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: SitDown
+    id: 12
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 64f817033142cf2409f6bfe9cdc37480, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: AngryScream
+    id: 13
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: b2a318b96eeb58e459d31efee0cbac4a, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: CustomerHappy
+    id: 14
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 9f4aa9a768bf0cb4e827dc51cc06558f, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: CustomerUnhappy
+    id: 15
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 52024ad8d5bc4fb49b85a5165c4fb831, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: CustomerKicked
+    id: 16
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 75681d85eb8e16b4f9138a17bdce0d03, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: OrderReady
+    id: 17
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: c3cae87f9f380e54ca1e80ffc0341da2, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: GunShot
+    id: 18
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: fda34b01170b1e24bbccc9c6429baf8a, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0.2
+  - name: GunSpin
+    id: 19
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: bff55998cf4a39b468f2ed40ea74dfe1, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: GunReload
+    id: 20
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 73b8a18f98f78f24d8378157e9089e78, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: GunEmpty
+    id: 21
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 2930ed10d18dbde43bb8fe61294beb1e, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0.1
+  - name: DayStart
+    id: 22
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 856f9614efabc4c47a30e793e84acba3, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: TimeWarning
+    id: 23
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 3f162cf7ffec99244b3b9f128485be08, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0.5
+  - name: DayEnd
+    id: 24
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: Win
+    id: 25
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: GameOver
+    id: 26
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 7b52fff73fa266c4093c40b7b911d0db, type: 3}
+    - {fileID: 8300000, guid: f8589cfe9e1bd344b978493a9b2ca8ae, type: 3}
+    - {fileID: 8300000, guid: a3ffaea1e5a29e6489b3b7870d24d849, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: PlayerDead
+    id: 27
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 419e06c9a3da32c47b10f09315ee08d7, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: UiButton
+    id: 28
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: f5983bfd6642b304eafd9e30f886b85b, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: UiBack
+    id: 29
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 230b5da4a676ea7428dc5761dfd84913, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: UiConfirm
+    id: 30
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: e2aa3106b863f8747817f669d5495055, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: UiError
+    id: 31
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: a9476ca496d562242a69ecfb39746030, type: 3}
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: MusicMenu
+    id: 32
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
+    - {fileID: 8300000, guid: 0aa019056e138cd45906089871019a40, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0
+  - name: MusicDay
+    id: 33
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0
+  - name: AmbSaloon
+    id: 34
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: ba46c722584d5bc4e9a2701211c25815, type: 3}
+    volume: 0.134
+    pitchVariance: 0
+    minInterval: 0
+  - name: AmbWind
+    id: 35
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 0c42ca74ca0c9504bb2431f9bdcfd462, type: 3}
+    volume: 0.966
+    pitchVariance: 0
+    minInterval: 0
+  - name: Jump
+    id: 36
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 14243cac75da49d42adae4827046d787, type: 3}
+    volume: 0.7
+    pitchVariance: 0.05
+    minInterval: 0.05
+  - name: PickUpWood
+    id: 37
+    bus: 0
+    clips: []
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: PickUpCeramic
+    id: 38
+    bus: 0
+    clips: []
+    volume: 0.8
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: BreakWood
+    id: 39
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 2c9a485098d50604d84b12f3a21d60de, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: BreakCeramic
+    id: 40
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 8b51dcb01945be04a8b7e30994192dc7, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: BreakOdd
+    id: 48
+    bus: 0
+    clips: []
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: PauseOpen
+    id: 49
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: f66b745619c5d4b4fa19a9ccaca2d8a1, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: PauseClose
+    id: 50
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 24bb3469cdda7934ba7bd72befa42a7e, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: ClinkWood
+    id: 41
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 3ae0dcd9174adaf488037d7a49c7b035, type: 3}
+    volume: 0.3
+    pitchVariance: 0.05
+    minInterval: 0.2
+  - name: ClinkCeramic
+    id: 42
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: e8bb4512794a78f49a2b40887108ec74, type: 3}
+    volume: 0.3
+    pitchVariance: 0.05
+    minInterval: 0.2
+  - name: PlayerHurt
+    id: 43
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 139d5083b1d42b5409dd3339b616e3d6, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0.1
+  - name: NpcStun
+    id: 44
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: bb07219c417bcad48a3edc78246e5386, type: 3}
+    - {fileID: 8300000, guid: 81de0f290987e3546a27dba7067b9990, type: 3}
+    volume: 0.9
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: CardFlip
+    id: 45
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 9ce123c6cc7dc654ca05a44e5827ac9a, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: CardSelect
+    id: 46
+    bus: 1
+    clips: []
+    volume: 0.8
+    pitchVariance: 0
+    minInterval: 0
+  - name: Pour
+    id: 47
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a3c8c806c8dc5d946a6da65f0469e490, type: 3}
+    volume: 0.8
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: Stamp
+    id: 51
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1c70782067f18441b0e9f545263ce21, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: MusicGame
+    id: 52
+    bus: 0
+    clips: []
+    volume: 1
+    pitchVariance: 0
+    minInterval: 0
+  - name: Win2
+    id: 53
+    bus: 0
+    clips: []
+    volume: 1
+    pitchVariance: 0
+    minInterval: 0
+  - name: NpcHit
+    id: 54
+    bus: 0
+    clips: []
+    volume: 1
+    pitchVariance: 0
+    minInterval: 0
+  sfxVoices: 48
+  musicFade: 0.6
+--- !u!114 &5003624073220001096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2617123203283684702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca4c04251d814b84fa422a02e1d9c69b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioAutoTriggers
+  rules:
+  - nameContains: Customer
+    trigger: 0
+    action: 0
+    sound: 10
+    cooldown: 0.4
+    delay: 0
+    muted: 0
+  - nameContains: SaloonShopPanel
+    trigger: 3
+    action: 1
+    sound: 33
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: SaloonShopPanel
+    trigger: 3
+    action: 0
+    sound: 22
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: GameOver
+    trigger: 2
+    action: 2
+    sound: 33
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: GameOver
+    trigger: 2
+    action: 0
+    sound: 26
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: DaySummaryPanel
+    trigger: 2
+    action: 0
+    sound: 25
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: liquid
+    trigger: 0
+    action: 0
+    sound: 4
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: fallingcup_glass
+    trigger: 1
+    action: 0
+    sound: 3
+    cooldown: 0.1
+    delay: 0
+    muted: 0
+  - nameContains: fallingcup_wood
+    trigger: 1
+    action: 0
+    sound: 39
+    cooldown: 0.1
+    delay: 0
+    muted: 0
+  - nameContains: fallingcup_ceramic
+    trigger: 1
+    action: 0
+    sound: 40
+    cooldown: 0.1
+    delay: 0
+    muted: 0
+  - nameContains: fallingcup_odd
+    trigger: 1
+    action: 0
+    sound: 48
+    cooldown: 0.1
+    delay: 0
+    muted: 0
+  - nameContains: PauseMenuPanel
+    trigger: 3
+    action: 0
+    sound: 50
+    cooldown: 0.1
+    delay: 0
+    muted: 0
+  - nameContains: SaloonShopPanel
+    trigger: 2
+    action: 0
+    sound: 45
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: PauseMenuPanel
+    trigger: 2
+    action: 0
+    sound: 49
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: Stamp
+    trigger: 2
+    action: 0
+    sound: 51
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  scanInterval: 0.25
+  logChanges: 1
+  keyRules:
+  - key: Return
+    sound: 30
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
+    errorIfTextContains: NEED
+    unlessActive: 
+  - key: Space
+    sound: 30
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
+    errorIfTextContains: 
+    unlessActive: 
+  - key: R
+    sound: 45
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
+    errorIfTextContains: NOT ENOUGH CASH! ($20 REQUIRED)
+    unlessActive: 
+  - key: Alpha1
+    sound: 46
+    onlyWhileActive: SaloonShopPanel
+    errorIfTextContains: 
+    unlessActive: 
+  - key: Alpha2
+    sound: 46
+    onlyWhileActive: SaloonShopPanel
+    errorIfTextContains: 
+    unlessActive: 
+  - key: Alpha3
+    sound: 46
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
+    errorIfTextContains: 
+    unlessActive: 
+  logRules: []
+  uiClickSound: 1
+  errorButtonText: NEED
+  buttonRules:
+  - nameContains: RerollBtn
+    sound: 45
+  - nameContains: ShopCard
+    sound: 46
+  - nameContains: NextDayBtn
+    sound: 30
+  sliderSound: 1
+  sliderTickSound: 28
+  sliderTickInterval: 0.08
+  footsteps: 1
+  playerObjectName: Player
+  strideLength: 1
+  horizontalOnly: 1
+  maxVerticalSpeed: 1
+  jumpSound: 1
+  jumpKick: 3
+  jumpMinSpeed: 2
+  jumpCooldown: 0.2
+  debugJump: 0
+  playStartMusic: 1
+  startMusic: 32
+  startLoops: 2200000023000000
+  sceneMusic: 1
+  menuSceneNames: menu|title|main
+  menuMusic: 32
