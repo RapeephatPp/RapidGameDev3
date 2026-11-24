@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore;
 
 public static class LocalizationManager
 {
@@ -40,10 +41,12 @@ public static class LocalizationManager
 
     private static readonly Dictionary<string, (string en, string th)> table =
         new Dictionary<string, (string en, string th)>(StringComparer.Ordinal);
+    private static readonly HashSet<TMP_FontAsset> prewarmedThaiFonts = new HashSet<TMP_FontAsset>();
 
     private static LocalizationConfig config;
     private static GameLanguage currentLanguage = GameLanguage.English;
     private static bool initialized;
+    private static string cachedThaiPrewarmCharacters;
 
     public static event Action<GameLanguage> OnLanguageChanged;
 
@@ -71,6 +74,7 @@ public static class LocalizationManager
         initialized = false;
         config = null;
         table.Clear();
+        prewarmedThaiFonts.Clear();
         currentLanguage = GameLanguage.English;
         OnLanguageChanged = null;
     }
@@ -112,7 +116,7 @@ public static class LocalizationManager
         EnsureInitialized();
         if (string.IsNullOrEmpty(key))
         {
-            return fallback ?? string.Empty;
+            return NormalizeThaiForTMP(fallback ?? string.Empty);
         }
 
         if (table.TryGetValue(key, out (string en, string th) entry))
@@ -121,7 +125,7 @@ public static class LocalizationManager
             {
                 if (!string.IsNullOrEmpty(entry.th))
                 {
-                    return entry.th;
+                    return NormalizeThaiForTMP(entry.th);
                 }
 
                 if (!string.IsNullOrEmpty(entry.en))
@@ -135,7 +139,7 @@ public static class LocalizationManager
             }
         }
 
-        return fallback != null ? fallback : key;
+        return NormalizeThaiForTMP(fallback != null ? fallback : key);
     }
 
     public static string Format(string key, params object[] args)
@@ -148,17 +152,17 @@ public static class LocalizationManager
         string template = Get(key, fallbackTemplate);
         if (args == null || args.Length == 0)
         {
-            return template;
+            return NormalizeThaiForTMP(template);
         }
 
         try
         {
-            return string.Format(template, args);
+            return NormalizeThaiForTMP(string.Format(template, args));
         }
         catch (FormatException ex)
         {
             Debug.LogWarning($"[LocalizationManager] Format error for key '{key}' (template: '{template}'): {ex.Message}");
-            return template;
+            return NormalizeThaiForTMP(template);
         }
     }
 
@@ -184,6 +188,8 @@ public static class LocalizationManager
 
             if (preserveExistingThaiFont)
             {
+                EnsureThaiFontFeaturesReady(original.font);
+
                 if (original.font != null && tmp.font != original.font)
                 {
                     tmp.font = original.font;
@@ -199,6 +205,7 @@ public static class LocalizationManager
 
                 float preservedScale = thaiSizeMultiplier > 0f ? thaiSizeMultiplier : 1f;
                 ApplyFontSizes(tmp, original, preservedScale);
+                EnsureThaiMarkFeatures(tmp);
                 return;
             }
 
@@ -208,6 +215,8 @@ public static class LocalizationManager
 
             if (targetFont != null)
             {
+                EnsureThaiFontFeaturesReady(targetFont);
+
                 if (tmp.font != targetFont)
                 {
                     tmp.font = targetFont;
@@ -228,6 +237,7 @@ public static class LocalizationManager
             }
 
             ApplyFontSizes(tmp, original, scale);
+            EnsureThaiMarkFeatures(tmp);
             return;
         }
 
@@ -477,5 +487,161 @@ public static class LocalizationManager
         }
 
         output[key] = (en, th);
+    }
+
+    public static string NormalizeThaiForTMP(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.IndexOf('\u0E33') < 0)
+        {
+            return text;
+        }
+
+        StringBuilder sb = null;
+        int len = text.Length;
+        for (int i = 0; i < len; i++)
+        {
+            char c = text[i];
+            if (i + 1 < len)
+            {
+                char next = text[i + 1];
+                if (IsThaiToneMark(c) && next == '\u0E33')
+                {
+                    if (sb == null)
+                    {
+                        sb = new StringBuilder(len + 4);
+                        sb.Append(text, 0, i);
+                    }
+
+                    sb.Append('\u0E4D');
+                    sb.Append(c);
+                    sb.Append('\u0E32');
+                    i++;
+                    continue;
+                }
+
+                if (c == '\u0E33' && IsThaiToneMark(next))
+                {
+                    if (sb == null)
+                    {
+                        sb = new StringBuilder(len + 4);
+                        sb.Append(text, 0, i);
+                    }
+
+                    sb.Append('\u0E4D');
+                    sb.Append(next);
+                    sb.Append('\u0E32');
+                    i++;
+                    continue;
+                }
+            }
+
+            if (sb != null)
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb != null ? sb.ToString() : text;
+    }
+
+    public static void EnsureThaiMarkFeatures(TMP_Text tmp)
+    {
+        if (tmp == null)
+        {
+            return;
+        }
+
+        List<OTL_FeatureTag> current = tmp.fontFeatures;
+        bool hasMark = false;
+        bool hasMkmk = false;
+        bool hasLegacyZero = false;
+
+        if (current != null)
+        {
+            for (int i = 0; i < current.Count; i++)
+            {
+                if (current[i] == OTL_FeatureTag.mark) hasMark = true;
+                else if (current[i] == OTL_FeatureTag.mkmk) hasMkmk = true;
+                else if (current[i] == 0) hasLegacyZero = true;
+            }
+        }
+
+        if (hasMark && hasMkmk && !hasLegacyZero)
+        {
+            return;
+        }
+
+        List<OTL_FeatureTag> updated = new List<OTL_FeatureTag>(current != null ? current.Count + 2 : 3);
+        if (current != null)
+        {
+            for (int i = 0; i < current.Count; i++)
+            {
+                if (current[i] != 0)
+                {
+                    updated.Add(current[i]);
+                }
+            }
+        }
+
+        if (!hasMark) updated.Add(OTL_FeatureTag.mark);
+        if (!hasMkmk) updated.Add(OTL_FeatureTag.mkmk);
+        tmp.fontFeatures = updated;
+    }
+
+    public static void EnsureThaiFontFeaturesReady(TMP_FontAsset font)
+    {
+        if (font == null || !prewarmedThaiFonts.Add(font))
+        {
+            return;
+        }
+
+        if (font.atlasPopulationMode != AtlasPopulationMode.Dynamic)
+        {
+            return;
+        }
+
+        TMP_FontFeatureTable featureTable = font.fontFeatureTable;
+        bool missingMarkToBase = featureTable == null
+            || featureTable.MarkToBaseAdjustmentRecords == null
+            || featureTable.MarkToBaseAdjustmentRecords.Count == 0;
+        bool missingMarkToMark = featureTable == null
+            || featureTable.MarkToMarkAdjustmentRecords == null
+            || featureTable.MarkToMarkAdjustmentRecords.Count == 0;
+
+        if (missingMarkToBase || missingMarkToMark)
+        {
+            font.ClearFontAssetData(false);
+            font.TryAddCharacters(GetThaiPrewarmCharacters(), out _, true);
+        }
+    }
+
+    private static bool IsThaiToneMark(char c)
+    {
+        return c >= '\u0E48' && c <= '\u0E4B';
+    }
+
+    private static string GetThaiPrewarmCharacters()
+    {
+        if (cachedThaiPrewarmCharacters != null)
+        {
+            return cachedThaiPrewarmCharacters;
+        }
+
+        var sb = new StringBuilder(192);
+        for (char c = '\u0020'; c <= '\u007E'; c++)
+        {
+            sb.Append(c);
+        }
+        for (char c = '\u0E01'; c <= '\u0E3A'; c++)
+        {
+            sb.Append(c);
+        }
+        for (char c = '\u0E3F'; c <= '\u0E5B'; c++)
+        {
+            sb.Append(c);
+        }
+
+        cachedThaiPrewarmCharacters = sb.ToString();
+        return cachedThaiPrewarmCharacters;
     }
 }
