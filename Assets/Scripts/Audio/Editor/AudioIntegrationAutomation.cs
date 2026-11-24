@@ -190,8 +190,8 @@ public static class AudioIntegrationAutomation
         SetIfEmpty(am, SoundId.Stamp, AudioBus.Sfx, 1.0f, 0.03f, 0f,
             LoadClip("Assets/Sounds/sfx/sfx new/stamp_ZpF15Ekt.mp3"));
 
-        SetExact(am, SoundId.TextBlip, AudioBus.Ui, 0.45f, 0.05f, 0.03f,
-            LoadClip("Assets/Sounds/sfx/sfx new/text.mp3"));
+        SetExact(am, SoundId.TextBlip, AudioBus.Ui, 0.25f, 0.05f, 0.03f,
+            LoadClip("Assets/Sounds/sfx/tup.wav"));
 
         SetExact(am, SoundId.MusicGame, AudioBus.Music, 0.6f, 0f, 0f,
             LoadClip("Assets/Sounds/music/western chiptune loop.mp3"));

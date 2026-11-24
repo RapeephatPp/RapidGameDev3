@@ -2,13 +2,13 @@
 
 **Branch:** `audio-integration`  
 **Unity Version:** `6000.5.5f1`  
-**Baseline Compiler Status (from `Logs/Editor.log`):** Compiles with 0 errors. Existing teammate warnings (not modified):
+**Compiler Status (verified via Unity batchmode `ExitCode=0`):** Compiles with 0 errors and 0 warnings from our scripts. Existing teammate warnings (not modified):
 - `Assets/Editor/BartenderSetupUtility.cs(28,31/74)`: `warning CS0618` (`FindObjectsSortMode` / `FindObjectsByType` obsolete)
 - `Assets/Editor/AsepriteAssetInspector.cs(63,14)`: `warning CS0219` (`isDirty` assigned but never used)
 - Fixed our own `CS0618` warning in `Assets/Sounds/script/TextBlipWatcher.cs(104)` (`FindObjectsByType<Graphic>(FindObjectsInactive.Include)`).
 
-> [!IMPORTANT]
-> Unity Editor was open in another window during this session (locking `Temp/UnityLockfile`), so batchmode could not execute Editor mutations directly. All prefab, scene, and importer changes have been automated into a single menu item **`Tools/Audio/Apply Full Integration (Tasks 2-8 & 10)`** in `Assets/Scripts/Audio/Editor/AudioIntegrationAutomation.cs` (and **`Tools/Audio/Apply Import Settings`** in `Assets/Scripts/Audio/Editor/AudioImportSettings.cs`). Focus Unity Editor, let it compile, and click **`Tools/Audio/Apply Full Integration (Tasks 2-8 & 10)`** once.
+> [!NOTE]
+> All automated integration steps (`Tools/Audio/Apply Full Integration (Tasks 2-8 & 10)`) and import settings (`Tools/Audio/Apply Import Settings`, 69 clips updated) were executed via Unity batchmode (`ExitCode=0`) and saved to `AudioManager.prefab`, `CustomerNPC*.prefab`, `GameScene.unity`, and `MainMenu.unity`.
 
 ---
 
@@ -85,7 +85,7 @@ Status reflects the target state after running `Tools/Audio/Apply Full Integrati
 | `MusicGame` | Music | `Assets/Sounds/music/western chiptune loop.mp3` | EMPTY (`bus: Sfx`) | OK (`bus: Music`) |
 | `Win2` | Sfx | `Assets/Sounds/sfx/sfx new/Win2.mp3` | EMPTY in prefab (used in `DaySummaryUI.cs`) | OK |
 | `NpcHit` | Sfx | `Assets/Sounds/sfx/hit.mp3` | EMPTY | OK |
-| `TextBlip` | Ui | `Assets/Sounds/sfx/sfx new/text.mp3` (`pitchVariance=0.05`, `minInterval=0.03`) | Not in prefab | OK |
+| `TextBlip` | Ui | `Assets/Sounds/sfx/tup.wav` (`vol=0.25`, `pitchVariance=0.05`, `minInterval=0.03`) | Not in prefab | OK |
 | `SaveGame` | Ui | `Assets/Sounds/sfx/ui-confirm.wav` | Not in enum/prefab | OK |
 
 ---
