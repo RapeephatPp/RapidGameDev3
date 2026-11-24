@@ -2048,6 +2048,7 @@ GameObject:
   - component: {fileID: 1244939036}
   - component: {fileID: 1244939035}
   - component: {fileID: 1244939038}
+  - component: {fileID: 1244939039}
   m_Layer: 0
   m_Name: AudioManager
   m_TagString: Untagged
@@ -2074,7 +2075,7 @@ MonoBehaviour:
     sound: 10
     cooldown: 0.4
     delay: 0
-    muted: 0
+    muted: 1
   - nameContains: SaloonShopPanel
     trigger: 3
     action: 1
@@ -2492,8 +2493,6 @@ MonoBehaviour:
     id: 26
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 7b52fff73fa266c4093c40b7b911d0db, type: 3}
-    - {fileID: 8300000, guid: f8589cfe9e1bd344b978493a9b2ca8ae, type: 3}
     - {fileID: 8300000, guid: a3ffaea1e5a29e6489b3b7870d24d849, type: 3}
     volume: 0.9
     pitchVariance: 0
@@ -2737,6 +2736,46 @@ MonoBehaviour:
     volume: 0.75
     pitchVariance: 0
     minInterval: 0.2
+  - name: LoseSweat
+    id: 57
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 2497f0f394b2b2f468cc3e04d1d1ffd5, type: 3}
+    volume: 0.85
+    pitchVariance: 0.04
+    minInterval: 0
+  - name: LoseTruckDrive
+    id: 58
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 26a0923869eb2df4a910684c8475a445, type: 3}
+    volume: 0.65
+    pitchVariance: 0
+    minInterval: 0
+  - name: LoseRopeSnap
+    id: 59
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 7bc6ac3b06ae585409aa9813f52cb36f, type: 3}
+    volume: 0.95
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: LoseHouseTow
+    id: 60
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 336e90323a300084484ad7de8ab5a8fa, type: 3}
+    volume: 0.75
+    pitchVariance: 0
+    minInterval: 0
+  - name: LoseBarsIn
+    id: 61
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: a883ba3724316164fbf4a0ac01035c7e, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0
   sfxVoices: 48
   musicFade: 0.6
 --- !u!4 &1244939037
@@ -2772,6 +2811,35 @@ MonoBehaviour:
   idleTime: 0.4
   refreshInterval: 0.5
   logTexts: 0
+--- !u!114 &1244939039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1244939034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21a96702bfbc436438c9994a1dbf709b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LoseSceneAudioHelper
+  footstepSound: 6
+  sweatSound: 57
+  barsSound: 61
+  truckDriveLoop: 58
+  ropeSnapSound: 59
+  houseTowLoop: 60
+  saloonSoloDuration: 1.4
+  charactersEnterDuration: 0.85
+  idleBackDuration: 2.5
+  sweatEmojiDelayInLookRight: 0.25
+  sadieLookRightDuration: 1.35
+  sadieReturnBackDuration: 0.75
+  blackBarsEnterDuration: 0.65
+  truckApproachDuration: 2.6
+  towJoltDuration: 0.35
+  towExitDuration: 4.2
+  postTowHoldTotal: 1.1
 --- !u!1 &1254535567
 GameObject:
   m_ObjectHideFlags: 0
