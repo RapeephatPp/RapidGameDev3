@@ -31,7 +31,12 @@ public enum SoundId
     Win2,
     NpcHit,         // added later: customer hit by bullet / bottle (separate from CustomerKicked)
     TextBlip,       // added later: typewriter tick while dialogue text is revealed
-    SaveGame        // added later: save icon / save confirmation
+    SaveGame,       // added later: save icon / save confirmation
+    LoseSweat,      // added later: lose cutscene bartender sweat/dejected emoji
+    LoseTruckDrive, // added later: lose cutscene pickup truck driving loop
+    LoseRopeSnap,   // added later: lose cutscene tow rope snapping taut
+    LoseHouseTow,   // added later: lose cutscene saloon being towed loop
+    LoseBarsIn      // added later: lose cutscene letterbox bars slide in
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

@@ -36,6 +36,7 @@ public static class AudioImportSettings
             string fileName = Path.GetFileNameWithoutExtension(normalizedPath);
 
             bool isAmbience = fileName.Contains("ambience") || fileName.Contains("desert wind loop");
+            bool isSfxLoop = fileName == "lose_truck_drive" || fileName == "lose_house_tow";
             bool isMusicFolder = normalizedPath.Contains("/music/");
             bool isSfxFolder = normalizedPath.Contains("/sfx/");
 
@@ -61,8 +62,8 @@ public static class AudioImportSettings
             }
             else if (isSfxFolder)
             {
-                bool isShort = clip == null || clip.length < 2.5f;
-                category = isShort ? "ShortSFX" : "LongSFX";
+                bool isShort = !isSfxLoop && (clip == null || clip.length < 2.5f);
+                category = isSfxLoop ? "LoopSFX" : (isShort ? "ShortSFX" : "LongSFX");
                 target.loadType = isShort ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.CompressedInMemory;
                 target.compressionFormat = AudioCompressionFormat.Vorbis;
                 target.quality = 0.7f;

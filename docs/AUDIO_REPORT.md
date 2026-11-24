@@ -56,7 +56,7 @@ Status reflects the target state after running `Tools/Audio/Apply Full Integrati
 | `TimeWarning` | Sfx | `Assets/Sounds/sfx/tup.wav` | OK | OK |
 | `DayEnd` | Sfx | `Assets/Sounds/sfx/sfx new/Win2.mp3` | OK | OK |
 | `Win` | Sfx | `Assets/Sounds/sfx/sfx new/Win2.mp3` | OK | OK |
-| `GameOver` | Sfx | `game over.wav`, `game over (2).mp3`, `game over (3).mp3` | OK | OK |
+| `GameOver` | Sfx | `Assets/Sounds/sfx/game over (3).mp3` | OK | OK |
 | `PlayerDead` | Sfx | `Assets/Sounds/sfx/dead.mp3` | OK | OK |
 | `UiButton` | Ui | `Assets/Sounds/sfx/Button.mp3` | OK | OK |
 | `UiBack` | Ui | `Assets/Sounds/sfx/ui-back.wav` | OK | OK |
@@ -87,6 +87,11 @@ Status reflects the target state after running `Tools/Audio/Apply Full Integrati
 | `NpcHit` | Sfx | `Assets/Sounds/sfx/hit.mp3` | EMPTY | OK |
 | `TextBlip` | Ui | `Assets/Sounds/sfx/tup.wav` (`vol=0.25`, `pitchVariance=0.05`, `minInterval=0.03`) | Not in prefab | OK |
 | `SaveGame` | Ui | `Assets/Sounds/sfx/ui-confirm.wav` | Not in enum/prefab | OK |
+| `LoseSweat` | Sfx | `Assets/Sounds/sfx/sfx new/lose_sweat.wav` | New | OK |
+| `LoseTruckDrive` | Sfx | `Assets/Sounds/sfx/sfx new/lose_truck_drive.wav` | New (Loop) | OK |
+| `LoseRopeSnap` | Sfx | `Assets/Sounds/sfx/sfx new/lose_rope_snap.wav` | New | OK |
+| `LoseHouseTow` | Sfx | `Assets/Sounds/sfx/sfx new/lose_house_tow.wav` | New (Loop) | OK |
+| `LoseBarsIn` | Ui | `Assets/Sounds/sfx/sfx new/lose_bars_in.wav` | New | OK |
 
 ---
 

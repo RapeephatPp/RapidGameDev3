@@ -121,6 +121,11 @@ public static class AudioIntegrationAutomation
             {
                 tbw = prefabRoot.AddComponent<TextBlipWatcher>();
             }
+            var loseHelper = prefabRoot.GetComponent<LoseSceneAudioHelper>();
+            if (loseHelper == null)
+            {
+                loseHelper = prefabRoot.AddComponent<LoseSceneAudioHelper>();
+            }
 
             // Task 2: Fill sound slots
             FillSoundSlots(am);
@@ -211,14 +216,24 @@ public static class AudioIntegrationAutomation
         SetIfEmpty(am, SoundId.Win2, AudioBus.Sfx, 0.9f, 0f, 0f,
             LoadClip("Assets/Sounds/sfx/sfx new/Win2.mp3"));
 
-        // Verify GameOver & PlayerDead
-        SetIfEmpty(am, SoundId.GameOver, AudioBus.Sfx, 0.9f, 0f, 0f,
-            LoadClip("Assets/Sounds/music/game over.wav"),
-            LoadClip("Assets/Sounds/sfx/game over (2).mp3"),
+        // GameOver: use game over (3).mp3 specifically
+        SetExact(am, SoundId.GameOver, AudioBus.Sfx, 0.9f, 0f, 0f,
             LoadClip("Assets/Sounds/sfx/game over (3).mp3"));
 
         SetIfEmpty(am, SoundId.PlayerDead, AudioBus.Sfx, 0.9f, 0f, 0f,
             LoadClip("Assets/Sounds/sfx/dead.mp3"));
+
+        // LoseScene cutscene sounds (all files in Assets/Sounds/sfx/sfx new/, swappable in Inspector)
+        SetIfEmpty(am, SoundId.LoseSweat, AudioBus.Sfx, 0.85f, 0.04f, 0f,
+            LoadClip("Assets/Sounds/sfx/sfx new/lose_sweat.wav"));
+        SetIfEmpty(am, SoundId.LoseTruckDrive, AudioBus.Sfx, 0.65f, 0f, 0f,
+            LoadClip("Assets/Sounds/sfx/sfx new/lose_truck_drive.wav"));
+        SetIfEmpty(am, SoundId.LoseRopeSnap, AudioBus.Sfx, 0.95f, 0.03f, 0f,
+            LoadClip("Assets/Sounds/sfx/sfx new/lose_rope_snap.wav"));
+        SetIfEmpty(am, SoundId.LoseHouseTow, AudioBus.Sfx, 0.75f, 0f, 0f,
+            LoadClip("Assets/Sounds/sfx/sfx new/lose_house_tow.wav"));
+        SetIfEmpty(am, SoundId.LoseBarsIn, AudioBus.Ui, 0.6f, 0f, 0f,
+            LoadClip("Assets/Sounds/sfx/sfx new/lose_bars_in.wav"));
     }
 
     private static void SetIfEmpty(AudioManager am, SoundId id, AudioBus bus, float vol, float pitchVar, float minInterval, params AudioClip[] clips)
@@ -267,10 +282,15 @@ public static class AudioIntegrationAutomation
         if (aat.rules == null) aat.rules = new List<AudioAutoTriggers.Rule>();
 
         // Task 5: Mute any existing GameOver rule so there is only 1 GameOver per loss
+        // Also mute Customer -> DoorSwing rule because CustomerSpawner already plays doorChimeSound
         foreach (var r in aat.rules)
         {
-            if (r != null && !string.IsNullOrEmpty(r.nameContains) &&
-                r.nameContains.IndexOf("GameOver", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (r == null || string.IsNullOrEmpty(r.nameContains)) continue;
+            if (r.nameContains.IndexOf("GameOver", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                r.muted = true;
+            }
+            if (r.nameContains.Equals("Customer", StringComparison.OrdinalIgnoreCase) && r.sound == SoundId.DoorSwing)
             {
                 r.muted = true;
             }
@@ -407,6 +427,7 @@ public static class AudioIntegrationAutomation
                 var srcAm = prefabAsset.GetComponent<AudioManager>();
                 var srcAat = prefabAsset.GetComponent<AudioAutoTriggers>();
                 var srcTbw = prefabAsset.GetComponent<TextBlipWatcher>();
+                var srcLose = prefabAsset.GetComponent<LoseSceneAudioHelper>();
 
                 EditorUtility.CopySerialized(srcAm, menuAm);
                 var menuAat = menuAm.GetComponent<AudioAutoTriggers>();
@@ -414,6 +435,9 @@ public static class AudioIntegrationAutomation
                 var menuTbw = menuAm.GetComponent<TextBlipWatcher>();
                 if (menuTbw == null && srcTbw != null) menuTbw = menuAm.gameObject.AddComponent<TextBlipWatcher>();
                 if (menuTbw != null && srcTbw != null) EditorUtility.CopySerialized(srcTbw, menuTbw);
+                var menuLose = menuAm.GetComponent<LoseSceneAudioHelper>();
+                if (menuLose == null && srcLose != null) menuLose = menuAm.gameObject.AddComponent<LoseSceneAudioHelper>();
+                if (menuLose != null && srcLose != null) EditorUtility.CopySerialized(srcLose, menuLose);
 
                 EditorSceneManager.MarkSceneDirty(menuScene);
                 EditorSceneManager.SaveScene(menuScene);

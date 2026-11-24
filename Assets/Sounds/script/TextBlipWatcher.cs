@@ -30,6 +30,7 @@ public class TextBlipWatcher : MonoBehaviour
     {
         public Graphic graphic;
         public string last = "";
+        public int lastVisible;
         public int pending;
         public float lastChange;
         public bool typing;
@@ -63,14 +64,33 @@ public class TextBlipWatcher : MonoBehaviour
             }
 
             string current = ReadPlain(w.graphic);
-            if (current != w.last)
+            int visibleLen = ReadVisibleLength(w.graphic, current.Length);
+            if (current != w.last || visibleLen != w.lastVisible)
             {
-                // Text grew from the old text = typewriter reveal. Anything else = a new line.
-                int added = current.StartsWith(w.last)
-                    ? CountLetters(current.Substring(w.last.Length))
-                    : CountLetters(current);
+                int added = 0;
+                if (current != w.last)
+                {
+                    if (visibleLen == 0)
+                    {
+                        // New line starting at maxVisibleCharacters = 0 (e.g. DialogueUI)
+                        added = 0;
+                    }
+                    else if (current.StartsWith(w.last) && w.lastVisible <= visibleLen)
+                    {
+                        added = CountLetters(current.Substring(w.lastVisible, visibleLen - w.lastVisible));
+                    }
+                    else
+                    {
+                        added = CountLetters(current.Substring(0, visibleLen));
+                    }
+                }
+                else if (visibleLen > w.lastVisible)
+                {
+                    // Same text, maxVisibleCharacters advancing (DialogueUI typewriter)
+                    added = CountLetters(current.Substring(w.lastVisible, visibleLen - w.lastVisible));
+                }
 
-                if (logTexts) Debug.Log("[TextBlip] " + w.graphic.name + ": " + current);
+                if (logTexts) Debug.Log("[TextBlip] " + w.graphic.name + $" ({visibleLen}/{current.Length}): " + current);
 
                 if (added > 0)
                 {
@@ -79,6 +99,7 @@ public class TextBlipWatcher : MonoBehaviour
                     w.typing = true;
                 }
                 w.last = current;
+                w.lastVisible = visibleLen;
             }
 
             if (!w.typing) continue;
@@ -112,7 +133,11 @@ public class TextBlipWatcher : MonoBehaviour
             {
                 if (w.graphic == g) { known = true; break; }
             }
-            if (!known) watches.Add(new Watch { graphic = g, last = ReadPlain(g) });
+            if (!known)
+            {
+                string init = ReadPlain(g);
+                watches.Add(new Watch { graphic = g, last = init, lastVisible = ReadVisibleLength(g, init.Length) });
+            }
         }
 
         watches.RemoveAll(w => w.graphic == null);
@@ -143,6 +168,14 @@ public class TextBlipWatcher : MonoBehaviour
         string s = prop != null ? prop.GetValue(g) as string : null;
         if (string.IsNullOrEmpty(s)) return "";
         return TagRegex.Replace(s, "");
+    }
+
+    private static int ReadVisibleLength(Graphic g, int plainLength)
+    {
+        var prop = g.GetType().GetProperty("maxVisibleCharacters");
+        if (prop == null) return plainLength;
+        int maxVis = (int)prop.GetValue(g);
+        return Mathf.Clamp(maxVis, 0, plainLength);
     }
 
     private static int CountLetters(string s)
