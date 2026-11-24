@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -19,6 +20,8 @@ public class DialogueUI : MonoBehaviour
     public TextMeshProUGUI npcText;        // Text สำหรับแสดงคำพูด NPC
     [Tooltip("(ไม่บังคับ) Text ชื่อคนพูด")]
     public TextMeshProUGUI speakerNameText;
+    [Tooltip("(ไม่บังคับ) ภาพพื้นหลัง NameTag สำหรับซ่อน/แสดงตามชื่อคนพูด")]
+    public Image nameTagImage;
     [Tooltip("(ไม่บังคับ) Text เล็กๆ มุมล่าง เช่น [E] Continue / [TAB] Skip")]
     public TextMeshProUGUI hintText;
     [Tooltip("(ไม่บังคับ) ภาพตัวละครที่กำลังพูด")]
@@ -46,6 +49,31 @@ public class DialogueUI : MonoBehaviour
     public AudioClip blipClip;
     [Range(0f, 1f)] public float blipVolume = 0.14f;
 
+    [Header("End-of-Line Stamp (DialogueBar_0)")]
+    public Image finishStampImage;
+    public Sprite finishStampSprite;
+    public float stampSlamStartScale = 1.75f;
+    public float stampSlamTiltDeg = -14f;
+    [Min(0.05f)] public float stampSlamDuration = 0.18f;
+    public float stampIdleBobAmp = 3.5f;
+    public float stampIdleBobSpeed = 3.6f;
+    public float stampIdlePulseAmp = 0.045f;
+
+    [Header("Auto-Fit Layout (NameTag & Choice)")]
+    public bool autoSizeNameTag = true;
+    [Min(0f)] public float nameTagPaddingX = 64f;
+    [Min(80f)] public float nameTagMinWidth = 160f;
+    [Min(120f)] public float nameTagMaxWidth = 540f;
+
+    public bool autoSizeChoices = true;
+    [Min(0f)] public float choicePaddingX = 96f;
+    [Min(0f)] public float choicePaddingY = 32f;
+    [Min(100f)] public float choiceMinWidth = 220f;
+    [Min(160f)] public float choiceMaxWidth = 600f;
+    [Min(40f)] public float choiceMinHeight = 72f;
+
+    private static readonly int PropDialogueUITime = Shader.PropertyToID("_DialogueUITime");
+
     public bool IsOpen => dialoguePanel != null && dialoguePanel.activeSelf;
     public bool IsTyping => typingRoutine != null;
     public bool IsInstructionMode => mode == Mode.Instruction;
@@ -69,11 +97,33 @@ public class DialogueUI : MonoBehaviour
     // Font cache (ฟอนต์อังกฤษเดิม เพื่อสลับกลับได้)
     private LocalizationManager.CachedTMPFontState npcFont, nameFont, hintFont;
 
+    // Stamp state
+    private bool stampRestCaptured = false;
+    private Vector2 stampBasePos = Vector2.zero;
+    private Vector3 stampBaseScale = Vector3.one;
+    private float stampBaseRotZ = 0f;
+    private Color stampBaseColor = Color.white;
+    private bool stampVisible = false;
+    private float stampElapsed = 0f;
+
+    // Auto-fit layout rest pose cache
+    private bool layoutRestCaptured = false;
+    private bool nameTagFixedAnchorX = false;
+    private float nameTagLeftEdgeX = 0f;
+    private Vector2 nameTagBaseSize = Vector2.zero;
+    private float nameTextHorizontalInset = 36f;
+    private bool choiceContainerFixedAnchorX = false;
+    private float choiceContainerRightEdgeX = 0f;
+
     private void Awake()
     {
         npcFont = LocalizationManager.CachedTMPFontState.Capture(npcText);
         nameFont = LocalizationManager.CachedTMPFontState.Capture(speakerNameText);
         hintFont = LocalizationManager.CachedTMPFontState.Capture(hintText);
+
+        CaptureStampRestPoseIfNeeded();
+        CaptureLayoutRestPosesIfNeeded();
+        HideFinishStamp();
 
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
     }
@@ -128,6 +178,7 @@ public class DialogueUI : MonoBehaviour
     {
         if (mode != Mode.Instruction) return;
         StopTyping();
+        HideFinishStamp();
         dialoguePanel.SetActive(false);
         mode = Mode.Hidden;
     }
@@ -140,18 +191,34 @@ public class DialogueUI : MonoBehaviour
         shownFrame = Time.frameCount;
         ClearChoices();
         ApplyFonts();
+        HideFinishStamp();
 
-        if (speakerNameText != null)
-        {
-            speakerNameText.text = speaker;
-            speakerNameText.gameObject.SetActive(!string.IsNullOrEmpty(speaker));
-        }
+        SetSpeakerName(speaker);
 
         if (portraitImage != null)
         {
             // ถ้า Node ไม่ได้ระบุรูป ใช้รูปเดิมที่ตั้งไว้ใน Inspector
             if (portrait != null) portraitImage.sprite = portrait;
             portraitImage.enabled = portraitImage.sprite != null;
+        }
+    }
+
+    private void SetSpeakerName(string speaker)
+    {
+        bool hasSpeaker = !string.IsNullOrEmpty(speaker);
+        if (nameTagImage != null)
+        {
+            nameTagImage.gameObject.SetActive(hasSpeaker);
+        }
+        if (speakerNameText != null)
+        {
+            speakerNameText.text = speaker;
+            speakerNameText.gameObject.SetActive(hasSpeaker);
+        }
+
+        if (hasSpeaker && autoSizeNameTag)
+        {
+            ResizeNameTagToText();
         }
     }
 
@@ -194,23 +261,26 @@ public class DialogueUI : MonoBehaviour
 
         if (mode == Mode.Conversation && currentNode != null)
         {
-            if (speakerNameText != null) speakerNameText.text = currentNode.Speaker;
+            SetSpeakerName(currentNode.Speaker);
             npcText.text = currentNode.Text;
             npcText.maxVisibleCharacters = int.MaxValue;
+            ShowFinishStamp();
             ShowOptions();
         }
         else if (mode == Mode.Instruction)
         {
-            if (speakerNameText != null) speakerNameText.text = instrSpeaker.Resolve();
+            SetSpeakerName(instrSpeaker.Resolve());
             npcText.text = instrText.Resolve();
             npcText.maxVisibleCharacters = int.MaxValue;
             SetHint(instrHint);
+            ShowFinishStamp();
         }
     }
 
     private void StartTyping(string text)
     {
         StopTyping();
+        HideFinishStamp();
         typingRoutine = StartCoroutine(TypeRoutine(text));
     }
 
@@ -248,6 +318,7 @@ public class DialogueUI : MonoBehaviour
         }
 
         typingRoutine = null;
+        ShowFinishStamp();
         ShowOptions();
     }
 
@@ -256,6 +327,7 @@ public class DialogueUI : MonoBehaviour
         if (typingRoutine == null) return;
         StopTyping();
         npcText.maxVisibleCharacters = int.MaxValue;
+        ShowFinishStamp();
         ShowOptions();
     }
 
@@ -271,6 +343,10 @@ public class DialogueUI : MonoBehaviour
         }
 
         SetHint(chooseHint, currentNode.choices.Count);
+
+        List<(RectTransform rect, TMP_Text label)> spawnedChoices = autoSizeChoices
+            ? new List<(RectTransform rect, TMP_Text label)>(currentNode.choices.Count)
+            : null;
 
         for (int i = 0; i < currentNode.choices.Count; i++)
         {
@@ -288,6 +364,16 @@ public class DialogueUI : MonoBehaviour
 
             Button btn = btnObj.GetComponent<Button>();
             if (btn != null) btn.onClick.AddListener(() => Choose(index));
+
+            if (spawnedChoices != null)
+            {
+                spawnedChoices.Add((btnObj.GetComponent<RectTransform>(), label));
+            }
+        }
+
+        if (spawnedChoices != null && spawnedChoices.Count > 0)
+        {
+            ApplyUniformChoiceLayout(spawnedChoices);
         }
     }
 
@@ -310,6 +396,7 @@ public class DialogueUI : MonoBehaviour
     public void Close()
     {
         StopTyping();
+        HideFinishStamp();
         ClearChoices();
         dialoguePanel.SetActive(false);
         currentNode = null;
@@ -325,9 +412,16 @@ public class DialogueUI : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.GameIsPaused) return;
+
+        if (IsOpen)
+        {
+            Shader.SetGlobalFloat(PropDialogueUITime, Time.unscaledTime);
+            UpdateFinishStamp(Mathf.Min(Time.unscaledDeltaTime, 0.05f));
+        }
+
         // โหมด Instruction ไม่รับปุ่ม ผู้เล่นใช้ E หยิบ/เสิร์ฟได้ตามปกติ
         if (mode != Mode.Conversation || currentNode == null) return;
-        if (PauseMenu.GameIsPaused) return;
         if (Time.frameCount == shownFrame) return; // กันปุ่มที่เพิ่งกด (Space คุย / เลข 1) ไหลมาเฟรมเดียวกัน
 
         Keyboard kb = Keyboard.current;
@@ -357,5 +451,238 @@ public class DialogueUI : MonoBehaviour
                 return;
             }
         }
+    }
+
+    private void CaptureStampRestPoseIfNeeded()
+    {
+        if (stampRestCaptured || finishStampImage == null) return;
+        RectTransform rt = finishStampImage.rectTransform;
+        stampBasePos = rt.anchoredPosition;
+        stampBaseScale = rt.localScale;
+        stampBaseRotZ = NormalizeSignedAngle(rt.localEulerAngles.z);
+        stampBaseColor = finishStampImage.color;
+        stampRestCaptured = true;
+    }
+
+    private void ShowFinishStamp()
+    {
+        if (finishStampImage == null) return;
+        CaptureStampRestPoseIfNeeded();
+
+        if (finishStampSprite != null && finishStampImage.sprite != finishStampSprite)
+        {
+            finishStampImage.sprite = finishStampSprite;
+        }
+
+        stampVisible = true;
+        stampElapsed = 0f;
+
+        RectTransform rt = finishStampImage.rectTransform;
+        rt.anchoredPosition = stampBasePos;
+        rt.localScale = stampBaseScale * Mathf.Max(1f, stampSlamStartScale);
+        rt.localEulerAngles = new Vector3(0f, 0f, stampBaseRotZ + stampSlamTiltDeg);
+
+        Color c = stampBaseColor;
+        c.a = 0f;
+        finishStampImage.color = c;
+        finishStampImage.gameObject.SetActive(true);
+    }
+
+    private void HideFinishStamp()
+    {
+        stampVisible = false;
+        stampElapsed = 0f;
+        if (finishStampImage == null) return;
+        CaptureStampRestPoseIfNeeded();
+
+        RectTransform rt = finishStampImage.rectTransform;
+        rt.anchoredPosition = stampBasePos;
+        rt.localScale = stampBaseScale;
+        rt.localEulerAngles = new Vector3(0f, 0f, stampBaseRotZ);
+        finishStampImage.color = stampBaseColor;
+        finishStampImage.gameObject.SetActive(false);
+    }
+
+    private void UpdateFinishStamp(float dt)
+    {
+        if (!stampVisible || finishStampImage == null || !finishStampImage.gameObject.activeInHierarchy) return;
+
+        stampElapsed += dt;
+        RectTransform rt = finishStampImage.rectTransform;
+        float slamDur = Mathf.Max(0.05f, stampSlamDuration);
+
+        if (stampElapsed < slamDur)
+        {
+            float t = Mathf.Clamp01(stampElapsed / slamDur);
+            float scaleMult;
+            if (t < 0.72f)
+            {
+                float sub = t / 0.72f;
+                float easeIn = sub * sub;
+                scaleMult = Mathf.Lerp(stampSlamStartScale, 0.90f, easeIn);
+            }
+            else
+            {
+                float sub = (t - 0.72f) / 0.28f;
+                float easeOut = 1f - (1f - sub) * (1f - sub);
+                scaleMult = Mathf.Lerp(0.90f, 1.0f, easeOut);
+            }
+
+            float angleEase = 1f - Mathf.Pow(1f - t, 3f);
+            float rotZ = Mathf.Lerp(stampBaseRotZ + stampSlamTiltDeg, stampBaseRotZ, angleEase);
+
+            rt.anchoredPosition = stampBasePos;
+            rt.localScale = stampBaseScale * scaleMult;
+            rt.localEulerAngles = new Vector3(0f, 0f, rotZ);
+
+            Color c = stampBaseColor;
+            c.a = stampBaseColor.a * Mathf.Clamp01(t / 0.35f);
+            finishStampImage.color = c;
+            return;
+        }
+
+        float idleT = stampElapsed - slamDur;
+        float bobY = Mathf.Sin(idleT * stampIdleBobSpeed) * stampIdleBobAmp;
+        float pulse = 1f + Mathf.Sin(idleT * stampIdleBobSpeed) * stampIdlePulseAmp;
+        float swayRot = Mathf.Cos(idleT * stampIdleBobSpeed * 0.5f) * 2.5f;
+
+        rt.anchoredPosition = stampBasePos + new Vector2(0f, bobY);
+        rt.localScale = stampBaseScale * pulse;
+        rt.localEulerAngles = new Vector3(0f, 0f, stampBaseRotZ + swayRot);
+        finishStampImage.color = stampBaseColor;
+    }
+
+    private void CaptureLayoutRestPosesIfNeeded()
+    {
+        if (layoutRestCaptured) return;
+
+        if (nameTagImage != null)
+        {
+            RectTransform tagRt = nameTagImage.rectTransform;
+            nameTagBaseSize = tagRt.sizeDelta;
+            nameTagFixedAnchorX = Mathf.Approximately(tagRt.anchorMin.x, tagRt.anchorMax.x);
+            nameTagLeftEdgeX = tagRt.anchoredPosition.x - tagRt.sizeDelta.x * tagRt.pivot.x;
+
+            if (speakerNameText != null && speakerNameText.transform.IsChildOf(nameTagImage.transform))
+            {
+                RectTransform textRt = speakerNameText.rectTransform;
+                if (Mathf.Approximately(textRt.anchorMin.x, textRt.anchorMax.x))
+                {
+                    nameTextHorizontalInset = Mathf.Max(0f, nameTagBaseSize.x - textRt.sizeDelta.x);
+                }
+            }
+        }
+
+        if (choiceContainer != null)
+        {
+            RectTransform cRt = choiceContainer as RectTransform;
+            if (cRt != null)
+            {
+                choiceContainerFixedAnchorX = Mathf.Approximately(cRt.anchorMin.x, cRt.anchorMax.x);
+                choiceContainerRightEdgeX = cRt.anchoredPosition.x + cRt.sizeDelta.x * (1f - cRt.pivot.x);
+            }
+        }
+
+        layoutRestCaptured = true;
+    }
+
+    private void ResizeNameTagToText()
+    {
+        if (nameTagImage == null || speakerNameText == null) return;
+        CaptureLayoutRestPosesIfNeeded();
+
+        speakerNameText.ForceMeshUpdate();
+        Vector2 pref = speakerNameText.GetPreferredValues(speakerNameText.text);
+        float minW = Mathf.Max(40f, nameTagMinWidth);
+        float maxW = Mathf.Max(minW, nameTagMaxWidth);
+        float targetW = Mathf.Clamp(pref.x + nameTagPaddingX, minW, maxW);
+
+        RectTransform tagRt = nameTagImage.rectTransform;
+        float targetH = nameTagBaseSize.y > 0f ? nameTagBaseSize.y : tagRt.sizeDelta.y;
+        tagRt.sizeDelta = new Vector2(targetW, targetH);
+
+        if (nameTagFixedAnchorX)
+        {
+            Vector2 pos = tagRt.anchoredPosition;
+            pos.x = nameTagLeftEdgeX + targetW * tagRt.pivot.x;
+            tagRt.anchoredPosition = pos;
+        }
+
+        if (speakerNameText.transform.IsChildOf(nameTagImage.transform))
+        {
+            RectTransform textRt = speakerNameText.rectTransform;
+            if (Mathf.Approximately(textRt.anchorMin.x, textRt.anchorMax.x))
+            {
+                float inset = Mathf.Min(nameTextHorizontalInset, nameTagPaddingX * 0.75f);
+                textRt.sizeDelta = new Vector2(Mathf.Max(20f, targetW - inset), textRt.sizeDelta.y);
+            }
+        }
+    }
+
+    private void ApplyUniformChoiceLayout(List<(RectTransform rect, TMP_Text label)> choices)
+    {
+        if (choiceContainer == null || choices == null || choices.Count == 0) return;
+        CaptureLayoutRestPosesIfNeeded();
+
+        float maxTextW = 0f;
+        for (int i = 0; i < choices.Count; i++)
+        {
+            TMP_Text label = choices[i].label;
+            if (label == null) continue;
+            label.ForceMeshUpdate();
+            Vector2 pref = label.GetPreferredValues(label.text);
+            if (pref.x > maxTextW) maxTextW = pref.x;
+        }
+
+        float minW = Mathf.Max(60f, choiceMinWidth);
+        float maxW = Mathf.Max(minW, choiceMaxWidth);
+        float uniformW = Mathf.Clamp(maxTextW + choicePaddingX, minW, maxW);
+
+        RectTransform containerRt = choiceContainer as RectTransform;
+        if (containerRt != null)
+        {
+            Vector2 cSize = containerRt.sizeDelta;
+            cSize.x = uniformW;
+            containerRt.sizeDelta = cSize;
+
+            if (choiceContainerFixedAnchorX)
+            {
+                Vector2 cPos = containerRt.anchoredPosition;
+                cPos.x = choiceContainerRightEdgeX - uniformW * (1f - containerRt.pivot.x);
+                containerRt.anchoredPosition = cPos;
+            }
+        }
+
+        for (int i = 0; i < choices.Count; i++)
+        {
+            RectTransform btnRt = choices[i].rect;
+            TMP_Text label = choices[i].label;
+            if (btnRt == null) continue;
+
+            float targetH = choiceMinHeight;
+            if (label != null)
+            {
+                RectTransform lrt = label.rectTransform;
+                float spanX = lrt.anchorMax.x - lrt.anchorMin.x;
+                float innerW = spanX > 0.01f
+                    ? Mathf.Max(40f, uniformW * spanX + lrt.sizeDelta.x)
+                    : Mathf.Max(40f, lrt.sizeDelta.x);
+
+                Vector2 wrapped = label.GetPreferredValues(label.text, innerW, 0f);
+                targetH = Mathf.Max(choiceMinHeight, wrapped.y + choicePaddingY);
+            }
+
+            btnRt.sizeDelta = new Vector2(uniformW, targetH);
+        }
+
+        if (containerRt != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(containerRt);
+        }
+    }
+
+    private static float NormalizeSignedAngle(float deg)
+    {
+        return Mathf.Repeat(deg + 180f, 360f) - 180f;
     }
 }
