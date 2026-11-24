@@ -56,9 +56,9 @@ public static class AudioIntegrationAutomation
                 var objRef = elem.objectReferenceValue;
                 if (objRef == null)
                 {
-                    if (elem.objectReferenceInstanceIDValue != 0)
+                    if (elem.objectReferenceEntityIdValue != default)
                     {
-                        clipInfos.Add("MISSING(InstanceID=" + elem.objectReferenceInstanceIDValue + ")");
+                        clipInfos.Add("MISSING(EntityId=" + elem.objectReferenceEntityIdValue + ")");
                         hasMissing = true;
                     }
                     else
@@ -379,7 +379,7 @@ public static class AudioIntegrationAutomation
         if (File.Exists("Assets/Scenes/GameScene.unity"))
         {
             var gameScene = EditorSceneManager.OpenScene("Assets/Scenes/GameScene.unity", OpenSceneMode.Single);
-            var sceneAm = UnityEngine.Object.FindFirstObjectByType<AudioManager>();
+            var sceneAm = UnityEngine.Object.FindAnyObjectByType<AudioManager>();
             if (sceneAm != null)
             {
                 var tester = sceneAm.GetComponent<AudioTester>();
@@ -401,7 +401,7 @@ public static class AudioIntegrationAutomation
         {
             var menuScene = EditorSceneManager.OpenScene("Assets/Scenes/MainMenu.unity", OpenSceneMode.Single);
             var prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(AudioManagerPrefabPath);
-            var menuAm = UnityEngine.Object.FindFirstObjectByType<AudioManager>();
+            var menuAm = UnityEngine.Object.FindAnyObjectByType<AudioManager>();
             if (menuAm != null && prefabAsset != null)
             {
                 var srcAm = prefabAsset.GetComponent<AudioManager>();
