@@ -1,17 +1,14 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
 /// Plays all LoseScene cutscene sound effects in sync with LoseSceneController.IsPlaying,
-/// and handles the DaySummary Fail state (stops Win2/DayEnd, plays GameOver3) without
-/// modifying DaySummaryUI.cs or LoseSceneController.cs. Attach to AudioManager.prefab.
+/// without modifying LoseSceneController.cs. Attach to AudioManager.prefab.
+/// Swap any clip in AudioManager.entries (or reassign SoundIds here) to customize.
 /// </summary>
 public class LoseSceneAudioHelper : MonoBehaviour
 {
     [Header("Sound IDs (swap clips in AudioManager.entries)")]
-    public SoundId gameOverSound = SoundId.GameOver;
     public SoundId footstepSound = SoundId.Footstep;
     public SoundId sweatSound = SoundId.LoseSweat;
     public SoundId barsSound = SoundId.LoseBarsIn;
@@ -34,87 +31,22 @@ public class LoseSceneAudioHelper : MonoBehaviour
 
     private Coroutine routine;
     private bool wasPlaying;
-    private bool handledFailSummary;
-    private bool playedGameOverForLoss;
-    private float nextFailScanTime;
 
     private void Update()
     {
         if (AudioManager.Instance == null || AudioManager.Instance.gameObject != gameObject) return;
 
-        CheckDaySummaryFail();
-
         bool isPlaying = LoseSceneController.Instance != null && LoseSceneController.Instance.IsPlaying;
         if (isPlaying && !wasPlaying)
         {
-            if (!playedGameOverForLoss)
-            {
-                AudioManager.StopMusic();
-                AudioManager.Play(gameOverSound);
-                playedGameOverForLoss = true;
-            }
             if (routine != null) StopCoroutine(routine);
             routine = StartCoroutine(CutsceneAudioRoutine());
         }
         else if (!isPlaying && wasPlaying)
         {
             StopCutsceneAudio();
-            playedGameOverForLoss = false;
         }
         wasPlaying = isPlaying;
-    }
-
-    private void CheckDaySummaryFail()
-    {
-        if (Time.unscaledTime < nextFailScanTime) return;
-        nextFailScanTime = Time.unscaledTime + 0.05f;
-
-        var summary = DaySummaryUI.Instance;
-        if (summary == null || !summary.IsShowingSummary)
-        {
-            handledFailSummary = false;
-            return;
-        }
-
-        if (handledFailSummary) return;
-
-        bool isFail = false;
-        var images = summary.GetComponentsInChildren<Image>(false);
-        for (int i = 0; i < images.Length; i++)
-        {
-            var img = images[i];
-            if (img != null && img.sprite != null &&
-                img.sprite.name.IndexOf("fail", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                isFail = true;
-                break;
-            }
-        }
-
-        if (!isFail)
-        {
-            var texts = summary.GetComponentsInChildren<TMP_Text>(false);
-            for (int i = 0; i < texts.Length; i++)
-            {
-                var t = texts[i];
-                if (t != null && !string.IsNullOrEmpty(t.text) &&
-                    t.text.IndexOf("New Run", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    isFail = true;
-                    break;
-                }
-            }
-        }
-
-        if (isFail)
-        {
-            handledFailSummary = true;
-            AudioManager.StopSound(SoundId.Win2);
-            AudioManager.StopSound(SoundId.DayEnd);
-            AudioManager.StopMusic();
-            AudioManager.Play(gameOverSound);
-            playedGameOverForLoss = true;
-        }
     }
 
     private void OnDisable()

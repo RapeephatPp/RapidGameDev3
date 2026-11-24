@@ -198,13 +198,7 @@ public static class AudioIntegrationAutomation
         SetExact(am, SoundId.TextBlip, AudioBus.Ui, 0.25f, 0.05f, 0.03f,
             LoadClip("Assets/Sounds/sfx/tup.wav"));
 
-        SetExact(am, SoundId.MusicMenu, AudioBus.Music, 0.6f, 0f, 0f,
-            LoadClip("Assets/Sounds/music/main music.mp3"));
-
         SetExact(am, SoundId.MusicGame, AudioBus.Music, 0.6f, 0f, 0f,
-            LoadClip("Assets/Sounds/music/musicgame.mp3"));
-
-        SetExact(am, SoundId.MusicDay, AudioBus.Music, 0.6f, 0f, 0f,
             LoadClip("Assets/Sounds/music/western chiptune loop.mp3"));
 
         SetIfEmpty(am, SoundId.SaveGame, AudioBus.Ui, 0.75f, 0f, 0.2f,
@@ -288,9 +282,7 @@ public static class AudioIntegrationAutomation
         if (aat.rules == null) aat.rules = new List<AudioAutoTriggers.Rule>();
 
         // Task 5: Mute any existing GameOver rule so there is only 1 GameOver per loss
-        // Also mute Customer -> DoorSwing (CustomerSpawner plays doorChimeSound)
-        // Also mute DaySummaryPanel -> Win (DaySummaryUI plays Win2)
-        // Also fix SaloonShopPanel -> ShopPanel & MusicDay -> MusicGame
+        // Also mute Customer -> DoorSwing rule because CustomerSpawner already plays doorChimeSound
         foreach (var r in aat.rules)
         {
             if (r == null || string.IsNullOrEmpty(r.nameContains)) continue;
@@ -302,39 +294,7 @@ public static class AudioIntegrationAutomation
             {
                 r.muted = true;
             }
-            if (r.nameContains.Equals("DaySummaryPanel", StringComparison.OrdinalIgnoreCase) && r.sound == SoundId.Win)
-            {
-                r.muted = true;
-            }
-            if (r.nameContains.Equals("LoseScenePanel", StringComparison.OrdinalIgnoreCase) &&
-                r.action == AudioAutoTriggers.TriggerAction.Play && r.sound == SoundId.GameOver)
-            {
-                // Handled once by LoseSceneAudioHelper (plays on Fail summary OR LoseScenePanel)
-                r.muted = true;
-            }
-            if (r.nameContains.Equals("SaloonShopPanel", StringComparison.OrdinalIgnoreCase))
-            {
-                r.nameContains = "ShopPanel";
-                if (r.action == AudioAutoTriggers.TriggerAction.RestartMusic)
-                {
-                    r.sound = SoundId.MusicGame;
-                }
-            }
         }
-
-        if (aat.keyRules != null)
-        {
-            foreach (var kr in aat.keyRules)
-            {
-                if (kr != null && !string.IsNullOrEmpty(kr.onlyWhileActive) && kr.onlyWhileActive.Contains("SaloonShopPanel"))
-                {
-                    kr.onlyWhileActive = kr.onlyWhileActive.Replace("SaloonShopPanel", "ShopPanel");
-                }
-            }
-        }
-
-        aat.startMusic = SoundId.MusicGame;
-        aat.menuMusic = SoundId.MusicMenu;
 
         // Add LoseScenePanel StopMusic
         if (!aat.rules.Any(r => r != null && r.nameContains == "LoseScenePanel" &&
@@ -367,7 +327,7 @@ public static class AudioIntegrationAutomation
                 sound = SoundId.GameOver,
                 cooldown = 0.5f,
                 delay = 0f,
-                muted = true
+                muted = false
             });
         }
 

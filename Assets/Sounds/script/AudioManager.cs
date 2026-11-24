@@ -83,7 +83,6 @@ public class AudioManager : MonoBehaviour
     private readonly Dictionary<SoundId, AudioSource> loops = new Dictionary<SoundId, AudioSource>();
 
     private AudioSource[] voices;
-    private SoundId[] voiceSoundIds;
     private int nextVoice;
     private AudioSource musicSource;
     private SoundId currentMusic;
@@ -104,7 +103,6 @@ public class AudioManager : MonoBehaviour
             if (e != null && !lookup.ContainsKey(e.id)) lookup.Add(e.id, e);
 
         voices = new AudioSource[Mathf.Max(1, sfxVoices)];
-        voiceSoundIds = new SoundId[voices.Length];
         for (int i = 0; i < voices.Length; i++) voices[i] = CreateSource("Voice" + i);
 
         musicSource = CreateSource("Music");
@@ -191,12 +189,6 @@ public class AudioManager : MonoBehaviour
         foreach (var kv in Instance.loops) kv.Value.Stop();
     }
 
-    /// <summary>Stops any active one-shot voice currently playing the given SoundId.</summary>
-    public static void StopSound(SoundId id)
-    {
-        if (Instance != null) Instance.StopSoundInternal(id);
-    }
-
     /// <summary>Volume 0..1 for an exposed mixer parameter, e.g. "MusicVol".</summary>
     public static void SetVolume(string exposedParam, float linear01)
     {
@@ -247,7 +239,6 @@ public class AudioManager : MonoBehaviour
         lastPlayed[id] = Time.unscaledTime;
 
         var src = voices[nextVoice];
-        voiceSoundIds[nextVoice] = id;
         nextVoice = (nextVoice + 1) % voices.Length;
         src.outputAudioMixerGroup = GroupFor(e.bus);
         src.clip = clip;
@@ -255,18 +246,6 @@ public class AudioManager : MonoBehaviour
         src.pitch = 1f + UnityEngine.Random.Range(-e.pitchVariance, e.pitchVariance);
         src.loop = false;
         src.Play();
-    }
-
-    private void StopSoundInternal(SoundId id)
-    {
-        if (voices == null || voiceSoundIds == null) return;
-        for (int i = 0; i < voices.Length; i++)
-        {
-            if (voices[i] != null && voices[i].isPlaying && voiceSoundIds[i] == id)
-            {
-                voices[i].Stop();
-            }
-        }
     }
 
     private void PlayMusicInternal(SoundId id, bool restart)

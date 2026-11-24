@@ -318,6 +318,7 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
+    - {fileID: 8300000, guid: 0aa019056e138cd45906089871019a40, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0
@@ -475,7 +476,7 @@ MonoBehaviour:
     id: 52
     bus: 2
     clips:
-    - {fileID: 8300000, guid: 0aa019056e138cd45906089871019a40, type: 3}
+    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0
@@ -573,14 +574,14 @@ MonoBehaviour:
     cooldown: 0.4
     delay: 0
     muted: 1
-  - nameContains: ShopPanel
+  - nameContains: SaloonShopPanel
     trigger: 3
     action: 1
     sound: 33
     cooldown: 0.5
     delay: 0
     muted: 0
-  - nameContains: ShopPanel
+  - nameContains: SaloonShopPanel
     trigger: 3
     action: 0
     sound: 22
@@ -607,7 +608,7 @@ MonoBehaviour:
     sound: 25
     cooldown: 0.5
     delay: 0
-    muted: 1
+    muted: 0
   - nameContains: liquid
     trigger: 0
     action: 0
@@ -650,7 +651,7 @@ MonoBehaviour:
     cooldown: 0.1
     delay: 0
     muted: 0
-  - nameContains: ShopPanel
+  - nameContains: SaloonShopPanel
     trigger: 2
     action: 0
     sound: 45
@@ -684,7 +685,7 @@ MonoBehaviour:
     sound: 26
     cooldown: 0.5
     delay: 0
-    muted: 1
+    muted: 0
   - nameContains: SaveGameIcon
     trigger: 2
     action: 0
@@ -697,32 +698,32 @@ MonoBehaviour:
   keyRules:
   - key: Return
     sound: 30
-    onlyWhileActive: ShopPanel|DaySummaryPanel
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
     errorIfTextContains: NEED
     unlessActive: 
   - key: Space
     sound: 30
-    onlyWhileActive: ShopPanel|DaySummaryPanel
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
     errorIfTextContains: 
     unlessActive: 
   - key: R
     sound: 45
-    onlyWhileActive: ShopPanel|DaySummaryPanel
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
     errorIfTextContains: NOT ENOUGH CASH! ($20 REQUIRED)
     unlessActive: 
   - key: Alpha1
     sound: 46
-    onlyWhileActive: ShopPanel
+    onlyWhileActive: SaloonShopPanel
     errorIfTextContains: 
     unlessActive: 
   - key: Alpha2
     sound: 46
-    onlyWhileActive: ShopPanel
+    onlyWhileActive: SaloonShopPanel
     errorIfTextContains: 
     unlessActive: 
   - key: Alpha3
     sound: 46
-    onlyWhileActive: ShopPanel|DaySummaryPanel
+    onlyWhileActive: SaloonShopPanel|DaySummaryPanel
     errorIfTextContains: 
     unlessActive: 
   logRules: []
@@ -749,7 +750,7 @@ MonoBehaviour:
   jumpCooldown: 0.2
   debugJump: 0
   playStartMusic: 1
-  startMusic: 52
+  startMusic: 32
   startLoops: 2200000023000000
   sceneMusic: 1
   menuSceneNames: menu|title|main
@@ -786,7 +787,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21a96702bfbc436438c9994a1dbf709b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoseSceneAudioHelper
-  gameOverSound: 26
   footstepSound: 6
   sweatSound: 57
   barsSound: 61
