@@ -64,13 +64,28 @@ public class DialogueUI : MonoBehaviour
     [Min(0f)] public float nameTagPaddingX = 64f;
     [Min(80f)] public float nameTagMinWidth = 160f;
     [Min(120f)] public float nameTagMaxWidth = 540f;
+    [Min(0f)] public float nameTagPaddingY = 46f;
+    [Min(40f)] public float nameTagMinHeight = 96f;
 
     public bool autoSizeChoices = true;
-    [Min(0f)] public float choicePaddingX = 96f;
-    [Min(0f)] public float choicePaddingY = 32f;
+    [Min(0f)] public float choicePaddingX = 112f;
+    [Min(0f)] public float choicePaddingY = 58f;
     [Min(100f)] public float choiceMinWidth = 220f;
     [Min(160f)] public float choiceMaxWidth = 600f;
-    [Min(40f)] public float choiceMinHeight = 72f;
+    [Min(40f)] public float choiceMinHeight = 100f;
+
+    [Header("Side-by-Side Choice Layout & Motion")]
+    public bool enableSideBySideChoices = true;
+    [Tooltip("(ไม่บังคับ) RectTransform ของกรอบ DialogueBox ถ้าเว้นว่างจะใช้ parent ของ npcText")]
+    public RectTransform dialogueBoxRect;
+    [Min(0f)] public float choiceSideGap = 36f;
+    [Min(0f)] public float minBoxShiftLeft = 0f;
+    [Min(0f)] public float choiceScreenMarginX = 48f;
+    [Min(0f)] public float choiceBottomMargin = 28f;
+    [Min(0f)] public float boxShiftDuration = 0.24f;
+    [Min(0f)] public float choiceSlideInDistance = 90f;
+    [Min(0f)] public float choiceRevealDuration = 0.22f;
+    [Min(0f)] public float choiceStaggerDelay = 0.04f;
 
     private static readonly int PropDialogueUITime = Shader.PropertyToID("_DialogueUITime");
 
@@ -110,10 +125,41 @@ public class DialogueUI : MonoBehaviour
     private bool layoutRestCaptured = false;
     private bool nameTagFixedAnchorX = false;
     private float nameTagLeftEdgeX = 0f;
+    private bool nameTagFixedAnchorY = false;
+    private float nameTagBottomEdgeY = 0f;
     private Vector2 nameTagBaseSize = Vector2.zero;
     private float nameTextHorizontalInset = 36f;
     private bool choiceContainerFixedAnchorX = false;
     private float choiceContainerRightEdgeX = 0f;
+
+    private struct ChoiceRevealItem
+    {
+        public RectTransform rect;
+        public Vector2 targetPos;
+        public Graphic[] graphics;
+        public float[] baseAlphas;
+        public float delay;
+    }
+
+    // Side-by-side shift & choice reveal state
+    private RectTransform resolvedBoxRect;
+    private Vector2 boxBasePos = Vector2.zero;
+    private bool boxFixedAnchorX = false;
+    private Vector2 hintBasePos = Vector2.zero;
+    private bool hintFixedAnchorX = false;
+    private bool nameTagIsBoxChild = false;
+    private bool hintIsBoxChild = false;
+    private bool stampIsBoxChild = false;
+
+    private float currentBoxOffsetX = 0f;
+    private float boxShiftStartX = 0f;
+    private float boxShiftTargetX = 0f;
+    private float boxShiftElapsed = 0f;
+    private bool boxShiftActive = false;
+
+    private readonly List<ChoiceRevealItem> choiceRevealItems = new List<ChoiceRevealItem>();
+    private float choiceRevealElapsed = 0f;
+    private bool choiceRevealActive = false;
 
     private void Awake()
     {
@@ -178,6 +224,8 @@ public class DialogueUI : MonoBehaviour
     {
         if (mode != Mode.Instruction) return;
         StopTyping();
+        ClearChoiceRevealAnimations();
+        SetBoxShiftTarget(0f, true);
         HideFinishStamp();
         dialoguePanel.SetActive(false);
         mode = Mode.Hidden;
@@ -187,9 +235,11 @@ public class DialogueUI : MonoBehaviour
 
     private void OpenPanel(string speaker, Sprite portrait)
     {
+        bool wasOpen = IsOpen;
         dialoguePanel.SetActive(true);
         shownFrame = Time.frameCount;
         ClearChoices();
+        SetBoxShiftTarget(0f, !wasOpen);
         ApplyFonts();
         HideFinishStamp();
 
@@ -338,13 +388,15 @@ public class DialogueUI : MonoBehaviour
         // ไม่มีตัวเลือกถัดไป = จบบทสนทนา → ขึ้นคำใบ้ให้กด E ปิด
         if (currentNode.IsEnd)
         {
+            SetBoxShiftTarget(0f, false);
             SetHint(continueHint);
             return;
         }
 
         SetHint(chooseHint, currentNode.choices.Count);
 
-        List<(RectTransform rect, TMP_Text label)> spawnedChoices = autoSizeChoices
+        bool collectChoices = autoSizeChoices || enableSideBySideChoices;
+        List<(RectTransform rect, TMP_Text label)> spawnedChoices = collectChoices
             ? new List<(RectTransform rect, TMP_Text label)>(currentNode.choices.Count)
             : null;
 
@@ -373,7 +425,7 @@ public class DialogueUI : MonoBehaviour
 
         if (spawnedChoices != null && spawnedChoices.Count > 0)
         {
-            ApplyUniformChoiceLayout(spawnedChoices);
+            ApplyChoiceLayoutAndReveal(spawnedChoices);
         }
     }
 
@@ -385,9 +437,11 @@ public class DialogueUI : MonoBehaviour
 
     private void ClearChoices()
     {
+        ClearChoiceRevealAnimations();
         if (choiceContainer == null) return;
         foreach (Transform child in choiceContainer)
         {
+            child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
     }
@@ -398,6 +452,7 @@ public class DialogueUI : MonoBehaviour
         StopTyping();
         HideFinishStamp();
         ClearChoices();
+        SetBoxShiftTarget(0f, true);
         dialoguePanel.SetActive(false);
         currentNode = null;
         mode = Mode.Hidden;
@@ -417,7 +472,10 @@ public class DialogueUI : MonoBehaviour
         if (IsOpen)
         {
             Shader.SetGlobalFloat(PropDialogueUITime, Time.unscaledTime);
-            UpdateFinishStamp(Mathf.Min(Time.unscaledDeltaTime, 0.05f));
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            UpdateBoxShift(dt);
+            UpdateChoiceReveal(dt);
+            UpdateFinishStamp(dt);
         }
 
         // โหมด Instruction ไม่รับปุ่ม ผู้เล่นใช้ E หยิบ/เสิร์ฟได้ตามปกติ
@@ -478,7 +536,7 @@ public class DialogueUI : MonoBehaviour
         stampElapsed = 0f;
 
         RectTransform rt = finishStampImage.rectTransform;
-        rt.anchoredPosition = stampBasePos;
+        rt.anchoredPosition = stampBasePos + new Vector2(GetStampShiftX(), 0f);
         rt.localScale = stampBaseScale * Mathf.Max(1f, stampSlamStartScale);
         rt.localEulerAngles = new Vector3(0f, 0f, stampBaseRotZ + stampSlamTiltDeg);
 
@@ -496,7 +554,7 @@ public class DialogueUI : MonoBehaviour
         CaptureStampRestPoseIfNeeded();
 
         RectTransform rt = finishStampImage.rectTransform;
-        rt.anchoredPosition = stampBasePos;
+        rt.anchoredPosition = stampBasePos + new Vector2(GetStampShiftX(), 0f);
         rt.localScale = stampBaseScale;
         rt.localEulerAngles = new Vector3(0f, 0f, stampBaseRotZ);
         finishStampImage.color = stampBaseColor;
@@ -531,7 +589,7 @@ public class DialogueUI : MonoBehaviour
             float angleEase = 1f - Mathf.Pow(1f - t, 3f);
             float rotZ = Mathf.Lerp(stampBaseRotZ + stampSlamTiltDeg, stampBaseRotZ, angleEase);
 
-            rt.anchoredPosition = stampBasePos;
+            rt.anchoredPosition = stampBasePos + new Vector2(GetStampShiftX(), 0f);
             rt.localScale = stampBaseScale * scaleMult;
             rt.localEulerAngles = new Vector3(0f, 0f, rotZ);
 
@@ -546,7 +604,7 @@ public class DialogueUI : MonoBehaviour
         float pulse = 1f + Mathf.Sin(idleT * stampIdleBobSpeed) * stampIdlePulseAmp;
         float swayRot = Mathf.Cos(idleT * stampIdleBobSpeed * 0.5f) * 2.5f;
 
-        rt.anchoredPosition = stampBasePos + new Vector2(0f, bobY);
+        rt.anchoredPosition = stampBasePos + new Vector2(GetStampShiftX(), bobY);
         rt.localScale = stampBaseScale * pulse;
         rt.localEulerAngles = new Vector3(0f, 0f, stampBaseRotZ + swayRot);
         finishStampImage.color = stampBaseColor;
@@ -556,12 +614,28 @@ public class DialogueUI : MonoBehaviour
     {
         if (layoutRestCaptured) return;
 
+        resolvedBoxRect = dialogueBoxRect != null
+            ? dialogueBoxRect
+            : (npcText != null ? npcText.transform.parent as RectTransform : null);
+
+        if (resolvedBoxRect != null)
+        {
+            boxBasePos = resolvedBoxRect.anchoredPosition;
+            boxFixedAnchorX = Mathf.Approximately(resolvedBoxRect.anchorMin.x, resolvedBoxRect.anchorMax.x);
+        }
+
+        nameTagIsBoxChild = resolvedBoxRect != null && nameTagImage != null && nameTagImage.transform.IsChildOf(resolvedBoxRect);
+        hintIsBoxChild = resolvedBoxRect != null && hintText != null && hintText.transform.IsChildOf(resolvedBoxRect);
+        stampIsBoxChild = resolvedBoxRect != null && finishStampImage != null && finishStampImage.transform.IsChildOf(resolvedBoxRect);
+
         if (nameTagImage != null)
         {
             RectTransform tagRt = nameTagImage.rectTransform;
             nameTagBaseSize = tagRt.sizeDelta;
             nameTagFixedAnchorX = Mathf.Approximately(tagRt.anchorMin.x, tagRt.anchorMax.x);
             nameTagLeftEdgeX = tagRt.anchoredPosition.x - tagRt.sizeDelta.x * tagRt.pivot.x;
+            nameTagFixedAnchorY = Mathf.Approximately(tagRt.anchorMin.y, tagRt.anchorMax.y);
+            nameTagBottomEdgeY = tagRt.anchoredPosition.y - tagRt.sizeDelta.y * tagRt.pivot.y;
 
             if (speakerNameText != null && speakerNameText.transform.IsChildOf(nameTagImage.transform))
             {
@@ -571,6 +645,13 @@ public class DialogueUI : MonoBehaviour
                     nameTextHorizontalInset = Mathf.Max(0f, nameTagBaseSize.x - textRt.sizeDelta.x);
                 }
             }
+        }
+
+        if (hintText != null)
+        {
+            RectTransform hRt = hintText.rectTransform;
+            hintBasePos = hRt.anchoredPosition;
+            hintFixedAnchorX = Mathf.Approximately(hRt.anchorMin.x, hRt.anchorMax.x);
         }
 
         if (choiceContainer != null)
@@ -586,6 +667,82 @@ public class DialogueUI : MonoBehaviour
         layoutRestCaptured = true;
     }
 
+    private float GetStampShiftX()
+    {
+        return stampIsBoxChild ? 0f : currentBoxOffsetX;
+    }
+
+    private void SetBoxShiftTarget(float targetOffsetX, bool immediate)
+    {
+        CaptureLayoutRestPosesIfNeeded();
+        if (immediate || boxShiftDuration <= 0.001f || Mathf.Approximately(currentBoxOffsetX, targetOffsetX))
+        {
+            currentBoxOffsetX = targetOffsetX;
+            boxShiftStartX = targetOffsetX;
+            boxShiftTargetX = targetOffsetX;
+            boxShiftElapsed = 0f;
+            boxShiftActive = false;
+            ApplyBoxShiftOffset();
+        }
+        else
+        {
+            boxShiftStartX = currentBoxOffsetX;
+            boxShiftTargetX = targetOffsetX;
+            boxShiftElapsed = 0f;
+            boxShiftActive = true;
+        }
+    }
+
+    private void UpdateBoxShift(float dt)
+    {
+        if (!boxShiftActive) return;
+
+        boxShiftElapsed += dt;
+        float t = Mathf.Clamp01(boxShiftElapsed / Mathf.Max(0.001f, boxShiftDuration));
+        float ease = 1f - Mathf.Pow(1f - t, 3f);
+        currentBoxOffsetX = Mathf.Lerp(boxShiftStartX, boxShiftTargetX, ease);
+        ApplyBoxShiftOffset();
+
+        if (t >= 1f)
+        {
+            boxShiftActive = false;
+        }
+    }
+
+    private void ApplyBoxShiftOffset()
+    {
+        if (resolvedBoxRect != null && boxFixedAnchorX)
+        {
+            Vector2 pos = resolvedBoxRect.anchoredPosition;
+            pos.x = boxBasePos.x + currentBoxOffsetX;
+            resolvedBoxRect.anchoredPosition = pos;
+        }
+
+        if (nameTagImage != null && nameTagFixedAnchorX && !nameTagIsBoxChild)
+        {
+            RectTransform tagRt = nameTagImage.rectTransform;
+            Vector2 pos = tagRt.anchoredPosition;
+            pos.x = nameTagLeftEdgeX + currentBoxOffsetX + tagRt.sizeDelta.x * tagRt.pivot.x;
+            tagRt.anchoredPosition = pos;
+        }
+
+        if (hintText != null && hintFixedAnchorX && !hintIsBoxChild)
+        {
+            RectTransform hRt = hintText.rectTransform;
+            Vector2 pos = hRt.anchoredPosition;
+            pos.x = hintBasePos.x + currentBoxOffsetX;
+            hRt.anchoredPosition = pos;
+        }
+
+        if (finishStampImage != null && stampRestCaptured && !stampIsBoxChild)
+        {
+            RectTransform sRt = finishStampImage.rectTransform;
+            Vector2 pos = sRt.anchoredPosition;
+            pos.x = stampBasePos.x + currentBoxOffsetX;
+            sRt.anchoredPosition = pos;
+        }
+    }
+
     private void ResizeNameTagToText()
     {
         if (nameTagImage == null || speakerNameText == null) return;
@@ -598,15 +755,21 @@ public class DialogueUI : MonoBehaviour
         float targetW = Mathf.Clamp(pref.x + nameTagPaddingX, minW, maxW);
 
         RectTransform tagRt = nameTagImage.rectTransform;
-        float targetH = nameTagBaseSize.y > 0f ? nameTagBaseSize.y : tagRt.sizeDelta.y;
+        float minH = Mathf.Max(40f, nameTagMinHeight);
+        float targetH = Mathf.Max(minH, pref.y + nameTagPaddingY);
         tagRt.sizeDelta = new Vector2(targetW, targetH);
 
+        Vector2 pos = tagRt.anchoredPosition;
         if (nameTagFixedAnchorX)
         {
-            Vector2 pos = tagRt.anchoredPosition;
-            pos.x = nameTagLeftEdgeX + targetW * tagRt.pivot.x;
-            tagRt.anchoredPosition = pos;
+            float shiftX = nameTagIsBoxChild ? 0f : currentBoxOffsetX;
+            pos.x = nameTagLeftEdgeX + shiftX + targetW * tagRt.pivot.x;
         }
+        if (nameTagFixedAnchorY)
+        {
+            pos.y = nameTagBottomEdgeY + targetH * tagRt.pivot.y;
+        }
+        tagRt.anchoredPosition = pos;
 
         if (speakerNameText.transform.IsChildOf(nameTagImage.transform))
         {
@@ -619,65 +782,197 @@ public class DialogueUI : MonoBehaviour
         }
     }
 
-    private void ApplyUniformChoiceLayout(List<(RectTransform rect, TMP_Text label)> choices)
+    private void ApplyChoiceLayoutAndReveal(List<(RectTransform rect, TMP_Text label)> choices)
     {
         if (choiceContainer == null || choices == null || choices.Count == 0) return;
         CaptureLayoutRestPosesIfNeeded();
 
-        float maxTextW = 0f;
-        for (int i = 0; i < choices.Count; i++)
+        RectTransform containerRt = choiceContainer as RectTransform;
+        float uniformW = containerRt != null ? containerRt.sizeDelta.x : choiceMinWidth;
+
+        if (autoSizeChoices)
         {
-            TMP_Text label = choices[i].label;
-            if (label == null) continue;
-            label.ForceMeshUpdate();
-            Vector2 pref = label.GetPreferredValues(label.text);
-            if (pref.x > maxTextW) maxTextW = pref.x;
+            float maxTextW = 0f;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                TMP_Text label = choices[i].label;
+                if (label == null) continue;
+                label.ForceMeshUpdate();
+                Vector2 pref = label.GetPreferredValues(label.text);
+                if (pref.x > maxTextW) maxTextW = pref.x;
+            }
+
+            float minW = Mathf.Max(60f, choiceMinWidth);
+            float maxW = Mathf.Max(minW, choiceMaxWidth);
+            uniformW = Mathf.Clamp(maxTextW + choicePaddingX, minW, maxW);
         }
 
-        float minW = Mathf.Max(60f, choiceMinWidth);
-        float maxW = Mathf.Max(minW, choiceMaxWidth);
-        float uniformW = Mathf.Clamp(maxTextW + choicePaddingX, minW, maxW);
-
-        RectTransform containerRt = choiceContainer as RectTransform;
         if (containerRt != null)
         {
             Vector2 cSize = containerRt.sizeDelta;
             cSize.x = uniformW;
             containerRt.sizeDelta = cSize;
-
-            if (choiceContainerFixedAnchorX)
-            {
-                Vector2 cPos = containerRt.anchoredPosition;
-                cPos.x = choiceContainerRightEdgeX - uniformW * (1f - containerRt.pivot.x);
-                containerRt.anchoredPosition = cPos;
-            }
         }
 
-        for (int i = 0; i < choices.Count; i++)
+        if (autoSizeChoices)
         {
-            RectTransform btnRt = choices[i].rect;
-            TMP_Text label = choices[i].label;
-            if (btnRt == null) continue;
-
-            float targetH = choiceMinHeight;
-            if (label != null)
+            for (int i = 0; i < choices.Count; i++)
             {
-                RectTransform lrt = label.rectTransform;
-                float spanX = lrt.anchorMax.x - lrt.anchorMin.x;
-                float innerW = spanX > 0.01f
-                    ? Mathf.Max(40f, uniformW * spanX + lrt.sizeDelta.x)
-                    : Mathf.Max(40f, lrt.sizeDelta.x);
+                RectTransform btnRt = choices[i].rect;
+                TMP_Text label = choices[i].label;
+                if (btnRt == null) continue;
 
-                Vector2 wrapped = label.GetPreferredValues(label.text, innerW, 0f);
-                targetH = Mathf.Max(choiceMinHeight, wrapped.y + choicePaddingY);
+                float targetH = choiceMinHeight;
+                if (label != null)
+                {
+                    RectTransform lrt = label.rectTransform;
+                    float spanX = lrt.anchorMax.x - lrt.anchorMin.x;
+                    float innerW = spanX > 0.01f
+                        ? Mathf.Max(40f, uniformW * spanX + lrt.sizeDelta.x)
+                        : Mathf.Max(40f, lrt.sizeDelta.x);
+
+                    Vector2 wrapped = label.GetPreferredValues(label.text, innerW, 0f);
+                    targetH = Mathf.Max(choiceMinHeight, wrapped.y + choicePaddingY);
+                }
+
+                btnRt.sizeDelta = new Vector2(uniformW, targetH);
             }
-
-            btnRt.sizeDelta = new Vector2(uniformW, targetH);
         }
 
         if (containerRt != null)
         {
             LayoutRebuilder.ForceRebuildLayoutImmediate(containerRt);
+        }
+
+        if (enableSideBySideChoices && resolvedBoxRect != null && containerRt != null)
+        {
+            float stackH = containerRt.rect.height > 0f
+                ? containerRt.rect.height
+                : LayoutUtility.GetPreferredHeight(containerRt);
+
+            RectTransform parentRt = containerRt.parent as RectTransform;
+            float parentHalfW = (parentRt != null && parentRt.rect.width > 100f) ? parentRt.rect.width * 0.5f : 960f;
+            float parentHalfH = (parentRt != null && parentRt.rect.height > 100f) ? parentRt.rect.height * 0.5f : 540f;
+
+            float boxW = resolvedBoxRect.rect.width > 1f ? resolvedBoxRect.rect.width : resolvedBoxRect.sizeDelta.x;
+            float boxH = resolvedBoxRect.rect.height > 1f ? resolvedBoxRect.rect.height : resolvedBoxRect.sizeDelta.y;
+            float boxBaseCenterX = boxBasePos.x + (0.5f - resolvedBoxRect.pivot.x) * boxW;
+            float boxBaseCenterY = boxBasePos.y + (0.5f - resolvedBoxRect.pivot.y) * boxH;
+
+            float choiceRightEdge = parentHalfW - choiceScreenMarginX;
+            float choiceLeftX = choiceRightEdge - uniformW;
+
+            float boxBaseRightEdge = boxBaseCenterX + boxW * 0.5f;
+            float neededShiftLeft = (boxBaseRightEdge + choiceSideGap) - choiceLeftX;
+            float desiredShiftLeft = Mathf.Max(minBoxShiftLeft, neededShiftLeft);
+            float maxShiftLeft = Mathf.Max(0f, (boxBaseCenterX - boxW * 0.5f) - (-parentHalfW + choiceScreenMarginX));
+            float shiftLeft = Mathf.Clamp(desiredShiftLeft, 0f, maxShiftLeft);
+
+            float shiftedBoxRightEdge = (boxBaseCenterX - shiftLeft) + boxW * 0.5f;
+            choiceLeftX = Mathf.Max(choiceLeftX, shiftedBoxRightEdge + choiceSideGap);
+            choiceLeftX = Mathf.Min(choiceLeftX, choiceRightEdge - uniformW);
+
+            float bottomLimit = -parentHalfH + choiceBottomMargin;
+            float topLimit = parentHalfH - choiceBottomMargin;
+            float targetCenterY = boxBaseCenterY;
+            if (targetCenterY - stackH * 0.5f < bottomLimit) targetCenterY = bottomLimit + stackH * 0.5f;
+            if (targetCenterY + stackH * 0.5f > topLimit) targetCenterY = topLimit - stackH * 0.5f;
+
+            containerRt.anchoredPosition = new Vector2(
+                choiceLeftX + uniformW * containerRt.pivot.x,
+                targetCenterY + (containerRt.pivot.y - 0.5f) * stackH);
+
+            SetBoxShiftTarget(-shiftLeft, false);
+            BeginChoiceRevealAnimations(choices);
+        }
+        else if (containerRt != null && choiceContainerFixedAnchorX)
+        {
+            Vector2 cPos = containerRt.anchoredPosition;
+            cPos.x = choiceContainerRightEdgeX - uniformW * (1f - containerRt.pivot.x);
+            containerRt.anchoredPosition = cPos;
+        }
+    }
+
+    private void ClearChoiceRevealAnimations()
+    {
+        choiceRevealItems.Clear();
+        choiceRevealElapsed = 0f;
+        choiceRevealActive = false;
+    }
+
+    private void BeginChoiceRevealAnimations(List<(RectTransform rect, TMP_Text label)> choices)
+    {
+        ClearChoiceRevealAnimations();
+        if (choices == null || choices.Count == 0) return;
+        if (choiceRevealDuration <= 0.001f && choiceSlideInDistance <= 0.01f) return;
+
+        for (int i = 0; i < choices.Count; i++)
+        {
+            RectTransform rt = choices[i].rect;
+            if (rt == null) continue;
+
+            Graphic[] graphics = rt.GetComponentsInChildren<Graphic>(true);
+            float[] alphas = new float[graphics.Length];
+            for (int j = 0; j < graphics.Length; j++)
+            {
+                if (graphics[j] == null) continue;
+                Color c = graphics[j].color;
+                alphas[j] = c.a;
+                c.a = 0f;
+                graphics[j].color = c;
+            }
+
+            Vector2 targetPos = rt.anchoredPosition;
+            rt.anchoredPosition = targetPos + new Vector2(choiceSlideInDistance, 0f);
+
+            choiceRevealItems.Add(new ChoiceRevealItem
+            {
+                rect = rt,
+                targetPos = targetPos,
+                graphics = graphics,
+                baseAlphas = alphas,
+                delay = i * choiceStaggerDelay
+            });
+        }
+
+        choiceRevealActive = choiceRevealItems.Count > 0;
+    }
+
+    private void UpdateChoiceReveal(float dt)
+    {
+        if (!choiceRevealActive || choiceRevealItems.Count == 0) return;
+
+        choiceRevealElapsed += dt;
+        float invDur = 1f / Mathf.Max(0.001f, choiceRevealDuration);
+        bool allDone = true;
+
+        for (int i = 0; i < choiceRevealItems.Count; i++)
+        {
+            ChoiceRevealItem item = choiceRevealItems[i];
+            if (item.rect == null) continue;
+
+            float localT = Mathf.Clamp01((choiceRevealElapsed - item.delay) * invDur);
+            if (localT < 1f) allDone = false;
+
+            float ease = 1f - Mathf.Pow(1f - localT, 3f);
+            item.rect.anchoredPosition = item.targetPos + new Vector2(Mathf.Lerp(choiceSlideInDistance, 0f, ease), 0f);
+
+            if (item.graphics != null)
+            {
+                for (int j = 0; j < item.graphics.Length; j++)
+                {
+                    Graphic g = item.graphics[j];
+                    if (g == null) continue;
+                    Color c = g.color;
+                    c.a = item.baseAlphas[j] * ease;
+                    g.color = c;
+                }
+            }
+        }
+
+        if (allDone)
+        {
+            ClearChoiceRevealAnimations();
         }
     }
 
