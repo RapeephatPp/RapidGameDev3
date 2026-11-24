@@ -96,6 +96,12 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
     [SerializeField] private float reactionBarkDuration = 1.35f;
     [SerializeField] private float reactionBarkFloatHeight = 0.45f;
 
+    [Header("Greeting Dialogue")]
+    [Tooltip("ให้พ่อค้าพูดทักทาย (สุ่ม ไม่ซ้ำครั้งก่อน) ในหน้าต่างไดอาล็อก ก่อนเปิดหน้าร้าน")]
+    [SerializeField] private bool playGreetingDialogue = true;
+    [Tooltip("รอกล้องซูมแป๊บนึงก่อนขึ้นบทพูด (วินาที)")]
+    [SerializeField] private float greetingDelay = 0.15f;
+
     [Header("Floating Text Content")]
     [SerializeField] private string mainTextString = "TALK";
     [SerializeField] private string subTextString = "Merchant";
@@ -313,6 +319,7 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
     private void HandleInteractionInput()
     {
         if (isTransitioning || PauseMenu.GameIsPaused) return;
+        if (DialogueSequen.IsDialogueOpen) return; // E ที่กดปิดไดอาล็อกอื่น ไม่ให้ไหลมาเปิดร้าน
 
         bool interactPressed = (interactAction != null && interactAction.action != null && interactAction.action.WasPressedThisFrame())
             || UIInput.KeyPressed(interactKey);
@@ -374,6 +381,14 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         {
             Transform targetFocus = (focusTargetAnchor != null) ? focusTargetAnchor : transform;
             CameraFollow2D.Instance.FocusOn(targetFocus, zoomOrthoSize, zoomSmoothTime);
+        }
+
+        // 2.5 Greeting line (สุ่ม ไม่ซ้ำครั้งก่อน) ในหน้าต่างไดอาล็อก แล้วค่อยเปิดเสื้อโค้ต
+        if (playGreetingDialogue && DialogueSequen.Instance != null)
+        {
+            if (greetingDelay > 0f) yield return new WaitForSeconds(greetingDelay);
+            yield return DialogueSequen.Instance.PlayAndWait(MerchantDialogue.BuildRandomGreeting());
+            yield return null; // กันปุ่มที่กดปิดไดอาล็อกไหลไปปิดร้านทันที
         }
 
         // 3. Play OpenCoat animation on Merchant

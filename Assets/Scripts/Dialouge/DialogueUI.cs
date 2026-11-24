@@ -385,8 +385,8 @@ public class DialogueUI : MonoBehaviour
     {
         if (mode != Mode.Conversation || currentNode == null) return;
 
-        // ไม่มีตัวเลือกถัดไป = จบบทสนทนา → ขึ้นคำใบ้ให้กด E ปิด
-        if (currentNode.IsEnd)
+        // ไม่มีตัวเลือก (จบบทสนทนา หรือมีหน้าถัดไป) → ขึ้นคำใบ้ให้กด E ไปต่อ
+        if (currentNode.choices.Count == 0)
         {
             SetBoxShiftTarget(0f, false);
             SetHint(continueHint);
@@ -429,6 +429,7 @@ public class DialogueUI : MonoBehaviour
         }
     }
 
+    /// <summary>index = -1 คือไปหน้าถัดไป (autoNext)</summary>
     private void Choose(int index)
     {
         if (IsTyping || mode != Mode.Conversation) return;
@@ -494,9 +495,13 @@ public class DialogueUI : MonoBehaviour
             return;
         }
 
-        if (currentNode.IsEnd)
+        if (currentNode.choices.Count == 0)
         {
-            if (advance) Close();
+            if (advance)
+            {
+                if (currentNode.HasAutoNext) Choose(-1); // ไปหน้าถัดไป
+                else Close();                            // จบบทสนทนา
+            }
             return;
         }
 

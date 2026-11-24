@@ -21,28 +21,37 @@ dlg.hint.choose,[1-{0}] Choose,[1-{0}] เลือก
 dlg.hint.skip_tutorial,[TAB] Skip Tutorial,[TAB] ข้ามบทสอน
 dlg.hint.grab_replacement,[E] Grab replacement drink [TAB] Skip,[E] หยิบแก้วใหม่ [TAB] ข้าม
 dlg.hint.wait_next_patron,Wait for next patron... [TAB] Skip,รอลูกค้าคนต่อไป... [TAB] ข้าม
-dlg.tut.grab_drink,"Fresh off the tap. Grab it, nice and steady! [E]",เพิ่งรินเสร็จหมาดๆ หยิบไปเลย ค่อยๆ นะ! [E]
+dlg.tut.grab_drink,"Fresh off the tap. Grab it, nice and steady! [E]",ได้แล้ว เอาไปเสิร์ฟได้เลย! [E]
 dlg.tut.grab_drink_hint,[TAB] Skip Tutorial,[TAB] ข้ามบทสอน
-dlg.tut.serve,A customer! Serve 'em before they lose patience! [E],ลูกค้ามาแล้ว! รีบเสิร์ฟก่อนเขาหมดความอดทน! [E]
-dlg.tut.serve_hint,"No running, broken glass comes out of our pay! [TAB] Skip",ห้ามวิ่งนะ แก้วแตกหักจากค่าแรงเรา! [TAB] ข้าม
-dlg.tut.praise,"Not a drop spilled. Not bad, Sadie!",ไม่หกสักหยด ไม่เลวเลย เซดี้!
-dlg.tut.ready,"Now go flip the sign and open up, boss!",ไปพลิกป้ายเปิดร้านได้เลย บอส!
-dlg.common.ready,"That's the spirit! Go flip the sign on the door when you're ready. Let's hope for a full house today, boss.",นั่นแหละที่อยากได้ยิน! พร้อมเมื่อไหร่ก็ไปพลิกป้ายที่ประตูได้เลย ขอให้วันนี้ลูกค้าเต็มร้านนะ บอส
+dlg.tut.serve,A customer's here! Go serve 'em before they run out of patience! [E],ลูกค้ามาแล้ว! ไปเสิร์ฟก่อนเขาหมดความอดทนนะ! [E]
+dlg.tut.serve_hint,"Watch your step. If a glass breaks, it comes out of our pockets! [TAB] Skip",เดินระวังด้วยล่ะ ถ้าแก้วแตกมันก็เข้าเนื้อพวกเรานะ [TAB] ข้าม
+dlg.tut.praise,"Ooh, not a drop spilled! Great job, Sadie!",โอ้ ไม่หกเลย เจ๋งมากซาดี้จัง!
+dlg.tut.ready,"Go ring the bell and open up, boss!",ไปกดกริ่งเปิดร้านได้เลยคุณหัวหน้า!
+dlg.common.ready,"That's what I wanted to hear! Ring the bell over there when you're ready, and let's get to work, boss!",นั่นแหละที่อยากได้ยิน พร้อมแล้วก็กดกริ่งข้างๆ ได้เลยมาเริ่มงานกันเถอะ คุณหัวหน้า!
 dlg.common.choice_open,Let's open up.,เปิดร้านกันเถอะ
-dlg.day1.greeting,"Ready for our first day, Sadie? Rent is due at the end of the month, so we need to get to work.",พร้อมสำหรับวันแรกของเราหรือยัง เซดี้? ค่าเช่าต้องจ่ายสิ้นเดือนนี้ งั้นเริ่มงานกันเถอะ
+dlg.day1.greeting,"Excited for our first day, Sadie? We finally have a saloon of our very own!",เปิดร้านวันแรกตื่นเต้นรึเปล่า ซาดี้? ในที่สุดพวกเราก็มีร้านของตัวเองสักที
+dlg.day1.greeting2,"Sure, we've still got rent to pay, but hey. Anything you want to ask?",ถึงจะต้องจ่ายค่าเช่าหน่อยก็เถอะนะ มีอะไรสงสัยรึเปล่า?
 dlg.day1.choice_ask,"Remind me how this works again, Bartender.",เตือนความจำหน่อยสิว่าต้องทำยังไงบ้าง บาร์เทนเดอร์
 dlg.day1.choice_skip,I've got this. No need to worry. Let's open the saloon!,ฉันจัดการได้ ไม่ต้องห่วง เปิดร้านกันเลย!
 dlg.day1.choice_open,Let's open the saloon!,เปิดร้านกันเลย!
-dlg.day1.tut1,"Sure thing. Customers will sit at the tables. You go take their orders, come back to the bar to get the drinks from me, and serve them.",ได้เลย ลูกค้าจะมานั่งที่โต๊ะ เธอไปรับออร์เดอร์ กลับมาเอาเครื่องดื่มจากผมที่บาร์ แล้วเอาไปเสิร์ฟ
-dlg.day1.choice_more,"Take orders, serve drinks... Anything else I should look out for?",รับออร์เดอร์ เสิร์ฟเครื่องดื่ม... มีอะไรต้องระวังอีกไหม?
-dlg.day1.tut2,"Time is everything. If you keep them waiting too long, they'll get mad and storm out. No customers means no money... and no money means no saloon.",เวลาคือทุกอย่าง ถ้าปล่อยให้ลูกค้ารอนานเกินไป เขาจะโมโหแล้วเดินออกไป ไม่มีลูกค้าก็ไม่มีเงิน... ไม่มีเงินก็ไม่มีซาลูน
-dlg.day1.choice_gotit,Got it. I won't let a single customer slip away!,เข้าใจแล้ว จะไม่ปล่อยให้ลูกค้าหลุดมือแม้แต่คนเดียว!
-dlg.day1.tut3,"Talk is cheap. Let's do a practice round. I'll pour you one, show me how it's done.",พูดไปก็เท่านั้น มาซ้อมกันสักรอบ เดี๋ยวผมรินให้แก้วนึง โชว์ฝีมือหน่อย
-dlg.day2.greeting,"Morning, Sadie. Day two. Yesterday wasn't half bad, but the rent won't pay itself.",อรุณสวัสดิ์ เซดี้ วันที่สองแล้ว เมื่อวานถือว่าไม่เลว แต่ค่าเช่าไม่จ่ายตัวเองหรอกนะ
-dlg.day2.choice_rent,How are we doing on rent?,ค่าเช่าเราไปถึงไหนแล้ว?
-dlg.day2.rent,"Getting there. Every tip counts, so keep 'em happy and keep 'em quick.",ใกล้แล้ว ทิปทุกเหรียญมีค่า ทำให้ลูกค้าแฮปปี้ แล้วก็เสิร์ฟให้ไว
-dlg.day2.choice_ok,Got it.,รับทราบ
-dlg.day2.choice_work,Let's get to work.,ลุยงานกันเถอะ
+dlg.day1.tut1,"Sure thing. Customers sit at the tables, and I'll make whatever they order. You just carry it from the bar and serve it to them. Easy, right?",ได้เลย ลูกค้าจะมานั่งที่โต๊ะ ฉันจะทำตามออเดอร์ที่ลูกค้าสั่ง เธอก็ยกเมนูจากบาร์นี้ไปเสิร์ฟให้ลูกค้า ง่ายใช่ไหมล่ะ!
+dlg.day1.choice_more,Okay... anything else I should watch out for?,โอเค... มีอะไรต้องระวังอีกไหม?
+dlg.day1.tut2,"Hmm, let's see... Try to be quick. Folks around here aren't exactly patient, and you know it.",นั่นสินะ รีบทำเวลาหน่อยก็ดี คนแถวนี้เขาไม่ค่อยมีความอดทนกันเท่าไหร่.. ก็รู้ๆกันอยู่
+dlg.day1.choice_gotit,Got it. I'll try to serve them before they run out of patience.,เข้าใจแล้ว จะพยายามเสิร์ฟก่อนที่ลูกค้าจะหมดความอดทนนะ
+dlg.day1.tut3,"Seeing is believing. Let's do a practice round. I'll pour you one, now go serve it, boss!",สองปากว่าไม่เท่าตาเห็นนะ มาซ้อมกันสักรอบ เดี๋ยวฉันรินให้แก้วนึงเอาไปเสิร์ฟหน่อยสิบอส!
+dlg.day2.l1,"Morning, Sadie, it's day two! You ran the place great yesterday.",อรุณสวัสดิ์เช้าวันที่สองจ้ะซาดี้! เมื่อวานเธอคุมร้านได้ดีมากเลยนะ
+dlg.day2.l2,"Morning! You had a long day too, huh?",อรุณสวัสดิ์ เธอเองก็เหนื่อยหน่อยนะ
+dlg.day2.l3,"That was nothing... But truth be told, I've got a nagging feeling this place isn't all that safe right now.",แค่นี้สบายมาก... แต่พูดก็พูดเถอะ ฉันชักจะตะหงิดๆว่าร้านเราตอนนี้มันไม่ค่อยปลอดภัยเท่าไหร่
+dlg.day2.l4,"I mean, you know how it is. This is cowboy country. You oughta carry something to protect yourself.",แบบว่าเธอก็รู้ นี่มันยุคคาวบอยนี่ เธอควรจะมีอะไรติดตัวไว้ป้องกันตัวสักหน่อย
+dlg.day2.l5,Totally agree... but where would I even find something like that at a time like this?,เห็นด้วยเลย... แต่จะไปหาของพวกนั้นจากไหนในเวลาแบบนี้ล่ะ?
+dlg.day2.l6,"Don't worry. See that guy by the door? I've seen him hanging around the saloon since yesterday, so I went over and said hi.",ไม่ต้องห่วง เห็นคนที่ยืนอยู่หน้าประตูตรงนั้นไหม? ฉันเห็นเขามามองร้านตั้งแต่เมื่อวานก็เลยลองไปทักดู
+dlg.day2.l7,He's a traveling merchant with a bag full of interesting stuff. Go have a look. He won't mind if you're just browsing.,เขาเป็นพ่อค้าเร่น่ะ ของน่าสนใจเต็มกระเป๋าเลย ลองไปเลือกดูสิ แค่ไปดูเฉยๆเขาคงไม่ว่าหรอก
+dlg.day2.again1,"Before you got here, I bought a few things from him myself.",ก่อนเธอจะมา ฉันเองก็อุดหนุนเขาไปหลายชิ้นเหมือนกันนะ
+dlg.day2.again2,"He'll be stopping by every day from now on, and his stock changes every day too.",จากนี้เขาจะแวะมาทุกวันเลย แถมสินค้าแต่ละวันก็เปลี่ยนไปเรื่อยๆ ด้วย
+dlg.day2.again3,"All set? If you're ready, let's open the saloon!",เตรียมตัวเสร็จหรือยัง? ถ้าพร้อมแล้ว Let's open the Saloon!
+dlg.merchant.greet.welcome,"Welcome, stranger.","Welcome, stranger..."
+dlg.merchant.greet.buyin,What're ya buyin'?,What're ya buyin'?
+dlg.merchant.greet.coat,Everything's for sale... except the coat.,Everything's for sale... except the coat...
 dlg.day3.greeting,Word's getting around town about our little saloon. Expect bigger crowds today.,ข่าวเรื่องซาลูนเล็กๆ ของเราเริ่มลือไปทั่วเมืองแล้ว วันนี้คนน่าจะเยอะขึ้น
 dlg.day3.choice_ask,Bigger crowds? Anything I should know?,คนเยอะขึ้น? มีอะไรที่ฉันควรรู้ไหม?
 dlg.day3.groups,Big groups like to order a whole pyramid tower of drinks. You'll need a three-slot tray to carry one.,พวกที่มากันเป็นกลุ่มใหญ่ชอบสั่งเครื่องดื่มเป็นทาวเวอร์พีระมิด ต้องมีถาดสามช่องถึงจะถือไหว
@@ -50,7 +59,7 @@ dlg.day3.choice_noted,I'll keep that in mind.,จะจำไว้
 dlg.day3.choice_bring,Bring 'em on!,มาเลย!
 dlg.daily.gun.line,"Keep that iron holstered today, will ya? Every stray bullet means another fine from the Sheriff.",วันนี้เก็บปืนไว้ในซองด้วยนะ กระสุนหลงทุกนัดคือค่าปรับจากนายอำเภออีกก้อน
 dlg.daily.gun.choice,No promises.,ไม่สัญญานะ
-dlg.daily.gun.reply,"...I mean it, Sadie.",...ผมพูดจริงนะ เซดี้
+dlg.daily.gun.reply,"...I mean it, Sadie.",...ฉันพูดจริงนะ เซดี้
 dlg.daily.dollar.line,"Another day, another dollar. Or a few, if we're lucky.",อีกวัน อีกหนึ่งดอลลาร์ หรือหลายดอลลาร์ ถ้าโชคเข้าข้าง
 dlg.daily.dollar.choice_ask,Why do you always wear that hat and mustache?,ทำไมนายต้องใส่หมวกกับหนวดนั่นตลอดเลยล่ะ?
 dlg.daily.dollar.disguise,A bartender without a mustache is just a fella pouring water. Quit asking and go open up.,บาร์เทนเดอร์ไม่มีหนวดก็แค่ผู้ชายรินน้ำเปล่าคนนึง เลิกถามได้แล้ว ไปเปิดร้านเถอะ
@@ -65,10 +74,3 @@ dlg.mischief.cupthrown.1,P-please stop launching drinks into the wall... my hear
 dlg.mischief.cupthrown.2,I-is this a game to you?! We're going to go broke...!,น-นี่คิดว่าเป็นเกมเหรอ?! เราจะถังแตกกันหมดแล้ว...!
 dlg.mischief.customershot.0,A-a gun?! W-why would you shoot a paying customer...?!,ป-ปืน?! จ-จะยิงลูกค้าที่จ่ายเงินทำไม...?!
 dlg.mischief.customershot.1,T-they're running away! The Sheriff's gonna fine us into oblivion...!,ล-ลูกค้าหนีหมดแล้ว! นายอำเภอปรับเราจนหมดตัวแน่...!
-dlg.mischief.customershot.2,M-murderer! I-I mean... please put the safety on! Please!!,ฆ-ฆาตกร! ม-หมายถึง... ล็อกเซฟตี้ทีเถอะ! ขอร้อง!!
-dlg.mischief.bartendershot.0,OWW! W-why are you aiming at ME?! I-I'm on your team...!,โอ๊ย! ท-ทำไมเล็งมาที่ฉันล่ะ?! ฉ-ฉันอยู่ฝั่งเดียวกันนะ...!
-dlg.mischief.bartendershot.1,"P-please don't shoot! I just work here... I-I'll pour faster, I promise!",อ-อย่ายิงเลย! ฉันแค่ทำงานที่นี่... จ-จะรินให้เร็วขึ้น สัญญา!
-dlg.mischief.bartendershot.2,H-help! My own coworker is a bloodthirsty lunatic...!!,ช-ช่วยด้วย! เพื่อนร่วมงานฉันเป็นบ้ากระหายเลือด...!!
-dlg.mischief.wildgunfire.0,H-hieee! Watch where you point that thing...!,ฮ-ฮิเอ้! ระวังหน่อยว่าเล็งไปทางไหน...!
-dlg.mischief.wildgunfire.1,The ceiling isn't an outlaw! P-please stop wasting ammo...!,เพดานไม่ใช่โจรนะ! พ-พอเถอะ อย่าเปลืองกระสุน...!
-dlg.mischief.wildgunfire.2,My ears are ringing... y-you're terrifying everyone...!,หูอื้อไปหมดแล้ว... ท-ทำทุกคนกลัวกันหมดแล้วนะ...!

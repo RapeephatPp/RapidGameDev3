@@ -28,6 +28,14 @@ public class DialogueSequen : MonoBehaviour
     [Tooltip("ติ๊ก = คุยซ้ำได้กี่ครั้งก็ได้จนกว่าจะเปิดร้าน / ไม่ติ๊ก = คุยได้วันละครั้ง")]
     [SerializeField] private bool allowRepeatTalk = true;
 
+    [Header("Portraits (ไม่บังคับ)")]
+    [Tooltip("รูปบาร์เทนเดอร์ในหน้าต่างไดอาล็อก")]
+    [SerializeField] private Sprite bartenderPortrait;
+    [Tooltip("รูปซาดี้ ตอนซาดี้เป็นคนพูด")]
+    [SerializeField] private Sprite sadiePortrait;
+    [Tooltip("รูปพ่อค้าเร่ ตอนพ่อค้าเป็นคนพูด")]
+    [SerializeField] private Sprite merchantPortrait;
+
     public DialogueTree tree;
     public DialogueNode currentNode;
 
@@ -42,6 +50,7 @@ public class DialogueSequen : MonoBehaviour
     private Action onFinished;
 
     private bool talkedToday = false;
+    private int talkCountToday = 0; // วันนี้คุยประจำวันไปกี่รอบแล้ว (ใช้เลือกบท "คุยซ้ำ")
     private bool shiftStartedToday = false;
     private bool talkPromptActive = false;
 
@@ -55,6 +64,10 @@ public class DialogueSequen : MonoBehaviour
         Instance = this;
 
         if (dialogueUI == null) dialogueUI = FindAnyObjectByType<DialogueUI>(FindObjectsInactive.Include);
+
+        BartenderDialogues.BartenderPortrait = bartenderPortrait;
+        BartenderDialogues.SadiePortrait = sadiePortrait;
+        MerchantDialogue.Portrait = merchantPortrait;
     }
 
     private void OnEnable()
@@ -75,6 +88,7 @@ public class DialogueSequen : MonoBehaviour
     private void HandleDayStarted(int day)
     {
         talkedToday = false;
+        talkCountToday = 0;
         shiftStartedToday = false;
     }
 
@@ -148,7 +162,8 @@ public class DialogueSequen : MonoBehaviour
 
         int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
-        StartDialogue(BartenderDialogues.BuildForDay(day));
+        StartDialogue(BartenderDialogues.BuildForDay(day, talkCountToday));
+        talkCountToday++;
     }
 
     // ===================== API ให้ Tutorial ใช้ =====================
@@ -163,6 +178,13 @@ public class DialogueSequen : MonoBehaviour
     public IEnumerator PlayReadyToOpenAndWait()
     {
         StartDialogue(new DialogueTree(BartenderDialogues.ReadyToOpen()));
+        while (isRunning) yield return null;
+    }
+
+    /// <summary>เล่นบทสนทนาใดๆ แล้วรอจนปิด (ใช้กับพ่อค้า หรือ NPC อื่น)</summary>
+    public IEnumerator PlayAndWait(DialogueTree conversation)
+    {
+        StartDialogue(conversation);
         while (isRunning) yield return null;
     }
 
@@ -211,9 +233,17 @@ public class DialogueSequen : MonoBehaviour
         dialogueUI.ShowNode(node, SelectChoice, EndDialogue);
     }
 
+    /// <summary>index = -1 แปลว่ากดไปหน้าถัดไป (Node ที่ไม่มีตัวเลือกแต่มี autoNext)</summary>
     public void SelectChoice(int index)
     {
         if (!isRunning || currentNode == null) return;
+
+        if (index == -1)
+        {
+            if (currentNode.HasAutoNext) GoTo(currentNode.autoNext);
+            return;
+        }
+
         if (index < 0 || index >= currentNode.choices.Count) return;
 
         DialogueChoice choice = currentNode.choices[index];

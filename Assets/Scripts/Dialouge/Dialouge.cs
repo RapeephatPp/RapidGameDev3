@@ -70,7 +70,11 @@ public class DialogueNode
     /// <summary>รันทุกครั้งที่เข้า Node นี้ (เช่น เปลี่ยนท่าทาง Bartender)</summary>
     public Action onEnter;
 
-    public bool IsEnd => choices.Count == 0;
+    /// <summary>หน้าถัดไปแบบไม่มีตัวเลือก (กด E/Space ไปต่อ) — ใช้แบ่งประโยคยาวเป็นหลายหน้า</summary>
+    public DialogueNode autoNext;
+
+    public bool HasAutoNext => choices.Count == 0 && autoNext != null;
+    public bool IsEnd => choices.Count == 0 && autoNext == null;
     public string Text => text.Resolve();
     public string Speaker => speaker.Resolve();
 
@@ -78,6 +82,13 @@ public class DialogueNode
     {
         this.text = text;
         this.speaker = speaker;
+    }
+
+    /// <summary>ต่อหน้าถัดไปแบบไม่มีตัวเลือก คืนค่า next เพื่อเขียนต่อกันเป็นสายได้</summary>
+    public DialogueNode Then(DialogueNode next)
+    {
+        autoNext = next;
+        return next;
     }
 
     public DialogueNode AddNext(DialogueNode next, LocText choiceText, Action onSelected = null)
