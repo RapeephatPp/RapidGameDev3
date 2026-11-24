@@ -2047,6 +2047,7 @@ GameObject:
   - component: {fileID: 1244939037}
   - component: {fileID: 1244939036}
   - component: {fileID: 1244939035}
+  - component: {fileID: 1244939038}
   m_Layer: 0
   m_Name: AudioManager
   m_TagString: Untagged
@@ -2073,84 +2074,126 @@ MonoBehaviour:
     sound: 10
     cooldown: 0.4
     delay: 0
+    muted: 0
   - nameContains: SaloonShopPanel
     trigger: 3
     action: 1
     sound: 33
     cooldown: 0.5
     delay: 0
+    muted: 0
   - nameContains: SaloonShopPanel
     trigger: 3
     action: 0
     sound: 22
     cooldown: 0.5
     delay: 0
+    muted: 0
   - nameContains: GameOver
     trigger: 2
     action: 2
     sound: 33
     cooldown: 0.5
     delay: 0
+    muted: 1
   - nameContains: GameOver
     trigger: 2
     action: 0
     sound: 26
     cooldown: 0.5
     delay: 0
+    muted: 1
   - nameContains: DaySummaryPanel
     trigger: 2
     action: 0
-    sound: 24
+    sound: 25
     cooldown: 0.5
     delay: 0
+    muted: 0
   - nameContains: liquid
     trigger: 0
     action: 0
     sound: 4
     cooldown: 0.5
     delay: 0
+    muted: 0
   - nameContains: fallingcup_glass
     trigger: 1
     action: 0
     sound: 3
     cooldown: 0.1
     delay: 0
+    muted: 0
   - nameContains: fallingcup_wood
     trigger: 1
     action: 0
     sound: 39
     cooldown: 0.1
     delay: 0
+    muted: 0
   - nameContains: fallingcup_ceramic
     trigger: 1
     action: 0
     sound: 40
     cooldown: 0.1
     delay: 0
+    muted: 0
   - nameContains: fallingcup_odd
     trigger: 1
     action: 0
     sound: 48
     cooldown: 0.1
     delay: 0
+    muted: 0
   - nameContains: PauseMenuPanel
     trigger: 3
     action: 0
     sound: 50
     cooldown: 0.1
     delay: 0
+    muted: 0
   - nameContains: SaloonShopPanel
     trigger: 2
     action: 0
     sound: 45
     cooldown: 0.5
     delay: 0
+    muted: 0
   - nameContains: PauseMenuPanel
     trigger: 2
     action: 0
     sound: 49
     cooldown: 0.5
     delay: 0
+    muted: 0
+  - nameContains: Stamp
+    trigger: 2
+    action: 0
+    sound: 51
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: LoseScenePanel
+    trigger: 2
+    action: 2
+    sound: 52
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: LoseScenePanel
+    trigger: 2
+    action: 0
+    sound: 26
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: SaveGameIcon
+    trigger: 2
+    action: 0
+    sound: 56
+    cooldown: 0.3
+    delay: 0
+    muted: 0
   scanInterval: 0.25
   logChanges: 0
   keyRules:
@@ -2167,7 +2210,7 @@ MonoBehaviour:
   - key: R
     sound: 45
     onlyWhileActive: SaloonShopPanel|DaySummaryPanel
-    errorIfTextContains: 
+    errorIfTextContains: NOT ENOUGH CASH! ($20 REQUIRED)
     unlessActive: 
   - key: Alpha1
     sound: 46
@@ -2202,7 +2245,7 @@ MonoBehaviour:
   strideLength: 1
   horizontalOnly: 1
   maxVerticalSpeed: 1
-  jumpSound: 1
+  jumpSound: 0
   jumpKick: 3
   jumpMinSpeed: 2
   jumpCooldown: 0.2
@@ -2213,6 +2256,8 @@ MonoBehaviour:
   sceneMusic: 1
   menuSceneNames: menu|title|main
   menuMusic: 32
+  loseSceneNames: lose|gameover
+  loseSound: 26
 --- !u!114 &1244939036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2252,6 +2297,8 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: 0d42b7d481a961343a1579a3eb9ff963, type: 3}
+    - {fileID: 8300000, guid: 8d867654be012e340a38bd03cf668783, type: 3}
+    - {fileID: 8300000, guid: 0692cee40f332e146b1e50003bfa73ec, type: 3}
     volume: 0.35
     pitchVariance: 0.05
     minInterval: 0.2
@@ -2259,6 +2306,8 @@ MonoBehaviour:
     id: 3
     bus: 0
     clips:
+    - {fileID: 8300000, guid: c9fd1840018634340ae1e9172a8f0497, type: 3}
+    - {fileID: 8300000, guid: f4d811e337a88754a9f065040c7b0698, type: 3}
     - {fileID: 8300000, guid: 2ba3328bd655c7d4aa8e15e791083e50, type: 3}
     volume: 1
     pitchVariance: 0.03
@@ -2315,7 +2364,7 @@ MonoBehaviour:
     id: 10
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 1ebec6840b5909a4885b151f499f52fe, type: 3}
+    - {fileID: 8300000, guid: bb37cd798abf98941ab5d5c44f012222, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0.1
@@ -2427,7 +2476,7 @@ MonoBehaviour:
     id: 24
     bus: 0
     clips:
-    - {fileID: 8300000, guid: a90b675e48dc84640a109acdba74d0c2, type: 3}
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
     volume: 0.9
     pitchVariance: 0
     minInterval: 0
@@ -2435,7 +2484,7 @@ MonoBehaviour:
     id: 25
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 2c5d67851a81f2449a0b901f7eadf790, type: 3}
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
     volume: 0.9
     pitchVariance: 0
     minInterval: 0
@@ -2494,6 +2543,7 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
+    - {fileID: 8300000, guid: 0aa019056e138cd45906089871019a40, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0
@@ -2502,7 +2552,6 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
-    - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0
@@ -2511,7 +2560,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: ba46c722584d5bc4e9a2701211c25815, type: 3}
-    volume: 0.5
+    volume: 0.134
     pitchVariance: 0
     minInterval: 0
   - name: AmbWind
@@ -2519,7 +2568,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: 0c42ca74ca0c9504bb2431f9bdcfd462, type: 3}
-    volume: 0.35
+    volume: 0.966
     pitchVariance: 0
     minInterval: 0
   - name: Jump
@@ -2620,7 +2669,7 @@ MonoBehaviour:
     id: 45
     bus: 1
     clips:
-    - {fileID: 8300000, guid: 9e0c9b9b712134d4bab70ff0802db84a, type: 3}
+    - {fileID: 8300000, guid: 9ce123c6cc7dc654ca05a44e5827ac9a, type: 3}
     volume: 0.8
     pitchVariance: 0.03
     minInterval: 0
@@ -2628,7 +2677,7 @@ MonoBehaviour:
     id: 46
     bus: 1
     clips:
-    - {fileID: 8300000, guid: 0253e5c0e15575c42b34ba9659128c00, type: 3}
+    - {fileID: 8300000, guid: b660cc780bcd8c44594f7a420f7fe3ca, type: 3}
     volume: 0.8
     pitchVariance: 0
     minInterval: 0
@@ -2640,6 +2689,54 @@ MonoBehaviour:
     volume: 0.8
     pitchVariance: 0.03
     minInterval: 0
+  - name: Stamp
+    id: 51
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 16e15b69f881d884f85f254b2792443b, type: 3}
+    volume: 1
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: MusicGame
+    id: 52
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    volume: 0.6
+    pitchVariance: 0
+    minInterval: 0
+  - name: Win2
+    id: 53
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
+    volume: 0.9
+    pitchVariance: 0
+    minInterval: 0
+  - name: NpcHit
+    id: 54
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: 75681d85eb8e16b4f9138a17bdce0d03, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0.05
+  - name: TextBlip
+    id: 55
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 3f162cf7ffec99244b3b9f128485be08, type: 3}
+    volume: 0.25
+    pitchVariance: 0.05
+    minInterval: 0.03
+  - name: SaveGame
+    id: 56
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: e2aa3106b863f8747817f669d5495055, type: 3}
+    volume: 0.75
+    pitchVariance: 0
+    minInterval: 0.2
   sfxVoices: 48
   musicFade: 0.6
 --- !u!4 &1244939037
@@ -2657,6 +2754,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1244939038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1244939034}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9f0a005526518f488325670b287a74a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TextBlipWatcher
+  watchNameContains: MainText|SubText|DialogueText|FloatingTutorialText|BartenderFloatingTutorialText|Text
+    (TMP)
+  lettersPerBlip: 2
+  idleTime: 0.4
+  refreshInterval: 0.5
+  logTexts: 0
 --- !u!1 &1254535567
 GameObject:
   m_ObjectHideFlags: 0

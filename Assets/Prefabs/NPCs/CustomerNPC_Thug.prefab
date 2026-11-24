@@ -599,17 +599,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCAudioHelper
   punchSound: 43
-  deadSound: 27
-  drinkSound: 7
+  deadSound: 16
   angrySound: 13
   stunSound: 44
   sitSound: 12
-  shotSound: 16
+  playAngrySound: 0
+  playSitSound: 0
+  shotSound: 54
   stunStateNames: stagger|stun|dizzy|dazed
   stunDelay: 0.12
   ignoreFlinchWhileWaiting: 1
   debugStates: 0
-  stunAfterDefeatedDelay: 0.25
+  stunAfterDefeatedDelay: 0
   punchWindup: 0.35
   punchTotalCycle: 1.7
 --- !u!114 &6884050215042693725

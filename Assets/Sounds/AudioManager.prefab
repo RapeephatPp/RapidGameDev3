@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4681916442428370812}
   - component: {fileID: 8675940763581055623}
   - component: {fileID: 5003624073220001096}
+  - component: {fileID: 3823740192713759742}
   m_Layer: 0
   m_Name: AudioManager
   m_TagString: Untagged
@@ -138,7 +139,8 @@ MonoBehaviour:
   - name: DoorSwing
     id: 10
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: bb37cd798abf98941ab5d5c44f012222, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0.1
@@ -450,7 +452,8 @@ MonoBehaviour:
   - name: CardSelect
     id: 46
     bus: 1
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: b660cc780bcd8c44594f7a420f7fe3ca, type: 3}
     volume: 0.8
     pitchVariance: 0
     minInterval: 0
@@ -466,31 +469,50 @@ MonoBehaviour:
     id: 51
     bus: 0
     clips:
-    - {fileID: 8300000, guid: a1c70782067f18441b0e9f545263ce21, type: 3}
+    - {fileID: 8300000, guid: 16e15b69f881d884f85f254b2792443b, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
   - name: MusicGame
     id: 52
-    bus: 0
-    clips: []
-    volume: 1
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    volume: 0.6
     pitchVariance: 0
     minInterval: 0
   - name: Win2
     id: 53
     bus: 0
-    clips: []
-    volume: 1
+    clips:
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
+    volume: 0.9
     pitchVariance: 0
     minInterval: 0
   - name: NpcHit
     id: 54
     bus: 0
-    clips: []
-    volume: 1
+    clips:
+    - {fileID: 8300000, guid: 75681d85eb8e16b4f9138a17bdce0d03, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0.05
+  - name: TextBlip
+    id: 55
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 3f162cf7ffec99244b3b9f128485be08, type: 3}
+    volume: 0.25
+    pitchVariance: 0.05
+    minInterval: 0.03
+  - name: SaveGame
+    id: 56
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: e2aa3106b863f8747817f669d5495055, type: 3}
+    volume: 0.75
     pitchVariance: 0
-    minInterval: 0
+    minInterval: 0.2
   sfxVoices: 48
   musicFade: 0.6
 --- !u!114 &5003624073220001096
@@ -533,14 +555,14 @@ MonoBehaviour:
     sound: 33
     cooldown: 0.5
     delay: 0
-    muted: 0
+    muted: 1
   - nameContains: GameOver
     trigger: 2
     action: 0
     sound: 26
     cooldown: 0.5
     delay: 0
-    muted: 0
+    muted: 1
   - nameContains: DaySummaryPanel
     trigger: 2
     action: 0
@@ -611,8 +633,29 @@ MonoBehaviour:
     cooldown: 0.5
     delay: 0
     muted: 0
+  - nameContains: LoseScenePanel
+    trigger: 2
+    action: 2
+    sound: 52
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: LoseScenePanel
+    trigger: 2
+    action: 0
+    sound: 26
+    cooldown: 0.5
+    delay: 0
+    muted: 0
+  - nameContains: SaveGameIcon
+    trigger: 2
+    action: 0
+    sound: 56
+    cooldown: 0.3
+    delay: 0
+    muted: 0
   scanInterval: 0.25
-  logChanges: 1
+  logChanges: 0
   keyRules:
   - key: Return
     sound: 30
@@ -662,7 +705,7 @@ MonoBehaviour:
   strideLength: 1
   horizontalOnly: 1
   maxVerticalSpeed: 1
-  jumpSound: 1
+  jumpSound: 0
   jumpKick: 3
   jumpMinSpeed: 2
   jumpCooldown: 0.2
@@ -673,3 +716,23 @@ MonoBehaviour:
   sceneMusic: 1
   menuSceneNames: menu|title|main
   menuMusic: 32
+  loseSceneNames: lose|gameover
+  loseSound: 26
+--- !u!114 &3823740192713759742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2617123203283684702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9f0a005526518f488325670b287a74a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TextBlipWatcher
+  watchNameContains: MainText|SubText|DialogueText|FloatingTutorialText|BartenderFloatingTutorialText|Text
+    (TMP)
+  lettersPerBlip: 2
+  idleTime: 0.4
+  refreshInterval: 0.5
+  logTexts: 0
