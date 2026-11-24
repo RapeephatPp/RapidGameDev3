@@ -1,0 +1,41 @@
+# Graphify exclusions for Unity project
+graphify-out/
+raw/
+
+# Audio & Music (keep Assets/Sounds/script/*.cs)
+Assets/Sounds/music/
+Assets/Sounds/sfx/
+*.mp3
+*.wav
+
+# Sprites, Textures & Images
+Assets/Sprites/
+*.png
+*.psd
+*.aseprite
+
+# Unity Scene / Prefab / Asset / Shader / Font files (no AST extractor)
+*.meta
+*.unity
+*.prefab
+*.asset
+*.mat
+*.anim
+*.controller
+*.shader
+*.shadergraph
+*.ttf
+*.otf
+*.fbx
+
+# Third-party TextMesh Pro license & line-breaking tables
+Assets/TextMesh Pro/
+
+# Package manifests & Unity project boilerplate
+Packages/
+ProjectSettings/
+Assets/aseprite_debug.txt
+Assets/woodbg_info.txt
+
+# Duplicate rule mirror (.agents/rules/ is canonical)
+.gemini/
