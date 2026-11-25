@@ -161,6 +161,11 @@ public class DialogueUI : MonoBehaviour
     private float choiceRevealElapsed = 0f;
     private bool choiceRevealActive = false;
 
+    // Warmup state (prevents first-open GPU PSO + font atlas hitches in builds)
+    private bool isWarmingUpPanel = false;
+    private Vector3 panelSavedScale = Vector3.one;
+    private Coroutine warmupRoutine;
+
     private void Awake()
     {
         npcFont = LocalizationManager.CachedTMPFontState.Capture(npcText);
@@ -174,6 +179,11 @@ public class DialogueUI : MonoBehaviour
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
     }
 
+    private void Start()
+    {
+        warmupRoutine = StartCoroutine(WarmupDialogueResourcesRoutine());
+    }
+
     private void OnEnable()
     {
         LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
@@ -182,7 +192,70 @@ public class DialogueUI : MonoBehaviour
 
     private void OnDisable()
     {
+        RestoreWarmupPanelStateIfNeeded();
         LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void RestoreWarmupPanelStateIfNeeded()
+    {
+        if (!isWarmingUpPanel) return;
+        isWarmingUpPanel = false;
+        if (dialoguePanel != null)
+        {
+            dialoguePanel.transform.localScale = panelSavedScale;
+        }
+    }
+
+    private IEnumerator WarmupDialogueResourcesRoutine()
+    {
+        // 1-frame hidden render to compile parchment + TMP shaders before first dialogue
+        if (dialoguePanel != null && !dialoguePanel.activeSelf && mode == Mode.Hidden)
+        {
+            panelSavedScale = dialoguePanel.transform.localScale;
+            isWarmingUpPanel = true;
+            dialoguePanel.transform.localScale = new Vector3(0.0001f, 0.0001f, 1f);
+            dialoguePanel.SetActive(true);
+
+            yield return null;
+
+            if (isWarmingUpPanel)
+            {
+                dialoguePanel.transform.localScale = panelSavedScale;
+                isWarmingUpPanel = false;
+                if (mode == Mode.Hidden)
+                {
+                    dialoguePanel.SetActive(false);
+                }
+            }
+        }
+
+        LocalizationConfig cfg = LocalizationManager.Config;
+        if (npcFont.captured && npcFont.font != null)
+        {
+            bool npcIsThai = cfg != null && cfg.IsThaiCapableFont(npcFont.font);
+            yield return LocalizationManager.PrewarmFontIncremental(npcFont.font, npcIsThai, 24);
+        }
+
+        if (nameFont.captured && nameFont.font != null && nameFont.font != npcFont.font)
+        {
+            bool nameIsThai = cfg != null && cfg.IsThaiCapableFont(nameFont.font);
+            yield return LocalizationManager.PrewarmFontIncremental(nameFont.font, nameIsThai, 24);
+        }
+
+        TMP_FontAsset thaiFont = thaiFontOverride != null
+            ? thaiFontOverride
+            : (cfg != null ? cfg.ThaiFont : null);
+        if (thaiFont != null)
+        {
+            yield return LocalizationManager.PrewarmFontIncremental(thaiFont, true, 24);
+        }
+
+        if (cfg != null && cfg.ThaiMiniFont != null && cfg.ThaiMiniFont != thaiFont)
+        {
+            yield return LocalizationManager.PrewarmFontIncremental(cfg.ThaiMiniFont, true, 24);
+        }
+
+        warmupRoutine = null;
     }
 
     // ---------- Conversation mode ----------
@@ -222,6 +295,7 @@ public class DialogueUI : MonoBehaviour
 
     public void HideInstruction()
     {
+        RestoreWarmupPanelStateIfNeeded();
         if (mode != Mode.Instruction) return;
         StopTyping();
         ClearChoiceRevealAnimations();
@@ -235,6 +309,7 @@ public class DialogueUI : MonoBehaviour
 
     private void OpenPanel(string speaker, Sprite portrait)
     {
+        RestoreWarmupPanelStateIfNeeded();
         bool wasOpen = IsOpen;
         dialoguePanel.SetActive(true);
         shownFrame = Time.frameCount;
@@ -450,6 +525,7 @@ public class DialogueUI : MonoBehaviour
     /// <summary>ปิดบทสนทนา (Conversation mode)</summary>
     public void Close()
     {
+        RestoreWarmupPanelStateIfNeeded();
         StopTyping();
         HideFinishStamp();
         ClearChoices();

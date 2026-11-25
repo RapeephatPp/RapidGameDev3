@@ -156,33 +156,36 @@ Shader "Custom/UIDialogueParchment"
                 return floor(bite * _EdgeRoughness + 0.35);
             }
 
-            float PaperMask(float2 cell, float2 gridSize, float boilFrame, float btnSeed)
+            float4 ComputeShadowPad()
             {
+                if (_ShadowStrength <= 0.001)
+                {
+                    return float4(0.0, 0.0, 0.0, 0.0);
+                }
+
+                float2 shOff = floor(_ShadowOffset.xy + 0.5);
+                return clamp(
+                    float4(max(0.0, -shOff.x - 1.0), max(0.0, shOff.x - 1.0), max(0.0, -shOff.y - 1.0), max(0.0, shOff.y - 1.0)),
+                    0.0,
+                    6.0);
+            }
+
+            float PaperMaskEval(float2 cell, float2 gridSize, float boilFrame, float btnSeed, float4 pad, out float dx, out float dy)
+            {
+                dx = 0.0;
+                dy = 0.0;
                 if (cell.x < 0.0 || cell.y < 0.0 || cell.x >= gridSize.x || cell.y >= gridSize.y)
                 {
                     return 0.0;
                 }
 
-                float padLeft = 0.0;
-                float padRight = 0.0;
-                float padBottom = 0.0;
-                float padTop = 0.0;
-                if (_ShadowStrength > 0.001)
-                {
-                    float2 shOff = floor(_ShadowOffset.xy + 0.5);
-                    padLeft   = clamp(max(0.0, -shOff.x - 1.0), 0.0, 6.0);
-                    padRight  = clamp(max(0.0,  shOff.x - 1.0), 0.0, 6.0);
-                    padBottom = clamp(max(0.0, -shOff.y - 1.0), 0.0, 6.0);
-                    padTop    = clamp(max(0.0,  shOff.y - 1.0), 0.0, 6.0);
-                }
+                float leftIn   = 1.0 + pad.x + EdgeNibble(cell.y, 1.0, boilFrame, btnSeed);
+                float rightIn  = 1.0 + pad.y + EdgeNibble(cell.y, 2.0, boilFrame, btnSeed);
+                float bottomIn = 1.0 + pad.z + EdgeNibble(cell.x, 3.0, boilFrame, btnSeed);
+                float topIn    = 1.0 + pad.w + EdgeNibble(cell.x, 4.0, boilFrame, btnSeed);
 
-                float leftIn   = 1.0 + padLeft   + EdgeNibble(cell.y, 1.0, boilFrame, btnSeed);
-                float rightIn  = 1.0 + padRight  + EdgeNibble(cell.y, 2.0, boilFrame, btnSeed);
-                float bottomIn = 1.0 + padBottom + EdgeNibble(cell.x, 3.0, boilFrame, btnSeed);
-                float topIn    = 1.0 + padTop    + EdgeNibble(cell.x, 4.0, boilFrame, btnSeed);
-
-                float dx = min(cell.x - leftIn, (gridSize.x - 1.0 - cell.x) - rightIn);
-                float dy = min(cell.y - bottomIn, (gridSize.y - 1.0 - cell.y) - topIn);
+                dx = min(cell.x - leftIn, (gridSize.x - 1.0 - cell.x) - rightIn);
+                dy = min(cell.y - bottomIn, (gridSize.y - 1.0 - cell.y) - topIn);
                 if (dx < 0.0 || dy < 0.0)
                 {
                     return 0.0;
@@ -195,6 +198,12 @@ Shader "Custom/UIDialogueParchment"
                 }
 
                 return 1.0;
+            }
+
+            float PaperMask(float2 cell, float2 gridSize, float boilFrame, float btnSeed, float4 pad)
+            {
+                float dummyDx, dummyDy;
+                return PaperMaskEval(cell, gridSize, boilFrame, btnSeed, pad, dummyDx, dummyDy);
             }
 
             fixed4 frag(v2f IN) : SV_Target
@@ -219,13 +228,15 @@ Shader "Custom/UIDialogueParchment"
                 float phaseOffset = (frac(abs(btnSeed) * 0.37) + _PhaseOffset) * frameCount;
                 float boilFrame = fmod(floor(tNow * max(0.5, _BoilFPS) + phaseOffset), frameCount);
 
-                float inside = PaperMask(cell, gridSize, boilFrame, btnSeed);
+                float4 shadowPad = ComputeShadowPad();
+                float dx, dy;
+                float inside = PaperMaskEval(cell, gridSize, boilFrame, btnSeed, shadowPad, dx, dy);
                 if (inside < 0.5)
                 {
                     if (_ShadowStrength > 0.001)
                     {
                         float2 shadowStep = floor(_ShadowOffset.xy + 0.5);
-                        float caster = PaperMask(cell - shadowStep, gridSize, boilFrame, btnSeed);
+                        float caster = PaperMask(cell - shadowStep, gridSize, boilFrame, btnSeed, shadowPad);
                         if (caster > 0.5)
                         {
                             fixed4 sh = _ShadowColor;
@@ -246,61 +257,71 @@ Shader "Custom/UIDialogueParchment"
                     return fixed4(0.0, 0.0, 0.0, 0.0);
                 }
 
-                // True 1..8 art-pixel outline ring
+                // True 1..8 art-pixel outline ring + warm inner bevel (early-out interior pixels far from border)
                 float fThick = clamp(floor(_OutlineThickness + 0.2), 1.0, 8.0);
-                float minN = 1.0;
-                [unroll]
-                for (int k = 1; k <= 8; k++)
+                float fShadeW = clamp(floor(_InnerShadeWidth + 0.5), 0.0, 3.0);
+                float maxNibble = floor(2.5 * _EdgeRoughness + 0.35);
+                float safeMargin = fThick + fShadeW + maxNibble;
+                bool nearEdge = !(dx > safeMargin && dy > safeMargin && (dx + dy) > (_CornerCut + 2.0 * safeMargin));
+
+                float isOutline = 0.0;
+                float innerShade = 0.0;
+
+                if (nearEdge)
                 {
-                    float fk = (float)k;
-                    if (fk <= fThick)
+                    float minN = 1.0;
+                    [loop]
+                    for (int k = 1; k <= 8; k++)
                     {
-                        minN = min(minN, PaperMask(cell + float2(-fk, 0.0), gridSize, boilFrame, btnSeed));
-                        minN = min(minN, PaperMask(cell + float2( fk, 0.0), gridSize, boilFrame, btnSeed));
-                        minN = min(minN, PaperMask(cell + float2(0.0, -fk), gridSize, boilFrame, btnSeed));
-                        minN = min(minN, PaperMask(cell + float2(0.0,  fk), gridSize, boilFrame, btnSeed));
+                        float fk = (float)k;
+                        if (fk > fThick) break;
+
+                        minN = min(minN, PaperMask(cell + float2(-fk, 0.0), gridSize, boilFrame, btnSeed, shadowPad));
+                        minN = min(minN, PaperMask(cell + float2( fk, 0.0), gridSize, boilFrame, btnSeed, shadowPad));
+                        minN = min(minN, PaperMask(cell + float2(0.0, -fk), gridSize, boilFrame, btnSeed, shadowPad));
+                        minN = min(minN, PaperMask(cell + float2(0.0,  fk), gridSize, boilFrame, btnSeed, shadowPad));
 
                         if (k == 1 || k == 3 || k == 5 || k == 6 || k == 8)
                         {
                             float d = (k == 1) ? 1.0 : floor(fk * 0.7071);
-                            minN = min(minN, PaperMask(cell + float2(-d, -d), gridSize, boilFrame, btnSeed));
-                            minN = min(minN, PaperMask(cell + float2( d, -d), gridSize, boilFrame, btnSeed));
-                            minN = min(minN, PaperMask(cell + float2(-d,  d), gridSize, boilFrame, btnSeed));
-                            minN = min(minN, PaperMask(cell + float2( d,  d), gridSize, boilFrame, btnSeed));
+                            minN = min(minN, PaperMask(cell + float2(-d, -d), gridSize, boilFrame, btnSeed, shadowPad));
+                            minN = min(minN, PaperMask(cell + float2( d, -d), gridSize, boilFrame, btnSeed, shadowPad));
+                            minN = min(minN, PaperMask(cell + float2(-d,  d), gridSize, boilFrame, btnSeed, shadowPad));
+                            minN = min(minN, PaperMask(cell + float2( d,  d), gridSize, boilFrame, btnSeed, shadowPad));
                         }
-                    }
-                }
-                float isOutline = step(minN, 0.5);
 
-                // Warm inner bevel hugging the inside of the outline + subtle top/left freckles
-                float innerShade = 0.0;
-                float fShadeW = clamp(floor(_InnerShadeWidth + 0.5), 0.0, 3.0);
-                if (isOutline < 0.5 && _InnerShadeStrength > 0.001 && fShadeW > 0.5)
-                {
-                    float freckleHash = Hash12(cell + float2(btnSeed * 11.3, boilFrame * 3.1));
-                    [unroll]
-                    for (int s = 1; s <= 3; s++)
+                        if (minN < 0.5) break;
+                    }
+                    isOutline = step(minN, 0.5);
+
+                    if (isOutline < 0.5 && _InnerShadeStrength > 0.001 && fShadeW > 0.5)
                     {
-                        float fs = (float)s;
-                        if (fs <= fShadeW)
+                        float freckleHash = Hash12(cell + float2(btnSeed * 11.3, boilFrame * 3.1));
+                        [loop]
+                        for (int s = 1; s <= 3; s++)
                         {
+                            float fs = (float)s;
+                            if (fs > fShadeW) break;
+
                             float stepS = fThick + fs;
-                            float belowS = PaperMask(cell + float2(0.0, -stepS), gridSize, boilFrame, btnSeed);
-                            float rightS = PaperMask(cell + float2(stepS,  0.0), gridSize, boilFrame, btnSeed);
-                            float aboveS = PaperMask(cell + float2(0.0,  stepS), gridSize, boilFrame, btnSeed);
-                            float leftS  = PaperMask(cell + float2(-stepS, 0.0), gridSize, boilFrame, btnSeed);
+                            float belowS = PaperMask(cell + float2(0.0, -stepS), gridSize, boilFrame, btnSeed, shadowPad);
+                            float rightS = PaperMask(cell + float2(stepS,  0.0), gridSize, boilFrame, btnSeed, shadowPad);
+                            float aboveS = PaperMask(cell + float2(0.0,  stepS), gridSize, boilFrame, btnSeed, shadowPad);
+                            float leftS  = PaperMask(cell + float2(-stepS, 0.0), gridSize, boilFrame, btnSeed, shadowPad);
 
                             if (belowS < 0.5 || rightS < 0.5)
                             {
                                 innerShade = 1.0;
+                                break;
                             }
                             else if ((aboveS < 0.5 || leftS < 0.5) && freckleHash > 0.66)
                             {
                                 innerShade = 1.0;
+                                break;
                             }
                         }
+                        innerShade *= _InnerShadeStrength;
                     }
-                    innerShade *= _InnerShadeStrength;
                 }
 
                 fixed4 col = lerp(_FillColor, _EdgeShadeColor, innerShade);

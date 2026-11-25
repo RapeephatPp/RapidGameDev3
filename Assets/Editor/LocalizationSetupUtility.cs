@@ -12,6 +12,7 @@ public static class LocalizationSetupUtility
     private const string LocalizationFolder = "Assets/Resources/Localization";
     private const string ConfigAssetPath = "Assets/Resources/Localization/LocalizationConfig.asset";
     private const string CsvAssetPath = "Assets/Resources/Localization/localization.csv";
+    private const string EnglishDialogueFontPath = "Assets/TextMesh Pro/Fonts/Abaddon Bold SDF.asset";
     private const string ThaiMainFontPath = "Assets/TextMesh Pro/Fonts/TA GBA monothai_MAX SDF.asset";
     private const string ThaiMiniFontPath = "Assets/TextMesh Pro/Fonts/TA GBA monothai_Mini SDF.asset";
 
@@ -57,6 +58,60 @@ public static class LocalizationSetupUtility
         EditorGUIUtility.PingObject(config);
         Selection.activeObject = config;
         Debug.Log($"[LocalizationSetupUtility] {(created ? "Created" : "Updated")} LocalizationConfig at '{ConfigAssetPath}'.");
+    }
+
+    [MenuItem("Tools/Saloon/Prebake Dialogue Fonts for Build")]
+    public static void PrebakeDialogueFontsForBuild()
+    {
+        PrebakeFontAsset(EnglishDialogueFontPath, LocalizationManager.GetAsciiPrewarmCharacters(), false);
+        PrebakeFontAsset(ThaiMainFontPath, LocalizationManager.GetThaiPrewarmCharacters(), true);
+        PrebakeFontAsset(ThaiMiniFontPath, LocalizationManager.GetThaiPrewarmCharacters(), true);
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[LocalizationSetupUtility] Prebaked dialogue fonts (Clear Dynamic Data On Build disabled for baked dialogue fonts).");
+    }
+
+    private static void PrebakeFontAsset(string assetPath, string characters, bool includeFontFeatures)
+    {
+        TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+        if (font == null)
+        {
+            Debug.LogWarning($"[LocalizationSetupUtility] Font asset not found at '{assetPath}'.");
+            return;
+        }
+
+        var so = new SerializedObject(font);
+        SerializedProperty clearOnBuildProp = so.FindProperty("m_ClearDynamicDataOnBuild");
+        if (clearOnBuildProp != null)
+        {
+            clearOnBuildProp.boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        font.ClearFontAssetData(false);
+        font.TryAddCharacters(characters, out string missing, includeFontFeatures);
+
+        EditorUtility.SetDirty(font);
+        if (font.atlasTextures != null)
+        {
+            for (int i = 0; i < font.atlasTextures.Length; i++)
+            {
+                if (font.atlasTextures[i] != null)
+                {
+                    EditorUtility.SetDirty(font.atlasTextures[i]);
+                }
+            }
+        }
+
+        so.Update();
+        Debug.Assert(clearOnBuildProp == null || !clearOnBuildProp.boolValue, $"Expected m_ClearDynamicDataOnBuild=false on {assetPath}");
+        int markToBaseCount = font.fontFeatureTable?.MarkToBaseAdjustmentRecords?.Count ?? 0;
+        int markToMarkCount = font.fontFeatureTable?.MarkToMarkAdjustmentRecords?.Count ?? 0;
+        Debug.Assert(!includeFontFeatures || markToBaseCount > 0, $"Expected MarkToBaseAdjustmentRecords > 0 on {assetPath}");
+
+        int missingLen = string.IsNullOrEmpty(missing) ? 0 : missing.Length;
+        Debug.Log($"[LocalizationSetupUtility] Prebaked '{font.name}': {font.characterTable.Count} chars, missing={missingLen}, markToBase={markToBaseCount}, markToMark={markToMarkCount}.");
     }
 
     [MenuItem("Tools/Saloon/Verify Localization CSV")]

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -42,10 +43,12 @@ public static class LocalizationManager
     private static readonly Dictionary<string, (string en, string th)> table =
         new Dictionary<string, (string en, string th)>(StringComparer.Ordinal);
     private static readonly HashSet<TMP_FontAsset> prewarmedThaiFonts = new HashSet<TMP_FontAsset>();
+    private static readonly HashSet<TMP_FontAsset> prewarmedAsciiFonts = new HashSet<TMP_FontAsset>();
 
     private static LocalizationConfig config;
     private static GameLanguage currentLanguage = GameLanguage.English;
     private static bool initialized;
+    private static string cachedAsciiPrewarmCharacters;
     private static string cachedThaiPrewarmCharacters;
 
     public static event Action<GameLanguage> OnLanguageChanged;
@@ -75,6 +78,7 @@ public static class LocalizationManager
         config = null;
         table.Clear();
         prewarmedThaiFonts.Clear();
+        prewarmedAsciiFonts.Clear();
         currentLanguage = GameLanguage.English;
         OnLanguageChanged = null;
     }
@@ -600,19 +604,82 @@ public static class LocalizationManager
             return;
         }
 
-        TMP_FontFeatureTable featureTable = font.fontFeatureTable;
-        bool missingMarkToBase = featureTable == null
-            || featureTable.MarkToBaseAdjustmentRecords == null
-            || featureTable.MarkToBaseAdjustmentRecords.Count == 0;
-        bool missingMarkToMark = featureTable == null
-            || featureTable.MarkToMarkAdjustmentRecords == null
-            || featureTable.MarkToMarkAdjustmentRecords.Count == 0;
-
-        if (missingMarkToBase || missingMarkToMark)
+        if (!HasCompleteThaiMarkTables(font))
         {
             font.ClearFontAssetData(false);
             font.TryAddCharacters(GetThaiPrewarmCharacters(), out _, true);
         }
+    }
+
+    public static IEnumerator PrewarmFontIncremental(TMP_FontAsset font, bool includeThai, int charsPerFrame = 24)
+    {
+        if (font == null || font.atlasPopulationMode != AtlasPopulationMode.Dynamic)
+        {
+            yield break;
+        }
+
+        HashSet<TMP_FontAsset> tracker = includeThai ? prewarmedThaiFonts : prewarmedAsciiFonts;
+        if (tracker.Contains(font))
+        {
+            yield break;
+        }
+
+        string chars = includeThai ? GetThaiPrewarmCharacters() : GetAsciiPrewarmCharacters();
+        bool hasFeatures = !includeThai || HasCompleteThaiMarkTables(font);
+        if (hasFeatures && font.HasCharacters(chars, out _, false, false))
+        {
+            tracker.Add(font);
+            yield break;
+        }
+
+        if (includeThai && !hasFeatures)
+        {
+            font.ClearFontAssetData(false);
+        }
+
+        int step = Mathf.Max(4, charsPerFrame);
+        for (int offset = 0; offset < chars.Length; offset += step)
+        {
+            if (tracker.Contains(font))
+            {
+                yield break;
+            }
+
+            int count = Mathf.Min(step, chars.Length - offset);
+            font.TryAddCharacters(chars.Substring(offset, count), out _, includeThai);
+            yield return null;
+        }
+
+        tracker.Add(font);
+    }
+
+    public static string GetAsciiPrewarmCharacters()
+    {
+        if (cachedAsciiPrewarmCharacters != null)
+        {
+            return cachedAsciiPrewarmCharacters;
+        }
+
+        var sb = new StringBuilder(96);
+        for (char c = '\u0020'; c <= '\u007E'; c++)
+        {
+            sb.Append(c);
+        }
+
+        cachedAsciiPrewarmCharacters = sb.ToString();
+        return cachedAsciiPrewarmCharacters;
+    }
+
+    private static bool HasCompleteThaiMarkTables(TMP_FontAsset font)
+    {
+        TMP_FontFeatureTable featureTable = font.fontFeatureTable;
+        bool hasMarkToBase = featureTable != null
+            && featureTable.MarkToBaseAdjustmentRecords != null
+            && featureTable.MarkToBaseAdjustmentRecords.Count > 0;
+        bool hasMarkToMark = featureTable != null
+            && featureTable.MarkToMarkAdjustmentRecords != null
+            && featureTable.MarkToMarkAdjustmentRecords.Count > 0;
+        return hasMarkToBase && hasMarkToMark;
     }
 
     private static bool IsThaiToneMark(char c)
@@ -620,7 +687,7 @@ public static class LocalizationManager
         return c >= '\u0E48' && c <= '\u0E4B';
     }
 
-    private static string GetThaiPrewarmCharacters()
+    public static string GetThaiPrewarmCharacters()
     {
         if (cachedThaiPrewarmCharacters != null)
         {
