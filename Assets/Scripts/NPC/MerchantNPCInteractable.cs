@@ -383,14 +383,6 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
             CameraFollow2D.Instance.FocusOn(targetFocus, zoomOrthoSize, zoomSmoothTime);
         }
 
-        // 2.5 Greeting line (สุ่ม ไม่ซ้ำครั้งก่อน) ในหน้าต่างไดอาล็อก แล้วค่อยเปิดเสื้อโค้ต
-        if (playGreetingDialogue && DialogueSequen.Instance != null)
-        {
-            if (greetingDelay > 0f) yield return new WaitForSeconds(greetingDelay);
-            yield return DialogueSequen.Instance.PlayAndWait(MerchantDialogue.BuildRandomGreeting());
-            yield return null; // กันปุ่มที่กดปิดไดอาล็อกไหลไปปิดร้านทันที
-        }
-
         // 3. Play OpenCoat animation on Merchant
         PlayOpenCoatAnimation();
 
@@ -409,7 +401,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         float remainingCoatDelay = Mathf.Max(0.02f, coatOpenDelay - coatApexShakeDelay);
         yield return new WaitForSeconds(remainingCoatDelay);
 
-        // 4. Smooth Fade-in ShopPanel via pre-assigned CanvasGroup
+        // 4. Smooth Fade-in ShopPanel via pre-assigned CanvasGroup (defer raycasts until greeting finishes)
+        bool willPlayGreeting = playGreetingDialogue && DialogueSequen.Instance != null;
         if (MerchantShopManager.Instance != null)
         {
             MerchantShopManager.Instance.PrepareShopBeforeAnim();
@@ -420,8 +413,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
             if (shopCanvasGroup != null)
             {
                 shopCanvasGroup.alpha = 0f;
-                shopCanvasGroup.blocksRaycasts = true;
-                shopCanvasGroup.interactable = true;
+                shopCanvasGroup.blocksRaycasts = !willPlayGreeting;
+                shopCanvasGroup.interactable = !willPlayGreeting;
             }
             shopPanel.SetActive(true);
 
@@ -441,6 +434,20 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         activeAnimRoutine = StartCoroutine(PlayShopAnimRoutine());
         yield return activeAnimRoutine;
         activeAnimRoutine = null;
+
+        // 6. Greeting dialogue over the opened Shop UI before enabling shop interaction
+        if (willPlayGreeting && DialogueSequen.Instance != null)
+        {
+            if (greetingDelay > 0f) yield return new WaitForSeconds(greetingDelay);
+            yield return DialogueSequen.Instance.PlayAndWait(MerchantDialogue.BuildRandomGreeting());
+            yield return null; // Prevent dismiss key from immediately closing the shop
+        }
+
+        if (shopCanvasGroup != null)
+        {
+            shopCanvasGroup.blocksRaycasts = true;
+            shopCanvasGroup.interactable = true;
+        }
 
         isTransitioning = false;
         activeOpenRoutine = null;
