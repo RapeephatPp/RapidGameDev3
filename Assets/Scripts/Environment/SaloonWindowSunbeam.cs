@@ -858,8 +858,9 @@ public class SaloonWindowSunbeam : MonoBehaviour
             return;
         }
 
-        // 2. Ensure static floor & furniture are baked
-        if (!isStaticBakeDone || Vector3.SqrMagnitude(transform.position - lastBakedPosition) > 0.01f)
+        // 2. Ensure static floor & furniture are baked (skip position-drift rebake at runtime for 2.5D parallax)
+        bool movedInEditor = !Application.isPlaying && Vector3.SqrMagnitude(transform.position - lastBakedPosition) > 0.01f;
+        if (!isStaticBakeDone || movedInEditor)
         {
             BakeStaticSurfaces(pxX, pxY);
         }
