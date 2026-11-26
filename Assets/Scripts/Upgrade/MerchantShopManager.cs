@@ -124,6 +124,41 @@ public class MerchantShopManager : MonoBehaviour
     // Multipliers for other game systems
     public bool IsGunUnlocked => GetUpgradeLevel(UpgradeIdRevolver) >= 1;
     public bool IsCupThrowUnlocked => GetUpgradeLevel(UpgradeIdCupThrow) >= 1;
+    public bool IsDay2MandatoryGearRequired =>
+        DayManager.Instance != null
+        && DayManager.Instance.CurrentDay == 2
+        && (!IsGunUnlocked || !IsCupThrowUnlocked);
+
+    public int GetMissingDay2GearCost()
+    {
+        int total = 0;
+        if (!IsGunUnlocked) total += GetUpgradeLv1Cost(UpgradeIdRevolver, 60);
+        if (!IsCupThrowUnlocked) total += GetUpgradeLv1Cost(UpgradeIdCupThrow, 40);
+        return total;
+    }
+
+    public int GetDay2LoanShortfall()
+    {
+        int missing = GetMissingDay2GearCost();
+        int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+        return Mathf.Max(0, missing - bank);
+    }
+
+    private int GetUpgradeLv1Cost(string upgradeId, int fallbackCost)
+    {
+        if (upgradeDatabase != null)
+        {
+            for (int i = 0; i < upgradeDatabase.Count; i++)
+            {
+                MerchantUpgradeData data = upgradeDatabase[i];
+                if (data != null && data.upgradeId == upgradeId)
+                {
+                    return data.GetCostForLevel(1);
+                }
+            }
+        }
+        return fallbackCost;
+    }
     public bool IsSecondFloorUnlocked => GetUpgradeLevel("second_floor") >= 1;
     public float BootSpeedMultiplier => 1.0f + 0.12f * GetUpgradeLevel("cowboy_boots");
     public float TrayWobbleMultiplier

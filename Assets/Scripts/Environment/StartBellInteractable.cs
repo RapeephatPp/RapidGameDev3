@@ -101,6 +101,7 @@ public class StartBellInteractable : MonoBehaviour
     private float currentAlpha = 0f;
     private Coroutine activeSquishRoutine = null;
     private Transform cachedPlayerTransform = null;
+    private bool lastDay2GearLockState = false;
 
     public bool HasRungForShift => hasRungForShift;
 
@@ -479,11 +480,29 @@ public class StartBellInteractable : MonoBehaviour
     public void ResetForNewDay()
     {
         hasRungForShift = false;
+        lastDay2GearLockState = false;
+        ApplyTextStrings();
         if (spriteRenderer != null && normalBellSprite != null)
         {
             spriteRenderer.sprite = normalBellSprite;
         }
         transform.localScale = baseLocalScale;
+    }
+
+    private void ApplyDay2LockPrompt(bool locked)
+    {
+        if (!locked)
+        {
+            ApplyTextStrings();
+            return;
+        }
+
+        const string lockedMain = "BUY GEAR FIRST";
+        const string lockedSub = "Revolver & Quick Toss";
+        if (mainTextMesh != null) mainTextMesh.text = lockedMain;
+        if (mainShadowMesh != null) mainShadowMesh.text = lockedMain;
+        if (subTextMesh != null) subTextMesh.text = lockedSub;
+        if (subShadowMesh != null) subShadowMesh.text = lockedSub;
     }
 
     public void SetPlayerInTrigger(bool inTrigger)
@@ -513,6 +532,12 @@ public class StartBellInteractable : MonoBehaviour
         }
 
         bool isLockedByTutorial = BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning;
+        bool blockedByDay2Gear = MerchantShopManager.Instance != null && MerchantShopManager.Instance.IsDay2MandatoryGearRequired;
+        if (blockedByDay2Gear != lastDay2GearLockState)
+        {
+            lastDay2GearLockState = blockedByDay2Gear;
+            ApplyDay2LockPrompt(blockedByDay2Gear);
+        }
 
         // Show prompt only during Preparation (after tutorial finishes, before shift begins)
         bool shouldShowPrompt = !isLockedByTutorial && isNearby && !hasRungForShift && (DayManager.Instance == null || DayManager.Instance.CurrentPhase == DayPhase.Preparation);
@@ -531,7 +556,7 @@ public class StartBellInteractable : MonoBehaviour
         }
 
         // 3. Player Press [E]
-        if (!isLockedByTutorial && !hasRungForShift && isNearby && Input.GetKeyDown(KeyCode.E))
+        if (!isLockedByTutorial && !DialogueSequen.IsDialogueOpen && !hasRungForShift && isNearby && Input.GetKeyDown(KeyCode.E))
         {
             RingBell(fromGun: false);
         }
@@ -541,6 +566,30 @@ public class StartBellInteractable : MonoBehaviour
     {
         if (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning)
         {
+            return;
+        }
+
+        if (MerchantShopManager.Instance != null && MerchantShopManager.Instance.IsDay2MandatoryGearRequired)
+        {
+            AudioManager.Play(SoundId.UiError);
+            if (activeSquishRoutine != null)
+            {
+                StopCoroutine(activeSquishRoutine);
+            }
+            activeSquishRoutine = StartCoroutine(SquishBounceRoutine(fromGun));
+
+            bool shopOpen = MerchantNPCInteractable.Instance != null && MerchantNPCInteractable.Instance.IsShopOpen;
+            if (!DialogueSequen.IsDialogueOpen && !shopOpen)
+            {
+                if (DialogueSequen.Instance != null)
+                {
+                    DialogueSequen.Instance.TriggerDay2GearCheckDialogue();
+                }
+                else
+                {
+                    SaloonHUD.ShowNotification("Buy Frontier Revolver & Quick Toss from the Merchant first!", new Color(1f, 0.82f, 0.35f));
+                }
+            }
             return;
         }
 

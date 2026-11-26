@@ -33,6 +33,9 @@ public static class BartenderDialogues
     // ===================== ตัวช่วย =====================
     /// <summary>บาร์เทนเดอร์พูด</summary>
     private static DialogueNode B(string key, string en) => new DialogueNode(new LocText(key, en), Speaker) { portrait = BartenderPortrait };
+    /// <summary>บาร์เทนเดอร์พูดพร้อมฟอร์แมตตัวเลข (เช่น ยอดเงิน)</summary>
+    private static DialogueNode BFormat(string key, string enTemplate, params object[] args) =>
+        new DialogueNode(new LocText(null, LocalizationManager.FormatWithFallback(key, enTemplate, args)), Speaker) { portrait = BartenderPortrait };
     /// <summary>ซาดี้พูด (ขึ้นเป็นบทพูด ไม่ใช่ตัวเลือก)</summary>
     private static DialogueNode S(string key, string en) => new DialogueNode(new LocText(key, en), SadieSpeaker) { portrait = SadiePortrait };
     private static LocText C(string key, string en) => new LocText(key, en);
@@ -93,20 +96,95 @@ public static class BartenderDialogues
         return new DialogueTree(greeting);
     }
 
-    // วันที่ 2: บาร์เทนเดอร์แนะนำพ่อค้าเร่ (ซื้อปืน / โยนแก้ว)
+    // วันที่ 2: บาร์เทนเดอร์แนะนำพ่อค้าเร่ (ซื้อปืน / โยนแก้ว) + แพนกล้องไปทางพ่อค้า
     private static DialogueTree BuildDay2()
     {
         DialogueNode l1 = B("dlg.day2.l1", "Morning, Sadie, it's day two! You ran the place great yesterday.");
+        DialogueNode l6 = B("dlg.day2.l6", "Don't worry. See that guy by the door? I've seen him hanging around the saloon since yesterday, so I went over and said hi.");
+        l6.onEnter = () =>
+        {
+            if (MerchantNPCInteractable.Instance != null)
+            {
+                DialogueSequen.Instance?.FocusCameraForDialogue(MerchantNPCInteractable.Instance.transform, 4.4f, 0.45f);
+            }
+        };
+
         l1.Then(
             S("dlg.day2.l2", "Morning! You had a long day too, huh?")).Then(
             B("dlg.day2.l3", "That was nothing... But truth be told, I've got a nagging feeling this place isn't all that safe right now.")).Then(
             B("dlg.day2.l4", "I mean, you know how it is. This is cowboy country. You oughta carry something to protect yourself.")).Then(
             S("dlg.day2.l5", "Totally agree... but where would I even find something like that at a time like this?")).Then(
-            B("dlg.day2.l6", "Don't worry. See that guy by the door? I've seen him hanging around the saloon since yesterday, so I went over and said hi.")).Then(
+            l6).Then(
             B("dlg.day2.l7", "He's a traveling merchant with a bag full of interesting stuff. Go have a look. He won't mind if you're just browsing."));
         // l7 ไม่มีหน้าถัดไป = จบบทสนทนา
 
         return new DialogueTree(l1);
+    }
+
+    // วันที่ 2: กดกริ่งหรือคุยซ้ำตอนยังซื้อ Frontier Revolver + Quick Toss ไม่ครบ
+    public static DialogueTree BuildDay2GearCheck(int shortfall, int loanCount, Action<int> onGrantLoan)
+    {
+        if (shortfall <= 0)
+        {
+            DialogueNode r1 = B("dlg.day2.gear.remind1", "Hold on, boss—you still haven't picked up the Frontier Revolver and Quick Toss from the merchant!");
+            r1.onEnter = () =>
+            {
+                if (MerchantNPCInteractable.Instance != null)
+                {
+                    DialogueSequen.Instance?.FocusCameraForDialogue(MerchantNPCInteractable.Instance.transform, 4.4f, 0.45f);
+                }
+            };
+            r1.Then(B("dlg.day2.gear.remind2", "Go grab both from him by the door first, then we'll ring the bell and open up."));
+            return new DialogueTree(r1);
+        }
+
+        if (loanCount <= 0)
+        {
+            DialogueNode l1 = BFormat("dlg.day2.loan1.notice", "Wait a second... you're still ${0} short for the gear, aren't ya?", shortfall);
+            DialogueNode l2 = BFormat("dlg.day2.loan1.offer", "Don't tell the Sheriff I keep an emergency jar under the bar. I'll front you the ${0}—just pay me back out of tonight's earnings.", shortfall);
+            l1.Then(l2);
+
+            DialogueNode closing = B("dlg.day2.loan1.closing", "Now go grab that revolver and cup-toss gear from the merchant!");
+            DialogueNode rThanks = B("dlg.day2.loan1.reply_thanks", "Of course! Partners look out for each other, boss.");
+            DialogueNode rInvest = B("dlg.day2.loan1.reply_invest", "H-hey! Calling it an 'investment' doesn't change the fact it's coming out of tonight's register!");
+
+            rThanks.onEnter = () => onGrantLoan?.Invoke(shortfall);
+            rInvest.onEnter = () =>
+            {
+                BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise);
+                onGrantLoan?.Invoke(shortfall);
+            };
+
+            rThanks.Then(closing);
+            rInvest.Then(closing);
+
+            l2.AddNext(rThanks, C("dlg.day2.loan1.choice_thanks", "Thanks a bunch! I'll pay you right back after shift!"));
+            l2.AddNext(rInvest, C("dlg.day2.loan1.choice_invest", "Let's call it a 'business investment', partner."));
+
+            return new DialogueTree(l1);
+        }
+
+        DialogueNode m1 = BFormat("dlg.day2.loan2.notice", "Wait... did you spend my emergency stash on something else?! You're STILL ${0} short!", shortfall);
+        m1.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise);
+
+        DialogueNode m2 = BFormat("dlg.day2.loan2.offer", "*Sigh*... Alright, alright. I'll dig up another ${0}, but every last cent is going straight onto tonight's tab!", shortfall);
+        m2.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        m1.Then(m2);
+
+        DialogueNode mClosing = B("dlg.day2.loan1.closing", "Now go grab that revolver and cup-toss gear from the merchant!");
+        DialogueNode rSorry = B("dlg.day2.loan2.reply_sorry", "You're lucky it was shiny... Hurry up before I run out of jars!");
+        DialogueNode rBoss = B("dlg.day2.loan2.reply_boss", "Morale boosting comes out of YOUR cut too, boss! Just buy the gear already!");
+
+        rSorry.onEnter = () => onGrantLoan?.Invoke(shortfall);
+        rBoss.onEnter = () => onGrantLoan?.Invoke(shortfall);
+
+        rSorry.Then(mClosing);
+        rBoss.Then(mClosing);
+
+        m2.AddNext(rSorry, C("dlg.day2.loan2.choice_sorry", "Sorry! It looked really shiny... I'll buy the gear now!"));
+        m2.AddNext(rBoss, C("dlg.day2.loan2.choice_boss", "Hey, I'm the boss—consider it morale boosting!"));
+
+        return new DialogueTree(m1);
     }
 
     // วันที่ 2 คุยซ้ำ (รอบที่ 2 เป็นต้นไป)

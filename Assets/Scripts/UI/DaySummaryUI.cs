@@ -833,6 +833,10 @@ public class DaySummaryUI : MonoBehaviour
             {
                 ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"), ledgerRowDelay));
             }
+            if (summary.bartenderLoanRepaid > 0)
+            {
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Bartender Loan", "-", summary.bartenderLoanRepaid, "#A61C1C"), ledgerRowDelay));
+            }
 
             // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
             ledgerEntries.Add(MakeStaticEntry(FormatLedgerDivider(), 0.13f, tick: false));
@@ -939,6 +943,16 @@ public class DaySummaryUI : MonoBehaviour
                 "P-please holster that iron! The Sheriff's fines are eating our entire wage!"
             };
             return fineNotes[UnityEngine.Random.Range(0, fineNotes.Length)];
+        }
+
+        if (s.bartenderLoanRepaid > 0)
+        {
+            string[] loanNotes =
+            {
+                $"T-took back my ${s.bartenderLoanRepaid} from the register! Glad that gear kept you safe, boss!",
+                $"Emergency jar's topped back up (${s.bartenderLoanRepaid} repaid). Worth every penny to keep us both standing!"
+            };
+            return loanNotes[UnityEngine.Random.Range(0, loanNotes.Length)];
         }
 
         // ตรวจสอบการ์ด Daily Hazard Contract ประจำวัน

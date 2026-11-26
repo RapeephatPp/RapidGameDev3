@@ -53,6 +53,7 @@ public struct DaySummaryData
     public int brokenGlassesCost;
     public int brokenGlassesCount;
     public int sheriffFines;
+    public int bartenderLoanRepaid;
     public int netProfit;
 }
 
@@ -99,6 +100,8 @@ public class DayManager : MonoBehaviour
     [SerializeField] private int brokenGlassesCount = 0;
     [SerializeField] private int dailyFines = 0;
     [SerializeField] private int dailyInnocentShotCount = 0;
+    [SerializeField] private int dailyBartenderLoan = 0;
+    [SerializeField] private int bartenderLoanCount = 0;
 
     // Events
     public static event Action<DayPhase> OnPhaseChanged;
@@ -136,6 +139,8 @@ public class DayManager : MonoBehaviour
     public int DailyBrokenCost => dailyBrokenCost;
     public int BrokenGlassesCount => brokenGlassesCount;
     public int DailyFines => dailyFines;
+    public int DailyBartenderLoan => dailyBartenderLoan;
+    public int BartenderLoanCount => bartenderLoanCount;
 
     private int dayStartWallet = 0;
     private Coroutine activeShiftCoroutine = null;
@@ -222,6 +227,8 @@ public class DayManager : MonoBehaviour
         brokenGlassesCount = 0;
         dailyFines = 0;
         dailyInnocentShotCount = 0;
+        dailyBartenderLoan = 0;
+        bartenderLoanCount = 0;
         isTimeFrozen = false;
         dayStartWallet = cumulativeBank;
 
@@ -413,6 +420,13 @@ public class DayManager : MonoBehaviour
     {
         SetPhase(DayPhase.ShiftSummary);
 
+        int loanRepaid = 0;
+        if (dailyBartenderLoan > 0)
+        {
+            loanRepaid = Mathf.Min(cumulativeBank, dailyBartenderLoan);
+            cumulativeBank -= loanRepaid;
+        }
+
         int cycleQuota = CurrentCycleQuota;
         bool isDeadline = IsCycleDeadlineDay;
         bool quotaMet = true;
@@ -441,7 +455,7 @@ public class DayManager : MonoBehaviour
             GameSaveSystem.ClearRunKeepTutorial();
         }
 
-        int dayNetProfit = dailyTotalEarned;
+        int dayNetProfit = dailyTotalEarned - loanRepaid;
 
         DaySummaryData summary = new DaySummaryData
         {
@@ -461,6 +475,7 @@ public class DayManager : MonoBehaviour
             brokenGlassesCost = dailyBrokenCost,
             brokenGlassesCount = brokenGlassesCount,
             sheriffFines = dailyFines,
+            bartenderLoanRepaid = loanRepaid,
             netProfit = dayNetProfit
         };
 
@@ -588,6 +603,27 @@ public class DayManager : MonoBehaviour
             return true;
         }
         return false;
+    }
+
+    public int GrantBartenderLoan(int amount)
+    {
+        if (amount <= 0) return 0;
+
+        cumulativeBank += amount;
+        dailyBartenderLoan += amount;
+        bartenderLoanCount++;
+
+        OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, amount);
+        AudioManager.Play(SoundId.Money);
+
+        if (BartenderCounter.Instance != null)
+        {
+            BartenderCounter.Instance.Visuals?.PlayState(BartenderVisualState.Serve);
+            Vector3 pos = BartenderCounter.Instance.BartenderWorldPosition + Vector3.up * 0.75f;
+            ServeJuiceManager.Instance?.SpawnFloatingText(pos, $"+${amount}", new Color(1f, 0.88f, 0.30f), 1.15f);
+        }
+
+        return amount;
     }
 
     // --- Debug Helper API ---

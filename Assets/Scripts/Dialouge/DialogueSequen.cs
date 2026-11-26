@@ -53,6 +53,7 @@ public class DialogueSequen : MonoBehaviour
     private int talkCountToday = 0; // วันนี้คุยประจำวันไปกี่รอบแล้ว (ใช้เลือกบท "คุยซ้ำ")
     private bool shiftStartedToday = false;
     private bool talkPromptActive = false;
+    private bool shouldReleaseCameraOnEnd = false;
 
     private void Awake()
     {
@@ -162,8 +163,48 @@ public class DialogueSequen : MonoBehaviour
 
         int day = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
         BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
-        StartDialogue(BartenderDialogues.BuildForDay(day, talkCountToday));
+
+        if (day == 2 && talkCountToday > 0 && MerchantShopManager.Instance != null && MerchantShopManager.Instance.IsDay2MandatoryGearRequired)
+        {
+            StartDialogue(CreateDay2GearCheckTree());
+        }
+        else
+        {
+            StartDialogue(BartenderDialogues.BuildForDay(day, talkCountToday));
+        }
         talkCountToday++;
+    }
+
+    public void FocusCameraForDialogue(Transform target, float orthoSize = 4.4f, float smoothTime = 0.45f)
+    {
+        if (target == null || CameraFollow2D.Instance == null) return;
+        shouldReleaseCameraOnEnd = true;
+        CameraFollow2D.Instance.FocusOn(target, orthoSize, smoothTime);
+    }
+
+    public void TriggerDay2GearCheckDialogue()
+    {
+        if (isRunning || dialogueUI == null) return;
+        if (MerchantShopManager.Instance == null || !MerchantShopManager.Instance.IsDay2MandatoryGearRequired) return;
+
+        SetTalkPrompt(false);
+        int shortfall = MerchantShopManager.Instance.GetDay2LoanShortfall();
+        if (talkCountToday == 0 && shortfall <= 0)
+        {
+            StartDailyTalk();
+            return;
+        }
+
+        talkCountToday = Mathf.Max(1, talkCountToday);
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
+        StartDialogue(CreateDay2GearCheckTree());
+    }
+
+    private DialogueTree CreateDay2GearCheckTree()
+    {
+        int shortfall = MerchantShopManager.Instance != null ? MerchantShopManager.Instance.GetDay2LoanShortfall() : 0;
+        int loanCount = DayManager.Instance != null ? DayManager.Instance.BartenderLoanCount : 0;
+        return BartenderDialogues.BuildDay2GearCheck(shortfall, loanCount, amt => DayManager.Instance?.GrantBartenderLoan(amt));
     }
 
     // ===================== API ให้ Tutorial ใช้ =====================
@@ -259,6 +300,12 @@ public class DialogueSequen : MonoBehaviour
         isRunning = false;
         closedFrame = Time.frameCount;
         currentNode = null;
+
+        if (shouldReleaseCameraOnEnd)
+        {
+            shouldReleaseCameraOnEnd = false;
+            CameraFollow2D.Instance?.ReleaseFocus();
+        }
 
         Action cb = onFinished;
         onFinished = null;
