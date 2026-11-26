@@ -15,8 +15,8 @@ public enum SoundId
     DoorSwing, DoorBell, SitDown, AngryScream, CustomerHappy, CustomerUnhappy, CustomerKicked, OrderReady,
     // Gun
     GunShot, GunSpin, GunReload, GunEmpty,
-    // Flow
-    DayStart, TimeWarning, DayEnd, Win, GameOver, PlayerDead,
+    // Flow — DayEnd (id=24) kept as placeholder so saved prefab values don't shift; do NOT use in new code
+    DayStart, TimeWarning, DayEnd_Unused, Win, GameOver, PlayerDead,
     // UI
     UiButton, UiBack, UiConfirm, UiError,
     // Music / ambience
@@ -29,8 +29,13 @@ public enum SoundId
     PauseOpen, PauseClose, Stamp,
     MusicGame,
     Win2,
-    NpcHit,         // added later: customer hit by bullet / bottle (separate from CustomerKicked)
-    TextBlip        // added later: typewriter tick while dialogue text is revealed
+    NpcHit,         // customer hit by bullet / bottle (separate from CustomerKicked)
+    TextBlip,       // typewriter tick while dialogue text is revealed
+    // Lose cutscene sounds
+    TruckEngine,    // diesel rumble while truck approaches
+    RopeSnap,       // tow rope snaps taut
+    HouseDrag,      // saloon scraping across desert floor
+    DustWind,       // ambient wind / dust during cutscene
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

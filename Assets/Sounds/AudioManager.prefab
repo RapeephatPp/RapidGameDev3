@@ -138,7 +138,8 @@ MonoBehaviour:
   - name: DoorSwing
     id: 10
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef007, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0.1
@@ -356,14 +357,16 @@ MonoBehaviour:
   - name: PickUpWood
     id: 37
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef008, type: 3}
     volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
   - name: PickUpCeramic
     id: 38
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef009, type: 3}
     volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
@@ -386,7 +389,8 @@ MonoBehaviour:
   - name: BreakOdd
     id: 48
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef010, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
@@ -450,9 +454,10 @@ MonoBehaviour:
   - name: CardSelect
     id: 46
     bus: 1
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef005, type: 3}
     volume: 0.8
-    pitchVariance: 0
+    pitchVariance: 0.05
     minInterval: 0
   - name: Pour
     id: 47
@@ -472,24 +477,68 @@ MonoBehaviour:
     minInterval: 0
   - name: MusicGame
     id: 52
-    bus: 0
-    clips: []
-    volume: 1
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    volume: 0.6
     pitchVariance: 0
     minInterval: 0
   - name: Win2
     id: 53
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef011, type: 3}
     volume: 1
     pitchVariance: 0
     minInterval: 0
   - name: NpcHit
     id: 54
     bus: 0
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef006, type: 3}
+    volume: 0.9
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: TextBlip
+    id: 55
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef012, type: 3}
+    volume: 0.3
+    pitchVariance: 0.08
+    minInterval: 0.03
+  - name: TruckEngine
+    id: 56
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef001, type: 3}
+    volume: 0.85
+    pitchVariance: 0.02
+    minInterval: 0
+  - name: RopeSnap
+    id: 57
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef002, type: 3}
     volume: 1
-    pitchVariance: 0
+    pitchVariance: 0.03
+    minInterval: 0
+  - name: HouseDrag
+    id: 58
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef003, type: 3}
+    volume: 0.9
+    pitchVariance: 0.02
+    minInterval: 0
+  - name: DustWind
+    id: 59
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef004, type: 3}
+    volume: 0.6
+    pitchVariance: 0.03
     minInterval: 0
   sfxVoices: 48
   musicFade: 0.6

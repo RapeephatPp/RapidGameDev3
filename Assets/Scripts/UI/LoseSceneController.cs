@@ -992,6 +992,8 @@ public class LoseSceneController : MonoBehaviour
         float truckDustTimer = 0f;
         float approachDur = Mathf.Max(0.01f, truckApproachDuration);
         float midPanTargetX = parallaxTowPanX * 0.35f;
+        AudioManager.PlayLoop(SoundId.TruckEngine);
+        AudioManager.PlayLoop(SoundId.DustWind);
         while (elapsed < approachDur)
         {
             float dt = Time.unscaledDeltaTime;
@@ -1030,6 +1032,8 @@ public class LoseSceneController : MonoBehaviour
         sadiePose = SadiePose.IdleLeft;
         animTimer = 0f;
         UpdateCharacterSprites();
+        AudioManager.StopLoop(SoundId.TruckEngine);
+        AudioManager.Play(SoundId.RopeSnap);
 
         for (int i = 0; i < joltDustBurstCount; i++)
         {
@@ -1080,6 +1084,8 @@ public class LoseSceneController : MonoBehaviour
         truckDustTimer = 0f;
         float saloonDustTimer = 0f;
         float towDur = Mathf.Max(0.01f, towExitDuration);
+        AudioManager.PlayLoop(SoundId.TruckEngine);
+        AudioManager.PlayLoop(SoundId.HouseDrag);
         while (elapsed < towDur)
         {
             float dt = Time.unscaledDeltaTime;
@@ -1125,6 +1131,9 @@ public class LoseSceneController : MonoBehaviour
         }
 
         // Brief beat still looking left after saloon clears frame, then turn back & Beat #2 Dejected Emoji before fade out
+        AudioManager.StopLoop(SoundId.TruckEngine);
+        AudioManager.StopLoop(SoundId.HouseDrag);
+        AudioManager.StopLoop(SoundId.DustWind);
         yield return WaitUnscaled(postTowTurnBackDelay);
 
         sadiePose = SadiePose.IdleBack;
