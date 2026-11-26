@@ -461,10 +461,17 @@ public class DialogueUI : MonoBehaviour
             npcText.maxVisibleCharacters = i;
             char c = npcText.textInfo.characterInfo[i - 1].character;
 
-            if (audioSource != null && blipClip != null && i % 2 == 1 && !char.IsWhiteSpace(c))
+            if (!char.IsWhiteSpace(c))
             {
-                audioSource.pitch = UnityEngine.Random.Range(0.96f, 1.14f);
-                audioSource.PlayOneShot(blipClip, blipVolume);
+                if (audioSource != null && blipClip != null)
+                {
+                    audioSource.pitch = UnityEngine.Random.Range(0.96f, 1.14f);
+                    audioSource.PlayOneShot(blipClip, blipVolume);
+                }
+                else
+                {
+                    AudioManager.Play(SoundId.TextBlip);
+                }
             }
 
             float delay = charInterval;

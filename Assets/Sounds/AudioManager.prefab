@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4681916442428370812}
   - component: {fileID: 8675940763581055623}
   - component: {fileID: 5003624073220001096}
+  - component: {fileID: 7100000000000000001}
   m_Layer: 0
   m_Name: AudioManager
   m_TagString: Untagged
@@ -507,13 +508,13 @@ MonoBehaviour:
     - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef012, type: 3}
     volume: 0.3
     pitchVariance: 0.08
-    minInterval: 0.03
+    minInterval: 0
   - name: TruckEngine
     id: 56
     bus: 0
     clips:
     - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef001, type: 3}
-    volume: 0.85
+    volume: 1
     pitchVariance: 0.02
     minInterval: 0
   - name: RopeSnap
@@ -539,6 +540,22 @@ MonoBehaviour:
     - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef004, type: 3}
     volume: 0.6
     pitchVariance: 0.03
+    minInterval: 0
+  - name: SweatDrop
+    id: 60
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef014, type: 3}
+    volume: 0.85
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: MusicLose
+    id: 61
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 7b52fff73fa266c4093c40b7b911d0db, type: 3}
+    volume: 0.65
+    pitchVariance: 0
     minInterval: 0
   sfxVoices: 48
   musicFade: 0.6
@@ -596,7 +613,7 @@ MonoBehaviour:
     sound: 25
     cooldown: 0.5
     delay: 0
-    muted: 0
+    muted: 1
   - nameContains: liquid
     trigger: 0
     action: 0
@@ -659,7 +676,7 @@ MonoBehaviour:
     sound: 51
     cooldown: 0.5
     delay: 0
-    muted: 0
+    muted: 1
   scanInterval: 0.25
   logChanges: 1
   keyRules:
@@ -717,8 +734,25 @@ MonoBehaviour:
   jumpCooldown: 0.2
   debugJump: 0
   playStartMusic: 1
-  startMusic: 32
+  startMusic: 52
   startLoops: 2200000023000000
   sceneMusic: 1
   menuSceneNames: menu|title|main
   menuMusic: 32
+--- !u!114 &7100000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2617123203283684702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9f0a005526518f488325670b287a74a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TextBlipWatcher
+  watchNameContains: MainText|SubText|DialogueText|FloatingTutorialText
+  lettersPerBlip: 1
+  idleTime: 0.4
+  refreshInterval: 0.5
+  logTexts: 0

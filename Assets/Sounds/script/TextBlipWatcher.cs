@@ -17,7 +17,7 @@ public class TextBlipWatcher : MonoBehaviour
 
     [Header("Blip timing")]
     [Tooltip("Play one blip every N letters (1 = every letter)")]
-    [Min(1)] public int lettersPerBlip = 2;
+    [Min(1)] public int lettersPerBlip = 1;
     [Tooltip("Seconds without any text change before typing counts as finished and the blip stops")]
     public float idleTime = 0.4f;
     [Tooltip("How often to look for new dialogue text objects (seconds)")]

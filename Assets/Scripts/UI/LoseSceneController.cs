@@ -649,6 +649,7 @@ public class LoseSceneController : MonoBehaviour
     private void TriggerDejectedEmoji()
     {
         if (bartenderDejectedEmojiRect == null) return;
+        AudioManager.Play(SoundId.SweatDrop);
         if (activeEmojiRoutine != null)
         {
             StopCoroutine(activeEmojiRoutine);
@@ -926,6 +927,7 @@ public class LoseSceneController : MonoBehaviour
         Time.timeScale = 0f;
         PauseMenu.GameIsPaused = false;
         Cursor.visible = true;
+        AudioManager.PlayMusic(SoundId.MusicLose);
 
         // 1. Establishing shot: Saloon alone in the desert
         yield return WaitUnscaled(saloonSoloDuration);

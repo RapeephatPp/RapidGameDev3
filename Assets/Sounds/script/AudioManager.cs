@@ -36,6 +36,8 @@ public enum SoundId
     RopeSnap,       // tow rope snaps taut
     HouseDrag,      // saloon scraping across desert floor
     DustWind,       // ambient wind / dust during cutscene
+    SweatDrop,      // bartender dejected sweat emoji pop
+    MusicLose       // lose cutscene background music
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

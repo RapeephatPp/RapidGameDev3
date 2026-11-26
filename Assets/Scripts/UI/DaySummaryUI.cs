@@ -722,7 +722,6 @@ public class DaySummaryUI : MonoBehaviour
 
         // à¸‰à¸²à¸¢ Warm Lamp Spotlight, à¸à¸¥à¹‰à¸­à¸‡à¸”à¸­à¸¥à¸¥à¸µà¹ˆà¹‚à¸Ÿà¸à¸±à¸ª 1.02x à¹à¸¥à¸°à¹€à¸¥à¹ˆà¸™à¹€à¸ªà¸µà¸¢à¸‡à¹€à¸›à¸´à¸”à¸ªà¸¡à¸¸à¸”à¸šà¸±à¸à¸Šà¸µ
         CameraFollow2D.Instance?.SetFocusDolly(true);
-        AudioManager.Play(SoundId.Win2);
 
         ResetPromptBreathing();
         isShowingSummary = true;
@@ -756,6 +755,8 @@ public class DaySummaryUI : MonoBehaviour
             stampThemeColor = shiftCompleteStampColor;
             isFail = false;
         }
+
+        AudioManager.Play(isFail ? SoundId.GameOver : SoundId.Win);
 
         bool hasStampSprite = (statusStampImage != null && targetStamp != null);
 
