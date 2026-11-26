@@ -16,8 +16,8 @@ pause.resume,Resume,เล่นต่อ
 pause.main_menu,Main Menu,หน้าหลัก
 dlg.speaker.bartender,Bartender,บาร์เทนเดอร์
 dlg.prompt.talk,[SPACE] Talk to the Bartender,[SPACE] คุยกับบาร์เทนเดอร์
-dlg.hint.continue,[E] Continue,[E] ไปต่อ
-dlg.hint.choose,[1-{0}] Choose,[1-{0}] เลือก
+dlg.hint.continue,[SPACE / Click] Continue,[SPACE / คลิก] ไปต่อ
+dlg.hint.choose,[1-{0} / Click] Choose,[1-{0} / คลิก] เลือก
 dlg.hint.skip_tutorial,[TAB] Skip Tutorial,[TAB] ข้ามบทสอน
 dlg.hint.grab_replacement,[E] Grab replacement drink [TAB] Skip,[E] หยิบแก้วใหม่ [TAB] ข้าม
 dlg.hint.wait_next_patron,Wait for next patron... [TAB] Skip,รอลูกค้าคนต่อไป... [TAB] ข้าม

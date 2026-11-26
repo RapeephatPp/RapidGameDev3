@@ -199,7 +199,7 @@ public class DialogueSequen : MonoBehaviour
     public void ShowInstruction(LocText text, LocText hint)
     {
         if (isRunning || dialogueUI == null) return;
-        dialogueUI.ShowInstruction(BartenderDialogues.Speaker, text, hint);
+        dialogueUI.ShowInstruction(BartenderDialogues.Speaker, text, hint, BartenderDialogues.BartenderPortrait);
     }
 
     public void HideInstruction()

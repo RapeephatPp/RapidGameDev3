@@ -34,9 +34,9 @@ public class DialogueUI : MonoBehaviour
     public bool showNumberPrefix = true;
 
     [Header("Hint Texts (2 ภาษา)")]
-    public LocText continueHint = new LocText("dlg.hint.continue", "[E] Continue");
+    public LocText continueHint = new LocText("dlg.hint.continue", "[SPACE / Click] Continue");
     [Tooltip("{0} = จำนวนตัวเลือก")]
-    public LocText chooseHint = new LocText("dlg.hint.choose", "[1-{0}] Choose");
+    public LocText chooseHint = new LocText("dlg.hint.choose", "[1-{0} / Click] Choose");
 
     [Header("Thai Font (ไม่บังคับ ถ้าว่างใช้ค่าจาก LocalizationConfig)")]
     public TMP_FontAsset thaiFontOverride;
@@ -86,6 +86,19 @@ public class DialogueUI : MonoBehaviour
     [Min(0f)] public float choiceSlideInDistance = 90f;
     [Min(0f)] public float choiceRevealDuration = 0.22f;
     [Min(0f)] public float choiceStaggerDelay = 0.04f;
+
+    [Header("Portrait Doodle & Layout")]
+    [Tooltip("ซ่อน Portrait แล้วขยายช่องข้อความซ้ายอัตโนมัติเมื่อคนพูดไม่มีรูป (เช่น Merchant)")]
+    public bool autoShiftTextWhenNoPortrait = true;
+    [Min(0f)] public float portraitTextGap = 20f;
+    public bool enablePortraitDoodleMotion = true;
+    [Min(0.5f)] public float portraitDoodleFPS = 4.5f;
+    [Min(0f)] public float portraitTalkBobY = 5.5f;
+    [Min(0f)] public float portraitTalkTiltDeg = 2.8f;
+    [Range(0f, 0.15f)] public float portraitTalkSquash = 0.035f;
+    [Min(0.05f)] public float portraitPopDuration = 0.20f;
+    [Min(1f)] public float portraitPopScale = 1.10f;
+    public float portraitPopTiltDeg = -6f;
 
     private static readonly int PropDialogueUITime = Shader.PropertyToID("_DialogueUITime");
 
@@ -160,6 +173,29 @@ public class DialogueUI : MonoBehaviour
     private readonly List<ChoiceRevealItem> choiceRevealItems = new List<ChoiceRevealItem>();
     private float choiceRevealElapsed = 0f;
     private bool choiceRevealActive = false;
+
+    // Portrait layout & doodle animation state
+    private bool portraitIsBoxChild = false;
+    private bool portraitFixedAnchorX = false;
+    private Vector2 portraitBasePos = Vector2.zero;
+    private Vector3 portraitBaseScale = Vector3.one;
+    private float portraitBaseRotZ = 0f;
+    private Vector2 portraitBaseSize = Vector2.zero;
+    private bool npcTextIsBoxChild = false;
+    private bool npcTextFixedAnchorX = false;
+    private Vector2 npcTextBasePos = Vector2.zero;
+    private Vector2 npcTextBaseSize = Vector2.zero;
+    private Vector2 hintBaseSize = Vector2.zero;
+    private float activeHintBasePosX = 0f;
+
+    private Sprite lastPortraitSprite = null;
+    private bool hasActivePortrait = false;
+    private bool portraitPopActive = false;
+    private float portraitPopElapsed = 0f;
+    private float portraitTalkElapsed = 0f;
+    private Vector2 currentPortraitOffset = Vector2.zero;
+    private Vector3 currentPortraitScaleMult = Vector3.one;
+    private float currentPortraitTiltDeg = 0f;
 
     // Warmup state (prevents first-open GPU PSO + font atlas hitches in builds)
     private bool isWarmingUpPanel = false;
@@ -298,6 +334,7 @@ public class DialogueUI : MonoBehaviour
         RestoreWarmupPanelStateIfNeeded();
         if (mode != Mode.Instruction) return;
         StopTyping();
+        ResetPortraitState();
         ClearChoiceRevealAnimations();
         SetBoxShiftTarget(0f, true);
         HideFinishStamp();
@@ -319,13 +356,7 @@ public class DialogueUI : MonoBehaviour
         HideFinishStamp();
 
         SetSpeakerName(speaker);
-
-        if (portraitImage != null)
-        {
-            // ถ้า Node ไม่ได้ระบุรูป ใช้รูปเดิมที่ตั้งไว้ใน Inspector
-            if (portrait != null) portraitImage.sprite = portrait;
-            portraitImage.enabled = portraitImage.sprite != null;
-        }
+        ApplyPortrait(portrait, wasOpen);
     }
 
     private void SetSpeakerName(string speaker)
@@ -527,6 +558,7 @@ public class DialogueUI : MonoBehaviour
     {
         RestoreWarmupPanelStateIfNeeded();
         StopTyping();
+        ResetPortraitState();
         HideFinishStamp();
         ClearChoices();
         SetBoxShiftTarget(0f, true);
@@ -553,6 +585,7 @@ public class DialogueUI : MonoBehaviour
             UpdateBoxShift(dt);
             UpdateChoiceReveal(dt);
             UpdateFinishStamp(dt);
+            UpdatePortraitMotion(dt);
         }
 
         // โหมด Instruction ไม่รับปุ่ม ผู้เล่นใช้ E หยิบ/เสิร์ฟได้ตามปกติ
@@ -560,9 +593,14 @@ public class DialogueUI : MonoBehaviour
         if (Time.frameCount == shownFrame) return; // กันปุ่มที่เพิ่งกด (Space คุย / เลข 1) ไหลมาเฟรมเดียวกัน
 
         Keyboard kb = Keyboard.current;
-        if (kb == null) return;
-
-        bool advance = kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame;
+        bool advance = UIInput.LeftClickPressed();
+        if (kb != null)
+        {
+            advance |= kb.spaceKey.wasPressedThisFrame
+                || kb.enterKey.wasPressedThisFrame
+                || kb.numpadEnterKey.wasPressedThisFrame
+                || kb.eKey.wasPressedThisFrame;
+        }
         if (Gamepad.current != null) advance |= Gamepad.current.buttonSouth.wasPressedThisFrame;
 
         if (IsTyping)
@@ -582,12 +620,15 @@ public class DialogueUI : MonoBehaviour
         }
 
         // กดเลข 1-9 เพื่อเลือก
-        for (int i = 0; i < currentNode.choices.Count && i < 9; i++)
+        if (kb != null)
         {
-            if (kb[Key.Digit1 + i].wasPressedThisFrame || kb[Key.Numpad1 + i].wasPressedThisFrame)
+            for (int i = 0; i < currentNode.choices.Count && i < 9; i++)
             {
-                Choose(i);
-                return;
+                if (kb[Key.Digit1 + i].wasPressedThisFrame || kb[Key.Numpad1 + i].wasPressedThisFrame)
+                {
+                    Choose(i);
+                    return;
+                }
             }
         }
     }
@@ -708,6 +749,26 @@ public class DialogueUI : MonoBehaviour
         nameTagIsBoxChild = resolvedBoxRect != null && nameTagImage != null && nameTagImage.transform.IsChildOf(resolvedBoxRect);
         hintIsBoxChild = resolvedBoxRect != null && hintText != null && hintText.transform.IsChildOf(resolvedBoxRect);
         stampIsBoxChild = resolvedBoxRect != null && finishStampImage != null && finishStampImage.transform.IsChildOf(resolvedBoxRect);
+        portraitIsBoxChild = resolvedBoxRect != null && portraitImage != null && portraitImage.transform.IsChildOf(resolvedBoxRect);
+        npcTextIsBoxChild = resolvedBoxRect != null && npcText != null && npcText.transform.IsChildOf(resolvedBoxRect);
+
+        if (portraitImage != null)
+        {
+            RectTransform pRt = portraitImage.rectTransform;
+            portraitBasePos = pRt.anchoredPosition;
+            portraitBaseScale = pRt.localScale;
+            portraitBaseRotZ = NormalizeSignedAngle(pRt.localEulerAngles.z);
+            portraitBaseSize = pRt.sizeDelta;
+            portraitFixedAnchorX = Mathf.Approximately(pRt.anchorMin.x, pRt.anchorMax.x);
+        }
+
+        if (npcText != null)
+        {
+            RectTransform nRt = npcText.rectTransform;
+            npcTextBasePos = nRt.anchoredPosition;
+            npcTextBaseSize = nRt.sizeDelta;
+            npcTextFixedAnchorX = Mathf.Approximately(nRt.anchorMin.x, nRt.anchorMax.x);
+        }
 
         if (nameTagImage != null)
         {
@@ -732,6 +793,8 @@ public class DialogueUI : MonoBehaviour
         {
             RectTransform hRt = hintText.rectTransform;
             hintBasePos = hRt.anchoredPosition;
+            hintBaseSize = hRt.sizeDelta;
+            activeHintBasePosX = hintBasePos.x;
             hintFixedAnchorX = Mathf.Approximately(hRt.anchorMin.x, hRt.anchorMax.x);
         }
 
@@ -751,6 +814,224 @@ public class DialogueUI : MonoBehaviour
     private float GetStampShiftX()
     {
         return stampIsBoxChild ? 0f : currentBoxOffsetX;
+    }
+
+    private float GetPortraitShiftX()
+    {
+        return portraitIsBoxChild ? 0f : currentBoxOffsetX;
+    }
+
+    private void ResetPortraitState()
+    {
+        lastPortraitSprite = null;
+        hasActivePortrait = false;
+        portraitPopActive = false;
+        portraitPopElapsed = 0f;
+        portraitTalkElapsed = 0f;
+        currentPortraitOffset = Vector2.zero;
+        currentPortraitScaleMult = Vector3.one;
+        currentPortraitTiltDeg = 0f;
+        ApplyPortraitTransform();
+    }
+
+    private void ApplyPortrait(Sprite portrait, bool wasOpen)
+    {
+        CaptureLayoutRestPosesIfNeeded();
+
+        bool hasPortrait = portrait != null && portraitImage != null;
+        bool speakerChanged = hasPortrait && (!wasOpen || !hasActivePortrait || lastPortraitSprite != portrait);
+
+        hasActivePortrait = hasPortrait;
+        lastPortraitSprite = hasPortrait ? portrait : null;
+
+        if (portraitImage != null)
+        {
+            portraitImage.sprite = portrait;
+            portraitImage.preserveAspect = true;
+            portraitImage.enabled = hasPortrait;
+            portraitImage.gameObject.SetActive(hasPortrait);
+        }
+
+        ApplyPortraitTextLayout(hasPortrait);
+
+        if (speakerChanged)
+        {
+            portraitPopActive = true;
+            portraitPopElapsed = 0f;
+            portraitTalkElapsed = 0f;
+            currentPortraitOffset = Vector2.zero;
+            currentPortraitScaleMult = new Vector3(0.84f, 0.84f, 1f);
+            currentPortraitTiltDeg = portraitPopTiltDeg;
+        }
+        else if (!hasPortrait)
+        {
+            portraitPopActive = false;
+            currentPortraitOffset = Vector2.zero;
+            currentPortraitScaleMult = Vector3.one;
+            currentPortraitTiltDeg = 0f;
+        }
+
+        ApplyPortraitTransform();
+    }
+
+    private void ApplyPortraitTextLayout(bool hasPortrait)
+    {
+        if (portraitImage == null) return;
+
+        float portraitLeft = portraitBasePos.x - portraitBaseSize.x * portraitImage.rectTransform.pivot.x;
+        float portraitRight = portraitBasePos.x + portraitBaseSize.x * (1f - portraitImage.rectTransform.pivot.x);
+
+        if (npcText != null)
+        {
+            RectTransform nRt = npcText.rectTransform;
+            if (hasPortrait || !autoShiftTextWhenNoPortrait)
+            {
+                nRt.anchoredPosition = npcTextBasePos;
+                nRt.sizeDelta = npcTextBaseSize;
+            }
+            else if (npcTextFixedAnchorX && portraitFixedAnchorX)
+            {
+                float pLeftInNpcParent = portraitLeft + (portraitIsBoxChild == npcTextIsBoxChild ? 0f : (npcTextIsBoxChild ? -boxBasePos.x : boxBasePos.x));
+                float npcOrigLeft = npcTextBasePos.x - npcTextBaseSize.x * nRt.pivot.x;
+                float npcOrigRight = npcTextBasePos.x + npcTextBaseSize.x * (1f - nRt.pivot.x);
+                float newLeft = Mathf.Min(npcOrigLeft, pLeftInNpcParent);
+                float newWidth = Mathf.Max(40f, npcOrigRight - newLeft);
+                nRt.sizeDelta = new Vector2(newWidth, npcTextBaseSize.y);
+                nRt.anchoredPosition = new Vector2(newLeft + newWidth * nRt.pivot.x, npcTextBasePos.y);
+            }
+        }
+
+        if (hintText != null)
+        {
+            RectTransform hRt = hintText.rectTransform;
+            if (hasPortrait || !autoShiftTextWhenNoPortrait)
+            {
+                activeHintBasePosX = hintBasePos.x;
+                hRt.sizeDelta = hintBaseSize;
+                hRt.anchoredPosition = new Vector2(activeHintBasePosX + (hintIsBoxChild ? 0f : currentBoxOffsetX), hintBasePos.y);
+            }
+            else if (hintFixedAnchorX && portraitFixedAnchorX)
+            {
+                float pLeftInHintParent = portraitLeft + (portraitIsBoxChild == hintIsBoxChild ? 0f : (hintIsBoxChild ? -boxBasePos.x : boxBasePos.x));
+                float hintOrigLeft = hintBasePos.x - hintBaseSize.x * hRt.pivot.x;
+                float hintOrigRight = hintBasePos.x + hintBaseSize.x * (1f - hRt.pivot.x);
+                float newLeft = Mathf.Min(hintOrigLeft, pLeftInHintParent);
+                float newWidth = Mathf.Max(40f, hintOrigRight - newLeft);
+                hRt.sizeDelta = new Vector2(newWidth, hintBaseSize.y);
+                activeHintBasePosX = newLeft + newWidth * hRt.pivot.x;
+                hRt.anchoredPosition = new Vector2(activeHintBasePosX + (hintIsBoxChild ? 0f : currentBoxOffsetX), hintBasePos.y);
+            }
+        }
+
+        // Ensure text never clips behind portrait if layout was tight while portrait is active
+        if (hasPortrait && autoShiftTextWhenNoPortrait && npcText != null && npcTextFixedAnchorX && portraitFixedAnchorX)
+        {
+            float pRightInNpcParent = portraitRight + (portraitIsBoxChild == npcTextIsBoxChild ? 0f : (npcTextIsBoxChild ? -boxBasePos.x : boxBasePos.x));
+            RectTransform nRt = npcText.rectTransform;
+            float curLeft = npcTextBasePos.x - npcTextBaseSize.x * nRt.pivot.x;
+            float minAllowedLeft = pRightInNpcParent + portraitTextGap;
+            if (curLeft < minAllowedLeft)
+            {
+                float curRight = npcTextBasePos.x + npcTextBaseSize.x * (1f - nRt.pivot.x);
+                float clampedW = Mathf.Max(60f, curRight - minAllowedLeft);
+                nRt.sizeDelta = new Vector2(clampedW, npcTextBaseSize.y);
+                nRt.anchoredPosition = new Vector2(minAllowedLeft + clampedW * nRt.pivot.x, npcTextBasePos.y);
+            }
+        }
+    }
+
+    private void UpdatePortraitMotion(float dt)
+    {
+        if (!hasActivePortrait || portraitImage == null || !portraitImage.gameObject.activeInHierarchy) return;
+
+        if (portraitPopActive)
+        {
+            portraitPopElapsed += dt;
+            float popDur = Mathf.Max(0.05f, portraitPopDuration);
+            float t = Mathf.Clamp01(portraitPopElapsed / popDur);
+
+            float scaleMult;
+            if (t < 0.62f)
+            {
+                float sub = t / 0.62f;
+                float easeOut = 1f - (1f - sub) * (1f - sub);
+                scaleMult = Mathf.Lerp(0.84f, portraitPopScale, easeOut);
+            }
+            else
+            {
+                float sub = (t - 0.62f) / 0.38f;
+                float smooth = sub * sub * (3f - 2f * sub);
+                scaleMult = Mathf.Lerp(portraitPopScale, 1f, smooth);
+            }
+
+            float rotEase = 1f - Mathf.Pow(1f - t, 3f);
+            currentPortraitOffset = new Vector2(0f, (1f - t) * -8f);
+            currentPortraitScaleMult = new Vector3(scaleMult, scaleMult, 1f);
+            currentPortraitTiltDeg = Mathf.Lerp(portraitPopTiltDeg, 0f, rotEase);
+
+            if (t >= 1f)
+            {
+                portraitPopActive = false;
+            }
+            ApplyPortraitTransform();
+            return;
+        }
+
+        if (enablePortraitDoodleMotion && IsTyping)
+        {
+            portraitTalkElapsed += dt;
+            float fps = Mathf.Max(0.5f, portraitDoodleFPS);
+            int step = Mathf.FloorToInt(portraitTalkElapsed * fps) % 4;
+            switch (step)
+            {
+                case 0:
+                    currentPortraitOffset = new Vector2(0f, portraitTalkBobY);
+                    currentPortraitTiltDeg = portraitTalkTiltDeg;
+                    currentPortraitScaleMult = new Vector3(1f - portraitTalkSquash, 1f + portraitTalkSquash, 1f);
+                    break;
+                case 1:
+                    currentPortraitOffset = Vector2.zero;
+                    currentPortraitTiltDeg = 0f;
+                    currentPortraitScaleMult = Vector3.one;
+                    break;
+                case 2:
+                    currentPortraitOffset = new Vector2(0f, portraitTalkBobY * 0.7f);
+                    currentPortraitTiltDeg = -portraitTalkTiltDeg;
+                    currentPortraitScaleMult = new Vector3(1f + portraitTalkSquash * 0.8f, 1f - portraitTalkSquash * 0.8f, 1f);
+                    break;
+                default:
+                    currentPortraitOffset = Vector2.zero;
+                    currentPortraitTiltDeg = portraitTalkTiltDeg * 0.35f;
+                    currentPortraitScaleMult = Vector3.one;
+                    break;
+            }
+            ApplyPortraitTransform();
+            return;
+        }
+
+        // Smooth settle when finished typing; shader keeps 4 FPS line-boil running
+        float settle = Mathf.Clamp01(dt * 14f);
+        if (currentPortraitOffset.sqrMagnitude > 0.01f
+            || Mathf.Abs(currentPortraitTiltDeg) > 0.02f
+            || (currentPortraitScaleMult - Vector3.one).sqrMagnitude > 0.0001f)
+        {
+            currentPortraitOffset = Vector2.Lerp(currentPortraitOffset, Vector2.zero, settle);
+            currentPortraitTiltDeg = Mathf.Lerp(currentPortraitTiltDeg, 0f, settle);
+            currentPortraitScaleMult = Vector3.Lerp(currentPortraitScaleMult, Vector3.one, settle);
+            ApplyPortraitTransform();
+        }
+    }
+
+    private void ApplyPortraitTransform()
+    {
+        if (!layoutRestCaptured || portraitImage == null) return;
+        RectTransform pRt = portraitImage.rectTransform;
+        pRt.anchoredPosition = portraitBasePos + new Vector2(GetPortraitShiftX(), 0f) + currentPortraitOffset;
+        pRt.localScale = new Vector3(
+            portraitBaseScale.x * currentPortraitScaleMult.x,
+            portraitBaseScale.y * currentPortraitScaleMult.y,
+            portraitBaseScale.z * currentPortraitScaleMult.z);
+        pRt.localEulerAngles = new Vector3(0f, 0f, portraitBaseRotZ + currentPortraitTiltDeg);
     }
 
     private void SetBoxShiftTarget(float targetOffsetX, bool immediate)
@@ -811,7 +1092,7 @@ public class DialogueUI : MonoBehaviour
         {
             RectTransform hRt = hintText.rectTransform;
             Vector2 pos = hRt.anchoredPosition;
-            pos.x = hintBasePos.x + currentBoxOffsetX;
+            pos.x = activeHintBasePosX + currentBoxOffsetX;
             hRt.anchoredPosition = pos;
         }
 
@@ -822,6 +1103,8 @@ public class DialogueUI : MonoBehaviour
             pos.x = stampBasePos.x + currentBoxOffsetX;
             sRt.anchoredPosition = pos;
         }
+
+        ApplyPortraitTransform();
     }
 
     private void ResizeNameTagToText()

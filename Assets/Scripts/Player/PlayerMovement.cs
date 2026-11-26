@@ -185,7 +185,13 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) { moveInputX = 0f; jumpBufferCounter = 0f; return; }
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen)
+        {
+            moveInputX = 0f;
+            jumpBufferCounter = 0f;
+            isJumping = false;
+            return;
+        }
         ReadInput();
         UpdateTimers();
         CheckGroundStatus();
@@ -226,9 +232,19 @@ public class PlayerMovement : MonoBehaviour
 
         moveInputX = Mathf.Clamp(rawMove.x, -1f, 1f);
 
-        // Jump button detection (ignore W/UpArrow jump if standing inside a StairTeleportZone)
+        // Jump button detection (ignore talk key at counter and W/UpArrow inside a StairTeleportZone)
+        bool suppressTalkKeyJump = BartenderCounter.Instance != null
+            && BartenderCounter.Instance.IsPlayerInRange
+            && (DialogueSequen.BlocksCounterInput
+                || (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsWaitingForTalk))
+            && DialogueSequen.TalkPressed();
+
         bool jumpPressedThisFrame = false;
-        if (IsInStairZone && Keyboard.current != null &&
+        if (suppressTalkKeyJump)
+        {
+            jumpPressedThisFrame = false;
+        }
+        else if (IsInStairZone && Keyboard.current != null &&
             (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame))
         {
             jumpPressedThisFrame = false;

@@ -201,6 +201,12 @@ public class PlayerWeapon : MonoBehaviour
     {
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
 
+        if (DialogueSequen.IsDialogueOpen)
+        {
+            if (isAiming) SetAimState(false);
+            return;
+        }
+
         if (!IsGunUnlocked)
         {
             if (isAiming)
