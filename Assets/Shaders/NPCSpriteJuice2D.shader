@@ -19,6 +19,11 @@ Shader "Custom/NPCSpriteJuice2D"
         _DissolveAmount ("Dissolve Amount", Range(0.0, 1.0)) = 0.0
         _DissolveEdgeColor ("Dissolve Edge Color", Color) = (1.0, 0.72, 0.25, 1.0)
 
+        [Header(Rim Lighting and Backlighting)]
+        _RimIntensity ("Directional Rim Intensity", Range(0.0, 2.5)) = 0.95
+        _BacklightRimIntensity ("Backlight Wrap Intensity", Range(0.0, 2.5)) = 1.25
+        _BacklightDarken ("Backlight Front Darken", Range(0.0, 0.5)) = 0.15
+
         // Legacy properties for Unity SpriteRenderer compatibility
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] PixelSnap ("Pixel snap", Float) = 0
@@ -68,6 +73,8 @@ Shader "Custom/NPCSpriteJuice2D"
                 COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
                 float2 localPos : TEXCOORD2;
+                float2 worldPos : TEXCOORD3;
+                float facingSign : TEXCOORD4;
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
@@ -81,7 +88,15 @@ Shader "Custom/NPCSpriteJuice2D"
                 half4 _AngerColor;
                 float _DissolveAmount;
                 half4 _DissolveEdgeColor;
+                float _RimIntensity;
+                float _BacklightRimIntensity;
+                float _BacklightDarken;
             CBUFFER_END
+
+            int _SaloonRimLightCount;
+            float _SaloonGlobalRimMultiplier;
+            float4 _SaloonRimLightPosRad[24];
+            float4 _SaloonRimLightColInt[24];
 
             Varyings NPCVertex(Attributes input)
             {
@@ -102,6 +117,12 @@ Shader "Custom/NPCSpriteJuice2D"
                 Varyings o = CommonLitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor;
                 o.localPos = rawLocal;
+                o.worldPos = TransformObjectToWorld(input.positionOS.xyz).xy;
+
+                float axisX = TransformObjectToWorld(float3(1.0, 0.0, 0.0)).x - TransformObjectToWorld(float3(0.0, 0.0, 0.0)).x;
+                float scaleSign = axisX < 0.0 ? -1.0 : 1.0;
+                float flipSign = unity_SpriteProps.x < 0.0 ? -1.0 : 1.0;
+                o.facingSign = scaleSign * flipSign;
                 return o;
             }
 
@@ -151,23 +172,97 @@ Shader "Custom/NPCSpriteJuice2D"
                 InitializeInputData(input.uv, input.lightingUV, inputData);
                 half4 litCol = CombinedShapeLightShared(surfaceData, inputData);
 
-                // 3. 1px Silhouette Rim Highlight when hit by 2D lights
+                // 3. Directional 1px Rim Lighting & Backlighting from live saloon lights
                 float texelX = _MainTex_TexelSize.x > 0.0001 ? _MainTex_TexelSize.x : (1.0 / 32.0);
                 float texelY = _MainTex_TexelSize.y > 0.0001 ? _MainTex_TexelSize.y : (1.0 / 32.0);
                 float alphaAbove = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(0.0, texelY)).a;
-                float alphaLeft = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(texelX, 0.0)).a;
+                float alphaBelow = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(0.0, texelY)).a;
+                float alphaLeft  = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(texelX, 0.0)).a;
                 float alphaRight = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(texelX, 0.0)).a;
-                float isTopEdge = step(0.5, texCol.a) * step(alphaAbove, 0.15);
-                float isSideEdge = step(0.5, texCol.a) * saturate(step(alphaLeft, 0.15) + step(alphaRight, 0.15));
 
-                if (isTopEdge > 0.5 || isSideEdge > 0.5)
+                float solidSelf   = step(0.5, texCol.a);
+                float edgeTop     = solidSelf * step(alphaAbove, 0.15);
+                float edgeBottom  = solidSelf * step(alphaBelow, 0.15);
+                float edgeLeft    = solidSelf * step(alphaLeft, 0.15);
+                float edgeRight   = solidSelf * step(alphaRight, 0.15);
+                float isSilhouette = saturate(edgeTop + edgeBottom + edgeLeft + edgeRight);
+
+                float2 rawNormal = float2((edgeRight - edgeLeft) * input.facingSign, edgeTop - edgeBottom);
+                float normalLen = length(rawNormal);
+                float2 edgeNormal = normalLen > 0.001 ? (rawNormal / normalLen) : float2(0.0, 1.0);
+                float wrapMask = saturate(edgeLeft + edgeRight + edgeTop);
+
+                int count = clamp(_SaloonRimLightCount, 0, 24);
+                if (count > 0 && _SaloonGlobalRimMultiplier > 0.001)
                 {
+                    half3 rimAccum = half3(0, 0, 0);
+                    float backlightMask = 0.0;
+
+                    for (int i = 0; i < 24; i++)
+                    {
+                        if (i >= count) break;
+
+                        float4 posRad = _SaloonRimLightPosRad[i];
+                        float4 colInt = _SaloonRimLightColInt[i];
+                        float radius = max(0.25, posRad.z);
+                        float halfH = posRad.w;
+                        half3 lightCol = colInt.rgb;
+                        float lightInt = max(0.0, colInt.a);
+
+                        if (halfH <= 0.001)
+                        {
+                            // Point lantern light: directional 1px rim facing the flame
+                            if (isSilhouette > 0.5)
+                            {
+                                float2 toLight = posRad.xy - input.worldPos;
+                                float dist = length(toLight);
+                                float atten = pow(saturate(1.0 - dist / radius), 1.6);
+                                if (atten > 0.001)
+                                {
+                                    float facing = saturate(dot(edgeNormal, toLight / max(0.001, dist)) * 0.85 + 0.15);
+                                    rimAccum += lightCol * (atten * lightInt * facing * _RimIntensity);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // Window / Entrance sunbeam: backlight wrap + subtle front darkening
+                            float dx = abs(input.worldPos.x - posRad.x);
+                            float dy = abs(input.worldPos.y - posRad.y);
+                            float inBeamX = 1.0 - smoothstep(radius * 0.35, radius * 1.25, dx);
+                            float inBeamY = 1.0 - smoothstep(halfH * 0.65, halfH * 1.05, dy);
+                            float beamAtten = inBeamX * inBeamY;
+
+                            if (beamAtten > 0.001)
+                            {
+                                float inBeamCore = (1.0 - smoothstep(radius * 0.20, radius * 0.85, dx)) * inBeamY;
+                                backlightMask = max(backlightMask, inBeamCore * lightInt);
+
+                                if (isSilhouette > 0.5)
+                                {
+                                    float2 toBeam = posRad.xy - input.worldPos;
+                                    float dirFacing = saturate(dot(edgeNormal, toBeam / max(0.001, length(toBeam))) * 0.85 + 0.15);
+                                    float rimFactor = lerp(dirFacing, wrapMask, inBeamCore * 0.80);
+                                    rimAccum += lightCol * (beamAtten * lightInt * rimFactor * _BacklightRimIntensity);
+                                }
+                            }
+                        }
+                    }
+
+                    // Subtle cowboy backlight contrast inside silhouette (protected along rim edge)
+                    float frontDarken = saturate(backlightMask * _BacklightDarken) * (1.0 - isSilhouette * 0.85);
+                    litCol.rgb *= (1.0 - frontDarken);
+                    litCol.rgb += min(rimAccum * _SaloonGlobalRimMultiplier, half3(1.15, 1.0, 0.75));
+                }
+                else if (isSilhouette > 0.5)
+                {
+                    // Fallback when no manager is present in scene
                     float baseLuma = max(0.05, dot(col.rgb, half3(0.3, 0.59, 0.11)));
                     float litLuma = dot(litCol.rgb, half3(0.3, 0.59, 0.11));
                     float lightRatio = litLuma / baseLuma;
                     if (lightRatio > 0.72)
                     {
-                        float rimStrength = isTopEdge > 0.5 ? 0.75 : 0.40;
+                        float rimStrength = edgeTop > 0.5 ? 0.75 : 0.40;
                         litCol.rgb += half3(1.0, 0.90, 0.58) * saturate((lightRatio - 0.72) * rimStrength);
                     }
                 }

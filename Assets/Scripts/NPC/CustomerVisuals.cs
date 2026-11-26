@@ -148,19 +148,26 @@ public class CustomerVisuals : MonoBehaviour
     private void EnsureShaderMaterial()
     {
         if (spriteRenderer == null) return;
-        if (sharedNpcJuiceMat == null)
+
+        Material currentMat = spriteRenderer.sharedMaterial;
+        bool hasNpcJuiceShader = currentMat != null && currentMat.shader != null && currentMat.shader.name == "Custom/NPCSpriteJuice2D";
+        if (!hasNpcJuiceShader)
         {
-            Shader sh = Shader.Find("Custom/NPCSpriteJuice2D");
-            if (sh != null)
+            if (sharedNpcJuiceMat == null)
             {
-                sharedNpcJuiceMat = new Material(sh);
-                sharedNpcJuiceMat.name = "M_NPCSpriteJuice2D_Shared";
+                Shader sh = Shader.Find("Custom/NPCSpriteJuice2D");
+                if (sh != null)
+                {
+                    sharedNpcJuiceMat = new Material(sh);
+                    sharedNpcJuiceMat.name = "M_NPCSpriteJuice2D_Shared";
+                }
+            }
+            if (sharedNpcJuiceMat != null)
+            {
+                spriteRenderer.sharedMaterial = sharedNpcJuiceMat;
             }
         }
-        if (sharedNpcJuiceMat != null)
-        {
-            spriteRenderer.sharedMaterial = sharedNpcJuiceMat;
-        }
+
         if (mpb == null) mpb = new MaterialPropertyBlock();
         ApplyShaderPropertyBlock();
     }

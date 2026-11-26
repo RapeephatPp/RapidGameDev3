@@ -395,6 +395,10 @@ PrefabInstance:
       propertyPath: m_SortingOrder
       value: -2
       objectReference: {fileID: 0}
+    - target: {fileID: 3626916397498700004, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 01189f535d974bdb9526a29665ad87d6, type: 2}
     - target: {fileID: 7878350319992209165, guid: 0ea08feeb624d6f4a910b21c09e90472, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -721,10 +725,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCAudioHelper
   punchSound: 43
   deadSound: 27
-  drinkSound: 7
   angrySound: 13
   stunSound: 44
   sitSound: 12
+  playAngrySound: 0
+  playSitSound: 0
   shotSound: 16
   stunStateNames: stagger|stun|dizzy|dazed
   stunDelay: 0.12

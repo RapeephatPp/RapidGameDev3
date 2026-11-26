@@ -108,6 +108,12 @@ public class SaloonWindowSunbeam : MonoBehaviour
     [Header("Pixel Art Harmony")]
     [SerializeField] private float pixelsPerUnit = 16f;
 
+    public Color CurrentBeamColor => currentColor;
+    public bool IsDoorwaySunbeam => entranceModule != null && entranceModule.IsDoorwayMode;
+    public float CurrentBeamHalfWidthWorld => Mathf.Max(0.25f, Mathf.Abs(transform.lossyScale.x) * Mathf.Max(glassHalfWidthUV, bottomHalfWidthUV));
+    public float CurrentBeamHalfHeightWorld => Mathf.Max(0.5f, Mathf.Abs(transform.lossyScale.y) * 0.5f);
+    public float CurrentBeamIntensity => Mathf.Clamp01(currentColor.a / 0.18f) * (1f + (entranceModule != null ? entranceModule.PulseBoost : 0f));
+
     private MaterialPropertyBlock mpb;
     private Color currentColor;
     private float currentSlant;

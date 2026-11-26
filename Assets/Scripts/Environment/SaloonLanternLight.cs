@@ -58,6 +58,12 @@ public class SaloonLanternLight : MonoBehaviour
     private MaterialPropertyBlock mpb;
     private float currentTimeMultiplier = 1.0f;
 
+    public Color CurrentLightColor => pointLight2D != null ? pointLight2D.color : pointLightColor;
+    public float CurrentLightIntensity => pointLight2D != null ? pointLight2D.intensity : pointLightIntensity * currentTimeMultiplier;
+    public float CurrentLightOuterRadius => pointLight2D != null
+        ? pointLight2D.pointLightOuterRadius
+        : Mathf.Max(0.5f, Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y))) * 0.5f * pointLightRadiusMultiplier;
+
     private static readonly int CoreColorId = Shader.PropertyToID("_CoreColor");
     private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
     private static readonly int IntensityId = Shader.PropertyToID("_Intensity");

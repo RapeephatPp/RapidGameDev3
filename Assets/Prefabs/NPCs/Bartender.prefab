@@ -58,7 +58,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 01189f535d974bdb9526a29665ad87d6, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -116,6 +116,10 @@ PrefabInstance:
       propertyPath: m_SortingOrder
       value: -7
       objectReference: {fileID: 0}
+    - target: {fileID: 3626916397498700004, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 01189f535d974bdb9526a29665ad87d6, type: 2}
     - target: {fileID: 7878350319992209165, guid: 58c06c3d93f522044a630217f40ae6a0, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
