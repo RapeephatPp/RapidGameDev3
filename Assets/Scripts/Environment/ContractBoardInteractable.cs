@@ -52,7 +52,7 @@ public class ContractBoardInteractable : MonoBehaviour
 
     [Header("Floating Text Content")]
     [SerializeField] private string activeContractPrefix = "CONTRACT: ";
-    [SerializeField] private string noContractString = "NO CONTRACT SIGNED TODAY";
+    [SerializeField] private string noContractString = ". . .";
     [SerializeField] private string holdPromptString = "[HOLD E] Inspect Contract";
     [SerializeField] private string inspectingPrefix = "INSPECTING";
 
@@ -386,7 +386,7 @@ public class ContractBoardInteractable : MonoBehaviour
         }
         else
         {
-            mainStr = !string.IsNullOrEmpty(noContractString) ? noContractString : "NO CONTRACT SIGNED TODAY";
+            mainStr = !string.IsNullOrEmpty(noContractString) ? noContractString : ". . .";
             mainCol = noContractSilver;
         }
 

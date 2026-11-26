@@ -46,7 +46,12 @@ public class MerchantShopManager : MonoBehaviour
     [SerializeField] private GameObject standingSpotR;
 
     [Header("2nd Floor, Decor & Jukebox World References")]
+    [Tooltip("Stairs unlocked when 2nd Floor (TableSet4 / Right wing) is unlocked")]
     [SerializeField] private StairTeleportZone[] secondFloorStairs;
+    [Tooltip("Stairs unlocked when 2nd Floor Left wing (TableSet5 / Table Expansion Lv 3) is unlocked")]
+    [SerializeField] private StairTeleportZone[] secondFloorLeftStairs;
+    [Tooltip("Controller for Grid/LockZone tilemap & full-height zone blockers")]
+    [SerializeField] private LockZoneController lockZoneController;
     [SerializeField] private GameObject saloonDecorLv1;
     [SerializeField] private GameObject saloonDecorLv2;
     [SerializeField] private GameObject saloonDecorLv3;
@@ -434,6 +439,7 @@ public class MerchantShopManager : MonoBehaviour
         if (tableSet5 != null) tableSet5.SetActive(floor2Unlocked && tableLvl >= 3);
         if (tableSet6 != null) tableSet6.SetActive(floor2Unlocked && tableLvl >= 4);
 
+        bool floor2LeftUnlocked = floor2Unlocked && tableLvl >= 3;
         if (secondFloorStairs != null)
         {
             for (int i = 0; i < secondFloorStairs.Length; i++)
@@ -443,6 +449,22 @@ public class MerchantShopManager : MonoBehaviour
                     secondFloorStairs[i].SetLocked(!floor2Unlocked);
                 }
             }
+        }
+
+        if (secondFloorLeftStairs != null)
+        {
+            for (int i = 0; i < secondFloorLeftStairs.Length; i++)
+            {
+                if (secondFloorLeftStairs[i] != null)
+                {
+                    secondFloorLeftStairs[i].SetLocked(!floor2LeftUnlocked);
+                }
+            }
+        }
+
+        if (lockZoneController != null)
+        {
+            lockZoneController.ApplyUnlockState(tableLvl, floor2Unlocked);
         }
 
         int spotLvl = GetUpgradeLevel("standing_spots");
@@ -463,6 +485,11 @@ public class MerchantShopManager : MonoBehaviour
         {
             PlayerTray.Instance.SyncCapacityFromUpgrades();
         }
+
+        if (Application.isPlaying)
+        {
+            SaloonWindowSunbeam.RefreshAllStaticSurfaces();
+        }
     }
 
     private bool IsUpgradeEligibleForRoll(MerchantUpgradeData data)
@@ -471,6 +498,7 @@ public class MerchantShopManager : MonoBehaviour
         int lvl = GetUpgradeLevel(data.upgradeId);
         if (lvl >= data.maxLevel) return false;
         if (data.upgradeId == "table_expansion" && lvl >= 2 && !IsSecondFloorUnlocked) return false;
+        if (data.upgradeId == "second_floor" && GetUpgradeLevel("table_expansion") < 2) return false;
         return true;
     }
 
@@ -603,7 +631,9 @@ public class MerchantShopManager : MonoBehaviour
             bool isFloor2Gated = candidate.upgradeId == "table_expansion"
                 && GetUpgradeLevel(candidate.upgradeId) >= 2
                 && !IsSecondFloorUnlocked;
-            if (!isFloor2Gated)
+            bool isFloor1TablesPending = candidate.upgradeId == "second_floor"
+                && GetUpgradeLevel("table_expansion") < 2;
+            if (!isFloor2Gated && !isFloor1TablesPending)
             {
                 return candidate;
             }

@@ -21,5 +21,5 @@ MonoBehaviour:
   levelCosts: 3c000000
   levelDescriptions:
   - Unlocks revolver aiming (Right-Click) and shooting (Left-Click).
-  defaultIcon: {fileID: -7360191478296294012, guid: f66c584cb800bbe439fc620483584688, type: 3}
+  defaultIcon: {fileID: -2225980059120293725, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

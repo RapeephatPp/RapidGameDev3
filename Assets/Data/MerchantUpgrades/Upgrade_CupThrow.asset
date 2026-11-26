@@ -21,5 +21,5 @@ MonoBehaviour:
   levelCosts: 28000000
   levelDescriptions:
   - Unlocks tossing drinks with [Q] from your tray or the bar counter.
-  defaultIcon: {fileID: 4361109736153380668, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  defaultIcon: {fileID: -5083674845990350414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

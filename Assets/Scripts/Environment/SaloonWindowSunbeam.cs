@@ -23,6 +23,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
         public float topT;
         public float bottomT;
         public int sortingOrder;
+        public float weightOverride;
     }
 
     [Header("Renderer References (Inspector-First)")]
@@ -69,6 +70,12 @@ public class SaloonWindowSunbeam : MonoBehaviour
     [Tooltip("Fine-tune vertical offset (in 16-PPU pixels) for the floor contact highlight (0 = exact floor surface row).")]
     [Range(-3f, 3f)]
     [SerializeField] private float floorHighlightPixelOffsetY = 0f;
+    [Tooltip("1px highlight weight for solid LockZone crate/barrel stacks (slightly brighter than background tables).")]
+    [Range(0.1f, 2.0f)]
+    [SerializeField] private float solidOccluderHighlightWeight = 0.85f;
+    [Tooltip("Residual ambient light & dust factor below/behind solid LockZone crate stacks.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float solidOccluderResidualLight = 0.12f;
 
     [Header("Golden Dust Motes")]
     [Range(0f, 1f)]
@@ -112,6 +119,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private readonly float[] staticBgObstacleWeight = new float[ColumnCount];
     private readonly float[] staticBgSecondaryHitT = new float[ColumnCount];
     private readonly float[] staticBgSecondaryWeight = new float[ColumnCount];
+    private readonly float[] staticSolidOccludeT = new float[ColumnCount];
     private bool isStaticBakeDone = false;
     private Vector3 lastBakedPosition;
     private MerchantNPCInteractable cachedMerchant;
@@ -122,6 +130,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private readonly float[] activeBgObstacleWeight = new float[ColumnCount];
     private readonly float[] activeBgSecondaryHitT = new float[ColumnCount];
     private readonly float[] activeBgSecondaryWeight = new float[ColumnCount];
+    private readonly float[] activeSolidOccludeT = new float[ColumnCount];
 
     private readonly float[] activeFgObstacleHitT = new float[ColumnCount];
     private readonly float[] activeFgObstacleWeight = new float[ColumnCount];
@@ -131,6 +140,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private readonly List<ColumnSpanHit> columnHits = new List<ColumnSpanHit>(16);
     private readonly Collider2D[] dynamicOverlapBuffer = new Collider2D[12];
     private static readonly RaycastHit2D[] s_NonAllocHits = new RaycastHit2D[8];
+    private static readonly List<SaloonWindowSunbeam> s_ActiveSunbeams = new List<SaloonWindowSunbeam>();
 
     private bool hadDynamicOverlapLastFrame = false;
     private bool wasVisibleLastFrame = false;
@@ -153,6 +163,8 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private static readonly int ObstacleHighlightWeightId = Shader.PropertyToID("_ObstacleHighlightWeight");
     private static readonly int SecondaryHitTId = Shader.PropertyToID("_SecondaryHitT");
     private static readonly int SecondaryHighlightWeightId = Shader.PropertyToID("_SecondaryHighlightWeight");
+    private static readonly int SolidOccludeTId = Shader.PropertyToID("_SolidOccludeT");
+    private static readonly int SolidOccludeResidualId = Shader.PropertyToID("_SolidOccludeResidual");
     private static readonly int SeedId = Shader.PropertyToID("_Seed");
     private static readonly int ColumnCountId = Shader.PropertyToID("_ColumnCount");
     private static readonly int GridShiftXId = Shader.PropertyToID("_GridShiftX");
@@ -171,10 +183,31 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!s_ActiveSunbeams.Contains(this))
+        {
+            s_ActiveSunbeams.Add(this);
+        }
         EnsureReferences();
         isStaticBakeDone = false;
         ResetToMorningState();
         ApplyProperties(forceUpdate: true);
+    }
+
+    private void OnDisable()
+    {
+        s_ActiveSunbeams.Remove(this);
+    }
+
+    public static void RefreshAllStaticSurfaces()
+    {
+        for (int i = s_ActiveSunbeams.Count - 1; i >= 0; i--)
+        {
+            SaloonWindowSunbeam sunbeam = s_ActiveSunbeams[i];
+            if (sunbeam != null)
+            {
+                sunbeam.RefreshBeam(rebakeStatic: true);
+            }
+        }
     }
 
     private void OnValidate()
@@ -334,6 +367,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
             staticBgObstacleWeight[i] = 0f;
             staticBgSecondaryHitT[i] = 2.0f;
             staticBgSecondaryWeight[i] = 0f;
+            staticSolidOccludeT[i] = 2.0f;
         }
 
         bool isDoorway = entranceModule != null && entranceModule.IsDoorwayMode;
@@ -366,6 +400,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
         List<Tilemap> staticTms = new List<Tilemap>(8);
         List<int> staticTmOrders = new List<int>(8);
+        List<bool> staticTmIsSolid = new List<bool>(8);
         for (int i = 0; i < sceneTilemaps.Length; i++)
         {
             TilemapRenderer tr = sceneTilemaps[i];
@@ -375,6 +410,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
             if (tm == null) continue;
             staticTms.Add(tm);
             staticTmOrders.Add(tr.sortingOrder);
+            staticTmIsSolid.Add(tm.GetComponent<LockZoneController>() != null);
         }
 
         for (int i = 0; i < activeColumnCount; i++)
@@ -442,18 +478,22 @@ public class SaloonWindowSunbeam : MonoBehaviour
                     root = sr.transform.root,
                     topT = snappedTopT,
                     bottomT = snappedBotT,
-                    sortingOrder = sr.sortingOrder
+                    sortingOrder = sr.sortingOrder,
+                    weightOverride = -1f
                 });
             }
 
-            // 3. Static Tilemap props (stools, chairs, cactuses, platform drop downs)
+            // 3. Static Tilemap props (stools, chairs, cactuses, platform drop downs, solid LockZone crates)
+            float colSolidT = 2.0f;
             for (int tmIdx = 0; tmIdx < staticTms.Count; tmIdx++)
             {
                 Tilemap tm = staticTms[tmIdx];
                 int tmOrder = staticTmOrders[tmIdx];
+                bool isSolid = staticTmIsSolid[tmIdx];
 
                 float floorWorldY = topY - fT * height;
-                int maxCellY = tm.WorldToCell(new Vector3(worldX, floorRayStartY, 0f)).y;
+                float scanTopWorldY = isSolid ? topY + 0.5f : floorRayStartY;
+                int maxCellY = tm.WorldToCell(new Vector3(worldX, scanTopWorldY, 0f)).y;
                 int minCellY = tm.WorldToCell(new Vector3(worldX, floorWorldY + 0.08f, 0f)).y;
                 int cellX = tm.WorldToCell(new Vector3(worldX, pos.y, 0f)).x;
 
@@ -480,69 +520,88 @@ public class SaloonWindowSunbeam : MonoBehaviour
                         int topRow = Mathf.FloorToInt(((topY - hitTopWorldY) / height) * pxY + spriteHighlightPixelOffsetY);
                         int botRow = Mathf.FloorToInt(((topY - hitBotWorldY) / height) * pxY + spriteHighlightPixelOffsetY);
 
+                        if (isSolid && topRow < 0)
+                        {
+                            colSolidT = 0.0001f;
+                            tmTopT = 2.0f;
+                            break;
+                        }
+
                         float snappedTopT = (topRow + 0.5f) / pxY;
                         float snappedBotT = Mathf.Max(snappedTopT, (botRow + 0.5f) / pxY);
 
-                        if (snappedTopT > floorRayStartT + 0.01f && snappedTopT < fT - (0.8f / pxY))
+                        bool withinVerticalRange = isSolid
+                            ? (snappedTopT < fT - (0.8f / pxY))
+                            : (snappedTopT > floorRayStartT + 0.01f && snappedTopT < fT - (0.8f / pxY));
+
+                        if (withinVerticalRange)
                         {
                             if (snappedTopT < tmTopT) tmTopT = snappedTopT;
                             if (snappedBotT > tmBotT) tmBotT = snappedBotT;
+                            if (isSolid && snappedTopT < colSolidT) colSolidT = snappedTopT;
                         }
                     }
                 }
 
-                if (tmTopT <= 1.5f)
+                if ((!isSolid || colSolidT >= 0.001f) && tmTopT <= 1.5f)
                 {
                     columnHits.Add(new ColumnSpanHit
                     {
                         root = tm.transform,
                         topT = tmTopT,
                         bottomT = tmBotT,
-                        sortingOrder = tmOrder
+                        sortingOrder = tmOrder,
+                        weightOverride = isSolid ? solidOccluderHighlightWeight : -1f
                     });
                 }
             }
 
             // Resolve baked static values for column i
             staticFloorStopT[i] = fT;
+            staticSolidOccludeT[i] = colSolidT;
 
             float primT = 2.0f, primW = 0f, secT = 2.0f, secW = 0f;
-            int primIdx = -1, bestOrder = int.MinValue;
-
-            for (int k = 0; k < columnHits.Count; k++)
+            if (colSolidT >= 0.001f)
             {
-                ColumnSpanHit h = columnHits[k];
-                if (primIdx < 0 || h.sortingOrder > bestOrder || (h.sortingOrder == bestOrder && h.topT < columnHits[primIdx].topT))
-                {
-                    primIdx = k;
-                    bestOrder = h.sortingOrder;
-                }
-            }
+                int primIdx = -1, bestOrder = int.MinValue;
 
-            if (primIdx >= 0)
-            {
-                ColumnSpanHit primary = columnHits[primIdx];
-                primT = primary.topT;
-                primW = ComputeSortingOrderWeight(primary.sortingOrder);
-
-                int secIdx = -1, bestSecOrder = int.MinValue;
                 for (int k = 0; k < columnHits.Count; k++)
                 {
-                    if (k == primIdx) continue;
                     ColumnSpanHit h = columnHits[k];
-                    if (h.topT >= primary.topT - onePxT && h.topT <= primary.bottomT + onePxT) continue;
-                    if (secIdx < 0 || h.sortingOrder > bestSecOrder || (h.sortingOrder == bestSecOrder && h.topT < columnHits[secIdx].topT))
+                    if (colSolidT < 1.5f && h.topT > colSolidT + onePxT) continue;
+                    if (primIdx < 0 || h.sortingOrder > bestOrder || (h.sortingOrder == bestOrder && h.topT < columnHits[primIdx].topT))
                     {
-                        secIdx = k;
-                        bestSecOrder = h.sortingOrder;
+                        primIdx = k;
+                        bestOrder = h.sortingOrder;
                     }
                 }
 
-                if (secIdx >= 0)
+                if (primIdx >= 0)
                 {
-                    ColumnSpanHit sec = columnHits[secIdx];
-                    secT = sec.topT;
-                    secW = ComputeSortingOrderWeight(sec.sortingOrder);
+                    ColumnSpanHit primary = columnHits[primIdx];
+                    primT = primary.topT;
+                    primW = primary.weightOverride >= 0f ? primary.weightOverride : ComputeSortingOrderWeight(primary.sortingOrder);
+
+                    int secIdx = -1, bestSecOrder = int.MinValue;
+                    for (int k = 0; k < columnHits.Count; k++)
+                    {
+                        if (k == primIdx) continue;
+                        ColumnSpanHit h = columnHits[k];
+                        if (colSolidT < 1.5f && h.topT > colSolidT + onePxT) continue;
+                        if (h.topT >= primary.topT - onePxT && h.topT <= primary.bottomT + onePxT) continue;
+                        if (secIdx < 0 || h.sortingOrder > bestSecOrder || (h.sortingOrder == bestSecOrder && h.topT < columnHits[secIdx].topT))
+                        {
+                            secIdx = k;
+                            bestSecOrder = h.sortingOrder;
+                        }
+                    }
+
+                    if (secIdx >= 0)
+                    {
+                        ColumnSpanHit sec = columnHits[secIdx];
+                        secT = sec.topT;
+                        secW = sec.weightOverride >= 0f ? sec.weightOverride : ComputeSortingOrderWeight(sec.sortingOrder);
+                    }
                 }
             }
 
@@ -572,6 +631,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
             activeBgObstacleWeight[i] = staticBgObstacleWeight[i];
             activeBgSecondaryHitT[i] = staticBgSecondaryHitT[i];
             activeBgSecondaryWeight[i] = staticBgSecondaryWeight[i];
+            activeSolidOccludeT[i] = staticSolidOccludeT[i];
 
             activeFgObstacleHitT[i] = 2.0f;
             activeFgObstacleWeight[i] = 0f;
@@ -926,6 +986,8 @@ public class SaloonWindowSunbeam : MonoBehaviour
         mpb.SetFloatArray(ObstacleHighlightWeightId, obstacleWeight);
         mpb.SetFloatArray(SecondaryHitTId, secondaryHitT);
         mpb.SetFloatArray(SecondaryHighlightWeightId, secondaryWeight);
+        mpb.SetFloatArray(SolidOccludeTId, activeSolidOccludeT);
+        mpb.SetFloat(SolidOccludeResidualId, solidOccluderResidualLight);
         mpb.SetFloat(SeedId, effectiveSeed);
         mpb.SetFloat(ColumnCountId, activeColumnCount);
         mpb.SetFloat(GridShiftXId, gridShiftX);

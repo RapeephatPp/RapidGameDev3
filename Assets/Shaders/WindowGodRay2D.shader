@@ -14,6 +14,7 @@ Shader "Custom/WindowGodRay2D"
         _DustSpeed ("Dust Drift Speed", Range(0.0, 3.0)) = 1.0
         _HighlightIntensity ("1px Surface Highlight Intensity", Range(0.0, 2.0)) = 0.85
         _FloorHighlightWeight ("Floor Order-in-Layer Weight", Range(0.0, 2.0)) = 0.55
+        _SolidOccludeResidual ("Solid Occluder Residual Light", Range(0.0, 1.0)) = 0.12
         _Seed ("Seed", Float) = 0.0
         _ColumnCount ("Active Column Count", Float) = 72.0
         _GridShiftX ("Foreground Grid Shift X (px)", Float) = 0.0
@@ -77,6 +78,7 @@ Shader "Custom/WindowGodRay2D"
                 float _DustSpeed;
                 float _HighlightIntensity;
                 float _FloorHighlightWeight;
+                float _SolidOccludeResidual;
                 float _Seed;
                 float _ColumnCount;
                 float _GridShiftX;
@@ -94,6 +96,7 @@ Shader "Custom/WindowGodRay2D"
             float _ObstacleHighlightWeight[128];
             float _SecondaryHitT[128];
             float _SecondaryHighlightWeight[128];
+            float _SolidOccludeT[128];
 
             float Hash21(float2 p)
             {
@@ -217,6 +220,12 @@ Shader "Custom/WindowGodRay2D"
                 if (secT <= 0.001) secT = 2.0;
                 float secWeight = _SecondaryHighlightWeight[colIdx];
 
+                float solidT = _SolidOccludeT[bgColIdx];
+                if (solidT <= 0.00001) solidT = 2.0;
+                bool isSolidFullCover = (solidT < 0.001);
+                bool isUnderSolid = (solidT < 1.5) && (isSolidFullCover || t > solidT + halfPxT);
+                bool floorOccludedBySolid = (solidT < floorT - halfPxT);
+
                 float edge = 0.0;
                 float fade = 1.0;
 
@@ -294,8 +303,8 @@ Shader "Custom/WindowGodRay2D"
                 float obstacleShadow = 1.0;
                 float beamProfile = pow(saturate(edge), 0.70) * streaks;
 
-                // Crisp 1px highlight on the exact floor pixel row (only when _FloorHighlightWeight > 0 on background beam)
-                if (hasFloorHit && _FloorHighlightWeight > 0.001 && abs(t - floorT) <= halfPxT && edge > 0.05)
+                // Crisp 1px highlight on the exact floor pixel row (only when _FloorHighlightWeight > 0 on background beam and not blocked by solid crates)
+                if (hasFloorHit && !floorOccludedBySolid && _FloorHighlightWeight > 0.001 && abs(t - floorT) <= halfPxT && edge > 0.05)
                 {
                     surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * _FloorHighlightWeight);
                 }
@@ -314,9 +323,14 @@ Shader "Custom/WindowGodRay2D"
                 }
 
                 // Secondary unoccluded deeper prop in this layer pass (e.g. chair backrest sticking up above a table)
-                if (secT < (floorT - highlightHalfPxT) && abs(highlightT - secT) <= highlightHalfPxT && edge > 0.05)
+                if (secT < (floorT - highlightHalfPxT) && secT < (solidT - highlightHalfPxT) && abs(highlightT - secT) <= highlightHalfPxT && edge > 0.05)
                 {
                     surfaceHighlight = max(surfaceHighlight, beamProfile * _HighlightIntensity * secWeight);
+                }
+
+                if (isUnderSolid)
+                {
+                    obstacleShadow = min(obstacleShadow, saturate(_SolidOccludeResidual));
                 }
 
                 // Combine smooth shaft alpha, dust motes, and 1px contact highlight (with optional Entrance pulse boost)
