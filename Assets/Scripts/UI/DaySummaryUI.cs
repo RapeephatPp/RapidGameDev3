@@ -15,6 +15,20 @@ public class DaySummaryUI : MonoBehaviour
     [SerializeField] private TMP_Text bartenderNoteLabel;
     [SerializeField] private TMP_Text promptLabel;
 
+    [Header("Ledger Row Icons (DayEndIcon TMP_SpriteAsset)")]
+    [SerializeField] private TMP_SpriteAsset detailsSpriteAsset;
+    [Tooltip("Sprite index in DayEndIcons_SpriteAsset (-1 = hide icon)")]
+    [SerializeField] private int iconDrinks = 0;
+    [SerializeField] private int iconTips = 1;
+    [SerializeField] private int iconBounties = 2;
+    [SerializeField] private int iconRent = 3;
+    [SerializeField] private int iconBroken = 4;
+    [SerializeField] private int iconSheriffFines = 5;
+    [SerializeField] private int iconBartenderLoan = 6;
+    [SerializeField] private int iconDailyNet = 7;
+    [SerializeField] private int iconCashInHand = 8;
+    [SerializeField] private int iconCycleTarget = 9;
+
     [Header("Ledger & Typewriter Feel")]
     [SerializeField] private float ledgerRowDelay = 0.055f;
     [SerializeField] private float numberRollDuration = 0.28f;
@@ -132,6 +146,12 @@ public class DaySummaryUI : MonoBehaviour
     private Color successColor = new Color(0.35f, 0.88f, 0.42f, 1f);
     private Color failColor = new Color(0.95f, 0.28f, 0.22f, 1f);
 
+    private LocalizationManager.CachedTMPFontState titleFontState;
+    private LocalizationManager.CachedTMPFontState dayTitleFontState;
+    private LocalizationManager.CachedTMPFontState statusBadgeFontState;
+    private LocalizationManager.CachedTMPFontState detailsFontState;
+    private LocalizationManager.CachedTMPFontState promptFontState;
+
     private void Awake()
     {
         Instance = this;
@@ -143,6 +163,8 @@ public class DaySummaryUI : MonoBehaviour
         CaptureNotebookDefaults();
         ResolveStampSprites();
         BindOrCreateSummaryDraft();
+        CaptureLocalizedFontStates();
+        EnsureDetailsSpriteAssetAssigned();
 
         if (summaryPanel != null)
         {
@@ -151,6 +173,7 @@ public class DaySummaryUI : MonoBehaviour
 
         DayManager.OnDayCompleted += HandleDayCompleted;
         DayManager.OnDayStarted += HandleDayStarted;
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
     }
 
     private void Start()
@@ -184,6 +207,54 @@ public class DaySummaryUI : MonoBehaviour
         if (Instance == this) Instance = null;
         DayManager.OnDayCompleted -= HandleDayCompleted;
         DayManager.OnDayStarted -= HandleDayStarted;
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(GameLanguage language)
+    {
+        if (!isShowingSummary) return;
+
+        ApplyLocalizedSummaryStaticTexts(lastSummary, out _, out string fullLedgerText);
+        if (!isTextRevealing && detailsLabel != null)
+        {
+            detailsLabel.text = fullLedgerText;
+        }
+    }
+
+    private void CaptureLocalizedFontStates()
+    {
+        if (!titleFontState.captured && titleLabel != null) titleFontState = LocalizationManager.CachedTMPFontState.Capture(titleLabel);
+        if (!dayTitleFontState.captured && dayTitleLabel != null) dayTitleFontState = LocalizationManager.CachedTMPFontState.Capture(dayTitleLabel);
+        if (!statusBadgeFontState.captured && statusBadgeLabel != null) statusBadgeFontState = LocalizationManager.CachedTMPFontState.Capture(statusBadgeLabel);
+        if (!detailsFontState.captured && detailsLabel != null) detailsFontState = LocalizationManager.CachedTMPFontState.Capture(detailsLabel);
+        if (!promptFontState.captured && promptLabel != null) promptFontState = LocalizationManager.CachedTMPFontState.Capture(promptLabel);
+    }
+
+    private void ApplyLocalizedFontStyles()
+    {
+        CaptureLocalizedFontStates();
+        LocalizationManager.ApplyFontStyle(titleLabel, in titleFontState);
+        LocalizationManager.ApplyFontStyle(dayTitleLabel, in dayTitleFontState);
+        LocalizationManager.ApplyFontStyle(statusBadgeLabel, in statusBadgeFontState);
+        LocalizationManager.ApplyFontStyle(detailsLabel, in detailsFontState);
+        LocalizationManager.ApplyFontStyle(promptLabel, in promptFontState);
+    }
+
+    private void EnsureDetailsSpriteAssetAssigned()
+    {
+        if (detailsLabel != null && detailsSpriteAsset != null && detailsLabel.spriteAsset != detailsSpriteAsset)
+        {
+            detailsLabel.spriteAsset = detailsSpriteAsset;
+        }
+    }
+
+    private string FormatRowLabelWithIcon(string label, int spriteIndex)
+    {
+        if (detailsLabel != null && detailsLabel.spriteAsset != null && spriteIndex >= 0)
+        {
+            return $"<sprite={spriteIndex}> {label}";
+        }
+        return label;
     }
 
     private void ResolveStampSprites()
@@ -727,16 +798,6 @@ public class DaySummaryUI : MonoBehaviour
         isShowingSummary = true;
         isTransitioning = false;
 
-        if (titleLabel != null)
-        {
-            titleLabel.text = $"CYCLE {summary.cycleNumber}";
-        }
-        if (dayTitleLabel != null)
-        {
-            dayTitleLabel.text = $"DAY {summary.cycleDayIndex}/3";
-            dayTitleLabel.gameObject.SetActive(true);
-        }
-
         Sprite targetStamp = null;
         Color stampThemeColor = shiftCompleteStampColor;
         bool isFail = false;
@@ -776,21 +837,9 @@ public class DaySummaryUI : MonoBehaviour
             if (statusBadgeLabel != null && statusBadgeLabel != dayTitleLabel)
             {
                 statusBadgeLabel.gameObject.SetActive(true);
-                if (!summary.isDeadlineDay)
-                {
-                    statusBadgeLabel.text = "SHIFT COMPLETE";
-                    statusBadgeLabel.color = goldColor;
-                }
-                else
-                {
-                    statusBadgeLabel.text = summary.isQuotaMet ? "RENT PAID IN FULL" : "FORECLOSED / EVICTED";
-                    statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
-                }
             }
         }
 
-        List<LedgerEntry> ledgerEntries = new List<LedgerEntry>();
-        string fullLedgerText = "";
         string formattedBartenderNote = $"\"{GetBartenderJournalNote(summary)}\"";
 
         if (bartenderNoteLabel != null)
@@ -799,82 +848,16 @@ public class DaySummaryUI : MonoBehaviour
             bartenderNoteLabel.maxVisibleCharacters = int.MaxValue;
         }
 
+        ApplyLocalizedSummaryStaticTexts(summary, out List<LedgerEntry> ledgerEntries, out string fullLedgerText);
+
         if (detailsLabel != null)
         {
-            System.Text.StringBuilder sb = new System.Text.StringBuilder();
-
-            // 1. หมวดรายรับ (Revenue)
-            ledgerEntries.Add(MakeStaticEntry(FormatLedgerHeader("REVENUE"), 0.06f, tick: false));
-            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow($"Drinks ({summary.drinksServed})", "+", summary.baseEarned, "#1E6B2A"), ledgerRowDelay));
-            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Tips", "+", summary.tipsEarned, "#1E6B2A"), ledgerRowDelay));
-            if (summary.quickdrawCount > 0 || summary.quickdrawEarned > 0)
-            {
-                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow($"Bounties ({summary.quickdrawCount})", "+", summary.quickdrawEarned, "#1E6B2A"), ledgerRowDelay));
-            }
-
-            // 2. หมวดรายจ่าย (Deductions)
-            ledgerEntries.Add(MakeStaticEntry("\n" + FormatLedgerHeader("DEDUCTIONS"), 0.10f, tick: false));
-            if (summary.isDeadlineDay)
-            {
-                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Saloon Rent", "-", summary.targetQuota, "#A61C1C"), ledgerRowDelay));
-            }
-            else
-            {
-                int daysRemaining = 3 - summary.cycleDayIndex;
-                string dueText = daysRemaining == 1 ? "Due Tomorrow" : $"Due in {daysRemaining} days";
-                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Rent Deadline", dueText, "#8B5A00"), ledgerRowDelay));
-            }
-
-            if (summary.brokenGlassesCount > 0)
-            {
-                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow($"Broken ({summary.brokenGlassesCount})", "-", summary.brokenGlassesCost, "#A61C1C"), ledgerRowDelay));
-            }
-            if (summary.sheriffFines > 0)
-            {
-                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Sheriff Fines", "-", summary.sheriffFines, "#A61C1C"), ledgerRowDelay));
-            }
-            if (summary.bartenderLoanRepaid > 0)
-            {
-                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Bartender Loan", "-", summary.bartenderLoanRepaid, "#A61C1C"), ledgerRowDelay));
-            }
-
-            // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
-            ledgerEntries.Add(MakeStaticEntry(FormatLedgerDivider(), 0.13f, tick: false));
-            string profitSign = summary.netProfit >= 0 ? "+" : "-";
-            string profitColor = summary.netProfit >= 0 ? "#1E6B2A" : "#A61C1C";
-            ledgerEntries.Add(MakeRollEntry("Daily Net", profitSign, 0, Mathf.Abs(summary.netProfit), profitColor, 0.09f, moneyFinish: false));
-
-            int startBank = Mathf.Max(0, summary.cumulativeBank - summary.netProfit);
-            ledgerEntries.Add(MakeRollEntry("Cash in Hand", "", startBank, summary.cumulativeBank, "#8B5A00", 0.09f, moneyFinish: true));
-
-            string goalColor = summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00";
-            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow("Cycle Target", $"${summary.cumulativeBank}/${summary.targetQuota}", goalColor), 0.08f));
-
-            for (int i = 0; i < ledgerEntries.Count; i++)
-            {
-                sb.AppendLine(ledgerEntries[i].finalLine);
-            }
-            fullLedgerText = sb.ToString();
-
             // Empty details text initially so stamp lands on clean parchment
             detailsLabel.text = "";
         }
 
         if (promptLabel != null)
         {
-            if (!summary.isDeadlineDay)
-            {
-                promptLabel.text = "[SPACE] Next Day\n[R] Retry Shift";
-            }
-            else if (summary.isQuotaMet)
-            {
-                promptLabel.text = $"[SPACE] Next Cycle (Day {summary.dayNumber + 1})\n[R] Retry Shift";
-            }
-            else
-            {
-                promptLabel.text = "[SPACE / R] New Run (Start Day 1)";
-            }
-
             // Prompt remains hidden until text reveal finishes
             promptLabel.gameObject.SetActive(false);
         }
@@ -883,6 +866,156 @@ public class DaySummaryUI : MonoBehaviour
 
         if (activeSlideRoutine != null) StopCoroutine(activeSlideRoutine);
         activeSlideRoutine = StartCoroutine(CinematicSummaryRoutine(onScreenPos, hasStampSprite, ledgerEntries, fullLedgerText, formattedBartenderNote, stampThemeColor, isFail));
+    }
+
+    private void ApplyLocalizedSummaryStaticTexts(DaySummaryData summary, out List<LedgerEntry> ledgerEntries, out string fullLedgerText)
+    {
+        ApplyLocalizedFontStyles();
+        EnsureDetailsSpriteAssetAssigned();
+
+        if (titleLabel != null)
+        {
+            titleLabel.text = LocalizationManager.FormatWithFallback("summary.cycle", "CYCLE {0}", summary.cycleNumber);
+        }
+        if (dayTitleLabel != null)
+        {
+            dayTitleLabel.text = LocalizationManager.FormatWithFallback("summary.day_progress", "DAY {0}/3", summary.cycleDayIndex);
+            dayTitleLabel.gameObject.SetActive(true);
+        }
+
+        if (statusBadgeLabel != null && statusBadgeLabel != dayTitleLabel && statusBadgeLabel.gameObject.activeSelf)
+        {
+            if (!summary.isDeadlineDay)
+            {
+                statusBadgeLabel.text = LocalizationManager.Get("summary.status.shift_complete", "SHIFT COMPLETE");
+                statusBadgeLabel.color = goldColor;
+            }
+            else
+            {
+                statusBadgeLabel.text = summary.isQuotaMet
+                    ? LocalizationManager.Get("summary.status.rent_paid", "RENT PAID IN FULL")
+                    : LocalizationManager.Get("summary.status.foreclosed", "FORECLOSED / EVICTED");
+                statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
+            }
+        }
+
+        ledgerEntries = new List<LedgerEntry>();
+        fullLedgerText = "";
+
+        if (detailsLabel != null)
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+
+            // 1. หมวดรายรับ (Revenue)
+            string revHeader = LocalizationManager.Get("summary.header.revenue", "REVENUE");
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerHeader(revHeader), 0.06f, tick: false));
+
+            string drinksLabel = FormatRowLabelWithIcon(
+                LocalizationManager.FormatWithFallback("summary.row.drinks", "Drinks ({0})", summary.drinksServed),
+                iconDrinks);
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(drinksLabel, "+", summary.baseEarned, "#1E6B2A"), ledgerRowDelay));
+
+            string tipsLabel = FormatRowLabelWithIcon(
+                LocalizationManager.Get("summary.row.tips", "Tips"),
+                iconTips);
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(tipsLabel, "+", summary.tipsEarned, "#1E6B2A"), ledgerRowDelay));
+
+            if (summary.quickdrawCount > 0 || summary.quickdrawEarned > 0)
+            {
+                string bountiesLabel = FormatRowLabelWithIcon(
+                    LocalizationManager.FormatWithFallback("summary.row.bounties", "Bounties ({0})", summary.quickdrawCount),
+                    iconBounties);
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(bountiesLabel, "+", summary.quickdrawEarned, "#1E6B2A"), ledgerRowDelay));
+            }
+
+            // 2. หมวดรายจ่าย (Deductions)
+            string dedHeader = LocalizationManager.Get("summary.header.deductions", "DEDUCTIONS");
+            ledgerEntries.Add(MakeStaticEntry("<size=45%> </size>\n" + FormatLedgerHeader(dedHeader), 0.10f, tick: false));
+
+            if (summary.isDeadlineDay)
+            {
+                string rentLabel = FormatRowLabelWithIcon(
+                    LocalizationManager.Get("summary.row.saloon_rent", "Saloon Rent"),
+                    iconRent);
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(rentLabel, "-", summary.targetQuota, "#A61C1C"), ledgerRowDelay));
+            }
+            else
+            {
+                int daysRemaining = 3 - summary.cycleDayIndex;
+                string dueText = daysRemaining == 1
+                    ? LocalizationManager.Get("summary.due.tomorrow", "Due Tomorrow")
+                    : LocalizationManager.FormatWithFallback("summary.due.days", "Due in {0} days", daysRemaining);
+                string deadlineLabel = FormatRowLabelWithIcon(
+                    LocalizationManager.Get("summary.row.rent_deadline", "Rent Deadline"),
+                    iconRent);
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(deadlineLabel, dueText, "#8B5A00"), ledgerRowDelay));
+            }
+
+            if (summary.brokenGlassesCount > 0)
+            {
+                string brokenLabel = FormatRowLabelWithIcon(
+                    LocalizationManager.FormatWithFallback("summary.row.broken", "Broken ({0})", summary.brokenGlassesCount),
+                    iconBroken);
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(brokenLabel, "-", summary.brokenGlassesCost, "#A61C1C"), ledgerRowDelay));
+            }
+            if (summary.sheriffFines > 0)
+            {
+                string fineLabel = FormatRowLabelWithIcon(
+                    LocalizationManager.Get("summary.row.sheriff_fines", "Sheriff Fines"),
+                    iconSheriffFines);
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(fineLabel, "-", summary.sheriffFines, "#A61C1C"), ledgerRowDelay));
+            }
+            if (summary.bartenderLoanRepaid > 0)
+            {
+                string loanLabel = FormatRowLabelWithIcon(
+                    LocalizationManager.Get("summary.row.bartender_loan", "Bartender Loan"),
+                    iconBartenderLoan);
+                ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(loanLabel, "-", summary.bartenderLoanRepaid, "#A61C1C"), ledgerRowDelay));
+            }
+
+            // 3. ยอดเงินและเป้าหมาย Quota (Cash & Savings Goal)
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerDivider(), 0.13f, tick: false));
+            string profitSign = summary.netProfit >= 0 ? "+" : "-";
+            string profitColor = summary.netProfit >= 0 ? "#1E6B2A" : "#A61C1C";
+            string netLabel = FormatRowLabelWithIcon(
+                LocalizationManager.Get("summary.row.daily_net", "Daily Net"),
+                iconDailyNet);
+            ledgerEntries.Add(MakeRollEntry(netLabel, profitSign, 0, Mathf.Abs(summary.netProfit), profitColor, 0.09f, moneyFinish: false));
+
+            int startBank = Mathf.Max(0, summary.cumulativeBank - summary.netProfit);
+            string cashLabel = FormatRowLabelWithIcon(
+                LocalizationManager.Get("summary.row.cash_in_hand", "Cash in Hand"),
+                iconCashInHand);
+            ledgerEntries.Add(MakeRollEntry(cashLabel, "", startBank, summary.cumulativeBank, "#8B5A00", 0.09f, moneyFinish: true));
+
+            string goalColor = summary.cumulativeBank >= summary.targetQuota ? "#1E6B2A" : "#8B5A00";
+            string targetLabel = FormatRowLabelWithIcon(
+                LocalizationManager.Get("summary.row.cycle_target", "Cycle Target"),
+                iconCycleTarget);
+            ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(targetLabel, $"${summary.cumulativeBank}/${summary.targetQuota}", goalColor), 0.08f));
+
+            for (int i = 0; i < ledgerEntries.Count; i++)
+            {
+                sb.AppendLine(ledgerEntries[i].finalLine);
+            }
+            fullLedgerText = sb.ToString();
+        }
+
+        if (promptLabel != null)
+        {
+            if (!summary.isDeadlineDay)
+            {
+                promptLabel.text = LocalizationManager.Get("summary.prompt.next_day", "[SPACE] Next Day\n[R] Retry Shift");
+            }
+            else if (summary.isQuotaMet)
+            {
+                promptLabel.text = LocalizationManager.FormatWithFallback("summary.prompt.next_cycle", "[SPACE] Next Cycle (Day {0})\n[R] Retry Shift", summary.dayNumber + 1);
+            }
+            else
+            {
+                promptLabel.text = LocalizationManager.Get("summary.prompt.new_run", "[SPACE / R] New Run (Start Day 1)");
+            }
+        }
     }
 
     private static LedgerEntry MakeStaticEntry(string line, float pause, bool tick = true)

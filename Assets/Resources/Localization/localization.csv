@@ -245,3 +245,27 @@ shop.npc.hit_cup2,Do that again and I'm out!,ทำแบบนั้นอี�
 shop.npc.hit_notify,"MERCHANT: ""{0}"" ({1} warning left)","พ่อค้า: ""{0}"" (เหลือเตือนอีก {1} ครั้ง)"
 shop.locked.revolver,Unlock Revolver at the Merchant first!,ปลดล็อกปืนที่พ่อค้าก่อน!
 shop.locked.cup_throw,Unlock Cup Toss at the Merchant first!,ปลดล็อกโยนแก้วที่พ่อค้าก่อน!
+
+summary.cycle,CYCLE {0},รอบที่ {0}
+summary.day_progress,DAY {0}/3,วันที่ {0}/3
+summary.status.shift_complete,SHIFT COMPLETE,จบกะเรียบร้อย
+summary.status.rent_paid,RENT PAID IN FULL,จ่ายค่าเช่าครบแล้ว
+summary.status.foreclosed,FORECLOSED / EVICTED,ถูกยึดร้าน / ไล่ที่
+summary.header.revenue,REVENUE,รายรับ
+summary.header.deductions,DEDUCTIONS,รายจ่าย
+summary.row.drinks,Drinks ({0}),เสิร์ฟเครื่องดื่ม ({0})
+summary.row.tips,Tips,ทิป
+summary.row.bounties,Bounties ({0}),ค่าหัว ({0})
+summary.row.saloon_rent,Saloon Rent,ค่าเช่าร้าน
+summary.row.rent_deadline,Rent Deadline,กำหนดจ่ายค่าเช่า
+summary.due.tomorrow,Due Tomorrow,ครบกำหนดพรุ่งนี้
+summary.due.days,Due in {0} days,อีก {0} วันครบกำหนด
+summary.row.broken,Broken ({0}),แก้วแตก ({0})
+summary.row.sheriff_fines,Sheriff Fines,ค่าปรับนายอำเภอ
+summary.row.bartender_loan,Bartender Loan,คืนเงินที่ยืมบาร์เทนเดอร์
+summary.row.daily_net,Daily Net,กำไรสุทธิวันนี้
+summary.row.cash_in_hand,Cash in Hand,เงินสดคงเหลือ
+summary.row.cycle_target,Cycle Target,เป้าหมายรอบนี้
+summary.prompt.next_day,[SPACE] Next Day\n[R] Retry Shift,[SPACE] วันถัดไป\n[R] เล่นกะนี้ใหม่
+summary.prompt.next_cycle,[SPACE] Next Cycle (Day {0})\n[R] Retry Shift,[SPACE] รอบถัดไป (วันที่ {0})\n[R] เล่นกะนี้ใหม่
+summary.prompt.new_run,[SPACE / R] New Run (Start Day 1),[SPACE / R] เริ่มเกมใหม่ (วันที่ 1)
