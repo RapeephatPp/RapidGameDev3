@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 public enum TableSeatState
 {
@@ -107,6 +108,7 @@ public class CustomerTable : MonoBehaviour
     [SerializeField] private int seatedCustomerSortingOrder = -6;
     [SerializeField] private int tableVisualSortingOrder = -5;
     [SerializeField] private int standingCustomerSortingOrder = 4;
+    [SerializeField] private SpriteRenderer tableVisualRenderer;
 
     [Header("Customer Link")]
     [Tooltip("Customer NPC seated at or walking towards this table")]
@@ -147,6 +149,14 @@ public class CustomerTable : MonoBehaviour
     private readonly List<Vector3> servedLiquidBasePositions = new List<Vector3>();
     private Coroutine servedLandingRoutine;
 
+    // Theft state (Dine & Dash furniture stealing)
+    private bool isTableStolen = false;
+    private ChairType[] preStealChairTypes;
+    private bool[] preStealChairFlipX;
+    private Collider2D cachedTableCollider;
+    private ShadowCaster2D cachedShadowCaster;
+
+    public bool IsTableStolen => isTableStolen;
     public TableSeatState SeatState => seatState;
     public Vector3 SeatPosition => GetDefaultSeatPosition();
     public int SeatedFacingDirection => seatedFacingDirection;
@@ -164,9 +174,9 @@ public class CustomerTable : MonoBehaviour
     private static bool IsActiveCustomer(CustomerNPC c) =>
         c != null && c.gameObject.scene.IsValid() && c.gameObject.activeInHierarchy && !c.IsLeaving;
 
-    public bool IsAvailable => isStandingSpot
+    public bool IsAvailable => !isTableStolen && (isStandingSpot
         ? (seatState == TableSeatState.Vacant && !IsActiveCustomer(customer))
-        : HasAvailableSeat();
+        : HasAvailableSeat());
 
     public bool HasOrder => IsActiveCustomer(customer) && customer.HasActiveOrder;
     public int TotalDeliveredCount => (customer != null) ? customer.TotalDeliveredCount : totalDeliveredCount;
@@ -189,6 +199,10 @@ public class CustomerTable : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
+        if (isTableStolen)
+        {
+            RestoreStolenTable();
+        }
         if (randomizeChairsDaily && !isStandingSpot && !HasAnyCustomer())
         {
             ClearServedDrinks();
@@ -198,8 +212,15 @@ public class CustomerTable : MonoBehaviour
 
     private void Awake()
     {
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null) col.isTrigger = true;
+        cachedTableCollider = GetComponent<Collider2D>();
+        if (cachedTableCollider != null) cachedTableCollider.isTrigger = true;
+
+        cachedShadowCaster = GetComponent<ShadowCaster2D>();
+        if (tableVisualRenderer == null)
+        {
+            Transform tv = transform.Find("Table Visual");
+            if (tv != null) tableVisualRenderer = tv.GetComponent<SpriteRenderer>();
+        }
 
         SpriteRenderer tableSr = GetComponent<SpriteRenderer>();
         if (tableSr != null && tableVisualSortingOrder != 0)
@@ -436,6 +457,7 @@ public class CustomerTable : MonoBehaviour
 
     public bool HasAvailableSeat()
     {
+        if (isTableStolen) return false;
         if (isStandingSpot)
         {
             return seatState == TableSeatState.Vacant && !IsActiveCustomer(customer);
@@ -454,6 +476,7 @@ public class CustomerTable : MonoBehaviour
 
     public int GetAvailableSeatCount()
     {
+        if (isTableStolen) return 0;
         if (isStandingSpot)
         {
             return HasAvailableSeat() ? 1 : 0;
@@ -473,7 +496,7 @@ public class CustomerTable : MonoBehaviour
 
     public TableSeatSlot GetAvailableSeatSlot()
     {
-        if (isStandingSpot) return null;
+        if (isStandingSpot || isTableStolen) return null;
         EnsureSeatSlotsConfigured();
         for (int i = 0; i < seatSlots.Length; i++)
         {
@@ -487,6 +510,7 @@ public class CustomerTable : MonoBehaviour
 
     public TableSeatSlot ReserveSeat(CustomerNPC npc)
     {
+        if (isTableStolen) return null;
         if (isStandingSpot)
         {
             customer = npc;
@@ -959,7 +983,7 @@ public class CustomerTable : MonoBehaviour
     [ContextMenu("Randomize Chairs (Preview)")]
     public void RandomizeChairs()
     {
-        if (isStandingSpot) return;
+        if (isStandingSpot || isTableStolen) return;
         EnsureSeatSlotsConfigured();
         if (seatSlots == null || seatSlots.Length == 0) return;
 
@@ -1030,6 +1054,179 @@ public class CustomerTable : MonoBehaviour
                 if (slot.chairTransform != null) slot.chairTransform.gameObject.SetActive(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Removes a specific vacant chair slot so a Dine &amp; Dash thief can carry it away.
+    /// </summary>
+    public bool TryStealChair(
+        int slotIndex,
+        out Sprite sprite,
+        out Color tint,
+        out bool flipX,
+        out ChairType chairType,
+        out Vector3 worldPos,
+        out Vector3 visualScale)
+    {
+        sprite = null;
+        tint = Color.white;
+        flipX = false;
+        chairType = ChairType.None;
+        worldPos = transform.position;
+        visualScale = Vector3.one;
+
+        if (isStandingSpot || isTableStolen || seatSlots == null || slotIndex < 0 || slotIndex >= seatSlots.Length)
+        {
+            return false;
+        }
+
+        TableSeatSlot slot = seatSlots[slotIndex];
+        if (slot == null || !slot.IsAvailable || slot.chairRenderer == null)
+        {
+            return false;
+        }
+
+        chairType = slot.chairType;
+        sprite = slot.chairRenderer.sprite;
+        tint = slot.chairRenderer.color;
+        flipX = slot.chairRenderer.flipX;
+        worldPos = slot.chairTransform != null ? slot.chairTransform.position : transform.position;
+        visualScale = slot.chairTransform != null ? slot.chairTransform.lossyScale : Vector3.one;
+
+        slot.chairType = ChairType.None;
+        slot.seatState = TableSeatState.Vacant;
+        slot.occupiedCustomer = null;
+        slot.chairRenderer.enabled = false;
+        if (slot.chairTransform != null) slot.chairTransform.gameObject.SetActive(false);
+
+        seatState = HasAvailableSeat() ? TableSeatState.Vacant : TableSeatState.Occupied;
+        return sprite != null;
+    }
+
+    /// <summary>
+    /// Restores a previously stolen chair slot back into service.
+    /// </summary>
+    public void RestoreStolenChair(int slotIndex, ChairType originalChairType, bool originalFlipX)
+    {
+        if (isStandingSpot || seatSlots == null || slotIndex < 0 || slotIndex >= seatSlots.Length) return;
+        if (originalChairType == ChairType.None) return;
+
+        TableSeatSlot slot = seatSlots[slotIndex];
+        if (slot == null) return;
+
+        slot.chairType = originalChairType;
+        slot.seatState = TableSeatState.Vacant;
+        slot.occupiedCustomer = null;
+
+        if (slot.chairRenderer != null)
+        {
+            slot.chairRenderer.sortingOrder = chairSortingOrder;
+            slot.chairRenderer.sprite = (originalChairType == ChairType.SideFacing && sideChairSprite != null)
+                ? sideChairSprite
+                : (frontChairSprite != null ? frontChairSprite : slot.chairRenderer.sprite);
+            slot.chairRenderer.flipX = originalFlipX;
+            slot.chairRenderer.enabled = !isTableStolen;
+        }
+
+        if (slot.chairTransform != null)
+        {
+            slot.chairTransform.gameObject.SetActive(!isTableStolen);
+        }
+
+        seatState = HasAvailableSeat() ? TableSeatState.Vacant : TableSeatState.Occupied;
+    }
+
+    /// <summary>
+    /// Hides the entire table and all of its chairs when a Dine &amp; Dash thief steals the whole table.
+    /// </summary>
+    public bool TryStealWholeTable(out Sprite sprite, out Color tint, out Vector3 worldPos, out Vector3 visualScale)
+    {
+        sprite = null;
+        tint = Color.white;
+        worldPos = transform.position;
+        visualScale = Vector3.one;
+
+        if (isStandingSpot || isTableStolen || HasAnyCustomer()) return false;
+
+        if (tableVisualRenderer == null)
+        {
+            Transform tv = transform.Find("Table Visual");
+            if (tv != null) tableVisualRenderer = tv.GetComponent<SpriteRenderer>();
+        }
+        if (tableVisualRenderer == null || tableVisualRenderer.sprite == null) return false;
+
+        sprite = tableVisualRenderer.sprite;
+        tint = tableVisualRenderer.color;
+        worldPos = tableVisualRenderer.transform.position;
+        visualScale = tableVisualRenderer.transform.lossyScale;
+
+        EnsureSeatSlotsConfigured();
+        if (seatSlots != null)
+        {
+            preStealChairTypes = new ChairType[seatSlots.Length];
+            preStealChairFlipX = new bool[seatSlots.Length];
+            for (int i = 0; i < seatSlots.Length; i++)
+            {
+                TableSeatSlot slot = seatSlots[i];
+                if (slot == null) continue;
+                preStealChairTypes[i] = slot.chairType;
+                preStealChairFlipX[i] = slot.chairRenderer != null && slot.chairRenderer.flipX;
+
+                slot.chairType = ChairType.None;
+                slot.seatState = TableSeatState.Vacant;
+                slot.occupiedCustomer = null;
+                if (slot.chairRenderer != null) slot.chairRenderer.enabled = false;
+                if (slot.chairTransform != null) slot.chairTransform.gameObject.SetActive(false);
+            }
+        }
+
+        ClearServedDrinks();
+        isTableStolen = true;
+        seatState = TableSeatState.Occupied;
+
+        tableVisualRenderer.enabled = false;
+        if (cachedTableCollider != null) cachedTableCollider.enabled = false;
+        if (cachedShadowCaster != null)
+        {
+            cachedShadowCaster.castsShadows = false;
+            cachedShadowCaster.enabled = false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Restores a stolen table and its pre-theft chair configuration.
+    /// </summary>
+    public void RestoreStolenTable()
+    {
+        if (!isTableStolen) return;
+        isTableStolen = false;
+
+        if (tableVisualRenderer != null) tableVisualRenderer.enabled = true;
+        if (cachedTableCollider != null) cachedTableCollider.enabled = true;
+        if (cachedShadowCaster != null)
+        {
+            cachedShadowCaster.enabled = true;
+            cachedShadowCaster.castsShadows = true;
+        }
+
+        if (seatSlots != null && preStealChairTypes != null)
+        {
+            int count = Mathf.Min(seatSlots.Length, preStealChairTypes.Length);
+            for (int i = 0; i < count; i++)
+            {
+                if (preStealChairTypes[i] != ChairType.None)
+                {
+                    bool flip = preStealChairFlipX != null && i < preStealChairFlipX.Length && preStealChairFlipX[i];
+                    RestoreStolenChair(i, preStealChairTypes[i], flip);
+                }
+            }
+        }
+
+        preStealChairTypes = null;
+        preStealChairFlipX = null;
+        seatState = HasAvailableSeat() ? TableSeatState.Vacant : TableSeatState.Occupied;
     }
 
     public void EnsureSeatSlotsConfigured()
