@@ -220,6 +220,7 @@ shop.drop.fb_sold,<color=#AAAAAA>ALREADY SOLD OUT!</color>,<color=#AAAAAA>สิ
 shop.drop.fb_max,<color=#FFDF6D>MAX LEVEL REACHED!</color>,<color=#FFDF6D>อัปเกรดเต็มแล้ว!</color>
 shop.drop.fb_nocash,<color=#FF4444>NOT ENOUGH CASH! (${0})</color>,<color=#FF4444>เงินไม่พอ! (${0})</color>
 shop.drop.fb_purchased,<color=#55FF77>+ PURCHASED {0}!</color>,<color=#55FF77>+ ซื้อ {0} แล้ว!</color>
+
 shop.receipt.title,MERCHANT,พ่อค้าเองจ้า
 shop.receipt.day,DAY #{0}  RECEIPT,ใบเสร็จ วันที่ {0}
 shop.receipt.item_col,ITEM,รายการ
