@@ -1,0 +1,1235 @@
+fileFormatVersion: 2
+guid: d6a2acd1fb7e8bb409b30fafd7290ff6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4396112565781641325
+    second: Cups_Normal_0
+  - first:
+      213: -8460571530765338009
+    second: Cups_Normal_1
+  - first:
+      213: 3739521604488056012
+    second: Cups_Normal_2
+  - first:
+      213: -2103732831639669762
+    second: Cups_Normal_3
+  - first:
+      213: 2743708752992580476
+    second: Cups_Normal_4
+  - first:
+      213: 8433975159304676676
+    second: Cups_Normal_5
+  - first:
+      213: -279106854128853208
+    second: Cups_Normal_6
+  - first:
+      213: -3149194931662114933
+    second: Cups_Normal_7
+  - first:
+      213: -7474378704985019793
+    second: Cups_Normal_8
+  - first:
+      213: 5418264115298135090
+    second: Cups_Normal_9
+  - first:
+      213: 2869039996969449080
+    second: Cups_Normal_10
+  - first:
+      213: 7813000781625693440
+    second: Cups_Normal_11
+  - first:
+      213: -5316505853920578599
+    second: Cups_Normal_12
+  - first:
+      213: -4621631591864988188
+    second: Cups_Normal_13
+  - first:
+      213: 5151426832249548983
+    second: Cups_Normal_14
+  - first:
+      213: -4482794971729313396
+    second: Cups_Normal_15
+  - first:
+      213: 3256208122370469772
+    second: Cups_Normal_16
+  - first:
+      213: 523536039741654419
+    second: Cups_Normal_17
+  - first:
+      213: 8420896557081348207
+    second: Cups_Normal_18
+  - first:
+      213: 5812344313738977466
+    second: Cups_Normal_19
+  - first:
+      213: 1591242934586782832
+    second: Cups_Normal_20
+  - first:
+      213: -909396863729079532
+    second: Cups_Normal_21
+  - first:
+      213: -2926693834928981497
+    second: Cups_Normal_22
+  - first:
+      213: 3197499916113907761
+    second: Cups_Normal_23
+  - first:
+      213: 8091481610444776162
+    second: Cups_Normal_24
+  - first:
+      213: -3916767178462248846
+    second: Cups_Normal_25
+  - first:
+      213: 2362988726361742849
+    second: Cups_Normal_26
+  - first:
+      213: 2366805559761668208
+    second: Cups_Normal_27
+  - first:
+      213: 1720634069824824412
+    second: Cups_Normal_28
+  - first:
+      213: 6967719377500929108
+    second: Cups_Normal_29
+  - first:
+      213: -8621226206443878067
+    second: Cups_Normal_30
+  - first:
+      213: 3758447376119687611
+    second: Cups_Normal_31
+  - first:
+      213: -2344238120718028101
+    second: Cups_Normal_32
+  - first:
+      213: 6766945035426441684
+    second: Cups_Normal_33
+  - first:
+      213: -934777974676378728
+    second: Cups_Normal_34
+  - first:
+      213: 546438205610733226
+    second: Cups_Normal_35
+  - first:
+      213: 7057030383983811528
+    second: Cups_Normal_36
+  - first:
+      213: 7577897509110937478
+    second: Cups_Normal_37
+  - first:
+      213: 8054244783941429027
+    second: Cups_Normal_38
+  - first:
+      213: -5985909970178797479
+    second: Cups_Normal_39
+  - first:
+      213: -2411734592533208240
+    second: Cups_Normal_40
+  - first:
+      213: 803093134421782757
+    second: Cups_Normal_41
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 1
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Cups_Normal_0
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 130
+        width: 39
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d68bb044611220d30800000000000000
+      internalID: 4396112565781641325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_1
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 130
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76af2ffc403069a80800000000000000
+      internalID: -8460571530765338009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_2
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 130
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cccc861261375e330800000000000000
+      internalID: 3739521604488056012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_3
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 130
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef37acbb22a0ec2e0800000000000000
+      internalID: -2103732831639669762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_4
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 130
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c73b045f29c931620800000000000000
+      internalID: 2743708752992580476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_5
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 130
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 445e2d6e8bf7b0570800000000000000
+      internalID: 8433975159304676676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_6
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 114
+        width: 10
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82fd5418bc9602cf0800000000000000
+      internalID: -279106854128853208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_7
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 114
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8fa1d115efcb44d0800000000000000
+      internalID: -3149194931662114933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_8
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 114
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6aaf943b2ca54890800000000000000
+      internalID: -7474378704985019793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_9
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 114
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23c6793718a813b40800000000000000
+      internalID: 5418264115298135090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_10
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 114
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87670c92da0e0d720800000000000000
+      internalID: 2869039996969449080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_11
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 114
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00516aad0da5d6c60800000000000000
+      internalID: 7813000781625693440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_12
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 114
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d377ca081af736b0800000000000000
+      internalID: -5316505853920578599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_13
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 114
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ed0a2cbd8aacdfb0800000000000000
+      internalID: -4621631591864988188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_14
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 114
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b076a6196b8d7740800000000000000
+      internalID: 5151426832249548983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_15
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 98
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c81ca2d59b9e9c1c0800000000000000
+      internalID: -4482794971729313396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_16
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 98
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8f22a00900603d20800000000000000
+      internalID: 3256208122370469772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_17
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 98
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3958aeb1149f34700800000000000000
+      internalID: 523536039741654419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_18
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 98
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f68c4278dc80dd470800000000000000
+      internalID: 8420896557081348207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_19
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 98
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab06ca4bb5899a050800000000000000
+      internalID: 5812344313738977466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_20
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 98
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 074356ba40b351610800000000000000
+      internalID: 1591242934586782832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_21
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 98
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41be291ee5c2163f0800000000000000
+      internalID: -909396863729079532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_22
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 98
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70a7bb2a67b4267d0800000000000000
+      internalID: -2926693834928981497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_23
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 98
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1309f4d8b3dcf5c20800000000000000
+      internalID: 3197499916113907761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_24
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 82
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e2aa2977a7ba4070800000000000000
+      internalID: 8091481610444776162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_25
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 82
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27049dbc009d4a9c0800000000000000
+      internalID: -3916767178462248846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_26
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 82
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10e5b0b1ab50bc020800000000000000
+      internalID: 2362988726361742849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_27
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 82
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0788302ed1598d020800000000000000
+      internalID: 2366805559761668208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_28
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 82
+        width: 29
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c54e758f19be0e710800000000000000
+      internalID: 1720634069824824412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_29
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 82
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45c7c867bdf42b060800000000000000
+      internalID: 6967719377500929108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_30
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 66
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d49cf9441704b5880800000000000000
+      internalID: -8621226206443878067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_31
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 50
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb9ec98b9ffa82430800000000000000
+      internalID: 3758447376119687611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_32
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 34
+        width: 10
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb23ca979d7977fd0800000000000000
+      internalID: -2344238120718028101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_33
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 50
+        width: 22
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d9af2b28a409ed50800000000000000
+      internalID: 6766945035426441684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_34
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 34
+        width: 9
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89b2e8b72600703f0800000000000000
+      internalID: -934777974676378728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_35
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 50
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aae212127a6559700800000000000000
+      internalID: 546438205610733226
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_36
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 34
+        width: 30
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cb5e769ebb9fe160800000000000000
+      internalID: 7057030383983811528
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_37
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 34
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 687ffd692a91a2960800000000000000
+      internalID: 7577897509110937478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_38
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 50
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3272fd035fc66cf60800000000000000
+      internalID: 8054244783941429027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_39
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 34
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 950160ac896cdeca0800000000000000
+      internalID: -5985909970178797479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_40
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 34
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 053698f7a2cc78ed0800000000000000
+      internalID: -2411734592533208240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cups_Normal_41
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 3
+        width: 48
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e0f3c663f8252b00800000000000000
+      internalID: 803093134421782757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Cups_Normal_0: 4396112565781641325
+      Cups_Normal_1: -8460571530765338009
+      Cups_Normal_10: 2869039996969449080
+      Cups_Normal_11: 7813000781625693440
+      Cups_Normal_12: -5316505853920578599
+      Cups_Normal_13: -4621631591864988188
+      Cups_Normal_14: 5151426832249548983
+      Cups_Normal_15: -4482794971729313396
+      Cups_Normal_16: 3256208122370469772
+      Cups_Normal_17: 523536039741654419
+      Cups_Normal_18: 8420896557081348207
+      Cups_Normal_19: 5812344313738977466
+      Cups_Normal_2: 3739521604488056012
+      Cups_Normal_20: 1591242934586782832
+      Cups_Normal_21: -909396863729079532
+      Cups_Normal_22: -2926693834928981497
+      Cups_Normal_23: 3197499916113907761
+      Cups_Normal_24: 8091481610444776162
+      Cups_Normal_25: -3916767178462248846
+      Cups_Normal_26: 2362988726361742849
+      Cups_Normal_27: 2366805559761668208
+      Cups_Normal_28: 1720634069824824412
+      Cups_Normal_29: 6967719377500929108
+      Cups_Normal_3: -2103732831639669762
+      Cups_Normal_30: -8621226206443878067
+      Cups_Normal_31: 3758447376119687611
+      Cups_Normal_32: -2344238120718028101
+      Cups_Normal_33: 6766945035426441684
+      Cups_Normal_34: -934777974676378728
+      Cups_Normal_35: 546438205610733226
+      Cups_Normal_36: 7057030383983811528
+      Cups_Normal_37: 7577897509110937478
+      Cups_Normal_38: 8054244783941429027
+      Cups_Normal_39: -5985909970178797479
+      Cups_Normal_4: 2743708752992580476
+      Cups_Normal_40: -2411734592533208240
+      Cups_Normal_41: 803093134421782757
+      Cups_Normal_5: 8433975159304676676
+      Cups_Normal_6: -279106854128853208
+      Cups_Normal_7: -3149194931662114933
+      Cups_Normal_8: -7474378704985019793
+      Cups_Normal_9: 5418264115298135090
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

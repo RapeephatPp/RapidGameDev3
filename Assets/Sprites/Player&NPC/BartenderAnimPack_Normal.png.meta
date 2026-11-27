@@ -1,0 +1,767 @@
+fileFormatVersion: 2
+guid: 63e08ee337b51ca45b068cab8e8f41f0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -67290299376877112
+    second: BartenderAnimPack_Normal_0
+  - first:
+      213: 3007256859367672654
+    second: BartenderAnimPack_Normal_1
+  - first:
+      213: 7581603718917470928
+    second: BartenderAnimPack_Normal_2
+  - first:
+      213: 482993707999193614
+    second: BartenderAnimPack_Normal_3
+  - first:
+      213: -8229936381695673357
+    second: BartenderAnimPack_Normal_4
+  - first:
+      213: 6853234686400284370
+    second: BartenderAnimPack_Normal_5
+  - first:
+      213: 4373898415743289006
+    second: BartenderAnimPack_Normal_6
+  - first:
+      213: 2704500565314037752
+    second: BartenderAnimPack_Normal_7
+  - first:
+      213: -911537288461248793
+    second: BartenderAnimPack_Normal_8
+  - first:
+      213: -3606408918429912460
+    second: BartenderAnimPack_Normal_9
+  - first:
+      213: 3859619134930068815
+    second: BartenderAnimPack_Normal_10
+  - first:
+      213: 4877178716005864584
+    second: BartenderAnimPack_Normal_11
+  - first:
+      213: 3509093308476234160
+    second: BartenderAnimPack_Normal_12
+  - first:
+      213: 973724137084399786
+    second: BartenderAnimPack_Normal_13
+  - first:
+      213: -7656308717551113916
+    second: BartenderAnimPack_Normal_14
+  - first:
+      213: -8514009924498543926
+    second: BartenderAnimPack_Normal_15
+  - first:
+      213: -2466748956095655858
+    second: BartenderAnimPack_Normal_16
+  - first:
+      213: -669816061934370480
+    second: BartenderAnimPack_Normal_17
+  - first:
+      213: -6332068073814370968
+    second: BartenderAnimPack_Normal_18
+  - first:
+      213: -5571754027078395294
+    second: BartenderAnimPack_Normal_19
+  - first:
+      213: 4609537755957117665
+    second: BartenderAnimPack_Normal_20
+  - first:
+      213: -6484888493237589465
+    second: BartenderAnimPack_Normal_21
+  - first:
+      213: -1381789316176822203
+    second: BartenderAnimPack_Normal_22
+  - first:
+      213: 7993032659396546989
+    second: BartenderAnimPack_Normal_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 1
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_0
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 218
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c1cfc844dfe01ff0800000000000000
+      internalID: -67290299376877112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_1
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 208
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4b87f23e2cebb920800000000000000
+      internalID: 3007256859367672654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_2
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 202
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0da3bddc964473960800000000000000
+      internalID: 7581603718917470928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_3
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 188
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0a6a0ae730f3b600800000000000000
+      internalID: 482993707999193614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_4
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 179
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fb37f4077469cd80800000000000000
+      internalID: -8229936381695673357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_5
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 174
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d6464523a49b1f50800000000000000
+      internalID: 6853234686400284370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_6
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 158
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea6c50a6f6533bc30800000000000000
+      internalID: 4373898415743289006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_7
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 150
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f7e2626fe0588520800000000000000
+      internalID: 2704500565314037752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_8
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 146
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e69eb96aa19953f0800000000000000
+      internalID: -911537288461248793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_9
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 128
+        width: 18
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4723f2e323673fdc0800000000000000
+      internalID: -3606408918429912460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_10
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 121
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f45aec1772f109530800000000000000
+      internalID: 3859619134930068815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_11
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 118
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88410a9a3383fa340800000000000000
+      internalID: 4877178716005864584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_12
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 98
+        width: 18
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b91d67a5cdc2b030800000000000000
+      internalID: 3509093308476234160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_13
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 92
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa0b32491fc538d00800000000000000
+      internalID: 973724137084399786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_14
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 90
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 449a3a749c35fb590800000000000000
+      internalID: -7656308717551113916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_15
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 67
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aca2d14351928d980800000000000000
+      internalID: -8514009924498543926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_16
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 63
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e405ad1d4e854cdd0800000000000000
+      internalID: -2466748956095655858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_17
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 61
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0510d8b27d554b6f0800000000000000
+      internalID: -669816061934370480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_18
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 34
+        width: 18
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 865d3b6b2a9ff18a0800000000000000
+      internalID: -6332068073814370968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_19
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 33
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26ad3289b372da2b0800000000000000
+      internalID: -5571754027078395294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_20
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 32
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e2439aaa2e58ff30800000000000000
+      internalID: 4609537755957117665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_21
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 3
+        width: 20
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72a2e88164c0106a0800000000000000
+      internalID: -6484888493237589465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_22
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 3
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 540c9de10f5e2dce0800000000000000
+      internalID: -1381789316176822203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPack_Normal_23
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 3
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da15d65dad4fcee60800000000000000
+      internalID: 7993032659396546989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      BartenderAnimPack_Normal_0: -67290299376877112
+      BartenderAnimPack_Normal_1: 3007256859367672654
+      BartenderAnimPack_Normal_10: 3859619134930068815
+      BartenderAnimPack_Normal_11: 4877178716005864584
+      BartenderAnimPack_Normal_12: 3509093308476234160
+      BartenderAnimPack_Normal_13: 973724137084399786
+      BartenderAnimPack_Normal_14: -7656308717551113916
+      BartenderAnimPack_Normal_15: -8514009924498543926
+      BartenderAnimPack_Normal_16: -2466748956095655858
+      BartenderAnimPack_Normal_17: -669816061934370480
+      BartenderAnimPack_Normal_18: -6332068073814370968
+      BartenderAnimPack_Normal_19: -5571754027078395294
+      BartenderAnimPack_Normal_2: 7581603718917470928
+      BartenderAnimPack_Normal_20: 4609537755957117665
+      BartenderAnimPack_Normal_21: -6484888493237589465
+      BartenderAnimPack_Normal_22: -1381789316176822203
+      BartenderAnimPack_Normal_23: 7993032659396546989
+      BartenderAnimPack_Normal_3: 482993707999193614
+      BartenderAnimPack_Normal_4: -8229936381695673357
+      BartenderAnimPack_Normal_5: 6853234686400284370
+      BartenderAnimPack_Normal_6: 4373898415743289006
+      BartenderAnimPack_Normal_7: 2704500565314037752
+      BartenderAnimPack_Normal_8: -911537288461248793
+      BartenderAnimPack_Normal_9: -3606408918429912460
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

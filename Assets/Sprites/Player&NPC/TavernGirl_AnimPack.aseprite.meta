@@ -993,6 +993,8 @@ ScriptedImporter:
     allowsAlphaSplitting: 0
     androidETC2FallbackOverride: 0
   generatePhysicsShape: 0
-  secondarySpriteTextures: []
+  secondarySpriteTextures:
+  - name: _NormalMap
+    texture: {fileID: 2800000, guid: e2ee903167f72174b9d66ffe3b7b539e, type: 3}
   previousTextureSize: {x: 128, y: 256}
   canvasSize: {x: 32, y: 32}

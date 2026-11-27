@@ -51,6 +51,7 @@ Material:
     - _DissolveProgress: 0
     - _EnableExternalAlpha: 0
     - _FlashAmount: 0
+    - _NormalStrength: 1.4
     - _PixelateGrid: 16
     - _RimIntensity: 1.5
     - _ZWrite: 0

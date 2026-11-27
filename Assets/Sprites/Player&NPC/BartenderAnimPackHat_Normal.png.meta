@@ -1,94 +1,85 @@
 fileFormatVersion: 2
-guid: 3f885ab9ff2f5e3429d587003622fa92
+guid: 1e50fe73a562e664aa667e948d39fdf5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 821599743914017647
-    second: TavernGirl_AnimPack-Sheet_n_0
+      213: -6428665811933489311
+    second: BartenderAnimPackHat_Normal_0
   - first:
-      213: 527239500870704358
-    second: TavernGirl_AnimPack-Sheet_n_1
+      213: 2313069002968535231
+    second: BartenderAnimPackHat_Normal_1
   - first:
-      213: -6755384051858932301
-    second: TavernGirl_AnimPack-Sheet_n_2
+      213: -6777414264550964948
+    second: BartenderAnimPackHat_Normal_2
   - first:
-      213: 1679688951232362266
-    second: TavernGirl_AnimPack-Sheet_n_3
+      213: -7053287989453592960
+    second: BartenderAnimPackHat_Normal_3
   - first:
-      213: -8988694001299084635
-    second: TavernGirl_AnimPack-Sheet_n_4
+      213: -3152974754565122402
+    second: BartenderAnimPackHat_Normal_4
   - first:
-      213: -4018139160066837397
-    second: TavernGirl_AnimPack-Sheet_n_5
+      213: 7015877039390225232
+    second: BartenderAnimPackHat_Normal_5
   - first:
-      213: 6046236737251905919
-    second: TavernGirl_AnimPack-Sheet_n_6
+      213: 5111024646903764756
+    second: BartenderAnimPackHat_Normal_6
   - first:
-      213: 7496377221902215470
-    second: TavernGirl_AnimPack-Sheet_n_7
+      213: 6336041455694196275
+    second: BartenderAnimPackHat_Normal_7
   - first:
-      213: -141008731613565191
-    second: TavernGirl_AnimPack-Sheet_n_8
+      213: 131430623146114936
+    second: BartenderAnimPackHat_Normal_8
   - first:
-      213: 5659479064874754532
-    second: TavernGirl_AnimPack-Sheet_n_9
+      213: -4693391739373911083
+    second: BartenderAnimPackHat_Normal_9
   - first:
-      213: -344406791765394318
-    second: TavernGirl_AnimPack-Sheet_n_10
+      213: 5567653314688064276
+    second: BartenderAnimPackHat_Normal_10
   - first:
-      213: 5634745002165383828
-    second: TavernGirl_AnimPack-Sheet_n_11
+      213: 470116292677486126
+    second: BartenderAnimPackHat_Normal_11
   - first:
-      213: -8067502904144836211
-    second: TavernGirl_AnimPack-Sheet_n_12
+      213: -4127001879933567143
+    second: BartenderAnimPackHat_Normal_12
   - first:
-      213: -5735668183687135600
-    second: TavernGirl_AnimPack-Sheet_n_13
+      213: -892417239767907458
+    second: BartenderAnimPackHat_Normal_13
   - first:
-      213: 681900936918281009
-    second: TavernGirl_AnimPack-Sheet_n_14
+      213: -8453968430035644991
+    second: BartenderAnimPackHat_Normal_14
   - first:
-      213: 1829938375505616779
-    second: TavernGirl_AnimPack-Sheet_n_15
+      213: 5095587684528855517
+    second: BartenderAnimPackHat_Normal_15
   - first:
-      213: 7430133511288171720
-    second: TavernGirl_AnimPack-Sheet_n_16
+      213: 816936541329517717
+    second: BartenderAnimPackHat_Normal_16
   - first:
-      213: -93347029892607105
-    second: TavernGirl_AnimPack-Sheet_n_17
+      213: 1466541464890345403
+    second: BartenderAnimPackHat_Normal_17
   - first:
-      213: -1448528634328881208
-    second: TavernGirl_AnimPack-Sheet_n_18
+      213: -7050801634804846121
+    second: BartenderAnimPackHat_Normal_18
   - first:
-      213: -3493291970989333953
-    second: TavernGirl_AnimPack-Sheet_n_19
+      213: 7980336688883160970
+    second: BartenderAnimPackHat_Normal_19
   - first:
-      213: -3323874468233616098
-    second: TavernGirl_AnimPack-Sheet_n_20
+      213: -7879217612919216470
+    second: BartenderAnimPackHat_Normal_20
   - first:
-      213: -3644729797535147768
-    second: TavernGirl_AnimPack-Sheet_n_21
+      213: 4812542282539836686
+    second: BartenderAnimPackHat_Normal_21
   - first:
-      213: 32243392271455498
-    second: TavernGirl_AnimPack-Sheet_n_22
+      213: -6118018871068720281
+    second: BartenderAnimPackHat_Normal_22
   - first:
-      213: -2269888452214331381
-    second: TavernGirl_AnimPack-Sheet_n_23
-  - first:
-      213: 6130971425480201357
-    second: TavernGirl_AnimPack-Sheet_n_24
-  - first:
-      213: 8998275099530140603
-    second: TavernGirl_AnimPack-Sheet_n_25
-  - first:
-      213: -8984715849910795221
-    second: TavernGirl_AnimPack-Sheet_n_26
+      213: 7501186609969095268
+    second: BartenderAnimPackHat_Normal_23
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
     enableMipMap: 0
-    sRGBTexture: 1
+    sRGBTexture: 0
     linearTexture: 0
     fadeOut: 0
     borderMipMap: 0
@@ -129,13 +120,13 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 16
+  spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
-  alphaIsTransparency: 1
+  alphaIsTransparency: 0
   spriteTessellationDetail: -1
-  textureType: 8
+  textureType: 1
   textureShape: 1
   singleChannelComponent: 0
   flipbookRows: 1
@@ -153,7 +144,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -163,6 +154,19 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -191,232 +195,12 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_0
+      name: BartenderAnimPackHat_Normal_0
       rect:
         serializedVersion: 2
-        x: 7
-        y: 132
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: f630c833d98e66b00800000000000000
-      internalID: 821599743914017647
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_1
-      rect:
-        serializedVersion: 2
-        x: 39
-        y: 132
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6ecd3f85881215700800000000000000
-      internalID: 527239500870704358
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_2
-      rect:
-        serializedVersion: 2
-        x: 71
-        y: 132
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 3bdfb931ffd0042a0800000000000000
-      internalID: -6755384051858932301
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_3
-      rect:
-        serializedVersion: 2
-        x: 103
-        y: 132
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a177a57a3347f4710800000000000000
-      internalID: 1679688951232362266
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_4
-      rect:
-        serializedVersion: 2
-        x: 135
-        y: 132
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 5aa22e11e6eb14380800000000000000
-      internalID: -8988694001299084635
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_5
-      rect:
-        serializedVersion: 2
-        x: 167
-        y: 132
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: b64312219b3bc38c0800000000000000
-      internalID: -4018139160066837397
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_6
-      rect:
-        serializedVersion: 2
-        x: 7
-        y: 100
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: f7111d7374c88e350800000000000000
-      internalID: 6046236737251905919
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_7
-      rect:
-        serializedVersion: 2
-        x: 39
-        y: 100
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: e29afc5ad5b780860800000000000000
-      internalID: 7496377221902215470
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_8
-      rect:
-        serializedVersion: 2
-        x: 70
-        y: 100
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 9fee1f14e490b0ef0800000000000000
-      internalID: -141008731613565191
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_9
-      rect:
-        serializedVersion: 2
-        x: 102
-        y: 100
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 4e1ae9b69328a8e40800000000000000
-      internalID: 5659479064874754532
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_10
-      rect:
-        serializedVersion: 2
-        x: 134
-        y: 100
-        width: 19
+        x: 3
+        y: 228
+        width: 21
         height: 25
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -426,19 +210,41 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 27c779ef8db683bf0800000000000000
-      internalID: -344406791765394318
+      spriteID: 167910c218ac8c6a0800000000000000
+      internalID: -6428665811933489311
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_11
+      name: BartenderAnimPackHat_Normal_1
       rect:
         serializedVersion: 2
-        x: 166
-        y: 100
-        width: 19
+        x: 30
+        y: 220
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb018e6c00ca91020800000000000000
+      internalID: 2313069002968535231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_2
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 218
+        width: 21
         height: 23
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -448,20 +254,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 492b9fda9b2a23e40800000000000000
-      internalID: 5634745002165383828
+      spriteID: c2146c972a9c1f1a0800000000000000
+      internalID: -6777414264550964948
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_12
+      name: BartenderAnimPackHat_Normal_3
       rect:
         serializedVersion: 2
-        x: 8
-        y: 68
-        width: 19
-        height: 23
+        x: 3
+        y: 197
+        width: 21
+        height: 25
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -470,19 +276,41 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d89c3062ad87a0090800000000000000
-      internalID: -8067502904144836211
+      spriteID: 086e61a81ffad1e90800000000000000
+      internalID: -7053287989453592960
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_13
+      name: BartenderAnimPackHat_Normal_4
       rect:
         serializedVersion: 2
-        x: 40
-        y: 68
-        width: 19
+        x: 30
+        y: 189
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e961f587a226e34d0800000000000000
+      internalID: -3152974754565122402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_5
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 188
+        width: 21
         height: 24
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -492,261 +320,19 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 09e71d10d20d660b0800000000000000
-      internalID: -5735668183687135600
+      spriteID: 0537ca0eef66d5160800000000000000
+      internalID: 7015877039390225232
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_14
+      name: BartenderAnimPackHat_Normal_6
       rect:
         serializedVersion: 2
-        x: 72
-        y: 68
-        width: 19
-        height: 25
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 13b250d0a49967900800000000000000
-      internalID: 681900936918281009
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_15
-      rect:
-        serializedVersion: 2
-        x: 104
-        y: 68
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: b8f1ed0d14f356910800000000000000
-      internalID: 1829938375505616779
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_16
-      rect:
-        serializedVersion: 2
-        x: 134
-        y: 68
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 8ccae0edf032d1760800000000000000
-      internalID: 7430133511288171720
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_17
-      rect:
-        serializedVersion: 2
-        x: 166
-        y: 68
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: f73d962fe5d54bef0800000000000000
-      internalID: -93347029892607105
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_18
-      rect:
-        serializedVersion: 2
-        x: 6
-        y: 36
-        width: 19
-        height: 25
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 8c768d7b1eac5ebe0800000000000000
-      internalID: -1448528634328881208
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_19
-      rect:
-        serializedVersion: 2
-        x: 38
-        y: 36
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: f32e47ce575558fc0800000000000000
-      internalID: -3493291970989333953
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_20
-      rect:
-        serializedVersion: 2
-        x: 72
-        y: 36
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: e15e1f228c93fd1d0800000000000000
-      internalID: -3323874468233616098
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_21
-      rect:
-        serializedVersion: 2
-        x: 104
-        y: 36
-        width: 19
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 809d2ab4f815b6dc0800000000000000
-      internalID: -3644729797535147768
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_22
-      rect:
-        serializedVersion: 2
-        x: 136
-        y: 36
-        width: 19
-        height: 25
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a0591b6c13d827000800000000000000
-      internalID: 32243392271455498
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_23
-      rect:
-        serializedVersion: 2
-        x: 168
-        y: 36
-        width: 19
-        height: 23
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: b08e006aa7cbf70e0800000000000000
-      internalID: -2269888452214331381
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_24
-      rect:
-        serializedVersion: 2
-        x: 6
-        y: 4
-        width: 19
-        height: 25
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: d8451d73706951550800000000000000
-      internalID: 6130971425480201357
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_25
-      rect:
-        serializedVersion: 2
-        x: 38
-        y: 4
-        width: 19
+        x: 3
+        y: 165
+        width: 21
         height: 26
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -756,19 +342,63 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bbb9cb2378b40ec70800000000000000
-      internalID: 8998275099530140603
+      spriteID: 41717f446d10ee640800000000000000
+      internalID: 5111024646903764756
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: TavernGirl_AnimPack-Sheet_n_26
+      name: BartenderAnimPackHat_Normal_7
       rect:
         serializedVersion: 2
-        x: 71
-        y: 4
-        width: 19
+        x: 30
+        y: 158
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33e2dc852242ee750800000000000000
+      internalID: 6336041455694196275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_8
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 158
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87f7b35947fe2d100800000000000000
+      internalID: 131430623146114936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_9
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 133
+        width: 21
         height: 26
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -778,8 +408,316 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b24ce3e9980ef4380800000000000000
-      internalID: -8984715849910795221
+      spriteID: 5d38dd66419bddeb0800000000000000
+      internalID: -4693391739373911083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_10
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 127
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41b1286e037444d40800000000000000
+      internalID: 5567653314688064276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_11
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 128
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e264a240740368600800000000000000
+      internalID: 470116292677486126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_12
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 101
+        width: 21
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95fb03fe7a1f9b6c0800000000000000
+      internalID: -4127001879933567143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_13
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 96
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e730338af3f7d93f0800000000000000
+      internalID: -892417239767907458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_14
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 98
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cdcb5101887daa80800000000000000
+      internalID: -8453968430035644991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_15
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 69
+        width: 21
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd99232600a27b640800000000000000
+      internalID: 5095587684528855517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_16
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 65
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59c6bfdb477565b00800000000000000
+      internalID: 816936541329517717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_17
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 66
+        width: 20
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb78b2731b33a5410800000000000000
+      internalID: 1466541464890345403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_18
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 37
+        width: 21
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d1b6b71545862e90800000000000000
+      internalID: -7050801634804846121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_19
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 34
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a87d5e8dfe9dfbe60800000000000000
+      internalID: 7980336688883160970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_20
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 34
+        width: 20
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa6e2f1b35567a290800000000000000
+      internalID: -7879217612919216470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_21
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 3
+        width: 21
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e05a55145b599c240800000000000000
+      internalID: 4812542282539836686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_22
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 3
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76300dc504e681ba0800000000000000
+      internalID: -6118018871068720281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BartenderAnimPackHat_Normal_23
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 3
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 462ef119a71991860800000000000000
+      internalID: 7501186609969095268
       vertices: []
       indices: 
       edges: []
@@ -798,33 +736,30 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      TavernGirl_AnimPack-Sheet_n_0: 821599743914017647
-      TavernGirl_AnimPack-Sheet_n_1: 527239500870704358
-      TavernGirl_AnimPack-Sheet_n_10: -344406791765394318
-      TavernGirl_AnimPack-Sheet_n_11: 5634745002165383828
-      TavernGirl_AnimPack-Sheet_n_12: -8067502904144836211
-      TavernGirl_AnimPack-Sheet_n_13: -5735668183687135600
-      TavernGirl_AnimPack-Sheet_n_14: 681900936918281009
-      TavernGirl_AnimPack-Sheet_n_15: 1829938375505616779
-      TavernGirl_AnimPack-Sheet_n_16: 7430133511288171720
-      TavernGirl_AnimPack-Sheet_n_17: -93347029892607105
-      TavernGirl_AnimPack-Sheet_n_18: -1448528634328881208
-      TavernGirl_AnimPack-Sheet_n_19: -3493291970989333953
-      TavernGirl_AnimPack-Sheet_n_2: -6755384051858932301
-      TavernGirl_AnimPack-Sheet_n_20: -3323874468233616098
-      TavernGirl_AnimPack-Sheet_n_21: -3644729797535147768
-      TavernGirl_AnimPack-Sheet_n_22: 32243392271455498
-      TavernGirl_AnimPack-Sheet_n_23: -2269888452214331381
-      TavernGirl_AnimPack-Sheet_n_24: 6130971425480201357
-      TavernGirl_AnimPack-Sheet_n_25: 8998275099530140603
-      TavernGirl_AnimPack-Sheet_n_26: -8984715849910795221
-      TavernGirl_AnimPack-Sheet_n_3: 1679688951232362266
-      TavernGirl_AnimPack-Sheet_n_4: -8988694001299084635
-      TavernGirl_AnimPack-Sheet_n_5: -4018139160066837397
-      TavernGirl_AnimPack-Sheet_n_6: 6046236737251905919
-      TavernGirl_AnimPack-Sheet_n_7: 7496377221902215470
-      TavernGirl_AnimPack-Sheet_n_8: -141008731613565191
-      TavernGirl_AnimPack-Sheet_n_9: 5659479064874754532
+      BartenderAnimPackHat_Normal_0: -6428665811933489311
+      BartenderAnimPackHat_Normal_1: 2313069002968535231
+      BartenderAnimPackHat_Normal_10: 5567653314688064276
+      BartenderAnimPackHat_Normal_11: 470116292677486126
+      BartenderAnimPackHat_Normal_12: -4127001879933567143
+      BartenderAnimPackHat_Normal_13: -892417239767907458
+      BartenderAnimPackHat_Normal_14: -8453968430035644991
+      BartenderAnimPackHat_Normal_15: 5095587684528855517
+      BartenderAnimPackHat_Normal_16: 816936541329517717
+      BartenderAnimPackHat_Normal_17: 1466541464890345403
+      BartenderAnimPackHat_Normal_18: -7050801634804846121
+      BartenderAnimPackHat_Normal_19: 7980336688883160970
+      BartenderAnimPackHat_Normal_2: -6777414264550964948
+      BartenderAnimPackHat_Normal_20: -7879217612919216470
+      BartenderAnimPackHat_Normal_21: 4812542282539836686
+      BartenderAnimPackHat_Normal_22: -6118018871068720281
+      BartenderAnimPackHat_Normal_23: 7501186609969095268
+      BartenderAnimPackHat_Normal_3: -7053287989453592960
+      BartenderAnimPackHat_Normal_4: -3152974754565122402
+      BartenderAnimPackHat_Normal_5: 7015877039390225232
+      BartenderAnimPackHat_Normal_6: 5111024646903764756
+      BartenderAnimPackHat_Normal_7: 6336041455694196275
+      BartenderAnimPackHat_Normal_8: 131430623146114936
+      BartenderAnimPackHat_Normal_9: -4693391739373911083
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

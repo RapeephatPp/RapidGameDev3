@@ -24,6 +24,9 @@ Shader "Custom/NPCSpriteJuice2D"
         _BacklightRimIntensity ("Backlight Wrap Intensity", Range(0.0, 2.5)) = 1.25
         _BacklightDarken ("Backlight Front Darken", Range(0.0, 0.5)) = 0.15
 
+        [Header(Normal Map)]
+        _NormalStrength ("Normal Map Strength", Range(0.0, 2.5)) = 1.4
+
         // Legacy properties for Unity SpriteRenderer compatibility
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] PixelSnap ("Pixel snap", Float) = 0
@@ -91,6 +94,7 @@ Shader "Custom/NPCSpriteJuice2D"
                 float _RimIntensity;
                 float _BacklightRimIntensity;
                 float _BacklightDarken;
+                float _NormalStrength;
             CBUFFER_END
 
             int _SaloonRimLightCount;
@@ -166,9 +170,10 @@ Shader "Custom/NPCSpriteJuice2D"
                 }
 
                 // Apply URP 2D Lighting (Global Light 2D + Spot/Point Light 2D)
+                half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalStrength);
                 SurfaceData2D surfaceData;
                 InputData2D inputData;
-                InitializeSurfaceData(col.rgb, col.a, half4(1, 1, 1, 1), half3(0, 0, 1), surfaceData);
+                InitializeSurfaceData(col.rgb, col.a, half4(1, 1, 1, 1), normalTS, surfaceData);
                 InitializeInputData(input.uv, input.lightingUV, inputData);
                 half4 litCol = CombinedShapeLightShared(surfaceData, inputData);
 
@@ -274,6 +279,76 @@ Shader "Custom/NPCSpriteJuice2D"
                 }
 
                 return litCol;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Tags { "LightMode" = "NormalsRendering" }
+
+            HLSLPROGRAM
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+
+            #pragma vertex NPCNormalsVertex
+            #pragma fragment NPCNormalsFragment
+
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ SKINNED_SPRITE
+
+            struct Attributes
+            {
+                COMMON_2D_NORMALS_INPUTS
+                float4 color : COLOR;
+                UNITY_SKINNED_VERTEX_INPUTS
+            };
+
+            struct Varyings
+            {
+                COMMON_2D_NORMALS_OUTPUTS
+                half4 color : COLOR;
+            };
+
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Normals2DCommon.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _MainTex_TexelSize;
+                half4 _Color;
+                float _FlashAmount;
+                half4 _FlashColor;
+                float _AngerAmount;
+                half4 _AngerColor;
+                float _DissolveAmount;
+                half4 _DissolveEdgeColor;
+                float _RimIntensity;
+                float _BacklightRimIntensity;
+                float _BacklightDarken;
+                float _NormalStrength;
+            CBUFFER_END
+
+            Varyings NPCNormalsVertex(Attributes input)
+            {
+                UNITY_SKINNED_VERTEX_COMPUTE(input);
+                SetUpSpriteInstanceProperties();
+                input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+
+                if (_AngerAmount > 0.01)
+                {
+                    float wave = sin(_Time.y * 45.0 + input.positionOS.y * 14.0);
+                    float pixelStep = round(wave) * (1.0 / 32.0) * _AngerAmount;
+                    input.positionOS.x += pixelStep;
+                }
+
+                Varyings o = CommonNormalsVertex(input);
+                o.color = input.color * _Color * unity_SpriteColor;
+                return o;
+            }
+
+            half4 NPCNormalsFragment(Varyings input) : SV_Target
+            {
+                const half4 mainTex = input.color * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                const half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv), _NormalStrength);
+                return NormalsRenderingShared(mainTex, normalTS, input.tangentWS.xyz, input.bitangentWS.xyz, input.normalWS.xyz);
             }
             ENDHLSL
         }
