@@ -294,6 +294,7 @@ MonoBehaviour:
   seatedCustomerSortingOrder: -6
   tableVisualSortingOrder: -5
   standingCustomerSortingOrder: 4
+  tableVisualRenderer: {fileID: 0}
   customer: {fileID: 0}
   customerRenderer: {fileID: 0}
   orderBubble: {fileID: 0}

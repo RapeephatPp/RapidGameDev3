@@ -622,8 +622,8 @@ MonoBehaviour:
   angrySound: 13
   stunSound: 44
   sitSound: 12
-  playAngrySound: 0
-  playSitSound: 0
+  playAngrySound: 1
+  playSitSound: 1
   shotSound: 16
   stunStateNames: stagger|stun|dizzy|dazed
   stunDelay: 0.12

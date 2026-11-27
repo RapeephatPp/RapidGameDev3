@@ -136,14 +136,6 @@ MonoBehaviour:
     volume: 0.8
     pitchVariance: 0.05
     minInterval: 0
-  - name: DoorSwing
-    id: 10
-    bus: 0
-    clips:
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef007, type: 3}
-    volume: 0.9
-    pitchVariance: 0.05
-    minInterval: 0.1
   - name: DoorBell
     id: 11
     bus: 0
@@ -248,14 +240,6 @@ MonoBehaviour:
     volume: 0.8
     pitchVariance: 0
     minInterval: 0.5
-  - name: DayEnd
-    id: 24
-    bus: 0
-    clips:
-    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
-    volume: 0.9
-    pitchVariance: 0
-    minInterval: 0
   - name: Win
     id: 25
     bus: 0
@@ -268,8 +252,6 @@ MonoBehaviour:
     id: 26
     bus: 0
     clips:
-    - {fileID: 8300000, guid: 7b52fff73fa266c4093c40b7b911d0db, type: 3}
-    - {fileID: 8300000, guid: f8589cfe9e1bd344b978493a9b2ca8ae, type: 3}
     - {fileID: 8300000, guid: a3ffaea1e5a29e6489b3b7870d24d849, type: 3}
     volume: 0.9
     pitchVariance: 0
@@ -319,7 +301,6 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: f062a6e898aba3540b9dc9555cefa401, type: 3}
-    - {fileID: 8300000, guid: 0aa019056e138cd45906089871019a40, type: 3}
     volume: 0.6
     pitchVariance: 0
     minInterval: 0
@@ -440,7 +421,6 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: bb07219c417bcad48a3edc78246e5386, type: 3}
-    - {fileID: 8300000, guid: 81de0f290987e3546a27dba7067b9990, type: 3}
     volume: 0.9
     pitchVariance: 0.03
     minInterval: 0
@@ -472,7 +452,7 @@ MonoBehaviour:
     id: 51
     bus: 0
     clips:
-    - {fileID: 8300000, guid: a1c70782067f18441b0e9f545263ce21, type: 3}
+    - {fileID: 8300000, guid: 16e15b69f881d884f85f254b2792443b, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
@@ -480,24 +460,15 @@ MonoBehaviour:
     id: 52
     bus: 2
     clips:
-    - {fileID: 8300000, guid: b001db684557aac4f8fd4689c71f8026, type: 3}
+    - {fileID: 8300000, guid: 0aa019056e138cd45906089871019a40, type: 3}
     volume: 0.6
-    pitchVariance: 0
-    minInterval: 0
-  - name: Win2
-    id: 53
-    bus: 0
-    clips:
-    - {fileID: 8300000, guid: 6f075989e1cdbaf4db8d765d0d622965, type: 3}
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef011, type: 3}
-    volume: 1
     pitchVariance: 0
     minInterval: 0
   - name: NpcHit
     id: 54
     bus: 0
     clips:
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef006, type: 3}
+    - {fileID: 8300000, guid: 139d5083b1d42b5409dd3339b616e3d6, type: 3}
     volume: 0.9
     pitchVariance: 0.05
     minInterval: 0
@@ -505,23 +476,23 @@ MonoBehaviour:
     id: 55
     bus: 1
     clips:
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef012, type: 3}
+    - {fileID: 8300000, guid: 3f162cf7ffec99244b3b9f128485be08, type: 3}
     volume: 0.3
     pitchVariance: 0.08
-    minInterval: 0
+    minInterval: 0.03
   - name: TruckEngine
     id: 56
     bus: 0
     clips:
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef001, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: 0398761d574673e47a46449e3bd1a025, type: 3}
+    volume: 0.85
     pitchVariance: 0.02
     minInterval: 0
   - name: RopeSnap
     id: 57
     bus: 0
     clips:
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef002, type: 3}
+    - {fileID: 8300000, guid: 9077f7e9220ffe8428907af3d964a2f6, type: 3}
     volume: 1
     pitchVariance: 0.03
     minInterval: 0
@@ -537,7 +508,7 @@ MonoBehaviour:
     id: 59
     bus: 3
     clips:
-    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef004, type: 3}
+    - {fileID: 8300000, guid: 0c42ca74ca0c9504bb2431f9bdcfd462, type: 3}
     volume: 0.6
     pitchVariance: 0.03
     minInterval: 0
@@ -546,15 +517,15 @@ MonoBehaviour:
     bus: 0
     clips:
     - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef014, type: 3}
-    volume: 0.85
-    pitchVariance: 0.05
+    volume: 1
+    pitchVariance: 0
     minInterval: 0
   - name: MusicLose
     id: 61
-    bus: 2
+    bus: 0
     clips:
-    - {fileID: 8300000, guid: 7b52fff73fa266c4093c40b7b911d0db, type: 3}
-    volume: 0.65
+    - {fileID: 8300000, guid: f215fe68ed4a2e44b818f651e5b4f66e, type: 3}
+    volume: 1
     pitchVariance: 0
     minInterval: 0
   sfxVoices: 48
@@ -677,8 +648,15 @@ MonoBehaviour:
     cooldown: 0.5
     delay: 0
     muted: 1
+  - nameContains: LoseScenePanel
+    trigger: 2
+    action: 2
+    sound: 52
+    cooldown: 0.5
+    delay: 0
+    muted: 1
   scanInterval: 0.25
-  logChanges: 1
+  logChanges: 0
   keyRules:
   - key: Return
     sound: 30
@@ -739,6 +717,8 @@ MonoBehaviour:
   sceneMusic: 1
   menuSceneNames: menu|title|main
   menuMusic: 32
+  loseSceneNames: lose|gameover
+  loseSound: 26
 --- !u!114 &7100000000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0
