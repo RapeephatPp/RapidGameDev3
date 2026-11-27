@@ -166,6 +166,12 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
     private Coroutine activeAnimRoutine = null;
     private Coroutine merchantVisibilityFadeRoutine = null;
 
+    private LocalizationManager.CachedTMPFontState mainFontState;
+    private LocalizationManager.CachedTMPFontState mainShadowFontState;
+    private LocalizationManager.CachedTMPFontState subFontState;
+    private LocalizationManager.CachedTMPFontState subShadowFontState;
+    private LocalizationManager.CachedTMPFontState reactionBarkFontState;
+
     public bool IsShopOpen => isShopOpen;
     public bool IsTransitioning => isTransitioning;
     public bool CanReceiveHit => isMerchantVisible && !isShopOpen && !isDrivenAwayToday;
@@ -242,6 +248,7 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         DayManager.OnPhaseChanged += HandleDayPhaseChanged;
         DayManager.OnDayStarted += HandleDayStarted;
         BartenderTutorialManager.OnTutorialStateChanged += RefreshMerchantVisibility;
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
     }
 
     private void OnDisable()
@@ -250,6 +257,7 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         DayManager.OnPhaseChanged -= HandleDayPhaseChanged;
         DayManager.OnDayStarted -= HandleDayStarted;
         BartenderTutorialManager.OnTutorialStateChanged -= RefreshMerchantVisibility;
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
     }
 
     private void OnDestroy()
@@ -834,7 +842,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
             aimHoldTimer = 0f;
             aimCooldownTimer = aimWarningCooldown;
 
-            string bark = AimWarningBarks[aimBarkIndex % AimWarningBarks.Length];
+            int barkIdx = aimBarkIndex % AimWarningBarks.Length;
+            string bark = LocalizationManager.Get($"shop.npc.bark_aim{barkIdx + 1}", AimWarningBarks[barkIdx]);
             aimBarkIndex++;
 
             ShowReactionBark(bark, new Color(1f, 0.90f, 0.40f, 1f), 1.0f, merchantCenter + Vector3.up * 0.90f);
@@ -864,8 +873,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
             if (merchantCollider != null) merchantCollider.enabled = false;
 
             if (CameraFollow2D.Instance != null) CameraFollow2D.Instance.Shake(0.14f, 0.22f);
-            ShowReactionBark("That's IT! Shop's CLOSED!", new Color(1f, 0.28f, 0.22f, 1f), 1.15f, textPos);
-            SaloonHUD.ShowNotification("THE MERCHANT STORMED OFF! (Back tomorrow)", new Color(1f, 0.35f, 0.30f, 1f));
+            ShowReactionBark(LocalizationManager.Get("shop.npc.flee_bark", "That's IT! Shop's CLOSED!"), new Color(1f, 0.28f, 0.22f, 1f), 1.15f, textPos);
+            SaloonHUD.ShowNotification(LocalizationManager.Get("shop.npc.flee_notify", "THE MERCHANT STORMED OFF! (Back tomorrow)"), new Color(1f, 0.35f, 0.30f, 1f));
 
             StopReactionRoutineAndRestore();
             reactionRoutine = StartCoroutine(FleeAfterHitRoutine(dirX, flashTint));
@@ -880,18 +889,22 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         string bark;
         if (isGunshot)
         {
-            bark = strikesTakenToday == 1 ? "WHOA! Watch the coat!" : "One more and I'm GONE!";
+            bark = strikesTakenToday == 1
+                ? LocalizationManager.Get("shop.npc.hit_gun1", "WHOA! Watch the coat!")
+                : LocalizationManager.Get("shop.npc.hit_gun2", "One more and I'm GONE!");
         }
         else
         {
-            bark = strikesTakenToday == 1 ? "Hey! That's vintage leather!" : "Do that again and I'm out!";
+            bark = strikesTakenToday == 1
+                ? LocalizationManager.Get("shop.npc.hit_cup1", "Hey! That's vintage leather!")
+                : LocalizationManager.Get("shop.npc.hit_cup2", "Do that again and I'm out!");
         }
 
         Color barkCol = isGunshot ? new Color(1f, 0.72f, 0.32f, 1f) : new Color(1f, 0.92f, 0.42f, 1f);
         ShowReactionBark(bark, barkCol, 1.05f, textPos);
 
         int remaining = Mathf.Max(1, strikesToFlee - strikesTakenToday);
-        SaloonHUD.ShowNotification($"MERCHANT: \"{bark}\" ({remaining} warning left)", barkCol);
+        SaloonHUD.ShowNotification(LocalizationManager.FormatWithFallback("shop.npc.hit_notify", "MERCHANT: \"{0}\" ({1} warning left)", bark, remaining), barkCol);
 
         StartReactionRoutine(isHit: true, dirX: dirX, tintColor: flashTint);
     }
@@ -913,6 +926,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
             }
             reactionBarkText.transform.localPosition = reactionBarkBaseLocalPos;
             reactionBarkText.transform.localScale = reactionBarkBaseScale * scaleMultiplier;
+            if (!reactionBarkFontState.captured) reactionBarkFontState = LocalizationManager.CachedTMPFontState.Capture(reactionBarkText);
+            LocalizationManager.ApplyFontStyle(reactionBarkText, reactionBarkFontState);
             reactionBarkText.text = message;
             reactionBarkText.color = color;
             reactionBarkText.gameObject.SetActive(true);
@@ -1220,16 +1235,40 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         }
     }
 
+    private void HandleLanguageChanged(GameLanguage _) => ApplyTextStrings();
+
     [ContextMenu("Apply Text Strings Now")]
     public void ApplyTextStrings()
     {
-        string mainStr = !string.IsNullOrEmpty(mainTextString) ? mainTextString : "TALK";
-        string subStr = !string.IsNullOrEmpty(subTextString) ? subTextString : "Merchant";
+        string mainFallback = !string.IsNullOrEmpty(mainTextString) ? mainTextString : "TALK";
+        string subFallback = !string.IsNullOrEmpty(subTextString) ? subTextString : "Merchant";
+        string mainStr = LocalizationManager.Get("shop.npc.prompt_main", mainFallback);
+        string subStr = LocalizationManager.Get("shop.npc.prompt_sub", subFallback);
 
-        if (mainTextMesh != null) mainTextMesh.text = mainStr;
-        if (mainShadowMesh != null) mainShadowMesh.text = mainStr;
-        if (subTextMesh != null) subTextMesh.text = subStr;
-        if (subShadowMesh != null) subShadowMesh.text = subStr;
+        if (mainTextMesh != null)
+        {
+            if (!mainFontState.captured) mainFontState = LocalizationManager.CachedTMPFontState.Capture(mainTextMesh);
+            LocalizationManager.ApplyFontStyle(mainTextMesh, mainFontState);
+            mainTextMesh.text = mainStr;
+        }
+        if (mainShadowMesh != null)
+        {
+            if (!mainShadowFontState.captured) mainShadowFontState = LocalizationManager.CachedTMPFontState.Capture(mainShadowMesh);
+            LocalizationManager.ApplyFontStyle(mainShadowMesh, mainShadowFontState);
+            mainShadowMesh.text = mainStr;
+        }
+        if (subTextMesh != null)
+        {
+            if (!subFontState.captured) subFontState = LocalizationManager.CachedTMPFontState.Capture(subTextMesh);
+            LocalizationManager.ApplyFontStyle(subTextMesh, subFontState);
+            subTextMesh.text = subStr;
+        }
+        if (subShadowMesh != null)
+        {
+            if (!subShadowFontState.captured) subShadowFontState = LocalizationManager.CachedTMPFontState.Capture(subShadowMesh);
+            LocalizationManager.ApplyFontStyle(subShadowMesh, subShadowFontState);
+            subShadowMesh.text = subStr;
+        }
     }
 
     private void SetTextAlpha(float alpha)

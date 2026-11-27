@@ -186,13 +186,12 @@ public static class MerchantUpgradeAssetGenerator
             "bigger_tray",
             "Bigger Tray",
             MerchantUpgradeCategory.Player,
-            "Wider server tray increases balance safety window.",
-            3,
-            new int[] { 60, 130, 220 },
+            "Wider server tray lets you carry more drinks at once (up to 3 cups).",
+            2,
+            new int[] { 60, 130 },
             new string[] {
-                "Reinforced wide tray increases balance stability (+20% Balance Stability).",
-                "Extended tray edges reduce spill frequency (+40% Balance Stability).",
-                "Master server tray keeps mugs locked in place (+60% Balance Stability)."
+                "Expands your server tray to carry 2 drinks at once (+1 Tray Slot).",
+                "Master server tray carries 3 drinks at once (Max Tray Capacity)."
             },
             GetSprite(5));
 

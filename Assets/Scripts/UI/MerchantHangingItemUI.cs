@@ -151,6 +151,7 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
     private Coroutine flashRoutine = null;
     private Coroutine springBackRoutine = null;
     private Coroutine entranceRoutine = null;
+    private LocalizationManager.CachedTMPFontState priceFontState;
 
     private static readonly int PropOutlineAmount = Shader.PropertyToID("_OutlineAmount");
     private static readonly int PropOutlineColor = Shader.PropertyToID("_OutlineColor");
@@ -219,16 +220,28 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
             soldOutStamp.transform.SetAsLastSibling();
             soldOutStamp.SetActive(false);
         }
+
+        if (priceTagText != null)
+        {
+            priceFontState = LocalizationManager.CachedTMPFontState.Capture(priceTagText);
+        }
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
     }
 
     private void OnDestroy()
     {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
         if (ownsRuntimeMaterial && itemJuiceMaterial != null)
         {
             Destroy(itemJuiceMaterial);
         }
         ownsRuntimeMaterial = false;
         itemJuiceMaterial = null;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        RefreshPriceTagTextAndColor();
     }
 
     private void EnsureShadowsAndShaderMaterial()
@@ -910,9 +923,15 @@ public class MerchantHangingItemUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         if (priceTagText == null) return;
 
+        if (!priceFontState.captured)
+        {
+            priceFontState = LocalizationManager.CachedTMPFontState.Capture(priceTagText);
+        }
+        LocalizationManager.ApplyFontStyle(priceTagText, priceFontState);
+
         if (isMax)
         {
-            priceTagText.text = "MAX";
+            priceTagText.text = LocalizationManager.Get("shop.tag.max", "MAX");
             priceTagText.color = new Color(0.38f, 0.35f, 0.32f, 1f);
         }
         else

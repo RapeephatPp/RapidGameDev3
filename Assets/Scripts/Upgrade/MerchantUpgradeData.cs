@@ -67,6 +67,26 @@ public class MerchantUpgradeData : ScriptableObject
         return baseDescription;
     }
 
+    public string GetLocalizedTitle()
+    {
+        if (string.IsNullOrEmpty(upgradeId))
+        {
+            return title;
+        }
+        return LocalizationManager.Get($"shop.item.{upgradeId}.title", title);
+    }
+
+    public string GetLocalizedDescriptionForLevel(int targetLevel)
+    {
+        string fallback = GetDescriptionForLevel(targetLevel);
+        if (string.IsNullOrEmpty(upgradeId))
+        {
+            return fallback;
+        }
+        int clampedLevel = Mathf.Clamp(targetLevel, 1, Mathf.Max(1, maxLevel));
+        return LocalizationManager.Get($"shop.item.{upgradeId}.lv{clampedLevel}", fallback);
+    }
+
     /// <summary>
     /// Gets the sprite icon for the specified target level (1-indexed).
     /// </summary>

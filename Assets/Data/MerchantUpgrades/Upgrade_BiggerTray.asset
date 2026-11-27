@@ -15,12 +15,12 @@ MonoBehaviour:
   upgradeId: bigger_tray
   title: Bigger Tray
   category: 0
-  baseDescription: Wider server tray increases balance safety window.
-  maxLevel: 3
-  levelCosts: 3c00000082000000dc000000
+  baseDescription: Wider server tray lets you carry more drinks at once (up to 3
+    cups).
+  maxLevel: 2
+  levelCosts: 5000000096000000
   levelDescriptions:
-  - Reinforced wide tray increases balance stability (+20% Balance Stability).
-  - Extended tray edges reduce spill frequency (+40% Balance Stability).
-  - Master server tray keeps mugs locked in place (+60% Balance Stability).
+  - Expands your server tray to carry 2 drinks at once (+1 Tray Slot).
+  - Master server tray carries 3 drinks at once (Max Tray Capacity).
   defaultIcon: {fileID: -8263632152065516229, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   levelIcons: []

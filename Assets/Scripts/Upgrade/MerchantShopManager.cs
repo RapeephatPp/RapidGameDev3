@@ -199,8 +199,7 @@ public class MerchantShopManager : MonoBehaviour
             return 1.0f;
         }
     }
-    public float TrayBalanceMultiplier => 1.0f + 0.20f * GetUpgradeLevel("bigger_tray");
-    public int BiggerTraySlotBonus => GetUpgradeLevel("bigger_tray");
+    public int BiggerTraySlotBonus => Mathf.Clamp(GetUpgradeLevel("bigger_tray"), 0, 2);
 
     public Sprite FallbackItemSprite => (itemSprites != null && itemSprites.Length > 0 && itemSprites[0] != null) ? itemSprites[0] : null;
 
@@ -944,10 +943,12 @@ public class MerchantShopManager : MonoBehaviour
                 purchasedData = dailyOfferings[purchasedSlotIndex];
             }
 
-            string itemTitle = (purchasedData != null && !string.IsNullOrEmpty(purchasedData.title))
-                ? purchasedData.title
+            string itemTitle = purchasedData != null
+                ? purchasedData.GetLocalizedTitle()
                 : "Upgrade";
-            dailyPurchases.Add(new MerchantShopPurchaseEntry(itemTitle, spentCost));
+            if (string.IsNullOrEmpty(itemTitle)) itemTitle = "Upgrade";
+            string itemUpgradeId = purchasedData != null ? purchasedData.upgradeId : null;
+            dailyPurchases.Add(new MerchantShopPurchaseEntry(itemTitle, spentCost, itemUpgradeId));
             dailyTotalSpent += spentCost;
 
             if (shopReceiptUI != null)

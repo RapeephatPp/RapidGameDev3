@@ -160,10 +160,86 @@ contract.panel_close_prompt,"Press [E], [ESC], or [SPACE] to Close","กด [E],
 minitut.gun.title,FRONTIER REVOLVER,ปืนลูกโม่ Frontier
 minitut.gun.step1,Spot troublemakers & dine-and-dash thieves in the saloon.,สังเกตลูกค้าก่อเรื่องและโจรขโมยของในร้าน
 minitut.gun.step2,Hold [Right-Click] to draw and aim your revolver.,กด [คลิกขวา] ค้างไว้เพื่อชักปืนและเล็งเป้า
-minitut.gun.step3,Press [Left-Click] to fire and stop them in their tracks!,กด [คลิกซ้าย] เพื่อยิงสกัดไม่ให้หนีรอด!
+minitut.gun.step3,Press [Left-Click] to fire and stop them in their tracks!,กด [คลิกซ้าย] เพื่อยิงสกัดไว้ไม่ให้หนีรอด!
 minitut.cup.title,QUICK TOSS,โยนแก้ว
 minitut.cup.step1,Hold a drink on your tray when things get hectic.,เมื่อมีแก้วเครื่องดื่มอยู่บนถาด
 minitut.cup.step2,Aim with your mouse and press [Q] to toss it!,ชี้เมาส์ไปที่เป้าหมายแล้วกด [Q] เพื่อโยนแก้ว!
 minitut.cup.step3,Fling a mug across the room to stun trouble or clear space.,ปาแก้วออกไปทันทีเพื่อสกัดตัวป่วนหรือเคลียร์ถาด
-minitut.close_hint,[SPACE / E / Click] Got it!,[SPACE / E / คลิก] เข้าใจแล้ว!
+minitut.close_hint,[SPACE / E / Click] Got it!,[SPACE / E / คลิก] อะเค!
 minitut.next_hint,[SPACE / E / Click] Next Tutorial,[SPACE / E / คลิก] ดูวิธีใช้ถัดไป
+
+shop.item.bigger_tray.title,Bigger Tray,ถาดเสิร์ฟใหญ่ขึ้น
+shop.item.bigger_tray.lv1,"Expands your server tray to carry <color=#1B7A2B>2 drinks at once</color> (<color=#C25A12>+1 Tray Slot</color>).","ขยายถาดเสิร์ฟให้ถือได้ <color=#1B7A2B>2 แก้วพร้อมกัน</color> (<color=#C25A12>+1 ช่องวางแก้ว</color>)"
+shop.item.bigger_tray.lv2,"Master server tray carries <color=#1B7A2B>3 drinks at once</color> (<color=#C25A12>Max Tray Capacity</color>).","ถาดเสิร์ฟขนาดใหญ่สุด ถือได้ <color=#1B7A2B>3 แก้วพร้อมกัน</color> (<color=#C25A12>ความจุถาดสูงสุด</color>)"
+shop.item.cowboy_boots.title,Cowboy Boots,รองเท้าคาวบอย
+shop.item.cowboy_boots.lv1,"Lightweight leather boots grant <color=#1B7A2B>+12% Move Speed</color>.","บูทหนังน้ำหนักเบา เพิ่มความเร็วในการเดิน <color=#1B7A2B>+12%</color>"
+shop.item.cowboy_boots.lv2,"Spurred swift boots grant nimble stride (<color=#1B7A2B>+24% Move Speed</color>).","บูทหนังรุ่นอัพเกรด วิ่งคล่องขึ้น (<color=#1B7A2B>+24% ความเร็วในการเดิน</color>)"
+shop.item.cowboy_boots.lv3,"Frontier sprint boots let you glide past patrons (<color=#1B7A2B>+36% Move Speed</color>).","บูทรุ่นใหญ่ชั้นสูง วิ่งเสิร์ฟพริ้วได้ทั่วร้าน (<color=#1B7A2B>+36% ความเร็วในการเดิน</color>)"
+shop.item.cup_throw_unlock.title,Quick Toss,โยนแก้วฉุกเฉิน
+shop.item.cup_throw_unlock.lv1,"Unlocks tossing drinks with <color=#C25A12>[Q]</color> from your tray or bar to <color=#1B7A2B>stun trouble or serve fast</color>.","ปลดล็อกการโยนแก้วด้วย <color=#C25A12>[Q]</color> จากถาดหรือบาร์ เพื่อ<color=#1B7A2B>ปาใส่ลูกค้านิสัยเสียได้</color>"
+shop.item.revolver_unlock.title,Frontier Revolver,ปืนลูกโม่ Frontier
+shop.item.revolver_unlock.lv1,"Unlocks revolver aiming (<color=#C25A12>Right-Click</color>) and firing (<color=#C25A12>Left-Click</color>) to <color=#1B7A2B>stop outlaws & thieves</color>.","ปลดล็อกการเล็ง (<color=#C25A12>คลิกขวา</color>) และยิงปืน (<color=#C25A12>คลิกซ้าย</color>) เพื่อ<color=#1B7A2B>สกัดโจรและตัวป่วนร้านได้</color>"
+shop.item.saloon_decor.title,Saloon Decor,ตกแต่งร้าน
+shop.item.saloon_decor.lv1,"Barrels, crates & cacti grant <color=#1B7A2B>+10% Bonus Tips</color> per drink.","ถังไม้ กล่องลัง และกระบองเพชร รับ <color=#1B7A2B>+10% โบนัสทิป</color> ทุกแก้ว"
+shop.item.saloon_decor.lv2,"Paintings, hats & stools grant <color=#1B7A2B>+20% Bonus Tips</color> per drink.","ภาพวาด หมวกแขวน และเก้าอี้เสริม รับ <color=#1B7A2B>+20% โบนัสทิป</color> ทุกแก้ว"
+shop.item.saloon_decor.lv3,"Trophy antlers & upstairs decor grant <color=#1B7A2B>+35% Bonus Tips</color> per drink.","เขากวางโชว์และของแต่งชั้นบน รับ <color=#1B7A2B>+35% โบนัสทิป</color> ทุกแก้ว"
+shop.item.second_floor.title,2nd Floor Expansion,ขยายพื้นที่ชั้น 2
+shop.item.second_floor.lv1,"Unlocks <color=#C25A12>both 2nd Floor staircases</color> and opens <color=#1B7A2B>Table Set 4 upstairs</color>!","ปลดล็อก<color=#C25A12>บันไดขึ้นชั้น 2 ทั้งสองฝั่ง</color> และเปิด <color=#1B7A2B>โต๊ะชุดที่ 4 ชั้นบน</color> ทันที!"
+shop.item.standing_spots.title,Bar Standing Spots,จุดยืนหน้าบาร์
+shop.item.standing_spots.lv1,"Adds <color=#1B7A2B>Left Bar Standing Spot</color> for fast-turnover drinkers.","เพิ่ม<color=#1B7A2B>จุดยืนหน้าบาร์ฝั่งซ้าย</color> สำหรับลูกค้าดื่มไวจ่ายเร็ว"
+shop.item.standing_spots.lv2,"Adds <color=#1B7A2B>Right Bar Standing Spot</color> for even more quick drinkers.","เพิ่ม<color=#1B7A2B>จุดยืนหน้าบาร์ฝั่งขวา</color> รับลูกค้าดื่มไวเพิ่มอีกจุด"
+shop.item.steady_hands.title,Steady Hands,มือนิ่งขั้นเทพ
+shop.item.steady_hands.lv1,"Grippy gloves steady your hands (<color=#1B7A2B>-10% Tray Wobble</color>).","ถุงมือกันลื่นช่วยให้จับถาดนิ่งขึ้น (<color=#1B7A2B>-10% ถาดสั่น</color>)"
+shop.item.steady_hands.lv2,"Firm wrist control keeps mugs calm (<color=#1B7A2B>-20% Tray Wobble</color>).","คุมข้อมือได้มั่นคงกว่าเดิม (<color=#1B7A2B>-20% ถาดสั่น</color>)"
+shop.item.steady_hands.lv3,"Master frontier poise (<color=#1B7A2B>-40% Tray Wobble</color>).","สุดยอดความนิ่งระดับปรมาจารย์ (<color=#1B7A2B>-40% ถาดสั่น</color>)"
+shop.item.table_expansion.title,Table Expansion,ขยายโต๊ะลูกค้า
+shop.item.table_expansion.lv1,"Unlocks <color=#1B7A2B>Table Set 2</color> on Floor 1 (<color=#1B7A2B>+2 tables</color>).","เปิด <color=#1B7A2B>โต๊ะชุดที่ 2</color> ชั้น 1 (<color=#1B7A2B>เพิ่ม 2 โต๊ะ</color>)"
+shop.item.table_expansion.lv2,"Unlocks <color=#1B7A2B>Table Set 3</color> on Floor 1 (<color=#1B7A2B>more ground seating</color>).","เปิด <color=#1B7A2B>โต๊ะชุดที่ 3</color> ชั้น 1 (<color=#1B7A2B>ขยายที่นั่งชั้นล่าง</color>)"
+shop.item.table_expansion.lv3,"Unlocks <color=#1B7A2B>Table Set 5</color> on Floor 2 Left (<color=#B82020>Requires 2nd Floor</color>).","เปิด <color=#1B7A2B>โต๊ะชุดที่ 5</color> ชั้น 2 ฝั่งซ้าย (<color=#B82020>ต้องปลดล็อกชั้น 2 ก่อน</color>)"
+shop.item.table_expansion.lv4,"Unlocks <color=#1B7A2B>Table Set 6</color> on Floor 2 Center (<color=#1B7A2B>Max Saloon Capacity</color>).","เปิด <color=#1B7A2B>โต๊ะชุดที่ 6</color> ชั้น 2 ตรงกลาง (<color=#1B7A2B>รองรับลูกค้าสูงสุด</color>)"
+shop.item.upright_piano.title,Vintage Jukebox,ตู้เพลงวินเทจ
+shop.item.upright_piano.lv1,"Places 1st Floor Left Jukebox (<color=#1B7A2B>+15% Customer Patience</color>).","วางตู้เพลงชั้น 1 ฝั่งซ้าย (<color=#1B7A2B>+15% ความอดทนลูกค้า</color>)"
+shop.item.upright_piano.lv2,"Places 1st Floor Right Jukebox (<color=#1B7A2B>+30% Customer Patience</color>).","วางตู้เพลงชั้น 1 ฝั่งขวา (<color=#1B7A2B>+30% ความอดทนลูกค้า</color>)"
+shop.item.upright_piano.lv3,"Places 2nd Floor Jukebox (<color=#1B7A2B>+50% Customer Patience</color>).","วางตู้เพลงชั้น 2 (<color=#1B7A2B>+50% ความอดทนลูกค้า</color>)"
+shop.tooltip.max_desc,This upgrade is fully mastered!,อัปเกรดนี้เต็มระดับสูงสุดแล้ว!
+shop.tooltip.max_level,MAX LEVEL,ระดับสูงสุด
+shop.tooltip.level_progress,Lv.{0} -> Lv.{1},เลเวล {0} -> เลเวล {1}
+shop.tooltip.level_max_tag,Lv.{0}/{1},เลเวล {0}/{1}
+shop.tooltip.sold_out,SOLD OUT,ขายหมดแล้ว
+shop.tooltip.status_max,Fully upgraded,อัปเกรดเต็มแล้ว
+shop.tooltip.status_sold,Sold out for today,วันนี้ขายหมดแล้ว
+shop.tooltip.status_buy,Drag to pocket to buy,ลากใส่กระเป๋าเพื่อซื้อ
+shop.tooltip.status_need,Need ${0} more,ขาดอีก ${0}
+shop.drop.header_buy,DROP HERE TO BUY,วางที่นี่เพื่อซื้อ
+shop.drop.header_nocash,NOT ENOUGH CASH!,เงินไม่พอ!
+shop.drop.sub_default,Drop item to purchase,ลากสินค้ามาวางเพื่อซื้อ
+shop.drop.sub_afford,"<color=#55FF77>${0}</color>  (Bank: ${1})","<color=#55FF77>${0}</color>  (เงินเก็บ: ${1})"
+shop.drop.sub_need,"<color=#FF5555>Needs: ${0} (Have: ${1})</color>","<color=#FF5555>ต้องใช้: ${0} (มี: ${1})</color>"
+shop.drop.fb_need_more,"<color=#FF5555>NEED ${0} MORE!</color>","<color=#FF5555>ขาดอีก ${0}!</color>"
+shop.drop.fb_sold,<color=#AAAAAA>ALREADY SOLD OUT!</color>,<color=#AAAAAA>สินค้าหมดแล้ว!</color>
+shop.drop.fb_max,<color=#FFDF6D>MAX LEVEL REACHED!</color>,<color=#FFDF6D>อัปเกรดเต็มแล้ว!</color>
+shop.drop.fb_nocash,<color=#FF4444>NOT ENOUGH CASH! (${0})</color>,<color=#FF4444>เงินไม่พอ! (${0})</color>
+shop.drop.fb_purchased,<color=#55FF77>+ PURCHASED {0}!</color>,<color=#55FF77>+ ซื้อ {0} แล้ว!</color>
+shop.receipt.title,MERCHANT,พ่อค้าเองจ้า
+shop.receipt.day,DAY #{0}  RECEIPT,ใบเสร็จ วันที่ {0}
+shop.receipt.item_col,ITEM,รายการ
+shop.receipt.price_col,PRICE,ราคา
+shop.receipt.items_label,ITEMS,จำนวน
+shop.receipt.total_label,TOTAL,รวม
+shop.receipt.balance_label,BALANCE,คงเหลือ
+shop.receipt.footer,* NO REFUNDS naja <3 *,* ซื้อแล้วไม่รับคืน naja <3 *
+shop.tag.max,MAX,เต็ม
+shop.npc.prompt_main,TALK,คุย
+shop.npc.prompt_sub,Merchant,พ่อค้า
+shop.npc.bark_aim1,Easy with that iron!,ระวังปืนนั่นหน่อยสิ!
+shop.npc.bark_aim2,Point that elsewhere!,หันไอปืนนั่นไปทางอื่นเลยนะ!
+shop.npc.bark_aim3,No discounts at gunpoint!,ถึงจะเอาปืนมาจี้ก็ไม่ลดราคาให้หรอกนะ!
+shop.npc.flee_bark,That's IT! Shop's CLOSED!,พอละ! ปิดร้าน!
+shop.npc.flee_notify,THE MERCHANT STORMED OFF! (Back tomorrow),พ่อค้าโกรธจนหนีไปแล้ว! (กลับมาใหม่พรุ่งนี้)
+shop.npc.hit_gun1,WHOA! Watch the coat!,เฮ้ย! ระวังเสื้อโค้ตฉันหน่อย ชั้นซื้อมาแพงนะ!
+shop.npc.hit_gun2,One more and I'm GONE!,อีกทีเดียวฉันไปจริงๆ ด้วย!
+shop.npc.hit_cup1,Hey! That's vintage leather!,เฮ้ย! นี่หนังแท้วินเทจนะ!
+shop.npc.hit_cup2,Do that again and I'm out!,ทำแบบนั้นอีกทีฉันไม่อยู่แล้วนะ!
+shop.npc.hit_notify,"MERCHANT: ""{0}"" ({1} warning left)","พ่อค้า: ""{0}"" (เหลือเตือนอีก {1} ครั้ง)"
+shop.locked.revolver,Unlock Revolver at the Merchant first!,ปลดล็อกปืนที่พ่อค้าก่อน!
+shop.locked.cup_throw,Unlock Cup Toss at the Merchant first!,ปลดล็อกโยนแก้วที่พ่อค้าก่อน!

@@ -107,6 +107,10 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     private float targetHoverScale = 1f;
     private float currentPunchScale = 1f;
 
+    private LocalizationManager.CachedTMPFontState headerFontState;
+    private LocalizationManager.CachedTMPFontState subHeaderFontState;
+    private LocalizationManager.CachedTMPFontState feedbackFontState;
+
     private bool PocketActive => usePocketVisuals && pocketBackContainer != null;
 
     public bool UsePocketVisuals => usePocketVisuals;
@@ -153,6 +157,9 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         {
             feedbackText.gameObject.SetActive(false);
         }
+
+        CaptureFontStates();
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
 
         ResetVisuals();
     }
@@ -241,6 +248,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
     private void OnDestroy()
     {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
         if (_instance == this) _instance = null;
         if (ownsRuntimeMaterial && activeMaterial != null)
         {
@@ -248,6 +256,21 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         }
         ownsRuntimeMaterial = false;
         activeMaterial = null;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        if (!isItemDragging)
+        {
+            ResetVisuals();
+        }
+    }
+
+    private void CaptureFontStates()
+    {
+        if (!headerFontState.captured && headerText != null) headerFontState = LocalizationManager.CachedTMPFontState.Capture(headerText);
+        if (!subHeaderFontState.captured && subHeaderText != null) subHeaderFontState = LocalizationManager.CachedTMPFontState.Capture(subHeaderText);
+        if (!feedbackFontState.captured && feedbackText != null) feedbackFontState = LocalizationManager.CachedTMPFontState.Capture(feedbackText);
     }
 
     private void OnDisable()
@@ -530,14 +553,17 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             {
                 SetShaderColors(affordableOutlineColor, affordableGlowColor);
                 targetPocketTint = affordablePocketTint;
+                CaptureFontStates();
                 if (headerText != null)
                 {
-                    headerText.text = "DROP HERE TO BUY";
+                    LocalizationManager.ApplyFontStyle(headerText, headerFontState);
+                    headerText.text = LocalizationManager.Get("shop.drop.header_buy", "DROP HERE TO BUY");
                     headerText.color = affordableOutlineColor;
                 }
                 if (subHeaderText != null)
                 {
-                    subHeaderText.text = $"<color=#55FF77>${cost}</color>  (Bank: ${currentBank})";
+                    LocalizationManager.ApplyFontStyle(subHeaderText, subHeaderFontState);
+                    subHeaderText.text = LocalizationManager.FormatWithFallback("shop.drop.sub_afford", "<color=#55FF77>${0}</color>  (Bank: ${1})", cost, currentBank);
                 }
                 if (PocketActive)
                 {
@@ -552,14 +578,17 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             {
                 SetShaderColors(unaffordableOutlineColor, unaffordableGlowColor);
                 targetPocketTint = unaffordablePocketTint;
+                CaptureFontStates();
                 if (headerText != null)
                 {
-                    headerText.text = "NOT ENOUGH CASH!";
+                    LocalizationManager.ApplyFontStyle(headerText, headerFontState);
+                    headerText.text = LocalizationManager.Get("shop.drop.header_nocash", "NOT ENOUGH CASH!");
                     headerText.color = unaffordableOutlineColor;
                 }
                 if (subHeaderText != null)
                 {
-                    subHeaderText.text = $"<color=#FF5555>Needs: ${cost} (Have: ${currentBank})</color>";
+                    LocalizationManager.ApplyFontStyle(subHeaderText, subHeaderFontState);
+                    subHeaderText.text = LocalizationManager.FormatWithFallback("shop.drop.sub_need", "<color=#FF5555>Needs: ${0} (Have: ${1})</color>", cost, currentBank);
                 }
                 if (PocketActive)
                 {
@@ -628,7 +657,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             int missing = Mathf.Max(1, cost - currentBank);
             AudioManager.Play(SoundId.UiError);
             item.PlayRejectFeedback();
-            ShowFeedback($"<color=#FF5555>NEED ${missing} MORE!</color>", 1.35f);
+            ShowFeedback(LocalizationManager.FormatWithFallback("shop.drop.fb_need_more", "<color=#FF5555>NEED ${0} MORE!</color>", missing), 1.35f);
             if (MerchantShopManager.Instance != null)
             {
                 MerchantShopManager.Instance.TriggerBankWarningFeedback();
@@ -663,14 +692,14 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
         if (item.IsSoldOut)
         {
-            ShowFeedback("<color=#AAAAAA>ALREADY SOLD OUT!</color>", 1.2f);
+            ShowFeedback(LocalizationManager.Get("shop.drop.fb_sold", "<color=#AAAAAA>ALREADY SOLD OUT!</color>"), 1.2f);
             return false;
         }
 
         int targetLevel = item.TargetLevel;
         if (targetLevel > item.BoundData.maxLevel)
         {
-            ShowFeedback("<color=#FFDF6D>MAX LEVEL REACHED!</color>", 1.2f);
+            ShowFeedback(LocalizationManager.Get("shop.drop.fb_max", "<color=#FFDF6D>MAX LEVEL REACHED!</color>"), 1.2f);
             return false;
         }
 
@@ -685,7 +714,7 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
             {
                 MerchantShopManager.Instance.TriggerBankWarningFeedback();
             }
-            ShowFeedback($"<color=#FF4444>NOT ENOUGH CASH! (${cost})</color>", 1.5f);
+            ShowFeedback(LocalizationManager.FormatWithFallback("shop.drop.fb_nocash", "<color=#FF4444>NOT ENOUGH CASH! (${0})</color>", cost), 1.5f);
             if (punchRoutine != null) StopCoroutine(punchRoutine);
             punchRoutine = StartCoroutine(PocketActive ? ShakePocketRoutine(0.06f, 0.16f) : ShakePunchRoutine(0.06f, 0.16f));
             if (PocketActive) pendingRejectCloseDelay = 0.16f;
@@ -705,7 +734,12 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
 
         targetPocketTint = normalPocketTint;
         AudioManager.Play(SoundId.Money);
-        ShowFeedback($"<color=#55FF77>+ PURCHASED {item.BoundData.title.ToUpper()}!</color>", 1.8f);
+        string boughtName = item.BoundData.GetLocalizedTitle();
+        if (LocalizationManager.CurrentLanguage == GameLanguage.English && !string.IsNullOrEmpty(boughtName))
+        {
+            boughtName = boughtName.ToUpper();
+        }
+        ShowFeedback(LocalizationManager.FormatWithFallback("shop.drop.fb_purchased", "<color=#55FF77>+ PURCHASED {0}!</color>", boughtName), 1.8f);
 
         if (PocketActive)
         {
@@ -761,6 +795,8 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
     public void ShowFeedback(string message, float duration)
     {
         if (feedbackText == null) return;
+        CaptureFontStates();
+        LocalizationManager.ApplyFontStyle(feedbackText, feedbackFontState);
         feedbackText.text = message;
         feedbackText.gameObject.SetActive(true);
 
@@ -1195,15 +1231,19 @@ public class MerchantCheckoutDropZone : MonoBehaviour, IDropHandler, IPointerEnt
         SetShaderColors(normalOutlineColor, normalGlowColor);
         targetPocketTint = normalPocketTint;
 
+        CaptureFontStates();
+
         if (headerText != null)
         {
-            headerText.text = "DROP HERE TO BUY";
+            LocalizationManager.ApplyFontStyle(headerText, headerFontState);
+            headerText.text = LocalizationManager.Get("shop.drop.header_buy", "DROP HERE TO BUY");
             headerText.color = normalOutlineColor;
         }
 
         if (subHeaderText != null)
         {
-            subHeaderText.text = "Drop item to purchase";
+            LocalizationManager.ApplyFontStyle(subHeaderText, subHeaderFontState);
+            subHeaderText.text = LocalizationManager.Get("shop.drop.sub_default", "Drop item to purchase");
             subHeaderText.color = new Color(0.85f, 0.80f, 0.70f, 0.85f);
         }
 

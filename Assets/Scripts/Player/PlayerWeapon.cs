@@ -219,7 +219,8 @@ public class PlayerWeapon : MonoBehaviour
             }
             if (CheckAimInputTriggered() && MerchantShopManager.Instance != null)
             {
-                MerchantShopManager.Instance.TryNotifyLockedFeature("Unlock Revolver at the Merchant first!");
+                MerchantShopManager.Instance.TryNotifyLockedFeature(
+                    LocalizationManager.Get("shop.locked.revolver", "Unlock Revolver at the Merchant first!"));
             }
             return;
         }

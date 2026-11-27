@@ -82,7 +82,8 @@ public class PlayerController : MonoBehaviour
         {
             if (MerchantShopManager.Instance != null && !MerchantShopManager.Instance.IsCupThrowUnlocked)
             {
-                MerchantShopManager.Instance.TryNotifyLockedFeature("Unlock Cup Toss at the Merchant first!");
+                MerchantShopManager.Instance.TryNotifyLockedFeature(
+                    LocalizationManager.Get("shop.locked.cup_throw", "Unlock Cup Toss at the Merchant first!"));
                 return;
             }
 

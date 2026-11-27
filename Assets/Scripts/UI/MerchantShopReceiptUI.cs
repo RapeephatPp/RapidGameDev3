@@ -10,11 +10,13 @@ public readonly struct MerchantShopPurchaseEntry
 {
     public readonly string title;
     public readonly int cost;
+    public readonly string upgradeId;
 
-    public MerchantShopPurchaseEntry(string title, int cost)
+    public MerchantShopPurchaseEntry(string title, int cost, string upgradeId = null)
     {
         this.title = title;
         this.cost = cost;
+        this.upgradeId = upgradeId;
     }
 }
 
@@ -164,9 +166,32 @@ public class MerchantShopReceiptUI : MonoBehaviour,
     private float tossElapsed = 0f;
     private readonly StringBuilder lineBuilder = new StringBuilder(256);
 
+    private LocalizationManager.CachedTMPFontState headerFontState;
+    private LocalizationManager.CachedTMPFontState itemsFontState;
+    private LocalizationManager.CachedTMPFontState totalFontState;
+    private IReadOnlyList<MerchantShopPurchaseEntry> lastEntries;
+    private int lastTotalSpent;
+    private int lastCurrentDay = 1;
+    private int lastCurrentBank;
+
     private void Awake()
     {
         EnsureCached();
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void OnDestroy()
+    {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        if (!cached || state == ReceiptState.Hidden || billRect == null || !billRect.gameObject.activeSelf) return;
+
+        ApplyEntryTexts(lastEntries, lastTotalSpent, lastCurrentDay, lastCurrentBank);
+        targetBillHeight = CalculateTargetHeight();
+        ApplyReceiptHeight(targetBillHeight);
     }
 
     private void OnDisable()
@@ -804,17 +829,32 @@ public class MerchantShopReceiptUI : MonoBehaviour,
         int currentDay,
         int currentBank)
     {
+        lastEntries = entries;
+        lastTotalSpent = totalSpent;
+        lastCurrentDay = currentDay;
+        lastCurrentBank = currentBank;
+
         if (headerText != null)
         {
+            LocalizationManager.ApplyFontStyle(headerText, headerFontState);
             headerText.textWrappingMode = TextWrappingModes.NoWrap;
-            headerText.text = $"{shopHeaderTitle}\n<size=72%>DAY #{Mathf.Max(1, currentDay)}  RECEIPT</size>";
+            string receiptTitle = LocalizationManager.Get("shop.receipt.title", shopHeaderTitle);
+            string dayLine = LocalizationManager.FormatWithFallback("shop.receipt.day", "DAY #{0}  RECEIPT", Mathf.Max(1, currentDay));
+            headerText.text = $"{receiptTitle}\n<size=72%>{dayLine}</size>";
         }
 
         if (itemsListText != null)
         {
+            LocalizationManager.ApplyFontStyle(itemsListText, itemsFontState);
             itemsListText.textWrappingMode = TextWrappingModes.NoWrap;
+            string itemCol = LocalizationManager.Get("shop.receipt.item_col", "ITEM");
+            string priceCol = LocalizationManager.Get("shop.receipt.price_col", "PRICE");
             lineBuilder.Clear();
-            lineBuilder.Append("<size=78%><align=left>ITEM<line-height=0>\n<align=right>PRICE<line-height=100%></size>\n");
+            lineBuilder.Append("<size=78%><align=left>");
+            lineBuilder.Append(itemCol);
+            lineBuilder.Append("<line-height=0>\n<align=right>");
+            lineBuilder.Append(priceCol);
+            lineBuilder.Append("<line-height=100%></size>\n");
             lineBuilder.Append("<size=68%><align=center>------------------------</align></size>");
 
             if (entries != null)
@@ -822,7 +862,10 @@ public class MerchantShopReceiptUI : MonoBehaviour,
                 for (int i = 0; i < entries.Count; i++)
                 {
                     MerchantShopPurchaseEntry e = entries[i];
-                    string shortName = TruncateName(e.title, maxItemNameChars);
+                    string resolvedTitle = !string.IsNullOrEmpty(e.upgradeId)
+                        ? LocalizationManager.Get($"shop.item.{e.upgradeId}.title", e.title)
+                        : LocalizationManager.NormalizeThaiForTMP(e.title);
+                    string shortName = TruncateName(resolvedTitle, maxItemNameChars);
                     lineBuilder.Append("\n<align=left>");
                     lineBuilder.Append(shortName);
                     lineBuilder.Append("<line-height=0>\n<align=right>-$");
@@ -836,26 +879,38 @@ public class MerchantShopReceiptUI : MonoBehaviour,
 
         if (totalExpenseText != null)
         {
+            LocalizationManager.ApplyFontStyle(totalExpenseText, totalFontState);
             totalExpenseText.textWrappingMode = TextWrappingModes.NoWrap;
             int itemCount = entries != null ? entries.Count : 0;
             string totalHex = ColorUtility.ToHtmlStringRGB(totalMoneyColor);
             string balanceHex = ColorUtility.ToHtmlStringRGB(balanceMoneyColor);
+            string itemsLabel = LocalizationManager.Get("shop.receipt.items_label", "ITEMS");
+            string totalLabel = LocalizationManager.Get("shop.receipt.total_label", "TOTAL");
+            string balanceLabel = LocalizationManager.Get("shop.receipt.balance_label", "BALANCE");
+            string footer = LocalizationManager.Get("shop.receipt.footer", footerNote);
+
             lineBuilder.Clear();
-            lineBuilder.Append("<size=80%><align=left>ITEMS<line-height=0>\n<align=right>");
+            lineBuilder.Append("<size=80%><align=left>");
+            lineBuilder.Append(itemsLabel);
+            lineBuilder.Append("<line-height=0>\n<align=right>");
             lineBuilder.Append(itemCount);
             lineBuilder.Append("<line-height=100%></size>\n");
-            lineBuilder.Append("<b><align=left>TOTAL<line-height=0>\n<align=right><color=#");
+            lineBuilder.Append("<b><align=left>");
+            lineBuilder.Append(totalLabel);
+            lineBuilder.Append("<line-height=0>\n<align=right><color=#");
             lineBuilder.Append(totalHex);
             lineBuilder.Append(">-$");
             lineBuilder.Append(totalSpent);
             lineBuilder.Append("</color><line-height=100%></b>\n");
-            lineBuilder.Append("<size=80%><align=left>BALANCE<line-height=0>\n<align=right><color=#");
+            lineBuilder.Append("<size=80%><align=left>");
+            lineBuilder.Append(balanceLabel);
+            lineBuilder.Append("<line-height=0>\n<align=right><color=#");
             lineBuilder.Append(balanceHex);
             lineBuilder.Append(">$");
             lineBuilder.Append(Mathf.Max(0, currentBank));
             lineBuilder.Append("</color><line-height=100%></size>\n");
             lineBuilder.Append("<size=68%><align=center>");
-            lineBuilder.Append(footerNote);
+            lineBuilder.Append(footer);
             lineBuilder.Append("</align></size>");
             totalExpenseText.text = lineBuilder.ToString();
         }
@@ -938,8 +993,32 @@ public class MerchantShopReceiptUI : MonoBehaviour,
     private static string TruncateName(string rawName, int maxChars)
     {
         if (string.IsNullOrEmpty(rawName)) return "Item";
-        if (maxChars <= 3 || rawName.Length <= maxChars) return rawName;
-        return rawName.Substring(0, maxChars - 2) + "..";
+        if (maxChars <= 3) return rawName;
+
+        int visibleCount = 0;
+        int cutIndex = -1;
+        for (int i = 0; i < rawName.Length; i++)
+        {
+            char ch = rawName[i];
+            if (!IsThaiCombiningMark(ch))
+            {
+                if (visibleCount == maxChars - 2 && cutIndex < 0)
+                {
+                    cutIndex = i;
+                }
+                visibleCount++;
+            }
+        }
+
+        if (visibleCount <= maxChars || cutIndex < 0) return rawName;
+        return rawName.Substring(0, cutIndex) + "..";
+    }
+
+    private static bool IsThaiCombiningMark(char c)
+    {
+        return c == '\u0E31'
+            || (c >= '\u0E34' && c <= '\u0E3A')
+            || (c >= '\u0E47' && c <= '\u0E4E');
     }
 
     private IEnumerator StepFeedPrintRoutine()
@@ -1254,6 +1333,16 @@ public class MerchantShopReceiptUI : MonoBehaviour,
                 totalBaseWidth = totalRt.sizeDelta.x > 1f ? totalRt.sizeDelta.x : Mathf.Max(totalRt.rect.width, billBaseWidth - 18f);
                 totalBaseColor = totalExpenseText.color;
                 totalBaseScale = totalRt.localScale;
+                if (!totalFontState.captured) totalFontState = LocalizationManager.CachedTMPFontState.Capture(totalExpenseText);
+            }
+
+            if (headerText != null && !headerFontState.captured)
+            {
+                headerFontState = LocalizationManager.CachedTMPFontState.Capture(headerText);
+            }
+            if (itemsListText != null && !itemsFontState.captured)
+            {
+                itemsFontState = LocalizationManager.CachedTMPFontState.Capture(itemsListText);
             }
 
             billGraphics = billRect.GetComponentsInChildren<Graphic>(true);

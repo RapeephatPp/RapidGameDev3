@@ -62,6 +62,17 @@ public class MerchantTooltipUI : MonoBehaviour
     private Coroutine activeFadeRoutine = null;
     private bool isVisible = false;
 
+    private MerchantUpgradeData lastData;
+    private int lastCurrentLevel;
+    private int lastCurrentBank;
+    private bool lastIsSoldOut;
+
+    private LocalizationManager.CachedTMPFontState nameFontState;
+    private LocalizationManager.CachedTMPFontState descFontState;
+    private LocalizationManager.CachedTMPFontState priceFontState;
+    private LocalizationManager.CachedTMPFontState levelFontState;
+    private LocalizationManager.CachedTMPFontState statusFontState;
+
     private void Awake()
     {
         _instance = this;
@@ -87,6 +98,9 @@ public class MerchantTooltipUI : MonoBehaviour
             itemPriceText.margin = Vector4.zero;
         }
 
+        CaptureFontStates();
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;
@@ -101,7 +115,35 @@ public class MerchantTooltipUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
         if (_instance == this) _instance = null;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        if (isVisible && lastData != null)
+        {
+            Show(lastData, lastCurrentLevel, lastCurrentBank, lastIsSoldOut);
+        }
+    }
+
+    private void CaptureFontStates()
+    {
+        if (!nameFontState.captured && itemNameText != null) nameFontState = LocalizationManager.CachedTMPFontState.Capture(itemNameText);
+        if (!descFontState.captured && itemDescText != null) descFontState = LocalizationManager.CachedTMPFontState.Capture(itemDescText);
+        if (!priceFontState.captured && itemPriceText != null) priceFontState = LocalizationManager.CachedTMPFontState.Capture(itemPriceText);
+        if (!levelFontState.captured && itemLevelText != null) levelFontState = LocalizationManager.CachedTMPFontState.Capture(itemLevelText);
+        if (!statusFontState.captured && itemStatusText != null) statusFontState = LocalizationManager.CachedTMPFontState.Capture(itemStatusText);
+    }
+
+    private void ApplyFontStyles()
+    {
+        CaptureFontStates();
+        LocalizationManager.ApplyFontStyle(itemNameText, nameFontState);
+        LocalizationManager.ApplyFontStyle(itemDescText, descFontState);
+        LocalizationManager.ApplyFontStyle(itemPriceText, priceFontState);
+        LocalizationManager.ApplyFontStyle(itemLevelText, levelFontState);
+        LocalizationManager.ApplyFontStyle(itemStatusText, statusFontState);
     }
 
     private void Update()
@@ -117,6 +159,13 @@ public class MerchantTooltipUI : MonoBehaviour
     {
         if (data == null) return;
 
+        lastData = data;
+        lastCurrentLevel = currentLevel;
+        lastCurrentBank = currentBank;
+        lastIsSoldOut = isSoldOutToday;
+
+        ApplyFontStyles();
+
         int targetLevel = currentLevel + 1;
         bool isMax = targetLevel > data.maxLevel;
         bool showSoldOut = isMax || isSoldOutToday;
@@ -128,7 +177,7 @@ public class MerchantTooltipUI : MonoBehaviour
         {
             Color catColor = GetCategoryTitleColor(data.category);
             string hexColor = ColorUtility.ToHtmlStringRGB(catColor);
-            itemNameText.text = $"<color=#{hexColor}><u>{data.title}</u></color>";
+            itemNameText.text = $"<color=#{hexColor}><u>{data.GetLocalizedTitle()}</u></color>";
         }
 
         // 2. Item Type (Player = 25, Bartender = 26, Saloon = 27)
@@ -183,8 +232,8 @@ public class MerchantTooltipUI : MonoBehaviour
         if (itemDescText != null)
         {
             string baseDesc = isMax
-                ? "This upgrade is fully mastered!"
-                : data.GetDescriptionForLevel(targetLevel);
+                ? LocalizationManager.Get("shop.tooltip.max_desc", "This upgrade is fully mastered!")
+                : data.GetLocalizedDescriptionForLevel(targetLevel);
 
             if (itemLevelText == null && itemStatusText == null)
             {
@@ -209,7 +258,8 @@ public class MerchantTooltipUI : MonoBehaviour
         {
             if (showSoldOut)
             {
-                itemPriceText.text = "<i><color=#888888>SOLD OUT</color></i>";
+                string soldOutText = LocalizationManager.Get("shop.tooltip.sold_out", "SOLD OUT");
+                itemPriceText.text = $"<i><color=#888888>{soldOutText}</color></i>";
             }
             else
             {
@@ -388,29 +438,36 @@ public class MerchantTooltipUI : MonoBehaviour
 
         if (isMax)
         {
-            return $"<color=#B8860B>MAX LEVEL</color> (Lv.{maxLvl}/{maxLvl}) {pips}";
+            string maxLabel = LocalizationManager.Get("shop.tooltip.max_level", "MAX LEVEL");
+            string lvlTag = LocalizationManager.FormatWithFallback("shop.tooltip.level_max_tag", "Lv.{0}/{1}", maxLvl, maxLvl);
+            return $"<color=#B8860B>{maxLabel}</color> ({lvlTag}) {pips}";
         }
 
-        return $"Lv.{currentLevel} -> Lv.{targetLevel}  {pips}";
+        string prog = LocalizationManager.FormatWithFallback("shop.tooltip.level_progress", "Lv.{0} -> Lv.{1}", currentLevel, targetLevel);
+        return $"{prog}  {pips}";
     }
 
     private static string BuildBuyStatusString(bool isMax, bool isSoldOutToday, bool canAfford, int cost, int currentBank)
     {
         if (isMax)
         {
-            return "<color=#8A6D1B>Fully upgraded</color>";
+            string sMax = LocalizationManager.Get("shop.tooltip.status_max", "Fully upgraded");
+            return $"<color=#8A6D1B>{sMax}</color>";
         }
         if (isSoldOutToday)
         {
-            return "<color=#777777>Sold out for today</color>";
+            string sSold = LocalizationManager.Get("shop.tooltip.status_sold", "Sold out for today");
+            return $"<color=#777777>{sSold}</color>";
         }
         if (canAfford)
         {
-            return "<color=#1B7A2B>Drag to pocket to buy</color>";
+            string sBuy = LocalizationManager.Get("shop.tooltip.status_buy", "Drag to pocket to buy");
+            return $"<color=#1B7A2B>{sBuy}</color>";
         }
 
         int missing = Mathf.Max(1, cost - currentBank);
-        return $"<color=#B82020>Need ${missing} more</color>";
+        string sNeed = LocalizationManager.FormatWithFallback("shop.tooltip.status_need", "Need ${0} more", missing);
+        return $"<color=#B82020>{sNeed}</color>";
     }
 
     private void UpdatePositionToPointer(bool snapImmediate)
