@@ -10,6 +10,7 @@ public class MainMenuManager : MonoBehaviour
 {
     [Header("UI Panels")]
     public RectTransform settingPanel;
+    [SerializeField] private CreditsPanelUI creditsPanel;
 
     [Header("Save / Menu Buttons (Assign in Inspector)")]
     [SerializeField] private Button continueButton;
@@ -38,6 +39,7 @@ public class MainMenuManager : MonoBehaviour
     private Vector3 settingRestScale = Vector3.one;
     private Vector3 confirmRestScale = Vector3.one;
     private bool isSettingsOpen = false;
+    private bool isCreditsOpen = false;
     private bool isConfirmOpen = false;
     private bool isLoadingScene = false;
     private LocalizedTMPText playNewGameLocalized;
@@ -97,6 +99,7 @@ public class MainMenuManager : MonoBehaviour
         Time.timeScale = 1f;
         isLoadingScene = false;
         isSettingsOpen = false;
+        isCreditsOpen = false;
         isConfirmOpen = false;
 
         AttachJuicyButtonsToMenu();
@@ -113,6 +116,11 @@ public class MainMenuManager : MonoBehaviour
             confirmRestScale = CaptureRestScale(confirmNewGamePanel);
             confirmNewGamePanel.anchoredPosition = offScreenPos;
             confirmNewGamePanel.gameObject.SetActive(false);
+        }
+
+        if (creditsPanel != null)
+        {
+            creditsPanel.HideImmediate();
         }
 
         RefreshSaveMenuState();
@@ -229,8 +237,18 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
+        if (isCreditsOpen)
+        {
+            if (UIInput.CancelPressed(includeRightClick: true))
+            {
+                CloseCredits();
+            }
+            return;
+        }
+
         if (!hasSelectedUI
             && (settingPanel == null || !settingPanel.gameObject.activeSelf)
+            && (creditsPanel == null || !creditsPanel.gameObject.activeSelf)
             && (confirmNewGamePanel == null || !confirmNewGamePanel.gameObject.activeSelf)
             && UIInput.ConfirmPressed(includeE: false, includeSpace: true))
         {
@@ -265,6 +283,7 @@ public class MainMenuManager : MonoBehaviour
         if (GameSaveSystem.HasSavedRun && confirmNewGamePanel != null)
         {
             CloseSetting();
+            CloseCredits();
             OpenConfirmNewGame();
             return;
         }
@@ -319,6 +338,7 @@ public class MainMenuManager : MonoBehaviour
     {
         if (settingPanel == null) return;
         ConfirmNewGameCancel();
+        CloseCredits();
         ClearEventSystemSelection();
         isSettingsOpen = true;
         settingPanel.gameObject.SetActive(true);
@@ -333,6 +353,24 @@ public class MainMenuManager : MonoBehaviour
         ClearEventSystemSelection();
         if (settingSlideRoutine != null) StopCoroutine(settingSlideRoutine);
         settingSlideRoutine = StartCoroutine(SlidePanel(settingPanel, settingRestScale, offScreenPos, hideAfter: true));
+    }
+
+    public void OpenCredits()
+    {
+        if (creditsPanel == null) return;
+        ConfirmNewGameCancel();
+        CloseSetting();
+        ClearEventSystemSelection();
+        isCreditsOpen = true;
+        creditsPanel.Open();
+    }
+
+    public void CloseCredits()
+    {
+        if (!isCreditsOpen || creditsPanel == null) return;
+        isCreditsOpen = false;
+        ClearEventSystemSelection();
+        creditsPanel.Close();
     }
 
     private void OpenConfirmNewGame()
