@@ -43,24 +43,39 @@ public class PlayerTray : MonoBehaviour
     [SerializeField] private float maxTrayAngle = 44f;
 
     [Header("Edge Spill & Balance Difficulty Tuning")]
-    [Tooltip("ระยะเวลาที่แก้วหมิ่นเหม่เกาะขอบถาดก่อนร่วง (ยิ่งน้อยยิ่งตกง่าย เดิม 0.68 -> แนะนำ 0.24)")]
-    [SerializeField] private float maxTeeterDuration = 0.24f;
+    [Tooltip("ระยะเวลาที่แก้วหมิ่นเหม่เกาะขอบถาดก่อนร่วง (ยิ่งน้อยยิ่งตกง่าย)")]
+    [SerializeField] private float maxTeeterDuration = 0.82f;
     [Tooltip("ความเร็วที่แก้วพุ่งชนขอบแล้วเหินข้ามขอบตกทันทีโดยไม่ติดขอบกั้น")]
-    [SerializeField] private float rimOverflySpeedThreshold = 0.72f;
-    [Tooltip("องศาความเอียงของถาดที่ทำให้แก้วไหลหลุดขอบอย่างรวดเร็ว (เดิม 33 -> แนะนำ 22)")]
-    [SerializeField] private float criticalTiltAngle = 22f;
-    [Tooltip("ความแรงในการไถลของแก้วตามความเอียงถาด (เดิม 3.4 -> แนะนำ 5.4)")]
-    [SerializeField] private float slopeSlideGravity = 5.4f;
-    [Tooltip("ความแรงในการไถลของแก้วจากแรงเหวี่ยงตอนเดิน/เบรก (เดิม 0.082 -> แนะนำ 0.125)")]
-    [SerializeField] private float inertiaSlideFactor = 0.125f;
-    [Tooltip("ความฝืดพื้นฐานของพื้นถาด (ยิ่งน้อยแก้วยิ่งลื่นไหลนาน เดิม 2.0 -> แนะนำ 1.15)")]
-    [SerializeField] private float baseTrayFriction = 1.15f;
-    [Tooltip("แรงดึงแก้วกลับเข้าช่องกลางอัตโนมัติ (เดิม 1.45 -> ลดเหลือ 0.30 เพื่อไม่ให้ดูดกลับเองง่ายๆ)")]
-    [SerializeField] private float centeringStrength = 0.30f;
-    [Tooltip("แรงโน้มถ่วงจากน้ำหนักแก้วที่กดให้ถาดเอียงคว่ำ (เดิม 88 -> แนะนำ 125)")]
-    [SerializeField] private float cupWeightTorqueStrength = 125f;
-    [Tooltip("แรงสปริงมือที่ช่วยดึงถาดกลับมาตั้งตรง (เดิม 25 -> ลดเหลือ 15 เพื่อให้ถาดเอียงค้างง่ายขึ้น)")]
-    [SerializeField] private float handSelfLevelingSpring = 15f;
+    [SerializeField] private float rimOverflySpeedThreshold = 1.45f;
+    [Tooltip("องศาความเอียงของถาดที่ทำให้แก้วไหลหลุดขอบอย่างรวดเร็ว")]
+    [SerializeField] private float criticalTiltAngle = 32f;
+    [Tooltip("ความแรงในการไถลของแก้วตามความเอียงถาด")]
+    [SerializeField] private float slopeSlideGravity = 3.4f;
+    [Tooltip("ความแรงในการไถลของแก้วจากแรงเหวี่ยงตอนเดิน/เบรก")]
+    [SerializeField] private float inertiaSlideFactor = 0.062f;
+    [Tooltip("ความฝืดพื้นฐานของพื้นถาด (ยิ่งน้อยแก้วยิ่งลื่นไหลนาน)")]
+    [SerializeField] private float baseTrayFriction = 1.65f;
+    [Tooltip("แรงดึงแก้วกลับเข้าช่องกลางอัตโนมัติ")]
+    [SerializeField] private float centeringStrength = 1.25f;
+    [Tooltip("แรงโน้มถ่วงจากน้ำหนักแก้วที่กดให้ถาดเอียงคว่ำ")]
+    [SerializeField] private float cupWeightTorqueStrength = 88f;
+    [Tooltip("แรงสปริงมือที่ช่วยดึงถาดกลับมาตั้งตรง")]
+    [SerializeField] private float handSelfLevelingSpring = 26f;
+
+    [Header("Normal Walk & Edge Save Feel")]
+    [Tooltip("แรงบิดถาดตอนหันหลังกลับตัวกะทันหัน (Snap-Turn)")]
+    [SerializeField] private float snapTurnTorque = 90f;
+    [Tooltip("แรงเหวี่ยงแก้วตอนหันหลังกลับตัวกะทันหัน (Snap-Turn)")]
+    [SerializeField] private float snapTurnCupSlide = 0.28f;
+    [Tooltip("แรงแกว่งถาดตามจังหวะเดินบนพื้นราบ")]
+    [SerializeField] private float walkSwayStrength = 68f;
+    [Tooltip("แรงเขย่าแก้วไปมาตามจังหวะเดินบนพื้นราบ")]
+    [SerializeField] private float walkCupJostleStrength = 0.42f;
+    [Tooltip("มุมเอียงสูงสุด (องศา) ที่แรงดึงกลับเข้ากลางยังช่วยประคองได้")]
+    [SerializeField] private float centeringMaxAngle = 15f;
+    [Tooltip("ตัวคูณแรงดึงแก้วกลับจากขอบเมื่อผู้เล่นโยกตัวสวนทาง (Counter-Steer Catch)")]
+    [Range(0f, 1f)]
+    [SerializeField] private float counterSteerCatchStrength = 0.62f;
 
     [Header("Pyramid Balance & Grace")]
     [Tooltip("Duration in seconds of temporary fall protection when a pyramid tray is picked up")]
@@ -645,15 +660,15 @@ public class PlayerTray : MonoBehaviour
         trayBobVelY += traySpringAccel * dt;
         trayBobOffsetY = Mathf.Clamp(trayBobOffsetY + trayBobVelY * dt, -0.11f, 0.14f);
 
-        // หันหลังกลับตัวกะทันหัน (Snap-Turn) เหวี่ยงถาดและแก้วแรงขึ้น
+        // หันหลังกลับตัวกะทันหัน (Snap-Turn) ให้ยังหวาดเสียวแต่คุมบนพื้นง่ายกว่ากลางอากาศ
         if (snappedTurn && Mathf.Abs(targetVelX) > 1.0f && stairTeleportGraceTimer <= 0f)
         {
             float turnDir = -currentFacing;
-            float airTurnMult = isGrounded ? 1.15f : 1.55f;
-            trayAngularVel += turnDir * 115f * airTurnMult;
+            float airTurnMult = isGrounded ? 0.85f : 1.55f;
+            trayAngularVel += turnDir * snapTurnTorque * airTurnMult;
             for (int i = 0; i < cups.Count; i++)
             {
-                cups[i].SlideVelocity += -turnDir * 0.48f * airTurnMult;
+                cups[i].SlideVelocity += -turnDir * snapTurnCupSlide * airTurnMult;
             }
         }
 
@@ -664,8 +679,8 @@ public class PlayerTray : MonoBehaviour
         {
             float speedRatio = Mathf.Clamp01(absSpeed / 6.5f);
             walkCycleTimer += dt * Mathf.Lerp(7.5f, 13.5f, speedRatio);
-            walkSwayTorque = Mathf.Sin(walkCycleTimer) * (92f * speedRatio);
-            walkCupJostle = Mathf.Cos(walkCycleTimer) * (0.78f * speedRatio);
+            walkSwayTorque = Mathf.Sin(walkCycleTimer) * (walkSwayStrength * speedRatio);
+            walkCupJostle = Mathf.Cos(walkCycleTimer) * (walkCupJostleStrength * speedRatio);
         }
 
         float weightTorqueMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.CupWeightTorqueMultiplier : 1f;
@@ -844,18 +859,18 @@ public class PlayerTray : MonoBehaviour
                 }
             }
 
-            // แรงดึงเข้ากลางทำงานเบาลงมาก และเฉพาะตอนถาดตั้งตรง (< 8 องศา) เท่านั้น
-            float levelFactor = cupAirborne ? 0f : Mathf.Clamp01(1f - (Mathf.Abs(trayAngleZ) / 8f));
+            // แรงดึงเข้ากลางทำงานเมื่อถาดเอียงไม่เกิน centeringMaxAngle
+            float levelFactor = cupAirborne ? 0f : Mathf.Clamp01(1f - (Mathf.Abs(trayAngleZ) / Mathf.Max(1f, centeringMaxAngle)));
             float centeringAccel = (targetSlotX - cup.LocalX) * centeringStrength * levelFactor;
 
-            // ลด Counter-Steer Catch ลงเพื่อให้ผู้เล่นต้องกะจังหวะเลี้ยงถาดเองจริงๆ
+            // ช่วยดึงแก้วกลับจากขอบเมื่อผู้เล่นโยกสวนทาง (Counter-Steer Catch)
             float counterSteerCatch = 0f;
-            if (Mathf.Abs(cup.LocalX) > trayHalfWidth * 0.70f)
+            if (Mathf.Abs(cup.LocalX) > trayHalfWidth * 0.58f)
             {
                 float side = Mathf.Sign(cup.LocalX);
                 if (inertiaSlideAccel * side < -0.05f)
                 {
-                    counterSteerCatch = inertiaSlideAccel * 0.25f;
+                    counterSteerCatch = inertiaSlideAccel * counterSteerCatchStrength;
                 }
             }
 
@@ -945,9 +960,9 @@ public class PlayerTray : MonoBehaviour
 
             float absX = Mathf.Abs(cup.LocalX);
             float side = Mathf.Sign(cup.LocalX);
-            bool isAboveRim = cup.HopOffsetY > 0.018f;
+            bool isAboveRim = cup.HopOffsetY > 0.045f;
 
-            // 5A. ถ้าแก้วลอยอยู่เหนือขอบถาดแม้แต่นิดเดียว จะพุ่งข้ามขอบตกทันที!
+            // 5A. ถ้าแก้วลอยสูงเหนือขอบถาดขณะอยู่ปลายถาด จะพุ่งข้ามขอบตกทันที
             if (isAboveRim && absX >= rimLimit * 0.96f)
             {
                 HandleCupFallOffEdge(cup);
@@ -957,9 +972,9 @@ public class PlayerTray : MonoBehaviour
             // 5B. ถ้าถาดเอียงเกินมุมวิกฤต (criticalTiltAngle) แก้วฝั่งที่ลาดลงจะเทร่วงตกขอบอย่างรวดเร็ว
             if (isCriticallyTilted && side == -Mathf.Sign(trayAngleZ) && absX >= rimLimit * 0.78f)
             {
-                cup.EdgeTeeterTimer += dt * 4.5f;
-                cup.SlideVelocity += side * 3.0f * dt;
-                if (cup.EdgeTeeterTimer >= effectiveTeeterLimit * 0.45f || absX >= rimLimit)
+                cup.EdgeTeeterTimer += dt * 3.0f;
+                cup.SlideVelocity += side * 2.4f * dt;
+                if (cup.EdgeTeeterTimer >= effectiveTeeterLimit * 0.55f || absX >= rimLimit)
                 {
                     HandleCupFallOffEdge(cup);
                     continue;
@@ -972,9 +987,11 @@ public class PlayerTray : MonoBehaviour
                 float outwardVel = cup.SlideVelocity * side;
                 float outwardTiltDeg = -trayAngleZ * side; // ค่าบวกแปลว่าถาดเอียงเทลงไปทางฝั่งที่แก้วอยู่
 
-                // ถ้ายูสเซอร์สไลด์แก้วมาชนขอบแรงเกินเกณฑ์ หรือชนขอบในขณะที่ถาดเอียงเทลง ให้เหินข้ามขอบตกทันที!
+                // ข้ามขอบตกทันทีเฉพาะเมื่อชนขอบแรงเกินเกณฑ์ หรือถาดเอียงถึงมุมวิกฤต (เปิดช่วงเกาะขอบให้ดึงกลับทัน)
                 if (stairTeleportGraceTimer <= 0f &&
-                    (outwardVel >= rimOverflySpeedThreshold || (outwardVel >= 0.38f && outwardTiltDeg >= 10f) || outwardTiltDeg >= 18f))
+                    (outwardVel >= rimOverflySpeedThreshold ||
+                     (outwardVel >= rimOverflySpeedThreshold * 0.62f && outwardTiltDeg >= criticalTiltAngle * 0.65f) ||
+                     outwardTiltDeg >= criticalTiltAngle))
                 {
                     HandleCupFallOffEdge(cup);
                     continue;
@@ -982,7 +999,7 @@ public class PlayerTray : MonoBehaviour
 
                 cup.LocalX = side * rimLimit;
 
-                // ไม่เด้งแก้วกลับเข้าข้างในอีกต่อไป แค่ซับความเร็วไว้ที่ขอบ
+                // ซับความเร็วไว้ที่ขอบและโชว์น้ำกระฉอกเตือน
                 if (outwardVel > 0f)
                 {
                     if (outwardVel > 0.45f && cup.ClinkCooldown <= 0f)
@@ -998,10 +1015,10 @@ public class PlayerTray : MonoBehaviour
                 float outwardForce = (slopeGravityAccel + inertiaSlideAccel) * side;
                 float airborneRimBonus = cup.IsAirborneOnTray ? 1.8f : 1.0f;
 
-                // สะสมเวลาตกขอบเร็วขึ้นแม้ถาดเอียงเพียงเล็กน้อย (> 2.5 องศา)
-                if ((outwardTiltDeg > 2.5f || outwardForce > 0.08f) && stairTeleportGraceTimer <= 0f)
+                // สะสมเวลาตกขอบแบบลุ้นเกาะขอบได้เต็มเวลาเมื่อถาดเอียง (> 4.5 องศา)
+                if ((outwardTiltDeg > 4.5f || outwardForce > 0.14f) && stairTeleportGraceTimer <= 0f)
                 {
-                    float tiltSeverity = Mathf.Lerp(1.25f, 3.2f, Mathf.InverseLerp(2.5f, effectiveMaxAngle, Mathf.Max(2.5f, outwardTiltDeg))) * airborneRimBonus;
+                    float tiltSeverity = Mathf.Lerp(0.90f, 2.35f, Mathf.InverseLerp(4.5f, effectiveMaxAngle, Mathf.Max(4.5f, outwardTiltDeg))) * airborneRimBonus;
                     cup.EdgeTeeterTimer += dt * tiltSeverity;
                     float ratio = Mathf.Clamp01(cup.EdgeTeeterTimer / effectiveTeeterLimit);
                     if (ratio > cup.PeakTeeterRatio) cup.PeakTeeterRatio = ratio;
@@ -1019,16 +1036,15 @@ public class PlayerTray : MonoBehaviour
                 }
                 else
                 {
-                    // ลดความเร็วในการฟื้นตัวของ Teeter ลง เพื่อให้ความเสี่ยงสะสมต่อเนื่อง
-                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.35f);
+                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.65f);
                 }
             }
             else
             {
                 if (cup.EdgeTeeterTimer > 0f)
                 {
-                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.45f);
-                    if (cup.EdgeTeeterTimer <= 0.01f && cup.PeakTeeterRatio >= 0.55f)
+                    cup.EdgeTeeterTimer = Mathf.MoveTowards(cup.EdgeTeeterTimer, 0f, dt * 0.85f);
+                    if (cup.EdgeTeeterTimer <= 0.01f && cup.PeakTeeterRatio >= 0.42f)
                     {
                         cup.PeakTeeterRatio = 0f;
                         SaloonHUD.ShowNotification("CLOSE SAVE! TRAY STEADIED!", new Color(0.45f, 1f, 0.65f));

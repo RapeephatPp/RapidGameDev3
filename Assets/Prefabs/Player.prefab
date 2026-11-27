@@ -1083,17 +1083,23 @@ MonoBehaviour:
   autoHideWhenEmpty: 1
   trayHalfWidth: 0.5
   cupCollisionSpacing: 0.21
-  clinkCrackSpeedThreshold: 0.95
+  clinkCrackSpeedThreshold: 1
   maxTrayAngle: 34
-  maxTeeterDuration: 0.24
-  rimOverflySpeedThreshold: 0.72
-  criticalTiltAngle: 22
-  slopeSlideGravity: 5.4
-  inertiaSlideFactor: 0.125
-  baseTrayFriction: 1.15
-  centeringStrength: 0.3
-  cupWeightTorqueStrength: 125
-  handSelfLevelingSpring: 15
+  maxTeeterDuration: 0.75
+  rimOverflySpeedThreshold: 1.35
+  criticalTiltAngle: 33
+  slopeSlideGravity: 3
+  inertiaSlideFactor: 0.075
+  baseTrayFriction: 2
+  centeringStrength: 1.2
+  cupWeightTorqueStrength: 75
+  handSelfLevelingSpring: 30
+  snapTurnTorque: 82
+  snapTurnCupSlide: 0.24
+  walkSwayStrength: 65
+  walkCupJostleStrength: 0.42
+  centeringMaxAngle: 18
+  counterSteerCatchStrength: 0.62
   pyramidPickupGraceDuration: 1
   liquidFillAmount: 0.95
   maxWobble: 100
