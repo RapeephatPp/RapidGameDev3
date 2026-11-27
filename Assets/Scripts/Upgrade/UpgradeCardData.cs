@@ -122,7 +122,61 @@ public class UpgradeCardData : ScriptableObject
         }
     }
 
+    public string GetLocalizationKeyPrefix()
+    {
+        switch (cardType)
+        {
+            case UpgradeCardType.SlipperyVarnish: return "card.slippery_varnish";
+            case UpgradeCardType.CrystalGlassware: return "card.crystal_glassware";
+            case UpgradeCardType.HeavyPour: return "card.heavy_pour";
+            case UpgradeCardType.OutlawRaid: return "card.outlaw_raid";
+            case UpgradeCardType.HighProofRecoil: return "card.high_proof_recoil";
+            case UpgradeCardType.ThirstyRush: return "card.thirsty_rush";
+            case UpgradeCardType.LeakyKegs: return "card.leaky_kegs";
+            case UpgradeCardType.PartyNight: return "card.party_night";
+            case UpgradeCardType.HotheadRiot: return "card.hothead_riot";
+            case UpgradeCardType.SmokySaloon: return "card.smoky_saloon";
+            case UpgradeCardType.CursedGoblets: return "card.cursed_goblets";
+            case UpgradeCardType.StickyBoots: return "card.sticky_boots";
+            case UpgradeCardType.TrainTremors: return "card.train_tremors";
+            case UpgradeCardType.DineAndDashSpree: return "card.dine_and_dash_spree";
+            default: return null;
+        }
+    }
+
+    public string GetLocalizedTitle()
+    {
+        string prefix = GetLocalizationKeyPrefix();
+        if (!string.IsNullOrEmpty(prefix))
+        {
+            return LocalizationManager.Get($"{prefix}.title", title);
+        }
+        return title;
+    }
+
     public string GetConciseHazardText()
+    {
+        string fallback = GetEnglishHazardText();
+        string prefix = GetLocalizationKeyPrefix();
+        if (!string.IsNullOrEmpty(prefix))
+        {
+            return LocalizationManager.Get($"{prefix}.hazard", fallback);
+        }
+        return fallback;
+    }
+
+    public string GetConciseRewardText()
+    {
+        string fallback = GetEnglishRewardText();
+        string prefix = GetLocalizationKeyPrefix();
+        if (!string.IsNullOrEmpty(prefix))
+        {
+            return LocalizationManager.Get($"{prefix}.reward", fallback);
+        }
+        return fallback;
+    }
+
+    private string GetEnglishHazardText()
     {
         switch (cardType)
         {
@@ -159,7 +213,7 @@ public class UpgradeCardData : ScriptableObject
         }
     }
 
-    public string GetConciseRewardText()
+    private string GetEnglishRewardText()
     {
         switch (cardType)
         {
@@ -296,8 +350,8 @@ public class UpgradeCardData : ScriptableObject
                 break;
         }
 
-        hazardText = GetConciseHazardText();
-        rewardText = GetConciseRewardText();
+        hazardText = GetEnglishHazardText();
+        rewardText = GetEnglishRewardText();
         description = $"{hazardText}\n\n{rewardText}";
     }
 

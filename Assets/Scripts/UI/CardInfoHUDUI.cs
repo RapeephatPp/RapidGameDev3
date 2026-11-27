@@ -83,6 +83,10 @@ public class CardInfoHUDUI : MonoBehaviour
     private float clickDebounceTimer = 0f;
     private bool requirePointerExitBeforeRepeek = false;
 
+    private UpgradeCardData boundCard;
+    private LocalizationManager.CachedTMPFontState titleFontState;
+    private LocalizationManager.CachedTMPFontState descFontState;
+
     private void Awake()
     {
         Instance = this;
@@ -112,6 +116,9 @@ public class CardInfoHUDUI : MonoBehaviour
         DayManager.OnDayStarted += HandleDayStarted;
         DayManager.OnPhaseChanged += HandlePhaseChanged;
         StartBellInteractable.OnBellRungEvent += HandleBellRung;
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+
+        CaptureFontStates();
     }
 
     private void OnEnable()
@@ -147,6 +154,27 @@ public class CardInfoHUDUI : MonoBehaviour
         DayManager.OnDayStarted -= HandleDayStarted;
         DayManager.OnPhaseChanged -= HandlePhaseChanged;
         StartBellInteractable.OnBellRungEvent -= HandleBellRung;
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        if (boundCard != null)
+        {
+            BindContract(boundCard);
+        }
+    }
+
+    private void CaptureFontStates()
+    {
+        if (!titleFontState.captured && titleText != null)
+        {
+            titleFontState = LocalizationManager.CachedTMPFontState.Capture(titleText);
+        }
+        if (!descFontState.captured && descText != null)
+        {
+            descFontState = LocalizationManager.CachedTMPFontState.Capture(descText);
+        }
     }
 
     private void EnsureContractSubscribed()
@@ -217,6 +245,7 @@ public class CardInfoHUDUI : MonoBehaviour
 
     private void BindContract(UpgradeCardData card)
     {
+        boundCard = card;
         hasActiveContract = (card != null);
 
         if (!hasActiveContract)
@@ -237,10 +266,13 @@ public class CardInfoHUDUI : MonoBehaviour
             return;
         }
 
+        CaptureFontStates();
+
         if (titleText != null)
         {
-            titleText.text = card.title;
+            titleText.text = card.GetLocalizedTitle();
             titleText.color = goldTitleColor;
+            LocalizationManager.ApplyFontStyle(titleText, in titleFontState);
         }
 
         if (descText != null)
@@ -248,6 +280,7 @@ public class CardInfoHUDUI : MonoBehaviour
             descText.richText = true;
             descText.text = $"{card.GetConciseHazardText()}\n\n{card.GetConciseRewardText()}";
             descText.color = parchmentDescColor;
+            LocalizationManager.ApplyFontStyle(descText, in descFontState);
         }
 
         if (iconImage != null)

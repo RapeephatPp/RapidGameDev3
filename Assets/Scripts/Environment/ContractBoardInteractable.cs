@@ -70,6 +70,13 @@ public class ContractBoardInteractable : MonoBehaviour
     private bool isPlayerInTrigger = false;
     private Transform cachedPlayerTransform = null;
 
+    private LocalizationManager.CachedTMPFontState mainFontState;
+    private LocalizationManager.CachedTMPFontState mainShadowFontState;
+    private LocalizationManager.CachedTMPFontState subFontState;
+    private LocalizationManager.CachedTMPFontState subShadowFontState;
+    private bool hasAppliedFontLanguage = false;
+    private GameLanguage lastAppliedFontLanguage = GameLanguage.English;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoEnsureOnStart()
     {
@@ -374,19 +381,47 @@ public class ContractBoardInteractable : MonoBehaviour
         UpdateTextDisplay(activeContract, 0f);
     }
 
+    private void EnsureBoardFontStyles()
+    {
+        if (!mainFontState.captured && mainTextMesh != null)
+            mainFontState = LocalizationManager.CachedTMPFontState.Capture(mainTextMesh);
+        if (!mainShadowFontState.captured && mainShadowMesh != null)
+            mainShadowFontState = LocalizationManager.CachedTMPFontState.Capture(mainShadowMesh);
+        if (!subFontState.captured && subTextMesh != null)
+            subFontState = LocalizationManager.CachedTMPFontState.Capture(subTextMesh);
+        if (!subShadowFontState.captured && subShadowMesh != null)
+            subShadowFontState = LocalizationManager.CachedTMPFontState.Capture(subShadowMesh);
+
+        GameLanguage currentLang = LocalizationManager.CurrentLanguage;
+        if (hasAppliedFontLanguage && lastAppliedFontLanguage == currentLang) return;
+
+        lastAppliedFontLanguage = currentLang;
+        hasAppliedFontLanguage = true;
+
+        LocalizationManager.ApplyFontStyle(mainTextMesh, in mainFontState);
+        LocalizationManager.ApplyFontStyle(mainShadowMesh, in mainShadowFontState);
+        LocalizationManager.ApplyFontStyle(subTextMesh, in subFontState);
+        LocalizationManager.ApplyFontStyle(subShadowMesh, in subShadowFontState);
+    }
+
     private void UpdateTextDisplay(UpgradeCardData contract, float holdProgress)
     {
+        EnsureBoardFontStyles();
+
         string mainStr;
         Color mainCol;
 
         if (contract != null)
         {
-            mainStr = $"{activeContractPrefix}{contract.title.ToUpperInvariant()}";
+            string fallbackPrefix = $"{activeContractPrefix}{{0}}";
+            mainStr = LocalizationManager.FormatWithFallback("contract.board_prefix", fallbackPrefix, contract.GetLocalizedTitle());
             mainCol = activeContractGold;
         }
         else
         {
-            mainStr = !string.IsNullOrEmpty(noContractString) ? noContractString : ". . .";
+            mainStr = !string.IsNullOrEmpty(noContractString)
+                ? LocalizationManager.Get("contract.board_none", noContractString)
+                : ". . .";
             mainCol = noContractSilver;
         }
 
@@ -406,12 +441,14 @@ public class ContractBoardInteractable : MonoBehaviour
                 int totalBars = 5;
                 int filled = Mathf.Clamp(Mathf.RoundToInt(holdProgress * totalBars), 1, totalBars);
                 string bars = new string('■', filled) + new string('□', totalBars - filled);
-                subStr = $"{inspectingPrefix} [{bars}]";
+                string localizedInspecting = LocalizationManager.Get("contract.board_inspecting", inspectingPrefix);
+                subStr = $"{localizedInspecting} [{bars}]";
                 subCol = holdChargeGreen;
             }
             else
             {
-                subStr = !string.IsNullOrEmpty(holdPromptString) ? holdPromptString : "[HOLD E] Inspect Contract";
+                string fallbackHold = !string.IsNullOrEmpty(holdPromptString) ? holdPromptString : "[HOLD E] Inspect Contract";
+                subStr = LocalizationManager.Get("contract.board_inspect_prompt", fallbackHold);
                 subCol = subPromptWhite;
             }
         }
@@ -419,7 +456,7 @@ public class ContractBoardInteractable : MonoBehaviour
         {
             if (refusalShakeTimer > 0f)
             {
-                subStr = " ! No Contract Active ! ";
+                subStr = LocalizationManager.Get("contract.board_none_active", "! No Contract Active !");
                 subCol = new Color(1.0f, 0.42f, 0.35f, 1f);
             }
             else

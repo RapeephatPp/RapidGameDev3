@@ -149,6 +149,8 @@ public class SaloonShopUI : MonoBehaviour
     private readonly Color parchmentColor = new Color(0.96f, 0.92f, 0.84f, 1f);
     private readonly Color successGreen = new Color(0.35f, 0.88f, 0.42f, 1f);
     private readonly Color failRed = new Color(0.96f, 0.28f, 0.24f, 1f);
+    private readonly Dictionary<TMP_Text, LocalizationManager.CachedTMPFontState> cachedFontStates =
+        new Dictionary<TMP_Text, LocalizationManager.CachedTMPFontState>();
 
     public bool IsOpen => isOpen;
 
@@ -185,6 +187,65 @@ public class SaloonShopUI : MonoBehaviour
         }
 
         CameraFollow2D.Instance?.SetFocusDolly(false);
+    }
+
+    private void OnEnable()
+    {
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+    }
+
+    private void OnDisable()
+    {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        if (isOpen)
+        {
+            RefreshLocalizedTexts();
+        }
+    }
+
+    private void ApplyLocalizedFont(TMP_Text tmp)
+    {
+        if (tmp == null) return;
+        if (!cachedFontStates.TryGetValue(tmp, out LocalizationManager.CachedTMPFontState state) || !state.captured)
+        {
+            state = LocalizationManager.CachedTMPFontState.Capture(tmp);
+            cachedFontStates[tmp] = state;
+        }
+        LocalizationManager.ApplyFontStyle(tmp, in state);
+    }
+
+    private void RefreshLocalizedTexts()
+    {
+        if (titleLabel != null)
+        {
+            titleLabel.text = LocalizationManager.FormatWithFallback("contract.day_header", "DAY {0} CONTRACT", currentDisplayDay);
+            ApplyLocalizedFont(titleLabel);
+        }
+        if (nextDayButtonText != null)
+        {
+            nextDayButtonText.text = LocalizationManager.Get("contract.skip", "SKIP");
+            ApplyLocalizedFont(nextDayButtonText);
+        }
+        if (rerollButtonText != null)
+        {
+            rerollButtonText.text = LocalizationManager.FormatWithFallback("contract.reroll", "REROLL (${0})", REROLL_COST);
+            ApplyLocalizedFont(rerollButtonText);
+        }
+        if (noticeLabel != null && noticeAlertTimer <= 0f)
+        {
+            noticeLabel.text = LocalizationManager.FormatWithFallback("contract.reroll_hint", REROLL_HINT, REROLL_COST);
+            ApplyLocalizedFont(noticeLabel);
+        }
+        UpdateVaultDisplay(false);
+
+        if (!isTransitioning && currentDrawnContract != null && cardElements != null && cardElements.Length > 0 && cardElements[0] != null)
+        {
+            BindContractToCenterCard(cardElements[0], currentDrawnContract);
+        }
     }
 
     private void Start()
@@ -419,14 +480,27 @@ public class SaloonShopUI : MonoBehaviour
             currentDisplayDay = DayManager.Instance.CurrentDay;
         }
 
-        if (titleLabel != null) titleLabel.text = $"DAY {currentDisplayDay} CONTRACT";
-        if (nextDayButtonText != null) nextDayButtonText.text = "SKIP";
-        if (rerollButtonText != null) rerollButtonText.text = $"REROLL (${REROLL_COST})";
+        if (titleLabel != null)
+        {
+            titleLabel.text = LocalizationManager.FormatWithFallback("contract.day_header", "DAY {0} CONTRACT", currentDisplayDay);
+            ApplyLocalizedFont(titleLabel);
+        }
+        if (nextDayButtonText != null)
+        {
+            nextDayButtonText.text = LocalizationManager.Get("contract.skip", "SKIP");
+            ApplyLocalizedFont(nextDayButtonText);
+        }
+        if (rerollButtonText != null)
+        {
+            rerollButtonText.text = LocalizationManager.FormatWithFallback("contract.reroll", "REROLL (${0})", REROLL_COST);
+            ApplyLocalizedFont(rerollButtonText);
+        }
         if (noticeLabel != null)
         {
             noticeLabel.gameObject.SetActive(true);
-            noticeLabel.text = REROLL_HINT;
+            noticeLabel.text = LocalizationManager.FormatWithFallback("contract.reroll_hint", REROLL_HINT, REROLL_COST);
             noticeLabel.color = parchmentColor;
+            ApplyLocalizedFont(noticeLabel);
         }
         noticeAlertTimer = 0f;
 
@@ -904,8 +978,9 @@ public class SaloonShopUI : MonoBehaviour
             elem.titleText.enabled = true;
             CanvasGroup tcg = elem.titleText.GetComponent<CanvasGroup>();
             if (tcg != null) tcg.alpha = 1f;
-            elem.titleText.text = card.title;
+            elem.titleText.text = card.GetLocalizedTitle();
             elem.titleText.color = goldColor;
+            ApplyLocalizedFont(elem.titleText);
         }
 
         // Replace IconBG image directly with card's iconSprite
@@ -936,6 +1011,7 @@ public class SaloonShopUI : MonoBehaviour
             elem.descText.richText = true;
             elem.descText.text = $"{card.GetConciseHazardText()}\n\n{card.GetConciseRewardText()}";
             elem.descText.color = parchmentColor;
+            ApplyLocalizedFont(elem.descText);
         }
         if (elem.buyButtonText != null)
         {
@@ -976,14 +1052,19 @@ public class SaloonShopUI : MonoBehaviour
             bool hasExternalPriceTag = elem.priceText != null;
             if (canAfford)
             {
-                elem.buyButtonText.text = hasExternalPriceTag ? "SIGN CONTRACT" : $"SIGN (${card.price})";
+                elem.buyButtonText.text = hasExternalPriceTag
+                    ? LocalizationManager.Get("contract.sign", "SIGN CONTRACT")
+                    : LocalizationManager.FormatWithFallback("contract.sign_price", "SIGN (${0})", card.price);
                 elem.buyButtonText.color = goldColor;
             }
             else
             {
-                elem.buyButtonText.text = hasExternalPriceTag ? "SIGN CONTRACT" : $"NEED ${card.price}";
+                elem.buyButtonText.text = hasExternalPriceTag
+                    ? LocalizationManager.Get("contract.sign", "SIGN CONTRACT")
+                    : LocalizationManager.FormatWithFallback("contract.need_price", "NEED ${0}", card.price);
                 elem.buyButtonText.color = new Color(0.85f, 0.45f, 0.45f);
             }
+            ApplyLocalizedFont(elem.buyButtonText);
         }
 
         if (elem.buyButton != null)
@@ -1044,7 +1125,7 @@ public class SaloonShopUI : MonoBehaviour
                 cardElements != null && cardElements.Length > 0 ? cardElements[0]?.buyButtonText : null,
                 true
             );
-            ShowNotice($"NOT ENOUGH CASH! Need ${currentDrawnContract.price} (Have ${currentBank})", failRed);
+            ShowNotice(LocalizationManager.FormatWithFallback("contract.not_enough_cash", "NOT ENOUGH CASH! Need ${0} (Have ${1})", currentDrawnContract.price, currentBank), failRed);
             return;
         }
 
@@ -1052,7 +1133,9 @@ public class SaloonShopUI : MonoBehaviour
         if (UpgradeManager.Instance != null) UpgradeManager.Instance.SetDailyContract(currentDrawnContract);
         UpdateVaultDisplay(true);
 
-        SaloonHUD.ShowNotification($"CONTRACT SIGNED: {currentDrawnContract.title}! (-${currentDrawnContract.price})", successGreen);
+        SaloonHUD.ShowNotification(
+            LocalizationManager.FormatWithFallback("contract.signed_notify", "CONTRACT SIGNED: {0}! (-${1})", currentDrawnContract.GetLocalizedTitle(), currentDrawnContract.price),
+            successGreen);
 
         if (slideRoutine != null) StopCoroutine(slideRoutine);
         slideRoutine = StartCoroutine(SignContractAndExitRoutine());
@@ -1080,8 +1163,9 @@ public class SaloonShopUI : MonoBehaviour
         }
         if (elem != null && elem.buyButtonText != null)
         {
-            elem.buyButtonText.text = "SIGNED!";
+            elem.buyButtonText.text = LocalizationManager.Get("contract.signed_stamp", "SIGNED!");
             elem.buyButtonText.color = successGreen;
+            ApplyLocalizedFont(elem.buyButtonText);
         }
 
         // Phase 1: Stamp Press Down (Squash)
@@ -1178,7 +1262,7 @@ public class SaloonShopUI : MonoBehaviour
         if (isTransitioning) return;
 
         if (UpgradeManager.Instance != null) UpgradeManager.Instance.ClearDailyContract();
-        SaloonHUD.ShowNotification("PLAYING SAFE — STANDARD SHIFT (NO CONTRACT)", parchmentColor);
+        SaloonHUD.ShowNotification(LocalizationManager.Get("contract.skip_notify", "PLAYING SAFE — STANDARD SHIFT (NO CONTRACT)"), parchmentColor);
 
         if (slideRoutine != null) StopCoroutine(slideRoutine);
         slideRoutine = StartCoroutine(BurnContractAndExitRoutine());
@@ -1443,7 +1527,7 @@ public class SaloonShopUI : MonoBehaviour
         if (currentBank < REROLL_COST)
         {
             TriggerInsufficientCashFeedback(rerollButton, rerollButtonText, true);
-            ShowNotice($"NOT ENOUGH CASH! (${REROLL_COST} REQUIRED)", failRed);
+            ShowNotice(LocalizationManager.FormatWithFallback("contract.not_enough_reroll", "NOT ENOUGH CASH! (${0} REQUIRED)", REROLL_COST), failRed);
             return;
         }
 
@@ -1666,6 +1750,7 @@ public class SaloonShopUI : MonoBehaviour
         noticeLabel.gameObject.SetActive(true);
         noticeLabel.text = msg;
         noticeLabel.color = col;
+        ApplyLocalizedFont(noticeLabel);
         noticeAlertTimer = 2.0f;
     }
 
@@ -1674,7 +1759,8 @@ public class SaloonShopUI : MonoBehaviour
         int bank = DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
         if (vaultLabel != null)
         {
-            vaultLabel.text = $"CASH: ${bank}";
+            vaultLabel.text = LocalizationManager.FormatWithFallback("contract.cash_label", "CASH: ${0}", bank);
+            ApplyLocalizedFont(vaultLabel);
             if (punchOnSpend && gameObject.activeInHierarchy)
             {
                 StartCoroutine(PunchLabelRoutine(vaultLabel.rectTransform, 1.16f, 0.22f));
@@ -1709,7 +1795,8 @@ public class SaloonShopUI : MonoBehaviour
                 noticeAlertTimer -= Time.unscaledDeltaTime;
                 if (noticeAlertTimer <= 0f)
                 {
-                    noticeLabel.text = REROLL_HINT;
+                    noticeLabel.text = LocalizationManager.FormatWithFallback("contract.reroll_hint", REROLL_HINT, REROLL_COST);
+                    ApplyLocalizedFont(noticeLabel);
                 }
             }
             else

@@ -38,6 +38,7 @@ public class ContractInfoPanelUI : MonoBehaviour
     private bool isOpen = false;
     private float openCooldown = 0f;
     private Coroutine activeTransition = null;
+    private UpgradeCardData lastBoundCard = null;
 
     public bool IsOpen => isOpen;
 
@@ -45,6 +46,7 @@ public class ContractInfoPanelUI : MonoBehaviour
     {
         if (_instance == null) _instance = this;
         EnsureComponentReferences();
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
 
         if (cardRoot != null)
         {
@@ -136,7 +138,7 @@ public class ContractInfoPanelUI : MonoBehaviour
                 promptText = pGo.AddComponent<Text>();
                 promptText.alignment = TextAnchor.MiddleCenter;
                 promptText.fontSize = 18;
-                promptText.text = "Press [E], [ESC], or [SPACE] to Close";
+                promptText.text = LocalizationManager.Get("contract.panel_close_prompt", "Press [E], [ESC], or [SPACE] to Close");
                 promptText.color = parchmentDescColor;
                 if (titleText != null && titleText.font != null) promptText.font = titleText.font;
 
@@ -235,7 +237,13 @@ public class ContractInfoPanelUI : MonoBehaviour
 
     private void BindCardData(UpgradeCardData card)
     {
+        lastBoundCard = card;
         if (cardRoot == null) return;
+
+        if (promptText != null)
+        {
+            promptText.text = LocalizationManager.Get("contract.panel_close_prompt", "Press [E], [ESC], or [SPACE] to Close");
+        }
 
         if (ownedBadge != null) ownedBadge.SetActive(false);
 
@@ -243,7 +251,7 @@ public class ContractInfoPanelUI : MonoBehaviour
         {
             if (titleText != null)
             {
-                titleText.text = card.title;
+                titleText.text = card.GetLocalizedTitle();
                 titleText.color = goldTitleColor;
             }
 
@@ -268,7 +276,7 @@ public class ContractInfoPanelUI : MonoBehaviour
         {
             if (titleText != null)
             {
-                titleText.text = "NO CONTRACT SIGNED";
+                titleText.text = LocalizationManager.Get("contract.panel_none_title", "NO CONTRACT SIGNED");
                 titleText.color = new Color(0.75f, 0.75f, 0.75f, 1f);
             }
 
@@ -280,7 +288,9 @@ public class ContractInfoPanelUI : MonoBehaviour
             if (descText != null)
             {
                 descText.supportRichText = true;
-                descText.text = "<color=#96c855>• Standard Saloon Shift</color>\nNo hazards or penalties active today.\n\n<color=#e6af45>• Tip Quota:</color>\nServe drinks and earn regular tips!";
+                descText.text = LocalizationManager.Get(
+                    "contract.panel_none_desc",
+                    "<color=#96c855>• Standard Saloon Shift</color>\nNo hazards or penalties active today.\n\n<color=#e6af45>• Tip Quota:</color>\nServe drinks and earn regular tips!");
                 descText.color = parchmentDescColor;
             }
         }
@@ -442,6 +452,20 @@ public class ContractInfoPanelUI : MonoBehaviour
         {
             UIInput.ConsumeEscape();
             ClosePanel();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+        if (_instance == this) _instance = null;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        if (isOpen)
+        {
+            BindCardData(lastBoundCard);
         }
     }
 

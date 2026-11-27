@@ -91,3 +91,79 @@ dlg.day2.loan2.choice_sorry,Sorry! It looked really shiny... I'll buy the gear n
 dlg.day2.loan2.reply_sorry,You're lucky it was shiny... Hurry up before I run out of jars!,เอาเหอะ... รีบไปซื้อก่อนที่กระปุกสำรองฉันจะหมดร้านเลยนะ!
 dlg.day2.loan2.choice_boss,Hey, I'm the boss—consider it morale boosting!,เอาน่า ฉันเป็นหัวหน้านะ—ถือว่าช่วยๆกัน!
 dlg.day2.loan2.reply_boss,Morale boosting comes out of YOUR cut too! Just buy the gear already!,ฉันก็ช่วยหักจากส่วนแบ่งเธอคืนนี้เหมือนกันนั่นแหละ! รีบไปซื้อสักทีเถอะ!
+
+card.slippery_varnish.title,SLIPPERY VARNISH,ถาดลื่นปรื๊ด
+card.slippery_varnish.hazard,Freshly waxed tray! Cups <color=#FF6B5B>slide almost 2x faster (1.95x)</color> when tilting.,ถาดเพิ่งขัดแว็กซ์! แก้ว<color=#FF6B5B>ไถลเร็วขึ้นเกือบ 2 เท่า (1.95x)</color>ตอนเอียง
+card.slippery_varnish.reward,Generous patrons pay <color=#5CE669>+35% higher speed tips</color>!,ลูกค้าใจป้ำจ่าย<color=#5CE669>ทิปส่งไวเพิ่ม +35%</color>!
+card.crystal_glassware.title,CRYSTAL GLASSWARE,แก้วแสนเปราะบาง
+card.crystal_glassware.hazard,Thin crystal mugs! Cups <color=#FF6B5B>shatter in 1 impact.</color>,แก้วบางเฉียบ! <color=#FF6B5B>กระแทกทีเดียวแตกทันที</color>
+card.crystal_glassware.reward,All drinks sell for <color=#5CE669>+$3 extra base price</color>!,เครื่องดื่มทุกแก้วขายได้<color=#5CE669>ราคาพื้นเพิ่มขึ้น +$3</color>!
+card.heavy_pour.title,HEAVY POUR,รินเต็มล้นขอบ
+card.heavy_pour.hazard,Overfilled mugs! Cups <color=#FF6B5B>weigh +120% more</color> and tray wobbles 1.7x faster.,รินเหล้าล้นแก้ว! แก้ว<color=#FF6B5B>หนักขึ้น +120%</color> และถาดแกว่งเร็วขึ้น 1.7 เท่า
+card.heavy_pour.reward,Earn <color=#5CE669>+$3 bonus payout</color> on every served drink!,ได้<color=#5CE669>เงินโบนัส +$3</color> ทุกแก้วที่เสิร์ฟได้!
+card.outlaw_raid.title,OUTLAW RAID,แก๊งโจรบุกร้าน
+card.outlaw_raid.hazard,Outlaws & Thieves raid the saloon <color=#FF6B5B>3x as often</color>!,พวกอันธพาลและโจรชิ่งขี้ขโมย<color=#FF6B5B>บุกร้านบ่อยขึ้น 3 เท่า</color>!
+card.outlaw_raid.reward,Sheriff pays <color=#5CE669>2x Outlaw Bounty</color> for every outlaw stopped!,นายอำเภอจะจ่าย<color=#5CE669>ค่าหัวโจร 2 เท่า</color>ทุกครั้งที่สกัดได้!
+card.high_proof_recoil.title,BUCKSHOT POWDER,ปืนแรงถีบสูง
+card.high_proof_recoil.hazard,Buckshot powder! Firing <color=#FF6B5B>blasts you back</color> & 2 thieves raid every 20s!,ดินปืนชนิดพิเศษ! ยิงที<color=#FF6B5B>แรงถีบกระเด็นกลับสูงสุดๆ</color> แถมโจร 2 คนบุกทุกๆ 20 วิ!
+card.high_proof_recoil.reward,Patrons pay <color=#5CE669>+35% higher speed tips</color> for the show!,ลูกค้าถูกใจโชว์ จ่าย<color=#5CE669>ทิปส่งไวเพิ่ม +35%</color>!
+card.thirsty_rush.title,THIRSTY RUSH HOUR,ชั่วโมงด่วนคนหิวนำ
+card.thirsty_rush.hazard,Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.,ลูกค้าหิวจนหัวร้อน! <color=#FF6B5B>ความอดทนลดเร็วขึ้น 35%</color>
+card.thirsty_rush.reward,Earn <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed tips</color>!,ได้<color=#5CE669>+$3 ต่อแก้ว</color> และ<color=#5CE669>ทิปส่งไว +20%</color>!
+card.leaky_kegs.title,LEAKY KEGS,ถังเบียร์รั่ว
+card.leaky_kegs.hazard,Leaky barrels! <color=#FF6B5B>Multiple beer puddles leak</color> across the floor every 2.5s!,ถังเบียร์รั่ว! <color=#FF6B5B>แอ่งเบียร์นองพื้นหลายจุด</color>ทุก 2.5 วิ (ระวังลื่น!)
+card.leaky_kegs.reward,Earn <color=#5CE669>+$4 bonus payout</color> on every served drink!,ได้<color=#5CE669>โบนัส +$4</color> ทุกแก้วที่เสิร์ฟสำเร็จ!
+card.party_night.title,PARTY NIGHT,คืนปาร์ตี้โต๊ะใหญ่
+card.party_night.hazard,Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding Pyramid Towers!,ลูกค้ามากันเป็นตี้ใหญ่<color=#FF6B5B>บ่อยขึ้น 3.5 เท่า</color> สั่งแก้วเป็นเขาพีระมิด!
+card.party_night.reward,Every Pyramid Tower served pays <color=#5CE669>+$20 extra bonus</color>!,เสิร์ฟแก้วพีระมิดได้<color=#5CE669>โบนัสเพิ่ม +$20</color> ทุกชุด!
+card.hothead_riot.title,HOTHEAD RIOT,ไอขี้หัวร้อน
+card.hothead_riot.hazard,<color=#FF6B5B>70% of patrons are Hotheads</color> with -30% patience & slam tables!,<color=#FF6B5B>ลูกค้า 70% เป็นพวกหัวร้อน</color> อดทนน้อยลง 30% แถมชอบทุบโต๊ะ!
+card.hothead_riot.reward,Rowdy tippers pay <color=#5CE669>+45% higher speed tips</color>!,ได้ทิปหนัก จ่าย<color=#5CE669>ทิปส่งไวเพิ่ม +45%</color>!
+card.smoky_saloon.title,SMOKY SALOON,ร้านควันโขมง
+card.smoky_saloon.hazard,<color=#FF6B5B>65% of patrons smoke cigars</color> & reduce saloon patience by 25%!,<color=#FF6B5B>ลูกค้า 65% แอบสูบบุหรี่</color> ทำความอดทนทั้งร้านลดลง 25%!
+card.smoky_saloon.reward,Sheriff pays <color=#5CE669>+$20 extra Bounty</color> per smoker shot!,นายอำเภอจ่าย<color=#5CE669>ค่าหัวเพิ่ม +$20</color> ต่อคนสูบบุหรี่ที่ยิง!
+card.cursed_goblets.title,CURSED GOBLETS,จอกต้องสาป
+card.cursed_goblets.hazard,<color=#FF6B5B>50% of patrons order Odd Cups</color> & +30% tray wobble!,<color=#FF6B5B>ลูกค้า 50% สั่งแก้วแปลกประหลาด (Odd Cup)</color> และถาดแกว่งมากขึ้น +30%!
+card.cursed_goblets.reward,Every Odd Cup served pays <color=#5CE669>+$10 extra bonus</color>!,เสิร์ฟแก้วประหลาดได้<color=#5CE669>โบนัสเพิ่ม +$10</color> ทุกใบ!
+card.sticky_boots.title,STICKY BOOTS,พื้นเหนียวหนึบๆ
+card.sticky_boots.hazard,Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!,เหล้าหกเหนียวไปทั้งร้านทำ<color=#FF6B5B>เดินและกระโดดช้าลง 25%</color>!
+card.sticky_boots.reward,Earn <color=#5CE669>+$3 bonus payout</color> on every served drink!,ได้<color=#5CE669>โบนัส +$3</color> ทุกแก้วที่เสิร์ฟสำเร็จ!
+card.train_tremors.title,TRAIN TREMORS,ฉันชอบรถไฟ
+card.train_tremors.hazard,Passing trains <color=#FF6B5B>rumble & violently shake tray</color> for 3.5s every 15s!,รถไฟวิ่งผ่าน<color=#FF6B5B>สั่นสะเทือนเขย่าทั่วร้านและถาด</color>นาน 3.5 วิ ทุก 15 วิ!
+card.train_tremors.reward,Thrill-seeking patrons pay <color=#5CE669>+45% higher speed tips</color>!,ลูกค้าชอบจ่าย<color=#5CE669>ทิปส่งไวเพิ่ม +45%</color>!
+card.dine_and_dash_spree.title,DINE & DASH SPREE,มหกรรมโจร EXPO
+card.dine_and_dash_spree.hazard,<color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35% faster!,<color=#FF6B5B>ลูกค้า 45% เป็นโจรสายชิ่ง</color>ที่วิ่งหนีเร็วขึ้น 35%!
+card.dine_and_dash_spree.reward,Stopping any Thief pays <color=#5CE669>+$25 extra Bounty</color>!,สกัดโจรได้ทุกครั้งรับ<color=#5CE669>ค่าหัวเพิ่ม +$25</color>!
+
+contract.day_header,DAY {0} CONTRACT,สัญญาจ้างพิเศษวันที่ {0}
+contract.skip,SKIP,ข้าม
+contract.reroll,REROLL (${0}),สุ่มใหม่ (${0})
+contract.reroll_hint,Press [R] or Swipe the card to reroll (${0}),กด [R] หรือปัดการ์ดเพื่อสุ่มใหม่ (${0})
+contract.sign,SIGN CONTRACT,เซ็นสัญญา
+contract.sign_price,SIGN (${0}),เซ็นสัญญา (${0})
+contract.need_price,NEED ${0},ต้องใช้ ${0}
+contract.signed_stamp,SIGNED!,เซ็นแล้ว!
+contract.cash_label,CASH: ${0},เงินสด: ${0}
+contract.not_enough_cash,NOT ENOUGH CASH! Need ${0} (Have ${1}),เงินไม่พอ! ต้องใช้ ${0} (มี ${1})
+contract.not_enough_reroll,NOT ENOUGH CASH! (${0} REQUIRED),เงินไม่พอ! (ต้องใช้ ${0})
+contract.signed_notify,CONTRACT SIGNED: {0}! (-${1}),เซ็นสัญญาแล้ว: {0}! (-${1})
+contract.skip_notify,PLAYING SAFE — STANDARD SHIFT (NO CONTRACT),เล่นแบบปลอดภัย — กะปกติ (ไม่เซ็นสัญญา)
+contract.board_prefix,CONTRACT: {0},สัญญา: {0}
+contract.board_none,NO CONTRACT SIGNED TODAY,วันนี้ยังไม่ได้เซ็นสัญญา
+contract.board_inspect_prompt,[HOLD E] Inspect Contract,[กด E ค้าง] ดูรายละเอียดสัญญา
+contract.board_inspecting,Inspecting,กำลังเปิดดู
+contract.board_none_active,! No Contract Active !,! ไม่มีสัญญาที่ใช้งานอยู่ !
+contract.panel_none_title,NO CONTRACT SIGNED,ไม่ได้เซ็นสัญญา
+contract.panel_none_desc,<color=#96c855>• Standard Saloon Shift</color>\nNo hazards or penalties active today.\n\n<color=#e6af45>• Tip Quota:</color>\nServe drinks and earn regular tips!,<color=#96c855>• กะซาลูนปกติ</color>\nไม่มีอุปสรรคหรือบทลงโทษพิเศษวันนี้\n\n<color=#e6af45>• รายได้:</color>\nเสิร์ฟเครื่องดื่มและรับทิปตามปกติ!
+contract.panel_close_prompt,"Press [E], [ESC], or [SPACE] to Close","กด [E], [ESC] หรือ [SPACE] เพื่อปิด"
+
+minitut.gun.title,FRONTIER REVOLVER,ปืนลูกโม่ Frontier
+minitut.gun.step1,Spot troublemakers & dine-and-dash thieves in the saloon.,สังเกตลูกค้าก่อเรื่องและโจรขโมยของในร้าน
+minitut.gun.step2,Hold [Right-Click] to draw and aim your revolver.,กด [คลิกขวา] ค้างไว้เพื่อชักปืนและเล็งเป้า
+minitut.gun.step3,Press [Left-Click] to fire and stop them in their tracks!,กด [คลิกซ้าย] เพื่อยิงสกัดไม่ให้หนีรอด!
+minitut.cup.title,QUICK TOSS,โยนแก้ว
+minitut.cup.step1,Hold a drink on your tray when things get hectic.,เมื่อมีแก้วเครื่องดื่มอยู่บนถาด
+minitut.cup.step2,Aim with your mouse and press [Q] to toss it!,ชี้เมาส์ไปที่เป้าหมายแล้วกด [Q] เพื่อโยนแก้ว!
+minitut.cup.step3,Fling a mug across the room to stun trouble or clear space.,ปาแก้วออกไปทันทีเพื่อสกัดตัวป่วนหรือเคลียร์ถาด
+minitut.close_hint,[SPACE / E / Click] Got it!,[SPACE / E / คลิก] เข้าใจแล้ว!
+minitut.next_hint,[SPACE / E / Click] Next Tutorial,[SPACE / E / คลิก] ดูวิธีใช้ถัดไป

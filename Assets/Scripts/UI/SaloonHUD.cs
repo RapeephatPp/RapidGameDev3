@@ -63,6 +63,9 @@ public class SaloonHUD : MonoBehaviour
     private bool toastBaseCaptured = false;
     private Coroutine toastCoroutine;
 
+    private LocalizationManager.CachedTMPFontState phaseFontState;
+    private LocalizationManager.CachedTMPFontState toastFontState;
+
     private void Awake()
     {
         Instance = this;
@@ -90,6 +93,9 @@ public class SaloonHUD : MonoBehaviour
         DayManager.OnShiftTimeUpdated += HandleShiftTimeUpdated;
         DayManager.OnEarningsUpdated += HandleEarningsUpdated;
         DayManager.OnDayStarted += HandleDayStarted;
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+
+        CaptureLocalizedFonts();
     }
 
     private void Start()
@@ -111,6 +117,32 @@ public class SaloonHUD : MonoBehaviour
         DayManager.OnShiftTimeUpdated -= HandleShiftTimeUpdated;
         DayManager.OnEarningsUpdated -= HandleEarningsUpdated;
         DayManager.OnDayStarted -= HandleDayStarted;
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void CaptureLocalizedFonts()
+    {
+        if (!phaseFontState.captured && phaseText != null)
+        {
+            phaseFontState = LocalizationManager.CachedTMPFontState.Capture(phaseText);
+        }
+        if (!toastFontState.captured && toastText != null)
+        {
+            toastFontState = LocalizationManager.CachedTMPFontState.Capture(toastText);
+        }
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        CaptureLocalizedFonts();
+        if (DayManager.Instance != null)
+        {
+            HandlePhaseChanged(DayManager.Instance.CurrentPhase);
+        }
+        if (toastText != null && toastText.gameObject.activeInHierarchy)
+        {
+            LocalizationManager.ApplyFontStyle(toastText, in toastFontState);
+        }
     }
 
     private static void CacheLabelBase(TMP_Text label, ref Color baseColor, ref Vector3 baseScale)
@@ -272,8 +304,10 @@ public class SaloonHUD : MonoBehaviour
                 UpgradeCardData contract = UpgradeManager.Instance != null ? UpgradeManager.Instance.ActiveContract : null;
                 if (contract != null)
                 {
-                    phaseText.text = contract.title;
+                    CaptureLocalizedFonts();
+                    phaseText.text = contract.GetLocalizedTitle();
                     phaseText.color = goldAccentColor;
+                    LocalizationManager.ApplyFontStyle(phaseText, in phaseFontState);
                 }
                 else
                 {
@@ -389,8 +423,10 @@ public class SaloonHUD : MonoBehaviour
             toastBaseCaptured = true;
         }
 
+        CaptureLocalizedFonts();
         toastText.text = message;
         toastText.color = color;
+        LocalizationManager.ApplyFontStyle(toastText, in toastFontState);
         toastText.gameObject.SetActive(true);
 
         if (toastCoroutine != null) StopCoroutine(toastCoroutine);

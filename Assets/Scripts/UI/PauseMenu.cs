@@ -105,6 +105,7 @@ public class PauseMenu : MonoBehaviour
         if (MerchantNPCInteractable.Instance != null
             && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning)) return;
         if (ContractInfoPanelUI.Instance != null && ContractInfoPanelUI.Instance.IsOpen) return;
+        if (MiniTutorialUI.Instance != null && MiniTutorialUI.Instance.IsOpen) return;
         if (DaySummaryUI.Instance != null && DaySummaryUI.Instance.IsShowingSummary) return;
         if (LoseSceneController.Instance != null && LoseSceneController.Instance.IsPlaying) return;
 

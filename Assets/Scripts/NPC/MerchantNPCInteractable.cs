@@ -17,6 +17,8 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
     private static MerchantNPCInteractable _instance;
     public static MerchantNPCInteractable Instance => _instance;
 
+    public static event System.Action OnShopClosed;
+
     [Header("Interaction Settings")]
     [Tooltip("Radius around Merchant to detect the player")]
     [SerializeField] private float interactionRadius = 2.4f;
@@ -631,6 +633,7 @@ public class MerchantNPCInteractable : MonoBehaviour, IShootable
         isShopOpen = false;
         isTransitioning = false;
         activeCloseRoutine = null;
+        OnShopClosed?.Invoke();
     }
 
     private IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, float duration)
