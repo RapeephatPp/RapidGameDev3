@@ -1142,14 +1142,14 @@ public class CustomerTable : MonoBehaviour
     /// <summary>
     /// Hides the entire table and all of its chairs when a Dine &amp; Dash thief steals the whole table.
     /// </summary>
-    public bool TryStealWholeTable(out Sprite sprite, out Color tint, out Vector3 worldPos, out Vector3 visualScale)
+    public bool TryStealWholeTable(out Sprite sprite, out Color tint, out Vector3 worldPos, out Vector3 visualScale, CustomerNPC thiefToIgnore = null)
     {
         sprite = null;
         tint = Color.white;
         worldPos = transform.position;
         visualScale = Vector3.one;
 
-        if (isStandingSpot || isTableStolen || HasAnyCustomer()) return false;
+        if (isStandingSpot || isTableStolen) return false;
 
         if (tableVisualRenderer == null)
         {
@@ -1163,6 +1163,7 @@ public class CustomerTable : MonoBehaviour
         worldPos = tableVisualRenderer.transform.position;
         visualScale = tableVisualRenderer.transform.lossyScale;
 
+        List<CustomerNPC> displacedCustomers = new List<CustomerNPC>();
         EnsureSeatSlotsConfigured();
         if (seatSlots != null)
         {
@@ -1172,6 +1173,13 @@ public class CustomerTable : MonoBehaviour
             {
                 TableSeatSlot slot = seatSlots[i];
                 if (slot == null) continue;
+
+                CustomerNPC occupant = slot.occupiedCustomer;
+                if (IsActiveCustomer(occupant) && occupant != thiefToIgnore && !displacedCustomers.Contains(occupant))
+                {
+                    displacedCustomers.Add(occupant);
+                }
+
                 preStealChairTypes[i] = slot.chairType;
                 preStealChairFlipX[i] = slot.chairRenderer != null && slot.chairRenderer.flipX;
 
@@ -1183,6 +1191,12 @@ public class CustomerTable : MonoBehaviour
             }
         }
 
+        if (IsActiveCustomer(customer) && customer != thiefToIgnore && !displacedCustomers.Contains(customer))
+        {
+            displacedCustomers.Add(customer);
+        }
+        customer = null;
+
         ClearServedDrinks();
         isTableStolen = true;
         seatState = TableSeatState.Occupied;
@@ -1193,6 +1207,11 @@ public class CustomerTable : MonoBehaviour
         {
             cachedShadowCaster.castsShadows = false;
             cachedShadowCaster.enabled = false;
+        }
+
+        for (int i = 0; i < displacedCustomers.Count; i++)
+        {
+            displacedCustomers[i].OnTableStolenUnderneath();
         }
 
         return true;

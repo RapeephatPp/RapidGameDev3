@@ -318,9 +318,12 @@ public class UpgradeManager : MonoBehaviour
                 if (PlayerTray.Instance.HasDrinks)
                 {
                     ServeJuiceManager.Instance?.SpawnSweatDrop(PlayerTray.Instance.transform.position + Vector3.up * 1.35f, UnityEngine.Random.value > 0.5f ? 1 : -1);
+                    if (passingTimer <= 0.34f || UnityEngine.Random.value < 0.6f)
+                    {
+                        AudioManager.Play(SoundId.GlassWobble);
+                    }
                 }
             }
-            ServeJuiceManager.Instance?.PlayProceduralClink(PlayerTray.Instance != null ? PlayerTray.Instance.transform.position : transform.position, 0.45f);
             yield return new WaitForSeconds(0.33f);
         }
 

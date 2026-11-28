@@ -156,7 +156,7 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 4
-      y: 18
+      y: 19
       width: 14
       height: 7
     spriteID: 8ba4552fc6565ba4aa7394af324c20a6
@@ -177,7 +177,7 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 28
-      y: 23
+      y: 24
       width: 2
       height: 1
     spriteID: 4892b4cee4cbc20488547443904ec454
@@ -197,8 +197,8 @@ ScriptedImporter:
     customData: 
     rect:
       serializedVersion: 2
-      x: 9
-      y: 6
+      x: 28
+      y: 21
       width: 2
       height: 1
     spriteID: bd54d7a596c0f8e479e15c6b35924f70
@@ -219,10 +219,31 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 23
-      y: 4
+      y: 5
       width: 9
       height: 6
     spriteID: fb14e11e162c6b0448d5812b2635e98f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: GunnBullet_4
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 4
+      y: 4
+      width: 14
+      height: 7
+    spriteID: a938224142f848a4bb346e54cd793e5c
     spriteBone: []
     spriteOutline: []
     vertices: []
@@ -250,9 +271,9 @@ ScriptedImporter:
       additiveSortOrder: 0
       cellRect:
         x: 1
-        y: 5
+        y: 4
         width: 28
-        height: 21
+        height: 22
       spriteId: 39d91cdedab38a841a2799be919c6902
     linkedCells: []
     tileCells: []

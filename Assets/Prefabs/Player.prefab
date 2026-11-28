@@ -213,9 +213,111 @@ Transform:
   m_LocalPosition: {x: 0.4379, y: 0.12, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8699631759328074524}
   m_Father: {fileID: 7325422107650138679}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5632322775301444202
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8699631759328074524}
+  - component: {fileID: 1007963012540247763}
+  m_Layer: 0
+  m_Name: MuzzleFlashLight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8699631759328074524
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5632322775301444202}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4698230725932165136}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1007963012540247763
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5632322775301444202}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.Light2D
+  m_ComponentVersion: 4
+  m_LightType: 3
+  m_BlendStyleIndex: 0
+  m_Light2DProvider:
+    rid: -2
+  m_SelectionSources:
+    rid: 5599106374287753355
+  m_FalloffIntensity: 0.55
+  m_Color: {r: 1, g: 0.76, b: 0.34, a: 1}
+  m_Intensity: 0
+  m_LightVolumeIntensity: 1
+  m_LightVolumeEnabled: 0
+  m_ApplyToSortingLayers: 00000000
+  m_LightCookieSprite: {fileID: 0}
+  m_DeprecatedPointLightCookieSprite: {fileID: 0}
+  m_LightOrder: 0
+  m_AlphaBlendOnOverlap: 0
+  m_OverlapOperation: 0
+  m_NormalMapDistance: 3
+  m_NormalMapQuality: 2
+  m_UseNormalMap: 0
+  m_ShadowsEnabled: 1
+  m_ShadowIntensity: 0.75
+  m_ShadowSoftness: 0.3
+  m_ShadowSoftnessFalloffIntensity: 0.5
+  m_ShadowVolumeIntensityEnabled: 0
+  m_ShadowVolumeIntensity: 0.75
+  m_LocalBounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_PointLightInnerAngle: 360
+  m_PointLightOuterAngle: 360
+  m_PointLightInnerRadius: 0.4
+  m_PointLightOuterRadius: 4.2
+  m_ShapeLightParametricSides: 5
+  m_ShapeLightParametricAngleOffset: 0
+  m_ShapeLightParametricRadius: 1
+  m_ShapeLightFalloffSize: 0.5
+  m_ShapeLightFalloffOffset: {x: 0, y: 0}
+  m_ShapePath:
+  - {x: -0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: -0.5, z: 0}
+  - {x: 0.5, y: 0.5, z: 0}
+  - {x: -0.5, y: 0.5, z: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5599106374287753355
+      type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data:
+        m_SelectedHashCode: 3
+        m_SelectedSource:
+          rid: -2
+        m_Provider2DCache:
+          rid: -2
 --- !u!1 &6051039296799129359
 GameObject:
   m_ObjectHideFlags: 0
@@ -1056,6 +1158,11 @@ MonoBehaviour:
   casingSprite: {fileID: -8603558155374569206, guid: f66c584cb800bbe439fc620483584688, type: 3}
   muzzleFlashSprite: {fileID: -3417501889249054561, guid: f66c584cb800bbe439fc620483584688, type: 3}
   casingClinkSound: {fileID: 8300000, guid: 17992e2e3410b0446ba6a93475412907, type: 3}
+  muzzleFlashLight: {fileID: 1007963012540247763}
+  muzzleFlashLightColor: {r: 1, g: 0.76, b: 0.34, a: 1}
+  muzzleFlashPeakIntensity: 3.2
+  muzzleFlashOuterRadius: 4.2
+  muzzleFlashLightDuration: 0.09
 --- !u!114 &6450998878302040821
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1073,6 +1180,14 @@ MonoBehaviour:
   tray1SlotSprite: {fileID: 8980759427521583420, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   tray2SlotSprite: {fileID: -6202463827790492090, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
   tray3SlotSprite: {fileID: -8263632152065516229, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  trayHalfWidthBySlots:
+  - 0.17
+  - 0.27
+  - 0.37
+  trayColliderWidthBySlots:
+  - 0.625
+  - 0.9375
+  - 1.25
   trayTransform: {fileID: 8496685638320701335}
   trayRenderer: {fileID: 8183466814534104602}
   slotRenderers:

@@ -15,7 +15,10 @@ public enum CustomerVisualState
     IdleLeft,           // Frames 17-18: Standing idle facing left
     WalkRight,          // Frames 19-20: Walking right
     WalkLeft,           // Frames 21-22: Walking left
-    Defeated            // Frame 23: Lying down knocked out / dead
+    Defeated,           // Frame 23: Lying down knocked out / dead
+    AttackRight,        // Frames 24-26: Melee attack facing right (flipX for left)
+    ShootRight,         // Frames 27-28: Gun aim/shoot facing right (flipX for left)
+    GunWalkRight        // Frames 29-30: Walking with gun facing right (flipX for left)
 }
 
 public class CustomerVisuals : MonoBehaviour
@@ -32,7 +35,7 @@ public class CustomerVisuals : MonoBehaviour
     [SerializeField] private bool useAnimator = true;
     [SerializeField] private float animationFps = 3.5f;
 
-    [Header("Sprite Frames (Direct Fallback - 24 frames total)")]
+    [Header("Sprite Frames (Direct Fallback - 31 frames total)")]
     [Tooltip("Frames 0-1: Standing idle facing forward")]
     [SerializeField] private Sprite[] idleFrames;
 
@@ -66,12 +69,22 @@ public class CustomerVisuals : MonoBehaviour
     [Tooltip("Frame 23: Knocked out / dead lying on floor")]
     [SerializeField] private Sprite deadFrame;
 
+    [Tooltip("Frames 24-26: Melee attack facing right")]
+    [SerializeField] private Sprite[] attackRightFrames;
+
+    [Tooltip("Frames 27-28: Gun aim (27) and shoot recoil (28) facing right")]
+    [SerializeField] private Sprite[] shootRightFrames;
+
+    [Tooltip("Frames 29-30: Walking with gun facing right")]
+    [SerializeField] private Sprite[] gunWalkRightFrames;
+
     // Runtime state
     private CustomerVisualState currentState = CustomerVisualState.Idle;
     private int currentFrameIndex = 0;
     private float frameTimer = 0f;
     private int currentAnimHash = 0;
     private bool animatorReady = false;
+    private bool holdCurrentFrame = false;
 
     // Cheer bounce & hit reaction state
     private float bounceTimer = 0f;
@@ -227,7 +240,10 @@ public class CustomerVisuals : MonoBehaviour
                             sittingDrinkFrames != null && sittingDrinkFrames.Length > 0 && sittingDrinkFrames[0] != null &&
                             walkRightFrames != null && walkRightFrames.Length > 0 && walkRightFrames[0] != null &&
                             idleRightFrames != null && idleRightFrames.Length > 0 && idleRightFrames[0] != null &&
-                            deadFrame != null;
+                            deadFrame != null &&
+                            attackRightFrames != null && attackRightFrames.Length >= 3 && attackRightFrames[0] != null &&
+                            shootRightFrames != null && shootRightFrames.Length >= 2 && shootRightFrames[0] != null &&
+                            gunWalkRightFrames != null && gunWalkRightFrames.Length >= 2 && gunWalkRightFrames[0] != null;
         if (hasAllFrames) return;
 
         if (Application.isPlaying)
@@ -237,16 +253,20 @@ public class CustomerVisuals : MonoBehaviour
         }
 
 #if UNITY_EDITOR
-        string npcPath = "Assets/Sprites/RGDNPC_AnimPack.aseprite";
+        string npcPath = "Assets/Sprites/Player&NPC/RGDNPC_AnimPack.aseprite";
         Object[] subAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(npcPath);
+        if (subAssets == null || subAssets.Length == 0)
+        {
+            subAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/RGDNPC_AnimPack.aseprite");
+        }
         if (subAssets != null && subAssets.Length > 0)
         {
-            Sprite[] loaded = new Sprite[24];
+            Sprite[] loaded = new Sprite[31];
             foreach (var obj in subAssets)
             {
                 if (obj is Sprite s && s.name.StartsWith("Frame_"))
                 {
-                    if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 24)
+                    if (int.TryParse(s.name.Substring(6), out int idx) && idx >= 0 && idx < 31)
                     {
                         loaded[idx] = s;
                     }
@@ -283,14 +303,31 @@ public class CustomerVisuals : MonoBehaviour
         UpdateBounce();
     }
 
-    public void SetState(CustomerVisualState newState)
+    public void SetState(CustomerVisualState newState, bool holdFrame = false, bool forceRestart = false)
     {
-        if (newState != currentState)
+        if (newState != currentState || forceRestart)
         {
             currentState = newState;
             currentFrameIndex = 0;
             frameTimer = 0f;
+            currentAnimHash = 0;
         }
+        holdCurrentFrame = holdFrame;
+    }
+
+    public void SetFrame(int frameIndex, bool holdFrame = false)
+    {
+        Sprite[] frames = GetFramesForState(currentState);
+        if (frames != null && frames.Length > 0)
+        {
+            currentFrameIndex = Mathf.Clamp(frameIndex, 0, frames.Length - 1);
+            frameTimer = 0f;
+            if (spriteRenderer != null && frames[currentFrameIndex] != null)
+            {
+                spriteRenderer.sprite = frames[currentFrameIndex];
+            }
+        }
+        holdCurrentFrame = holdFrame;
     }
 
     private int facingDirection = 1;
@@ -449,12 +486,13 @@ public class CustomerVisuals : MonoBehaviour
 
     private void ApplyAnimation()
     {
-        if (useAnimator && animatorReady && animator != null && animator.enabled)
+        if (useAnimator && animatorReady && animator != null && !holdCurrentFrame)
         {
             ApplyAnimatorState();
         }
         else
         {
+            if (animator != null && animator.enabled) animator.enabled = false;
             ApplySpriteRendererFrame();
         }
     }
@@ -465,6 +503,7 @@ public class CustomerVisuals : MonoBehaviour
         int hash = Animator.StringToHash(clipName);
         if (animator.HasState(0, hash))
         {
+            if (!animator.enabled) animator.enabled = true;
             if (currentAnimHash != hash)
             {
                 currentAnimHash = hash;
@@ -477,6 +516,7 @@ public class CustomerVisuals : MonoBehaviour
         hash = Animator.StringToHash(noSpace);
         if (animator.HasState(0, hash))
         {
+            if (!animator.enabled) animator.enabled = true;
             if (currentAnimHash != hash)
             {
                 currentAnimHash = hash;
@@ -485,7 +525,8 @@ public class CustomerVisuals : MonoBehaviour
             return;
         }
 
-        // Fallback to direct sprites
+        // Disable Animator during fallback so it doesn't overwrite spriteRenderer.sprite after Update
+        if (animator.enabled) animator.enabled = false;
         ApplySpriteRendererFrame();
     }
 
@@ -496,19 +537,26 @@ public class CustomerVisuals : MonoBehaviour
         Sprite[] frames = GetFramesForState(currentState);
         if (frames == null || frames.Length == 0) return;
 
-        frameTimer += Time.deltaTime;
-        float fps = GetFpsForState(currentState);
-        float frameDuration = 1f / Mathf.Max(1f, fps);
-
-        if (frameTimer >= frameDuration)
+        if (!holdCurrentFrame && frames.Length > 1)
         {
-            frameTimer -= frameDuration;
-            currentFrameIndex = (currentFrameIndex + 1) % frames.Length;
+            frameTimer += Time.deltaTime;
+            float fps = GetFpsForState(currentState);
+            float frameDuration = 1f / Mathf.Max(1f, fps);
+
+            if (frameTimer >= frameDuration)
+            {
+                frameTimer -= frameDuration;
+                bool isOneShot = currentState == CustomerVisualState.AttackRight || currentState == CustomerVisualState.ShootRight;
+                currentFrameIndex = isOneShot
+                    ? Mathf.Min(currentFrameIndex + 1, frames.Length - 1)
+                    : (currentFrameIndex + 1) % frames.Length;
+            }
         }
 
-        if (currentFrameIndex < frames.Length && frames[currentFrameIndex] != null)
+        int clampedIdx = Mathf.Clamp(currentFrameIndex, 0, frames.Length - 1);
+        if (frames[clampedIdx] != null)
         {
-            spriteRenderer.sprite = frames[currentFrameIndex];
+            spriteRenderer.sprite = frames[clampedIdx];
         }
     }
 
@@ -518,7 +566,12 @@ public class CustomerVisuals : MonoBehaviour
         {
             case CustomerVisualState.WalkRight:
             case CustomerVisualState.WalkLeft:
+            case CustomerVisualState.GunWalkRight:
                 return 5.5f;
+            case CustomerVisualState.AttackRight:
+                return 8.0f;
+            case CustomerVisualState.ShootRight:
+                return 7.5f;
             case CustomerVisualState.SittingDrink:
             case CustomerVisualState.FrontStandingDrink:
             case CustomerVisualState.BackStandingDrink:
@@ -544,6 +597,9 @@ public class CustomerVisuals : MonoBehaviour
             case CustomerVisualState.IdleLeft: return "Idle Left";
             case CustomerVisualState.WalkRight: return "Walk Right";
             case CustomerVisualState.WalkLeft: return "Walk Left";
+            case CustomerVisualState.AttackRight: return "Attack Right";
+            case CustomerVisualState.ShootRight: return "Shoot Right";
+            case CustomerVisualState.GunWalkRight: return "Gun Walk Right";
             default: return "Idle";
         }
     }
@@ -563,6 +619,9 @@ public class CustomerVisuals : MonoBehaviour
             case CustomerVisualState.WalkRight: return walkRightFrames;
             case CustomerVisualState.WalkLeft: return walkLeftFrames;
             case CustomerVisualState.Defeated: return deadFrame != null ? new Sprite[] { deadFrame } : idleFrames;
+            case CustomerVisualState.AttackRight: return (attackRightFrames != null && attackRightFrames.Length > 0) ? attackRightFrames : idleRightFrames;
+            case CustomerVisualState.ShootRight: return (shootRightFrames != null && shootRightFrames.Length > 0) ? shootRightFrames : idleRightFrames;
+            case CustomerVisualState.GunWalkRight: return (gunWalkRightFrames != null && gunWalkRightFrames.Length > 0) ? gunWalkRightFrames : walkRightFrames;
             default: return idleFrames;
         }
     }
@@ -612,6 +671,18 @@ public class CustomerVisuals : MonoBehaviour
             if (allFrames.Length >= 24)
             {
                 deadFrame = allFrames[23];
+            }
+            if (allFrames.Length >= 27)
+            {
+                attackRightFrames = new Sprite[] { allFrames[24], allFrames[25], allFrames[26] };
+            }
+            if (allFrames.Length >= 29)
+            {
+                shootRightFrames = new Sprite[] { allFrames[27], allFrames[28] };
+            }
+            if (allFrames.Length >= 31)
+            {
+                gunWalkRightFrames = new Sprite[] { allFrames[29], allFrames[30] };
             }
         }
         else if (allFrames.Length >= 14)

@@ -187,10 +187,10 @@ public class SaloonTheftManager : MonoBehaviour
     /// Picks a nearby valid furniture or decor target (Chair, Table, StealableProp, or Decor Tile),
     /// removes it from the saloon immediately, and returns the record for the thief to carry.
     /// </summary>
-    public StolenLootRecord TryStealLootForThief(Vector3 thiefPos, CustomerTable previousTable, TableSeatSlot previousSlot)
+    public StolenLootRecord TryStealLootForThief(Vector3 thiefPos, CustomerTable previousTable, TableSeatSlot previousSlot, CustomerNPC thief = null)
     {
         bool canStealChair = TryResolveChairTarget(thiefPos, previousTable, previousSlot, out CustomerTable chairTable, out TableSeatSlot chairSlot, out int chairSlotIndex);
-        bool canStealTable = previousTable != null && !previousTable.IsStandingSpot && !previousTable.IsTableStolen && !previousTable.HasAnyCustomer();
+        bool canStealTable = TryResolveTableTarget(thiefPos, previousTable, out CustomerTable tableTarget);
         bool canStealProp = TryFindClosestPropCandidate(thiefPos, out PropCandidate propCand);
 
         float wChair = canStealChair ? Mathf.Max(0f, chairWeight) : 0f;
@@ -209,13 +209,53 @@ public class SaloonTheftManager : MonoBehaviour
         }
         else if (roll < wChair + wTable)
         {
-            record = StealTable(previousTable);
+            record = StealTable(tableTarget, thief);
         }
         else
         {
             record = propCand.isTilemap ? StealDecorTile(propCand) : StealStandaloneProp(propCand.prop);
         }
 
+        if (record != null)
+        {
+            stolenRecords.Add(record);
+        }
+        return record;
+    }
+
+    public StolenLootRecord ForceStealTableForThief(Vector3 thiefPos, CustomerTable preferredTable, CustomerNPC thief = null)
+    {
+        CustomerTable target = (preferredTable != null && !preferredTable.IsStandingSpot && !preferredTable.IsTableStolen)
+            ? preferredTable
+            : null;
+
+        if (target == null)
+        {
+            TryResolveTableTarget(thiefPos, null, out target);
+        }
+
+        if (target == null)
+        {
+            float bestDistSq = float.MaxValue;
+            IReadOnlyList<CustomerTable> tables = CustomerTable.AllTables;
+            for (int t = 0; t < tables.Count; t++)
+            {
+                CustomerTable tbl = tables[t];
+                if (tbl == null || !tbl.gameObject.activeInHierarchy || tbl.IsStandingSpot || tbl.IsTableStolen) continue;
+
+                float distSq = (tbl.transform.position - thiefPos).sqrMagnitude;
+                if (preferredTable == null && tbl.HasAnyCustomer()) distSq *= 0.01f;
+                if (distSq < bestDistSq)
+                {
+                    bestDistSq = distSq;
+                    target = tbl;
+                }
+            }
+        }
+
+        if (target == null) return null;
+
+        StolenLootRecord record = StealTable(target, thief);
         if (record != null)
         {
             stolenRecords.Add(record);
@@ -373,6 +413,38 @@ public class SaloonTheftManager : MonoBehaviour
         }
 
         return outTable != null && outSlot != null;
+    }
+
+    private bool TryResolveTableTarget(Vector3 thiefPos, CustomerTable previousTable, out CustomerTable outTable)
+    {
+        if (previousTable != null && !previousTable.IsStandingSpot && !previousTable.IsTableStolen)
+        {
+            outTable = previousTable;
+            return true;
+        }
+
+        outTable = null;
+        float bestDistSq = float.MaxValue;
+        IReadOnlyList<CustomerTable> tables = CustomerTable.AllTables;
+        for (int t = 0; t < tables.Count; t++)
+        {
+            CustomerTable tbl = tables[t];
+            if (tbl == null || !tbl.gameObject.activeInHierarchy || tbl.IsStandingSpot || tbl.IsTableStolen) continue;
+
+            Vector3 tblPos = tbl.transform.position;
+            float dx = tblPos.x - thiefPos.x;
+            float dy = Mathf.Abs(tblPos.y - thiefPos.y);
+            if (Mathf.Abs(dx) > propSearchRadiusX || dy > propSearchMaxDeltaY) continue;
+
+            float distSq = dx * dx + dy * dy;
+            if (distSq < bestDistSq)
+            {
+                bestDistSq = distSq;
+                outTable = tbl;
+            }
+        }
+
+        return outTable != null;
     }
 
     private static int IndexOfSeatSlot(CustomerTable table, TableSeatSlot slot)
@@ -613,9 +685,9 @@ public class SaloonTheftManager : MonoBehaviour
         };
     }
 
-    private StolenLootRecord StealTable(CustomerTable table)
+    private StolenLootRecord StealTable(CustomerTable table, CustomerNPC thief = null)
     {
-        if (!table.TryStealWholeTable(out Sprite sprite, out Color tint, out Vector3 worldPos, out Vector3 scale))
+        if (!table.TryStealWholeTable(out Sprite sprite, out Color tint, out Vector3 worldPos, out Vector3 scale, thief))
         {
             return null;
         }

@@ -74,6 +74,9 @@ public partial class CustomerNPC
         assignedSeatSlot = null;
     }
 
+    protected virtual CustomerVisualState GetWalkVisualState(int dir) =>
+        dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft;
+
     protected void WalkTowardsX(float targetX, float speed)
     {
         float diffX = targetX - transform.position.x;
@@ -81,7 +84,7 @@ public partial class CustomerNPC
         if (visuals != null)
         {
             visuals.SetFacing(dir);
-            visuals.SetState(dir > 0 ? CustomerVisualState.WalkRight : CustomerVisualState.WalkLeft);
+            visuals.SetState(GetWalkVisualState(dir));
         }
 
         float nextX = Mathf.MoveTowards(transform.position.x, targetX, speed * Time.deltaTime);
@@ -330,6 +333,46 @@ public partial class CustomerNPC
         }
         isTransitioningStairs = false;
         currentStairTarget = null;
+    }
+
+    /// <summary>
+    /// Evicts a seated/waiting patron when a Dine & Dash thief steals their table underneath them.
+    /// </summary>
+    public void OnTableStolenUnderneath()
+    {
+        if (IsLeaving) return;
+
+        CancelStairsTransition();
+        StopAllCoroutines();
+        knockbackCoroutine = null;
+
+        if (orderBubble != null) orderBubble.HideOrder();
+        currentOrder = null;
+        currentTrayOrder = null;
+        assignedTable = null;
+        assignedSeatSlot = null;
+
+        state = CustomerState.StandingUp;
+        SetSortingOrder(4);
+        float groundedY = GetGroundedY(transform.position.x, transform.position.y);
+        transform.position = new Vector3(transform.position.x, groundedY, transform.position.z);
+
+        if (visuals != null)
+        {
+            visuals.SetState(CustomerVisualState.Idle);
+            visuals.PlayHitReaction(Vector2.right * (UnityEngine.Random.value > 0.5f ? 1f : -1f), 0.35f);
+        }
+
+        ServeJuiceManager.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.25f, "HEY! MY TABLE?!", new Color(1f, 0.72f, 0.25f), 1.0f);
+        ServeJuiceManager.Instance?.SpawnSweatDrop(transform.position + Vector3.up * 1.35f, UnityEngine.Random.value > 0.5f ? 1 : -1);
+
+        StartCoroutine(ShockedTableStolenExitRoutine());
+    }
+
+    private IEnumerator ShockedTableStolenExitRoutine()
+    {
+        yield return new WaitForSeconds(0.35f);
+        state = CustomerState.WalkingToExit;
     }
 
     private void UpdateWalkingToExit(float customSpeed = -1f)

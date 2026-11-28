@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerWeapon : MonoBehaviour
@@ -54,6 +55,14 @@ public class PlayerWeapon : MonoBehaviour
     [SerializeField] private Sprite muzzleFlashSprite;
     [SerializeField] private AudioClip casingClinkSound;
 
+    [Header("Muzzle Flash Light (URP 2D)")]
+    [Tooltip("Persistent Point Light2D child under FirePoint (disabled by default)")]
+    [SerializeField] private Light2D muzzleFlashLight;
+    [SerializeField] private Color muzzleFlashLightColor = new Color(1.0f, 0.76f, 0.34f, 1.0f);
+    [SerializeField] private float muzzleFlashPeakIntensity = 3.2f;
+    [SerializeField] private float muzzleFlashOuterRadius = 4.2f;
+    [SerializeField] private float muzzleFlashLightDuration = 0.09f;
+
     // References
     private Rigidbody2D rb;
     private Camera mainCam;
@@ -65,6 +74,8 @@ public class PlayerWeapon : MonoBehaviour
     private float nextFireTime;
     private Vector2 aimDirection = Vector2.right;
     private Vector2 recoilKickOffset = Vector2.zero;
+    private float muzzleLightTimer = 0f;
+    private float muzzleLightActiveRadius = 4.2f;
 
     // Events
     public event Action<float> OnWeaponFired; // passes stability penalty
@@ -126,6 +137,12 @@ public class PlayerWeapon : MonoBehaviour
 
         // Holster gun on start
         SetAimState(false);
+
+        if (muzzleFlashLight != null)
+        {
+            muzzleFlashLight.intensity = 0f;
+            muzzleFlashLight.enabled = false;
+        }
     }
 
     private void ResolveHierarchyReferences()
@@ -191,6 +208,16 @@ public class PlayerWeapon : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        if (muzzleFlashLight != null)
+        {
+            muzzleFlashLight.intensity = 0f;
+            muzzleFlashLight.enabled = false;
+        }
+        muzzleLightTimer = 0f;
+    }
+
     private void OnDestroy()
     {
         fallbackAttackAction?.Dispose();
@@ -200,6 +227,8 @@ public class PlayerWeapon : MonoBehaviour
     private void Update()
     {
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+
+        UpdateMuzzleFlashLight();
 
         if (DialogueSequen.IsDialogueOpen)
         {
@@ -485,7 +514,38 @@ public class PlayerWeapon : MonoBehaviour
             flashGo.transform.localScale = new Vector3(scaleRnd, scaleY * scaleRnd, 1f);
         }
 
+        TriggerMuzzleFlashLight(pos);
         Destroy(flashGo, 0.05f);
+    }
+
+    private void TriggerMuzzleFlashLight(Vector3 worldPos)
+    {
+        if (muzzleFlashLight == null) return;
+        muzzleFlashLight.transform.position = worldPos;
+        muzzleFlashLight.color = muzzleFlashLightColor;
+        muzzleLightActiveRadius = muzzleFlashOuterRadius * UnityEngine.Random.Range(0.92f, 1.12f);
+        muzzleFlashLight.pointLightOuterRadius = muzzleLightActiveRadius;
+        muzzleFlashLight.intensity = muzzleFlashPeakIntensity;
+        muzzleFlashLight.enabled = true;
+        muzzleLightTimer = Mathf.Max(0.02f, muzzleFlashLightDuration);
+    }
+
+    private void UpdateMuzzleFlashLight()
+    {
+        if (muzzleLightTimer <= 0f || muzzleFlashLight == null) return;
+
+        muzzleLightTimer -= Time.deltaTime;
+        if (muzzleLightTimer <= 0f)
+        {
+            muzzleLightTimer = 0f;
+            muzzleFlashLight.intensity = 0f;
+            muzzleFlashLight.enabled = false;
+            return;
+        }
+
+        float ratio = Mathf.Clamp01(muzzleLightTimer / Mathf.Max(0.01f, muzzleFlashLightDuration));
+        muzzleFlashLight.intensity = muzzleFlashPeakIntensity * ratio * ratio;
+        muzzleFlashLight.pointLightOuterRadius = muzzleLightActiveRadius * Mathf.Lerp(0.65f, 1f, ratio);
     }
 
     private void EjectCasing(Vector3 origin, Vector2 aimDir)

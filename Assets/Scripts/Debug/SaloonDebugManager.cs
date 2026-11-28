@@ -415,6 +415,117 @@ public class SaloonDebugManager : MonoBehaviour
         GUILayout.EndHorizontal();
 
         GUILayout.Space(10);
+        GUILayout.Label("<b>🦹 THIEF / TABLE THEFT DEBUG:</b>");
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("🪑 Thief Steal Table Now"))
+        {
+            DebugSpawnTableThief();
+        }
+        if (GUILayout.Button("🔄 Restore Stolen Items"))
+        {
+            SaloonTheftManager.Instance?.RestoreAllStolenItemsForNewDay();
+            SaloonHUD.ShowNotification("RESTORED ALL STOLEN ITEMS", Color.cyan);
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(8);
+        GUILayout.Label("<b>🥊🔫 THUG VARIANT DEBUG (70% MELEE / 30% GUN):</b>");
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("🥊 Spawn Melee Thug"))
+        {
+            DebugSpawnThug(false);
+        }
+        if (GUILayout.Button("🔫 Spawn Gun Thug"))
+        {
+            DebugSpawnThug(true);
+        }
+        GUILayout.EndHorizontal();
+
+        GUILayout.Space(10);
         GUILayout.Box("<b>💡 Counter Drink Spawner Shortcuts:</b>\n• <b>F1:</b> Single Cup on Counter\n• <b>F2:</b> Pair Cups on Counter\n• <b>F3:</b> Pyramid Tower on Counter\n• <b>F4:</b> Odd Cup on Counter\n• <b>T:</b> Cycle Test Order | <b>O:</b> Force Customer Order", GUILayout.ExpandWidth(true));
+    }
+
+    public static bool DebugSpawnTableThief()
+    {
+        if (SaloonTheftManager.Instance == null || CustomerSpawner.Instance == null)
+        {
+            SaloonHUD.ShowNotification("[DEBUG] SaloonTheftManager or CustomerSpawner missing!", Color.red);
+            return false;
+        }
+
+        CustomerTable targetTable = null;
+        CustomerTable fallbackTable = null;
+        IReadOnlyList<CustomerTable> tables = CustomerTable.AllTables;
+        for (int i = 0; i < tables.Count; i++)
+        {
+            CustomerTable tbl = tables[i];
+            if (tbl == null || !tbl.gameObject.activeInHierarchy || tbl.IsStandingSpot || tbl.IsTableStolen) continue;
+
+            if (tbl.HasAnyCustomer())
+            {
+                targetTable = tbl;
+                break;
+            }
+            if (fallbackTable == null) fallbackTable = tbl;
+        }
+        if (targetTable == null) targetTable = fallbackTable;
+
+        if (targetTable == null)
+        {
+            SaloonHUD.ShowNotification("[DEBUG] No stealable table available!", Color.red);
+            return false;
+        }
+
+        GameObject prefab = CustomerSpawner.Instance.GetPrefabForArchetype(CustomerArchetype.DineAndDash);
+        if (prefab == null)
+        {
+            SaloonHUD.ShowNotification("[DEBUG] DineAndDash prefab missing!", Color.red);
+            return false;
+        }
+
+        GameObject go = Instantiate(prefab, targetTable.transform.position, Quaternion.identity);
+        DineAndDashCustomerNPC thief = go.GetComponent<DineAndDashCustomerNPC>();
+        if (thief == null)
+        {
+            Destroy(go);
+            SaloonHUD.ShowNotification("[DEBUG] DineAndDashCustomerNPC missing on prefab!", Color.red);
+            return false;
+        }
+
+        thief.ApplyArchetypeSetup();
+        if (!thief.DebugForceStealTableNow(targetTable, CustomerSpawner.Instance.GetDefaultExitPosition()))
+        {
+            Destroy(go);
+            SaloonHUD.ShowNotification("[DEBUG] Failed to steal table!", Color.red);
+            return false;
+        }
+
+        return true;
+    }
+
+    public static ThugCustomerNPC DebugSpawnThug(bool? forceGunVariant = null)
+    {
+        if (CustomerSpawner.Instance == null)
+        {
+            SaloonHUD.ShowNotification("[DEBUG] CustomerSpawner missing!", Color.red);
+            return null;
+        }
+
+        CustomerNPC spawned = CustomerSpawner.Instance.SpawnSpecificArchetypeAtDoor(CustomerArchetype.Thug);
+        ThugCustomerNPC thug = spawned as ThugCustomerNPC;
+        if (thug == null)
+        {
+            SaloonHUD.ShowNotification("[DEBUG] Failed to spawn Thug!", Color.red);
+            return null;
+        }
+
+        if (forceGunVariant.HasValue)
+        {
+            thug.ForceVariant(forceGunVariant.Value);
+        }
+
+        string label = thug.IsGunThug ? "🔫 [DEBUG] SPAWNED GUN THUG!" : "🥊 [DEBUG] SPAWNED MELEE THUG!";
+        SaloonHUD.ShowNotification(label, new Color(1f, 0.55f, 0.25f));
+        return thug;
     }
 }

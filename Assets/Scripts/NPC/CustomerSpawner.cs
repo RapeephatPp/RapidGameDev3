@@ -279,6 +279,11 @@ public class CustomerSpawner : MonoBehaviour
         }
     }
 
+    public Vector3 GetDefaultExitPosition() =>
+        (entranceDoors != null && entranceDoors.Length > 0 && entranceDoors[0] != null)
+            ? entranceDoors[0].position
+            : transform.position;
+
     private void Update()
     {
         if (groupCooldownTimer > 0f)

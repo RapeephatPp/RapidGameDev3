@@ -20,6 +20,30 @@ public static class CustomerArchetypeDebugMenu
         }
     }
 
+    [MenuItem("RapidGD/Test Spawns/1b. Spawn Melee Thug (Forced)")]
+    public static void SpawnMeleeThugForced()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test spawns!");
+            return;
+        }
+
+        SaloonDebugManager.DebugSpawnThug(false);
+    }
+
+    [MenuItem("RapidGD/Test Spawns/1c. Spawn Gun Thug (Forced)")]
+    public static void SpawnGunThugForced()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test spawns!");
+            return;
+        }
+
+        SaloonDebugManager.DebugSpawnThug(true);
+    }
+
     [MenuItem("RapidGD/Test Spawns/2. Spawn Dine & Dash (Thief)")]
     public static void SpawnDineAndDash()
     {
@@ -34,6 +58,18 @@ public static class CustomerArchetypeDebugMenu
             CustomerSpawner.Instance.ConfigureArchetypes(0f, 0f, 1f, 0f);
             CustomerSpawner.Instance.TrySpawnCustomer();
         }
+    }
+
+    [MenuItem("RapidGD/Test Spawns/2b. Test Thief Steal Table Now")]
+    public static void TestThiefStealTableNow()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[RapidGD] Enter Play mode in Unity first to test table theft!");
+            return;
+        }
+
+        SaloonDebugManager.DebugSpawnTableThief();
     }
 
     [MenuItem("RapidGD/Test Spawns/3. Spawn Hothead (Random Smoking / Non-Smoking)")]

@@ -55,7 +55,10 @@ public class DineAndDashCustomerNPC : CustomerNPC
     protected override void Start()
     {
         base.Start();
-        HideTheftVisuals();
+        if (carriedLoot == null && state != CustomerState.DashingToExit)
+        {
+            HideTheftVisuals();
+        }
     }
 
     protected override void OnServedUnpaidFeedback(bool isWholeTray)
@@ -76,7 +79,6 @@ public class DineAndDashCustomerNPC : CustomerNPC
         CustomerTable prevTable = assignedTable;
         TableSeatSlot prevSlot = assignedSeatSlot;
         bool wasStanding = IsStandingPatron();
-        ReleaseAssignedSeat();
         SetSortingOrder(4);
 
         if (!wasStanding && visuals != null)
@@ -85,6 +87,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
             yield return new WaitForSeconds(standUpDuration * 0.5f);
         }
 
+        ReleaseAssignedSeat();
         float groundedY = GetGroundedY(transform.position.x, transform.position.y);
         transform.position = new Vector3(transform.position.x, groundedY, transform.position.z);
 
@@ -120,7 +123,54 @@ public class DineAndDashCustomerNPC : CustomerNPC
         if (carriedLoot != null || stealChance <= 0f || UnityEngine.Random.value >= stealChance) return;
         if (SaloonTheftManager.Instance == null) return;
 
-        carriedLoot = SaloonTheftManager.Instance.TryStealLootForThief(transform.position, prevTable, prevSlot);
+        carriedLoot = SaloonTheftManager.Instance.TryStealLootForThief(transform.position, prevTable, prevSlot, this);
+    }
+
+    public bool DebugForceStealTableNow(CustomerTable targetTable, Vector3? overrideExitPos = null)
+    {
+        if (SaloonTheftManager.Instance == null || carriedLoot != null) return false;
+
+        CancelStairsTransition();
+        StopAllCoroutines();
+        if (orderBubble != null) orderBubble.HideOrder();
+        if (overrideExitPos.HasValue) exitPosition = overrideExitPos.Value;
+
+        isInitialized = true;
+        IgnorePhysicalCollisions();
+
+        CustomerTable prevTable = targetTable != null ? targetTable : assignedTable;
+        ReleaseAssignedSeat();
+        SetSortingOrder(4);
+
+        if (targetTable != null)
+        {
+            float targetX = targetTable.transform.position.x;
+            float groundedY = GetGroundedY(targetX, targetTable.transform.position.y);
+            transform.position = new Vector3(targetX, groundedY, transform.position.z);
+        }
+        else
+        {
+            float groundedY = GetGroundedY(transform.position.x, transform.position.y);
+            transform.position = new Vector3(transform.position.x, groundedY, transform.position.z);
+        }
+
+        carriedLoot = SaloonTheftManager.Instance.ForceStealTableForThief(transform.position, prevTable, this);
+        if (carriedLoot == null) return false;
+
+        state = CustomerState.DashingToExit;
+        SetupCarryAndWarningVisuals();
+        ShowThiefOverheadIndicator();
+
+        SaloonHUD.ShowNotification($"[DEBUG] THIEF STOLE THE {carriedLoot.displayName}!", Color.yellow);
+        ServeJuiceManager.Instance?.SpawnFloatingText(
+            transform.position + Vector3.up * 1.45f,
+            $"STOLE {carriedLoot.displayName}!",
+            new Color(1f, 0.55f, 0.15f),
+            1.15f
+        );
+
+        thiefSprintRoutine = StartCoroutine(ThiefSprintEffectsRoutine());
+        return true;
     }
 
     private void SetupCarryAndWarningVisuals()

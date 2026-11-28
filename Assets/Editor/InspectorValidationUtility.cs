@@ -4,6 +4,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 public static class InspectorValidationUtility
@@ -15,6 +16,66 @@ public static class InspectorValidationUtility
     private const string LiquidSloshMatPath = "Assets/Materials/M_LiquidSlosh.mat";
     private const string WindowGodRayMatPath = "Assets/Materials/M_WindowGodRay2D.mat";
     private const string BellClipPath = "Assets/Sounds/sfx/bell.mp3";
+
+    [MenuItem("RapidGD/Setup Thug Animations & Gun Variant (Prefab)")]
+    public static void SetupThugAnimationsAndGunVariant()
+    {
+        int updatedPrefabs = 0;
+        string[] npcGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/NPCs" });
+        GameObject bulletGo = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bullet.prefab");
+        Bullet bulletComp = bulletGo != null ? bulletGo.GetComponent<Bullet>() : null;
+
+        if (bulletComp == null)
+        {
+            Debug.LogError("[RapidGD Setup] Assets/Prefabs/Bullet.prefab with a Bullet component was not found.");
+        }
+
+        foreach (string guid in npcGuids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!System.IO.Path.GetFileName(path).StartsWith("CustomerNPC")) continue;
+
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            bool dirty = false;
+            try
+            {
+                var visuals = root.GetComponentInChildren<CustomerVisuals>(true);
+                if (visuals != null)
+                {
+                    visuals.EnsureFramesLoaded();
+                    EditorUtility.SetDirty(visuals);
+                    dirty = true;
+                }
+
+                var thug = root.GetComponent<ThugCustomerNPC>();
+                if (thug != null && bulletComp != null)
+                {
+                    var so = new SerializedObject(thug);
+                    var bulletProp = so.FindProperty("bulletPrefab");
+                    if (bulletProp != null && bulletProp.objectReferenceValue != bulletComp)
+                    {
+                        bulletProp.objectReferenceValue = bulletComp;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    EditorUtility.SetDirty(thug);
+                    dirty = true;
+                }
+
+                if (dirty)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    updatedPrefabs++;
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[RapidGD Setup] Refreshed 31-frame CustomerVisuals on {updatedPrefabs} NPC prefab(s) and assigned Bullet prefab to CustomerNPC_Thug.");
+    }
 
     [MenuItem("RapidGD/Setup P0 Build-Safe Materials & References")]
     public static void SetupP0MaterialsAndReferences()
@@ -335,6 +396,90 @@ public static class InspectorValidationUtility
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         Debug.Log("<color=#44FF44><b>[RapidGD Settings Setup]</b> Added DisplayMode, Resolution, and ScreenShake controls inside SettingPanal. Press Ctrl+S to save MainMenu.unity.</color>", settingPanelTrans);
+    }
+
+    [MenuItem("RapidGD/Setup Muzzle Flash Light2D (Player Prefab)")]
+    public static void SetupMuzzleFlashLight2D()
+    {
+        const string playerPrefabPath = "Assets/Prefabs/Player.prefab";
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(playerPrefabPath) == null)
+        {
+            Debug.LogError($"[RapidGD Muzzle Light] Could not find '{playerPrefabPath}'.");
+            return;
+        }
+
+        GameObject root = PrefabUtility.LoadPrefabContents(playerPrefabPath);
+        try
+        {
+            PlayerWeapon weapon = root.GetComponentInChildren<PlayerWeapon>(true);
+            if (weapon == null)
+            {
+                Debug.LogError("[RapidGD Muzzle Light] No PlayerWeapon found on Player.prefab.");
+                return;
+            }
+
+            var weaponSo = new SerializedObject(weapon);
+            SerializedProperty firePointProp = weaponSo.FindProperty("firePoint");
+            Transform parentTrans = firePointProp != null ? firePointProp.objectReferenceValue as Transform : null;
+            if (parentTrans == null)
+            {
+                parentTrans = weapon.transform.Find("Gun/FirePoint") ?? weapon.transform.Find("FirePoint") ?? weapon.transform;
+            }
+
+            Transform lightTrans = parentTrans.Find("MuzzleFlashLight");
+            if (lightTrans == null)
+            {
+                GameObject lightGo = new GameObject("MuzzleFlashLight");
+                lightTrans = lightGo.transform;
+                lightTrans.SetParent(parentTrans, false);
+                lightTrans.localPosition = Vector3.zero;
+            }
+
+            Light2D light2D = lightTrans.GetComponent<Light2D>();
+            if (light2D == null) light2D = lightTrans.gameObject.AddComponent<Light2D>();
+            light2D.lightType = Light2D.LightType.Point;
+            light2D.color = new Color(1.0f, 0.76f, 0.34f, 1.0f);
+            light2D.intensity = 0f;
+            light2D.pointLightInnerRadius = 0.4f;
+            light2D.pointLightOuterRadius = 4.2f;
+            light2D.falloffIntensity = 0.55f;
+            light2D.enabled = false;
+
+            var lightSo = new SerializedObject(light2D);
+            SerializedProperty layersProp = lightSo.FindProperty("m_ApplyToSortingLayers");
+            if (layersProp != null && layersProp.isArray)
+            {
+                SortingLayer[] layers = SortingLayer.layers;
+                layersProp.arraySize = layers.Length;
+                for (int i = 0; i < layers.Length; i++)
+                {
+                    layersProp.GetArrayElementAtIndex(i).intValue = layers[i].id;
+                }
+            }
+            SerializedProperty normalQualityProp = lightSo.FindProperty("m_NormalMapQuality");
+            if (normalQualityProp != null)
+            {
+                normalQualityProp.intValue = 2;
+            }
+            lightSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedProperty flashLightProp = weaponSo.FindProperty("muzzleFlashLight");
+            if (flashLightProp != null)
+            {
+                flashLightProp.objectReferenceValue = light2D;
+                weaponSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            EditorUtility.SetDirty(light2D);
+            EditorUtility.SetDirty(weapon);
+            PrefabUtility.SaveAsPrefabAsset(root, playerPrefabPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("<color=#44FF44><b>[RapidGD Muzzle Light]</b> Setup MuzzleFlashLight (Light2D) on Player.prefab complete!</color>");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     private static Transform FindSettingPanelInActiveScene()
