@@ -13,6 +13,14 @@ menu.cancel,Nah,ไม่อะ
 settings.volume,Volume,ระดับเสียง
 settings.language,Language,ภาษา
 settings.language_value,English,ภาษาไทย
+settings.display_mode,Display Mode,โหมดหน้าจอ
+settings.display.fullscreen,Fullscreen,เต็มจอ
+settings.display.borderless,Borderless,เต็มจอไร้ขอบ
+settings.display.windowed,Windowed,หน้าต่าง
+settings.resolution,Resolution,ความละเอียด
+settings.screen_shake,Screen Shake,จอสั่น
+settings.on,ON,เปิด
+settings.off,OFF,ปิด
 pause.resume,Resume,เล่นต่อ
 pause.main_menu,Main Menu,หน้าหลัก
 

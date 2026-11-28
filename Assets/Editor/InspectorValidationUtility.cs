@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -254,6 +255,255 @@ public static class InspectorValidationUtility
             EditorGUIUtility.PingObject(bellRippleMat);
             Debug.Log("<color=#44FF44><b>[RapidGD Bell Ripple]</b> Applied Custom/BellSonicRipple2D shader and Western brass defaults to M_BellSonicRipple.mat.</color>", bellRippleMat);
         }
+    }
+
+    [MenuItem("RapidGD/Setup MainMenu Settings Buttons (UIElements 11-12)")]
+    public static void SetupMainMenuSettingsButtons()
+    {
+        Transform settingPanelTrans = FindSettingPanelInActiveScene();
+        if (settingPanelTrans == null)
+        {
+            Debug.LogWarning("[RapidGD Settings Setup] Could not find 'SettingPanal' (or 'SettingPanel') in the active scene. Open 'Assets/Scenes/MainMenu.unity' first.");
+            return;
+        }
+
+        Sprite sprite11 = LoadUIElementSprite("UIElements_11");
+        Sprite sprite12 = LoadUIElementSprite("UIElements_12");
+        Sprite sprite13 = LoadUIElementSprite("UIElements_13");
+        if (sprite11 == null || sprite12 == null || sprite13 == null)
+        {
+            Debug.LogError("[RapidGD Settings Setup] Could not load UIElements_11, UIElements_12, or UIElements_13 from Assets/Sprites/UIs/UIElements.aseprite.");
+            return;
+        }
+
+        TMP_Text labelTemplate = settingPanelTrans.Find("Language Text")?.GetComponent<TMP_Text>();
+        Transform langBtnTrans = settingPanelTrans.Find("Language Button");
+        TMP_Text btnTextTemplate = langBtnTrans != null ? langBtnTrans.GetComponentInChildren<TMP_Text>(true) : labelTemplate;
+
+        if (labelTemplate == null || btnTextTemplate == null)
+        {
+            Debug.LogError("[RapidGD Settings Setup] Could not find 'Language Text' / 'Language Button' template inside SettingPanal.");
+            return;
+        }
+
+        CreateOrUpdateSettingRow(
+            settingPanelTrans,
+            "DisplayMode Text",
+            "settings.display_mode",
+            "Display Mode",
+            new Vector2(340f, 315f),
+            "DisplayMode Button",
+            new Vector2(260f, 208f),
+            new Vector2(350f, 103f),
+            sprite11,
+            SettingsCycleButton.SettingButtonType.DisplayMode,
+            "Fullscreen",
+            labelTemplate,
+            btnTextTemplate);
+
+        CreateOrUpdateSettingRow(
+            settingPanelTrans,
+            "Resolution Text",
+            "settings.resolution",
+            "Resolution",
+            new Vector2(340f, 85f),
+            "Resolution Button",
+            new Vector2(260f, -22f),
+            new Vector2(350f, 103f),
+            sprite11,
+            SettingsCycleButton.SettingButtonType.Resolution,
+            "1920 x 1080",
+            labelTemplate,
+            btnTextTemplate);
+
+        CreateOrUpdateSettingRow(
+            settingPanelTrans,
+            "ScreenShake Text",
+            "settings.screen_shake",
+            "Screen Shake",
+            new Vector2(340f, -145f),
+            "ScreenShake Button",
+            new Vector2(195f, -252f),
+            new Vector2(215f, 103f),
+            sprite13,
+            SettingsCycleButton.SettingButtonType.ScreenShake,
+            "ON",
+            labelTemplate,
+            btnTextTemplate,
+            sprite12,
+            sprite13);
+
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        Debug.Log("<color=#44FF44><b>[RapidGD Settings Setup]</b> Added DisplayMode, Resolution, and ScreenShake controls inside SettingPanal. Press Ctrl+S to save MainMenu.unity.</color>", settingPanelTrans);
+    }
+
+    private static Transform FindSettingPanelInActiveScene()
+    {
+        foreach (var rt in Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (rt != null && (rt.name == "SettingPanal" || rt.name == "SettingPanel"))
+            {
+                return rt.transform;
+            }
+        }
+        return null;
+    }
+
+    private static Sprite LoadUIElementSprite(string spriteName)
+    {
+        Object[] assets = AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/UIs/UIElements.aseprite");
+        if (assets == null) return null;
+        for (int i = 0; i < assets.Length; i++)
+        {
+            if (assets[i] is Sprite s && s.name == spriteName) return s;
+        }
+        return null;
+    }
+
+    private static void CreateOrUpdateSettingRow(
+        Transform parent,
+        string labelName,
+        string locKey,
+        string defaultLabelText,
+        Vector2 labelPos,
+        string buttonName,
+        Vector2 buttonPos,
+        Vector2 buttonSize,
+        Sprite buttonSprite,
+        SettingsCycleButton.SettingButtonType settingType,
+        string initialButtonText,
+        TMP_Text labelTemplate,
+        TMP_Text buttonTextTemplate,
+        Sprite toggleOffSprite = null,
+        Sprite toggleOnSprite = null)
+    {
+        // 1. Title Label
+        Transform labelTrans = parent.Find(labelName);
+        bool labelCreated = labelTrans == null;
+        if (labelCreated)
+        {
+            GameObject labelGo = new GameObject(labelName, typeof(RectTransform));
+            labelTrans = labelGo.transform;
+            labelTrans.SetParent(parent, false);
+            RectTransform labelRt = labelTrans as RectTransform;
+            RectTransform templateLabelRt = labelTemplate.rectTransform;
+            labelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            labelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            labelRt.pivot = new Vector2(0.5f, 0.5f);
+            labelRt.anchoredPosition = labelPos;
+            labelRt.sizeDelta = templateLabelRt.sizeDelta;
+            labelRt.localScale = Vector3.one;
+        }
+
+        TMP_Text labelTmp = labelTrans.GetComponent<TMP_Text>();
+        if (labelTmp == null)
+        {
+            labelTmp = labelTrans.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+            CopyTMPStyle(labelTemplate, labelTmp);
+            labelTmp.text = defaultLabelText;
+        }
+
+        LocalizedTMPText locComp = labelTrans.GetComponent<LocalizedTMPText>();
+        if (locComp == null) locComp = labelTrans.gameObject.AddComponent<LocalizedTMPText>();
+        var locSo = new SerializedObject(locComp);
+        SerializedProperty locKeyProp = locSo.FindProperty("localizationKey");
+        if (locKeyProp != null)
+        {
+            locKeyProp.stringValue = locKey;
+            locSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+        EditorUtility.SetDirty(locComp);
+
+        // 2. Button Object
+        Transform btnTrans = parent.Find(buttonName);
+        bool btnCreated = btnTrans == null;
+        if (btnCreated)
+        {
+            GameObject btnGo = new GameObject(buttonName, typeof(RectTransform));
+            btnTrans = btnGo.transform;
+            btnTrans.SetParent(parent, false);
+            RectTransform btnRt = btnTrans as RectTransform;
+            btnRt.anchorMin = new Vector2(0.5f, 0.5f);
+            btnRt.anchorMax = new Vector2(0.5f, 0.5f);
+            btnRt.pivot = new Vector2(0.5f, 0.5f);
+            btnRt.anchoredPosition = buttonPos;
+            btnRt.sizeDelta = buttonSize;
+            btnRt.localScale = Vector3.one;
+        }
+
+        UnityEngine.UI.Image img = btnTrans.GetComponent<UnityEngine.UI.Image>();
+        if (img == null) img = btnTrans.gameObject.AddComponent<UnityEngine.UI.Image>();
+        img.sprite = buttonSprite;
+        img.type = UnityEngine.UI.Image.Type.Simple;
+        img.preserveAspect = (toggleOffSprite != null || toggleOnSprite != null);
+        img.color = Color.white;
+
+        UnityEngine.UI.Button btn = btnTrans.GetComponent<UnityEngine.UI.Button>();
+        if (btn == null) btn = btnTrans.gameObject.AddComponent<UnityEngine.UI.Button>();
+        btn.targetGraphic = img;
+
+        // 3. Button Value Text (TMP)
+        Transform valTrans = btnTrans.Find("Text (TMP)");
+        bool valCreated = valTrans == null;
+        if (valCreated)
+        {
+            GameObject valGo = new GameObject("Text (TMP)", typeof(RectTransform));
+            valTrans = valGo.transform;
+            valTrans.SetParent(btnTrans, false);
+            RectTransform valRt = valTrans as RectTransform;
+            valRt.anchorMin = Vector2.zero;
+            valRt.anchorMax = Vector2.one;
+            valRt.offsetMin = new Vector2(14f, 6f);
+            valRt.offsetMax = new Vector2(-14f, -6f);
+            valRt.localScale = Vector3.one;
+        }
+
+        TMP_Text valTmp = valTrans.GetComponent<TMP_Text>();
+        if (valTmp == null)
+        {
+            valTmp = valTrans.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+            CopyTMPStyle(buttonTextTemplate, valTmp);
+            valTmp.text = initialButtonText;
+        }
+        else if (btnCreated || toggleOnSprite != null)
+        {
+            valTmp.text = initialButtonText;
+        }
+
+        // 4. SettingsCycleButton Component
+        SettingsCycleButton cycle = btnTrans.GetComponent<SettingsCycleButton>();
+        if (cycle == null) cycle = btnTrans.gameObject.AddComponent<SettingsCycleButton>();
+        var cycleSo = new SerializedObject(cycle);
+        SerializedProperty typeProp = cycleSo.FindProperty("settingType");
+        SerializedProperty btnProp = cycleSo.FindProperty("targetButton");
+        SerializedProperty lblProp = cycleSo.FindProperty("valueLabel");
+        SerializedProperty imgProp = cycleSo.FindProperty("targetImage");
+        SerializedProperty offProp = cycleSo.FindProperty("toggleOffSprite");
+        SerializedProperty onProp = cycleSo.FindProperty("toggleOnSprite");
+        if (typeProp != null) typeProp.enumValueIndex = (int)settingType;
+        if (btnProp != null) btnProp.objectReferenceValue = btn;
+        if (lblProp != null) lblProp.objectReferenceValue = valTmp;
+        if (imgProp != null) imgProp.objectReferenceValue = img;
+        if (offProp != null) offProp.objectReferenceValue = toggleOffSprite;
+        if (onProp != null) onProp.objectReferenceValue = toggleOnSprite;
+        cycleSo.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(cycle);
+        EditorUtility.SetDirty(btnTrans.gameObject);
+    }
+
+    private static void CopyTMPStyle(TMP_Text source, TMP_Text destination)
+    {
+        if (source == null || destination == null) return;
+        destination.font = source.font;
+        destination.fontSharedMaterial = source.fontSharedMaterial;
+        destination.color = source.color;
+        destination.fontSize = source.fontSize;
+        destination.enableAutoSizing = source.enableAutoSizing;
+        destination.fontSizeMin = source.fontSizeMin;
+        destination.fontSizeMax = source.fontSizeMax;
+        destination.fontStyle = source.fontStyle;
+        destination.alignment = source.alignment;
+        destination.textWrappingMode = source.textWrappingMode;
     }
 
     private static void ApplyBellSonicRippleDefaults(Material mat)

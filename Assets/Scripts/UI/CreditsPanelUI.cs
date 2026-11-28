@@ -18,7 +18,11 @@ public class CreditsPanelUI : MonoBehaviour
     public class CreditEntry
     {
         public string role;
+        [TextArea(1, 4)]
+        [Tooltip("Single name or multiple lines (press Enter). You can also add entries to Member Names below.")]
         public string names;
+        [Tooltip("Optional list of multiple names under this role (click + to add; each appears on its own line).")]
+        public List<string> memberNames = new List<string>();
     }
 
     [Serializable]
@@ -249,8 +253,10 @@ public class CreditsPanelUI : MonoBehaviour
                 CreditEntry entry = section.entries[e];
                 if (entry == null) continue;
 
+                bool hasSingleNames = !string.IsNullOrWhiteSpace(entry.names);
+                bool hasMemberList = HasValidMemberName(entry.memberNames);
                 bool hasRole = !string.IsNullOrWhiteSpace(entry.role);
-                bool hasNames = !string.IsNullOrWhiteSpace(entry.names);
+                bool hasNames = hasSingleNames || hasMemberList;
                 if (!hasRole && !hasNames) continue;
 
                 builder.Append('\n');
@@ -273,7 +279,23 @@ public class CreditsPanelUI : MonoBehaviour
                     builder.Append("<color=#");
                     builder.Append(nameHex);
                     builder.Append('>');
-                    builder.Append(entry.names);
+                    bool wroteLine = false;
+                    if (hasSingleNames)
+                    {
+                        builder.Append(entry.names);
+                        wroteLine = true;
+                    }
+                    if (hasMemberList)
+                    {
+                        for (int m = 0; m < entry.memberNames.Count; m++)
+                        {
+                            string member = entry.memberNames[m];
+                            if (string.IsNullOrWhiteSpace(member)) continue;
+                            if (wroteLine) builder.Append('\n');
+                            builder.Append(member);
+                            wroteLine = true;
+                        }
+                    }
                     builder.Append("</color>");
                 }
 
@@ -285,6 +307,16 @@ public class CreditsPanelUI : MonoBehaviour
         }
 
         return builder.ToString();
+    }
+
+    private static bool HasValidMemberName(List<string> memberNames)
+    {
+        if (memberNames == null) return false;
+        for (int i = 0; i < memberNames.Count; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(memberNames[i])) return true;
+        }
+        return false;
     }
 
     private IEnumerator FadeRoutine(float targetAlpha, bool deactivateOnZero)
