@@ -197,5 +197,12 @@ public static class CustomerArchetypeDebugMenu
             SaloonHUD.ShowNotification("UPGRADES RESET!", Color.red);
         }
     }
+
+    [MenuItem("RapidGD3/Clear Run Save File (Debug)")]
+    public static void MenuClearRunSaveFile()
+    {
+        GameSaveSystem.StartFreshNewGame();
+        Debug.Log($"[CustomerArchetypeDebugMenu] Cleared run save at '{GameSaveSystem.SaveFilePath}'. (GameVolume unchanged)");
+    }
 }
 #endif

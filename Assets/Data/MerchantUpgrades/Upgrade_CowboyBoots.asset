@@ -18,6 +18,10 @@ MonoBehaviour:
   baseDescription: Quality frontier boots increase walking and sprinting speed.
   maxLevel: 3
   levelCosts: 320000006e000000be000000
+  levelEffectValues:
+  - 1.12
+  - 1.24
+  - 1.36
   levelDescriptions:
   - Lightweight leather boots increase move speed (+12% Move Speed).
   - Spurred swift boots grant nimble stride (+24% Move Speed).

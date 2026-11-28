@@ -94,6 +94,15 @@ public class Cup
     }
 
     private static Material s_liquidMaterial = null;
+    private static bool s_missingLiquidMaterialWarned = false;
+
+    public static void RegisterLiquidMaterial(Material mat)
+    {
+        if (mat != null)
+        {
+            s_liquidMaterial = mat;
+        }
+    }
 
     public static Material GetLiquidMaterial(Material prefabFallback = null)
     {
@@ -106,19 +115,10 @@ public class Cup
             return prefabFallback;
         }
 
-        if (s_liquidMaterial == null)
+        if (s_liquidMaterial == null && !s_missingLiquidMaterialWarned)
         {
-#if UNITY_EDITOR
-            s_liquidMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_LiquidSlosh.mat");
-#endif
-            if (s_liquidMaterial == null)
-            {
-                Shader shader = Shader.Find("Custom/LiquidSlosh2D");
-                if (shader != null)
-                {
-                    s_liquidMaterial = new Material(shader) { name = "Runtime_LiquidSlosh" };
-                }
-            }
+            s_missingLiquidMaterialWarned = true;
+            Debug.LogWarning("[Cup] No LiquidSlosh2D material registered or assigned on cup prefab. Assign ServeJuiceManager.cupLiquidMaterial (Assets/Materials/M_LiquidSlosh.mat).");
         }
         return s_liquidMaterial;
     }

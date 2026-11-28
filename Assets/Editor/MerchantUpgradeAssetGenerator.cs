@@ -96,7 +96,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_TableExpansion",
-            "table_expansion",
+            MerchantShopManager.UpgradeIdTableExpansion,
             "Table Expansion",
             MerchantUpgradeCategory.Saloon,
             "Expands dining tables in the saloon to seat more paying patrons.",
@@ -112,7 +112,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_SecondFloor",
-            "second_floor",
+            MerchantShopManager.UpgradeIdSecondFloor,
             "2nd Floor Expansion",
             MerchantUpgradeCategory.Saloon,
             "Clears the wooden barricades off the stairs, opening the 2nd floor and its first dining tables.",
@@ -125,7 +125,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_StandingSpots",
-            "standing_spots",
+            MerchantShopManager.UpgradeIdStandingSpots,
             "Bar Standing Spots",
             MerchantUpgradeCategory.Bartender,
             "Adds bar counter standing spots for rapid turnover drinkers.",
@@ -139,7 +139,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_UprightPiano",
-            "upright_piano",
+            MerchantShopManager.UpgradeIdUprightPiano,
             "Vintage Jukebox",
             MerchantUpgradeCategory.Saloon,
             "Classic saloon jukeboxes play upbeat frontier tunes that keep patrons patient.",
@@ -150,11 +150,12 @@ public static class MerchantUpgradeAssetGenerator
                 "Places 1st Floor Right Jukebox (+30% Customer Patience).",
                 "Places 2nd Floor Jukebox (+50% Customer Patience)."
             },
-            jukeboxSprite != null ? jukeboxSprite : GetSprite(2));
+            jukeboxSprite != null ? jukeboxSprite : GetSprite(2),
+            new float[] { 1.15f, 1.30f, 1.50f });
 
         CreateOrUpdateUpgrade(
             "Upgrade_SaloonDecor",
-            "saloon_decor",
+            MerchantShopManager.UpgradeIdSaloonDecor,
             "Saloon Decor",
             MerchantUpgradeCategory.Saloon,
             "Ornate western furnishings entice patrons to leave higher tips.",
@@ -165,11 +166,12 @@ public static class MerchantUpgradeAssetGenerator
                 "Paintings, wall hats & small tables/stools (+20% Bonus Tips per drink).",
                 "Trophy deer heads & upstairs decor (+35% Bonus Tips per drink)."
             },
-            GetSprite(3));
+            GetSprite(3),
+            new float[] { 1.10f, 1.20f, 1.35f });
 
         CreateOrUpdateUpgrade(
             "Upgrade_SteadyHands",
-            "steady_hands",
+            MerchantShopManager.UpgradeIdSteadyHands,
             "Steady Hands",
             MerchantUpgradeCategory.Player,
             "Tack grip gloves reduce tray wobble and inertia.",
@@ -180,11 +182,12 @@ public static class MerchantUpgradeAssetGenerator
                 "Firm wrist control (-20% Tray Wobble).",
                 "Master frontier poise (-40% Tray Wobble)."
             },
-            GetSprite(4));
+            GetSprite(4),
+            new float[] { 0.90f, 0.80f, 0.60f });
 
         CreateOrUpdateUpgrade(
             "Upgrade_BiggerTray",
-            "bigger_tray",
+            MerchantShopManager.UpgradeIdBiggerTray,
             "Bigger Tray",
             MerchantUpgradeCategory.Player,
             "Wider server tray lets you carry more drinks at once (up to 3 cups).",
@@ -198,7 +201,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_CowboyBoots",
-            "cowboy_boots",
+            MerchantShopManager.UpgradeIdCowboyBoots,
             "Cowboy Boots",
             MerchantUpgradeCategory.Player,
             "Quality frontier boots increase walking and sprinting speed.",
@@ -209,7 +212,8 @@ public static class MerchantUpgradeAssetGenerator
                 "Spurred swift boots grant nimble stride (+24% Move Speed).",
                 "Frontier sprint boots let you glide past patrons (+36% Move Speed)."
             },
-            GetSprite(6));
+            GetSprite(6),
+            new float[] { 1.12f, 1.24f, 1.36f });
 
         CreateOrUpdateUpgrade(
             "Upgrade_OrderRadar",
@@ -226,7 +230,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_NonSlipBoots",
-            "non_slip_boots",
+            MerchantShopManager.UpgradeIdNonSlipBoots,
             "Non-Slip Boots",
             MerchantUpgradeCategory.Player,
             "Rubber-tread boots reduce the chance of slipping on puddles.",
@@ -237,11 +241,12 @@ public static class MerchantUpgradeAssetGenerator
                 "Deep-grip treads boost to 25% Slip Resistance (+15%) on puddles.",
                 "Frontier iron-grip boots grant 50% Slip Resistance (+25%) on puddles."
             },
-            GetSprite(10));
+            GetSprite(10),
+            new float[] { 0.10f, 0.25f, 0.50f });
 
         CreateOrUpdateUpgrade(
             "Upgrade_TroublemakerDetector",
-            "troublemaker_detector",
+            MerchantShopManager.UpgradeIdTroublemakerDetector,
             "Troublemaker Radar",
             MerchantUpgradeCategory.Player,
             "Highlights thieves, thugs, smokers & hotheads the moment they cause trouble.",
@@ -254,7 +259,7 @@ public static class MerchantUpgradeAssetGenerator
 
         CreateOrUpdateUpgrade(
             "Upgrade_BartenderSpeed",
-            "bartender_speed",
+            MerchantShopManager.UpgradeIdBartenderSpeed,
             "Fast Tap",
             MerchantUpgradeCategory.Bartender,
             "Faster keg taps shorten the Bartender's drink prep time.",
@@ -265,7 +270,8 @@ public static class MerchantUpgradeAssetGenerator
                 "Dual-pour spout keeps orders flowing (-30% Prep Time).",
                 "Master barkeep reflexes pour in a flash (-45% Prep Time)."
             },
-            GetSprite(12));
+            GetSprite(12),
+            new float[] { 0.85f, 0.70f, 0.55f });
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -358,7 +364,8 @@ public static class MerchantUpgradeAssetGenerator
         int maxLevel,
         int[] levelCosts,
         string[] levelDescriptions,
-        Sprite icon)
+        Sprite icon,
+        float[] levelEffectValues = null)
     {
         string path = $"{UPGRADES_DIR}/{assetFileName}.asset";
         MerchantUpgradeData data = AssetDatabase.LoadAssetAtPath<MerchantUpgradeData>(path);
@@ -375,6 +382,7 @@ public static class MerchantUpgradeAssetGenerator
         data.baseDescription = baseDescription;
         data.maxLevel = maxLevel;
         data.levelCosts = levelCosts;
+        data.levelEffectValues = levelEffectValues;
         data.levelDescriptions = levelDescriptions;
         data.defaultIcon = icon;
 

@@ -31,9 +31,17 @@ MonoBehaviour:
   cupWeightTorqueMultiplier: 1
   wobbleRateMultiplier: 1
   extraDrinkFlatBonus: 0
+  extraPyramidBonus: 0
+  extraOddCupBonus: 0
+  extraSmokerBounty: 0
+  extraThiefBounty: 0
   tipMultiplier: 1.35
   outlawBountyMultiplier: 1
   customerPatienceMultiplier: 1
   outlawSpawnMultiplier: 1
   bartenderPrepMultiplier: 1
+  moveSpeedMultiplier: 1
+  jumpForceMultiplier: 1
+  gunKnockbackMultiplier: 1
   recoilPenaltyMultiplier: 1
+  hasExtendedModifiers: 1

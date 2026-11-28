@@ -24,6 +24,9 @@ public class CustomerVisuals : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private SpriteRenderer spriteRenderer;
 
+    [Header("Shader Material")]
+    [SerializeField] private Material npcJuiceMaterial;
+
     [Header("Animation Control")]
     [Tooltip("If true and Animator has matching clips, use Animator. Otherwise, fallback to direct sprite frame cycling.")]
     [SerializeField] private bool useAnimator = true;
@@ -100,7 +103,7 @@ public class CustomerVisuals : MonoBehaviour
     public int CurrentFrameIndex => currentFrameIndex;
     public Sprite CurrentSprite => spriteRenderer != null ? spriteRenderer.sprite : null;
 
-    private static Material sharedNpcJuiceMat;
+    private bool missingMaterialWarned = false;
     private MaterialPropertyBlock mpb;
     private float currentFlashAmount = 0f;
     private Color currentFlashColor = Color.white;
@@ -155,18 +158,14 @@ public class CustomerVisuals : MonoBehaviour
         bool hasNpcJuiceShader = currentMat != null && currentMat.shader != null && currentMat.shader.name == "Custom/NPCSpriteJuice2D";
         if (!hasNpcJuiceShader)
         {
-            if (sharedNpcJuiceMat == null)
+            if (npcJuiceMaterial != null)
             {
-                Shader sh = Shader.Find("Custom/NPCSpriteJuice2D");
-                if (sh != null)
-                {
-                    sharedNpcJuiceMat = new Material(sh);
-                    sharedNpcJuiceMat.name = "M_NPCSpriteJuice2D_Shared";
-                }
+                spriteRenderer.sharedMaterial = npcJuiceMaterial;
             }
-            if (sharedNpcJuiceMat != null)
+            else if (!missingMaterialWarned)
             {
-                spriteRenderer.sharedMaterial = sharedNpcJuiceMat;
+                missingMaterialWarned = true;
+                Debug.LogWarning($"[CustomerVisuals] 'npcJuiceMaterial' is not assigned on '{name}'. Assign Assets/Materials/M_NPCSpriteJuice2D.mat in Inspector.", this);
             }
         }
 
@@ -231,6 +230,12 @@ public class CustomerVisuals : MonoBehaviour
                             deadFrame != null;
         if (hasAllFrames) return;
 
+        if (Application.isPlaying)
+        {
+            Debug.LogWarning($"[CustomerVisuals] Sprite frames are incomplete on '{name}'. Run Editor frame population on the prefab.", this);
+            return;
+        }
+
 #if UNITY_EDITOR
         string npcPath = "Assets/Sprites/RGDNPC_AnimPack.aseprite";
         Object[] subAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(npcPath);
@@ -248,10 +253,7 @@ public class CustomerVisuals : MonoBehaviour
                 }
             }
             PopulateFrames(loaded);
-            if (!Application.isPlaying)
-            {
-                UnityEditor.EditorUtility.SetDirty(this);
-            }
+            UnityEditor.EditorUtility.SetDirty(this);
         }
 #endif
     }

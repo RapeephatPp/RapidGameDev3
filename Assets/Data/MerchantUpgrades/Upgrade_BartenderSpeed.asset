@@ -18,6 +18,10 @@ MonoBehaviour:
   baseDescription: Faster keg taps shorten the Bartender's drink prep time.
   maxLevel: 3
   levelCosts: 500000009b000000fa000000
+  levelEffectValues:
+  - 0.85
+  - 0.7
+  - 0.55
   levelDescriptions:
   - Polished keg taps speed up drink pouring (-15% Prep Time).
   - Dual-pour spout keeps orders flowing (-30% Prep Time).

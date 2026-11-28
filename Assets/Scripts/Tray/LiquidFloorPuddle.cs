@@ -12,12 +12,16 @@ public class LiquidFloorPuddle : MonoBehaviour
     [SerializeField] private Color liquidColor = Color.white;
     [SerializeField] private float lifetime = 5.0f;
 
+    [Header("Rendering")]
+    [SerializeField] private Material puddleMaterial;
+
     private BoxCollider2D triggerCol;
     private SpriteRenderer sr;
     private bool hasTriggered = false;
     private Coroutine glistenCoroutine;
 
     private static Material s_puddleMaterial;
+    private static bool s_missingPuddleMaterialWarned = false;
     private static readonly int SpriteRectProp = Shader.PropertyToID("_SpriteRect");
     private static readonly int RippleSpeedProp = Shader.PropertyToID("_RippleSpeed");
     private static readonly int SpecularStrengthProp = Shader.PropertyToID("_SpecularStrength");
@@ -25,30 +29,31 @@ public class LiquidFloorPuddle : MonoBehaviour
     public bool IsSlipperyHazard => isSlipperyHazard;
     public Color LiquidColor => liquidColor;
 
-    private static Material GetOrCreatePuddleMaterial()
+    private Material GetPuddleMaterial()
     {
-        if (s_puddleMaterial == null)
+        if (puddleMaterial != null)
         {
-#if UNITY_EDITOR
-            s_puddleMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_PuddleRipple.mat");
-#endif
-            if (s_puddleMaterial == null)
-            {
-                Shader sh = Shader.Find("Custom/SaloonPuddleRipple");
-                if (sh != null)
-                {
-                    s_puddleMaterial = new Material(sh) { name = "Runtime_PuddleRipple" };
-                }
-            }
+            if (s_puddleMaterial == null) s_puddleMaterial = puddleMaterial;
+            return puddleMaterial;
+        }
+        if (s_puddleMaterial == null && !s_missingPuddleMaterialWarned)
+        {
+            s_missingPuddleMaterialWarned = true;
+            Debug.LogWarning("[LiquidFloorPuddle] 'puddleMaterial' is not assigned. Assign ServeJuiceManager.puddleRippleMaterial (Assets/Materials/M_PuddleRipple.mat).", this);
         }
         return s_puddleMaterial;
     }
 
-    public void Initialize(bool isHazard, Color color, float duration = 5.0f)
+    public void Initialize(bool isHazard, Color color, float duration = 5.0f, Material overrideMaterial = null)
     {
         isSlipperyHazard = isHazard;
         liquidColor = color;
         lifetime = duration;
+        if (overrideMaterial != null)
+        {
+            puddleMaterial = overrideMaterial;
+            s_puddleMaterial = overrideMaterial;
+        }
 
         sr = GetComponent<SpriteRenderer>();
         ApplyRippleShader();
@@ -73,7 +78,7 @@ public class LiquidFloorPuddle : MonoBehaviour
     {
         if (sr == null) return;
 
-        Material mat = GetOrCreatePuddleMaterial();
+        Material mat = GetPuddleMaterial();
         if (mat != null)
         {
             sr.sharedMaterial = mat;

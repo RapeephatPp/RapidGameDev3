@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Saloon Opening Bell (StartBell) placed on the bartender counter.
@@ -30,6 +31,10 @@ public class StartBellInteractable : MonoBehaviour
     [Tooltip("Bell chime audio clip (defaults to Assets/Sounds/sfx/bell.mp3)")]
     [SerializeField] private AudioClip bellSoundClip;
     [SerializeField, Range(0f, 1f)] private float soundVolume = 0.95f;
+
+    [Header("VFX Material")]
+    [Tooltip("Material asset for the sonic ripple LineRenderer (Assets/Materials/M_BellSonicRipple.mat)")]
+    [SerializeField] private Material sonicRippleMaterial;
 
     [Header("Separate Collider Settings")]
     [Tooltip("Tightly fit collider size for gun bullets hitting the bell")]
@@ -102,38 +107,9 @@ public class StartBellInteractable : MonoBehaviour
     private Coroutine activeSquishRoutine = null;
     private Transform cachedPlayerTransform = null;
     private bool lastDay2GearLockState = false;
+    private bool missingRippleMatWarned = false;
 
     public bool HasRungForShift => hasRungForShift;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void AutoEnsureOnStart()
-    {
-        if (_instance == null)
-        {
-            StartBellInteractable found = UnityEngine.Object.FindAnyObjectByType<StartBellInteractable>(FindObjectsInactive.Include);
-            if (found == null)
-            {
-                GameObject bellGo = GameObject.Find("StartBell");
-                if (bellGo == null)
-                {
-                    GameObject[] allGos = Resources.FindObjectsOfTypeAll<GameObject>();
-                    for (int i = 0; i < allGos.Length; i++)
-                    {
-                        if (allGos[i] != null && allGos[i].name == "StartBell" && allGos[i].scene.isLoaded)
-                        {
-                            bellGo = allGos[i];
-                            break;
-                        }
-                    }
-                }
-
-                if (bellGo != null)
-                {
-                    bellGo.AddComponent<StartBellInteractable>();
-                }
-            }
-        }
-    }
 
     private void Awake()
     {
@@ -157,29 +133,26 @@ public class StartBellInteractable : MonoBehaviour
 
     private void EnsureSprites()
     {
-        if (normalBellSprite != null && pressedBellSprite != null) return;
-
-        Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
-        for (int i = 0; i < allSprites.Length; i++)
+        if (spriteRenderer == null)
         {
-            if (allSprites[i] == null) continue;
-            if (normalBellSprite == null && allSprites[i].name == "PROP_11")
+            spriteRenderer = GetComponent<SpriteRenderer>();
+        }
+
+        if (spriteRenderer != null)
+        {
+            if (normalBellSprite != null && spriteRenderer.sprite == null)
             {
-                normalBellSprite = allSprites[i];
+                spriteRenderer.sprite = normalBellSprite;
             }
-            if (pressedBellSprite == null && allSprites[i].name == "PROP_12")
+            else if (normalBellSprite == null && spriteRenderer.sprite != null)
             {
-                pressedBellSprite = allSprites[i];
+                normalBellSprite = spriteRenderer.sprite;
             }
         }
 
-        if (normalBellSprite != null && spriteRenderer.sprite == null)
+        if (Application.isPlaying && (normalBellSprite == null || pressedBellSprite == null))
         {
-            spriteRenderer.sprite = normalBellSprite;
-        }
-        else if (normalBellSprite == null && spriteRenderer.sprite != null)
-        {
-            normalBellSprite = spriteRenderer.sprite;
+            Debug.LogWarning($"[StartBellInteractable] 'normalBellSprite' or 'pressedBellSprite' is not assigned on '{name}'.", this);
         }
     }
 
@@ -195,16 +168,7 @@ public class StartBellInteractable : MonoBehaviour
 
         if (bellSoundClip == null)
         {
-            AudioClip[] allClips = Resources.FindObjectsOfTypeAll<AudioClip>();
-            for (int i = 0; i < allClips.Length; i++)
-            {
-                if (allClips[i] != null && (allClips[i].name.Equals("bell", StringComparison.OrdinalIgnoreCase) ||
-                                            allClips[i].name.Equals("DoorBell", StringComparison.OrdinalIgnoreCase)))
-                {
-                    bellSoundClip = allClips[i];
-                    break;
-                }
-            }
+            Debug.LogWarning($"[StartBellInteractable] 'bellSoundClip' is not assigned on '{name}'.", this);
         }
     }
 
@@ -406,17 +370,7 @@ public class StartBellInteractable : MonoBehaviour
 
         if (floatingTextRoot == null)
         {
-            GameObject prefab = null;
-#if UNITY_EDITOR
-            prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/FloatingText.prefab");
-#endif
-            if (prefab != null)
-            {
-                floatingTextRoot = Instantiate(prefab, transform);
-                floatingTextRoot.name = "FloatingText";
-                floatingTextRoot.transform.localPosition = new Vector3(0f, 0.85f, 0f);
-            }
-            else
+            Debug.LogWarning($"[StartBellInteractable] 'floatingTextRoot' is not assigned on '{name}'. Creating minimal fallback prompt.", this);
             {
                 floatingTextRoot = new GameObject("FloatingText");
                 floatingTextRoot.transform.SetParent(transform, false);
@@ -556,7 +510,9 @@ public class StartBellInteractable : MonoBehaviour
         }
 
         // 3. Player Press [E]
-        if (!isLockedByTutorial && !DialogueSequen.IsDialogueOpen && !hasRungForShift && isNearby && Input.GetKeyDown(KeyCode.E))
+        bool interactPressed = (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
+        if (!isLockedByTutorial && !DialogueSequen.IsDialogueOpen && !hasRungForShift && isNearby && interactPressed)
         {
             RingBell(fromGun: false);
         }
@@ -587,7 +543,9 @@ public class StartBellInteractable : MonoBehaviour
                 }
                 else
                 {
-                    SaloonHUD.ShowNotification("Buy Frontier Revolver & Quick Toss from the Merchant first!", new Color(1f, 0.82f, 0.35f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.Get("bell.locked.day2_gear", "Buy Frontier Revolver & Quick Toss from the Merchant first!"),
+                        new Color(1f, 0.82f, 0.35f));
                 }
             }
             return;
@@ -688,7 +646,15 @@ public class StartBellInteractable : MonoBehaviour
         lr.positionCount = 32;
         lr.startWidth = 0.045f;
         lr.endWidth = 0.045f;
-        lr.material = new Material(Shader.Find("Sprites/Default"));
+        if (sonicRippleMaterial != null)
+        {
+            lr.sharedMaterial = sonicRippleMaterial;
+        }
+        else if (!missingRippleMatWarned)
+        {
+            missingRippleMatWarned = true;
+            Debug.LogWarning($"[StartBellInteractable] 'sonicRippleMaterial' is not assigned on '{name}' (assign Assets/Materials/M_BellSonicRipple.mat).", this);
+        }
 
         Color gold = promptGoldColor;
         lr.startColor = gold;

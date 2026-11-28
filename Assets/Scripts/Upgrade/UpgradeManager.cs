@@ -38,6 +38,12 @@ public class UpgradeManager : MonoBehaviour
     [SerializeField] private AudioClip trainPassingRumbleSfx;
     [SerializeField] private AudioSource audioSource;
 
+    [Header("Periodic Hazard Timers")]
+    [SerializeField] private Vector2 leakyKegIntervalRange = new Vector2(2.0f, 2.8f);
+    [SerializeField, Range(0f, 1f)] private float leakyKegDoubleSpawnChance = 0.60f;
+    [SerializeField] private Vector2 trainTremorIntervalRange = new Vector2(14.0f, 18.0f);
+    [SerializeField] private Vector2 buckshotRaidIntervalRange = new Vector2(20.0f, 24.0f);
+
     private readonly HashSet<UpgradeCardType> ownedUpgrades = new HashSet<UpgradeCardType>();
     private UpgradeCardData activeContract = null;
     private UpgradeCardType? lastContractType = null;
@@ -85,14 +91,14 @@ public class UpgradeManager : MonoBehaviour
         (HasUpgrade(UpgradeCardType.CursedGoblets) ? 1.30f :
         (HasUpgrade(UpgradeCardType.PartyNight) ? 1.25f : 1.0f)))) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.TrayWobbleMultiplier : 1.0f);
     public int BonusTraySlots => 0;
-    public float MoveSpeedMultiplier => (HasUpgrade(UpgradeCardType.StickyBoots) ? 0.75f : 1.0f) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.BootSpeedMultiplier : 1.0f);
-    public float JumpForceMultiplier => HasUpgrade(UpgradeCardType.StickyBoots) ? 0.82f : 1.0f;
-    public float GunKnockbackMultiplier => HasUpgrade(UpgradeCardType.HighProofRecoil) ? 3.2f : 1.0f;
+    public float MoveSpeedMultiplier => ((activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.moveSpeedMultiplier : (HasUpgrade(UpgradeCardType.StickyBoots) ? 0.75f : 1.0f)) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.BootSpeedMultiplier : 1.0f);
+    public float JumpForceMultiplier => (activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.jumpForceMultiplier : (HasUpgrade(UpgradeCardType.StickyBoots) ? 0.82f : 1.0f);
+    public float GunKnockbackMultiplier => (activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.gunKnockbackMultiplier : (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 3.2f : 1.0f);
 
-    public int ExtraPyramidBonus => HasUpgrade(UpgradeCardType.PartyNight) ? 20 : 0;
-    public int ExtraOddCupBonus => HasUpgrade(UpgradeCardType.CursedGoblets) ? 10 : 0;
-    public int ExtraSmokerBounty => HasUpgrade(UpgradeCardType.SmokySaloon) ? 20 : 0;
-    public int ExtraThiefBounty => HasUpgrade(UpgradeCardType.DineAndDashSpree) ? 25 : 0;
+    public int ExtraPyramidBonus => (activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.extraPyramidBonus : (HasUpgrade(UpgradeCardType.PartyNight) ? 20 : 0);
+    public int ExtraOddCupBonus => (activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.extraOddCupBonus : (HasUpgrade(UpgradeCardType.CursedGoblets) ? 10 : 0);
+    public int ExtraSmokerBounty => (activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.extraSmokerBounty : (HasUpgrade(UpgradeCardType.SmokySaloon) ? 20 : 0);
+    public int ExtraThiefBounty => (activeContract != null && activeContract.hasExtendedModifiers) ? activeContract.extraThiefBounty : (HasUpgrade(UpgradeCardType.DineAndDashSpree) ? 25 : 0);
 
     public float TipMultiplier => (activeContract != null ? activeContract.tipMultiplier : (
         HasUpgrade(UpgradeCardType.HotheadRiot) || HasUpgrade(UpgradeCardType.TrainTremors) ? 1.45f :
@@ -131,13 +137,6 @@ public class UpgradeManager : MonoBehaviour
             }
         }
 
-#if UNITY_EDITOR
-        if (trainWarningWhistleSfx == null)
-            trainWarningWhistleSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/sfx new/train whistle.mp3");
-        if (trainPassingRumbleSfx == null)
-            trainPassingRumbleSfx = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/sfx new/train.mp3");
-#endif
-
         DayManager.OnDayStarted += HandleDayStarted;
     }
 
@@ -145,19 +144,6 @@ public class UpgradeManager : MonoBehaviour
     {
         if (cardPool == null) cardPool = new List<UpgradeCardData>();
         cardPool.RemoveAll(c => c == null);
-
-#if UNITY_EDITOR
-        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:UpgradeCardData");
-        foreach (var guid in guids)
-        {
-            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
-            var assetCard = UnityEditor.AssetDatabase.LoadAssetAtPath<UpgradeCardData>(path);
-            if (assetCard != null && !cardPool.Exists(c => c != null && c.cardType == assetCard.cardType))
-            {
-                cardPool.Add(assetCard);
-            }
-        }
-#endif
 
         var loadedRes = Resources.LoadAll<UpgradeCardData>("Cards");
         if (loadedRes != null)
@@ -171,24 +157,18 @@ public class UpgradeManager : MonoBehaviour
             }
         }
 
-        // Sync preset numbers/texts on existing cards while keeping their custom iconSprite
-        foreach (var existing in cardPool)
+        // Preserve serialized ScriptableObject values edited in the Inspector.
+        // Only fall back to the runtime master pool if no cards are assigned at all.
+        if (cardPool.Count == 0)
         {
-            if (existing != null)
+            Debug.LogWarning("[UpgradeManager] 'cardPool' is empty in Inspector; using runtime fallback master pool.", this);
+            List<UpgradeCardData> masterPool = UpgradeCardData.GetMasterCardPool();
+            foreach (var masterCard in masterPool)
             {
-                Sprite savedIcon = existing.iconSprite;
-                existing.ApplyPresetValues();
-                existing.iconSprite = savedIcon;
-            }
-        }
-
-        // Merge any missing cards from the 14-card master pool
-        List<UpgradeCardData> masterPool = UpgradeCardData.GetMasterCardPool();
-        foreach (var masterCard in masterPool)
-        {
-            if (masterCard != null && !cardPool.Exists(c => c != null && c.cardType == masterCard.cardType))
-            {
-                cardPool.Add(masterCard);
+                if (masterCard != null && !cardPool.Exists(c => c != null && c.cardType == masterCard.cardType))
+                {
+                    cardPool.Add(masterCard);
+                }
             }
         }
     }
@@ -225,9 +205,9 @@ public class UpgradeManager : MonoBehaviour
             leakyKegTimer -= Time.deltaTime;
             if (leakyKegTimer <= 0f)
             {
-                leakyKegTimer = UnityEngine.Random.Range(2.0f, 2.8f);
+                leakyKegTimer = UnityEngine.Random.Range(leakyKegIntervalRange.x, leakyKegIntervalRange.y);
                 SpawnLeakyKegPuddle();
-                if (UnityEngine.Random.value < 0.60f)
+                if (UnityEngine.Random.value < leakyKegDoubleSpawnChance)
                 {
                     SpawnLeakyKegPuddle();
                 }
@@ -240,7 +220,7 @@ public class UpgradeManager : MonoBehaviour
             trainTremorTimer -= Time.deltaTime;
             if (trainTremorTimer <= 0f && trainRoutine == null)
             {
-                trainTremorTimer = UnityEngine.Random.Range(14.0f, 18.0f);
+                trainTremorTimer = UnityEngine.Random.Range(trainTremorIntervalRange.x, trainTremorIntervalRange.y);
                 trainRoutine = StartCoroutine(TrainPassingRoutine());
             }
         }
@@ -251,7 +231,7 @@ public class UpgradeManager : MonoBehaviour
             buckshotRaidTimer -= Time.deltaTime;
             if (buckshotRaidTimer <= 0f)
             {
-                buckshotRaidTimer = UnityEngine.Random.Range(20.0f, 24.0f);
+                buckshotRaidTimer = UnityEngine.Random.Range(buckshotRaidIntervalRange.x, buckshotRaidIntervalRange.y);
                 TriggerBuckshotThiefRaid();
             }
         }

@@ -18,6 +18,10 @@ MonoBehaviour:
   baseDescription: Rubber-tread boots reduce the chance of slipping on puddles.
   maxLevel: 3
   levelCosts: 4b0000008c000000e6000000
+  levelEffectValues:
+  - 0.1
+  - 0.25
+  - 0.5
   levelDescriptions:
   - Rubber-tread soles give 10% Slip Resistance on spilled puddles.
   - Deep-grip treads boost to 25% Slip Resistance (+15%) on puddles.

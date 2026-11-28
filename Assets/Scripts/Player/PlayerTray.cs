@@ -19,6 +19,10 @@ public class PlayerTray : MonoBehaviour
     [SerializeField] private Sprite tray2SlotSprite;
     [Tooltip("Sprite for 3-slot tray (Cups_0: 20x2)")]
     [SerializeField] private Sprite tray3SlotSprite;
+    [Tooltip("Half-width before cups fall off the edge, indexed by capacity [1-slot, 2-slot, 3-slot]")]
+    [SerializeField] private float[] trayHalfWidthBySlots = new float[] { 0.17f, 0.27f, 0.37f };
+    [Tooltip("BoxCollider2D width on the tray, indexed by capacity [1-slot, 2-slot, 3-slot]")]
+    [SerializeField] private float[] trayColliderWidthBySlots = new float[] { 0.625f, 0.9375f, 1.25f };
 
     [Header("Tray Hierarchy & Auto-Hide")]
     [Tooltip("Transform of the Tray GameObject on the head")]
@@ -415,50 +419,24 @@ public class PlayerTray : MonoBehaviour
         }
     }
 
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        ResolveTraySprites();
-    }
-#endif
-
     private void ResolveTraySprites()
     {
-        if (tray1SlotSprite != null && tray2SlotSprite != null && tray3SlotSprite != null) return;
-
-#if UNITY_EDITOR
-        var cupAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/Cups.aseprite");
-        if (cupAssets != null)
-        {
-            foreach (var a in cupAssets)
-            {
-                if (a is Sprite s)
-                {
-                    if (tray1SlotSprite == null && s.name == "Cups_73") tray1SlotSprite = s;
-                    if (tray2SlotSprite == null && s.name == "Cups_72") tray2SlotSprite = s;
-                    if (tray3SlotSprite == null && s.name == "Cups_0") tray3SlotSprite = s;
-                }
-            }
-        }
-#endif
-
-        if (tray1SlotSprite == null || tray2SlotSprite == null || tray3SlotSprite == null)
-        {
-            Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
-            for (int i = 0; i < allSprites.Length; i++)
-            {
-                Sprite s = allSprites[i];
-                if (s == null) continue;
-                if (tray1SlotSprite == null && s.name == "Cups_73") tray1SlotSprite = s;
-                if (tray2SlotSprite == null && s.name == "Cups_72") tray2SlotSprite = s;
-                if (tray3SlotSprite == null && s.name == "Cups_0") tray3SlotSprite = s;
-            }
-        }
-
         if (tray3SlotSprite == null && trayRenderer != null && trayRenderer.sprite != null)
         {
             tray3SlotSprite = trayRenderer.sprite;
         }
+
+        if (Application.isPlaying && (tray1SlotSprite == null || tray2SlotSprite == null || tray3SlotSprite == null))
+        {
+            Debug.LogWarning($"[PlayerTray] One or more tray capacity sprites (tray1SlotSprite/tray2SlotSprite/tray3SlotSprite) are not assigned on '{name}'.", this);
+        }
+    }
+
+    private static float GetTraySizingValue(float[] array, int slots, float fallback)
+    {
+        if (array == null || array.Length == 0) return fallback;
+        int idx = Mathf.Clamp(slots - 1, 0, array.Length - 1);
+        return array[idx] > 0f ? array[idx] : fallback;
     }
 
     public void SetTrayCapacity(int slots)
@@ -479,24 +457,26 @@ public class PlayerTray : MonoBehaviour
         }
 
         // บีบระยะขอบตกให้กระชับขึ้นเล็กน้อย เพื่อให้แก้วไถลตกขอบได้ง่ายและเร้าใจขึ้น
-        trayHalfWidth = maxSlots switch
+        float fallbackHalfWidth = maxSlots switch
         {
             1 => 0.17f,
             2 => 0.27f,
             _ => 0.37f
         };
+        trayHalfWidth = GetTraySizingValue(trayHalfWidthBySlots, maxSlots, fallbackHalfWidth);
 
         if (trayTransform != null)
         {
             BoxCollider2D col = trayTransform.GetComponent<BoxCollider2D>();
             if (col != null)
             {
-                float colWidth = maxSlots switch
+                float fallbackColWidth = maxSlots switch
                 {
                     1 => 0.625f,
                     2 => 0.9375f,
                     _ => 1.25f
                 };
+                float colWidth = GetTraySizingValue(trayColliderWidthBySlots, maxSlots, fallbackColWidth);
                 col.size = new Vector2(colWidth, col.size.y);
             }
         }
@@ -578,23 +558,6 @@ public class PlayerTray : MonoBehaviour
         {
             spillSoundCooldownTimer -= Time.deltaTime;
         }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        if (Input.GetKeyDown(KeyCode.Alpha1))
-        {
-            SetTrayCapacity(1);
-            SaloonHUD.ShowNotification("[DEBUG] Tray Capacity: 1 Slot (Cups_73)", new Color(0.4f, 1f, 0.5f));
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha2))
-        {
-            SetTrayCapacity(2);
-            SaloonHUD.ShowNotification("[DEBUG] Tray Capacity: 2 Slots (Cups_72)", new Color(0.4f, 1f, 0.5f));
-        }
-        else if (Input.GetKeyDown(KeyCode.Alpha3))
-        {
-            SetTrayCapacity(3);
-            SaloonHUD.ShowNotification("[DEBUG] Tray Capacity: 3 Slots (Cups_0)", new Color(0.4f, 1f, 0.5f));
-        }
-#endif
         SimulateTrayAndCupsPhysics(Time.deltaTime);
     }
 

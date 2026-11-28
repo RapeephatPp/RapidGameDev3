@@ -429,6 +429,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CustomerVisuals
   animator: {fileID: 4939614151562211740}
   spriteRenderer: {fileID: 7404485161783782576}
+  npcJuiceMaterial: {fileID: 2100000, guid: 01189f535d974bdb9526a29665ad87d6, type: 2}
   useAnimator: 1
   animationFps: 4
   idleFrames:

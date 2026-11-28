@@ -19,6 +19,10 @@ MonoBehaviour:
     patrons patient.
   maxLevel: 3
   levelCosts: 410000008c000000f0000000
+  levelEffectValues:
+  - 1.15
+  - 1.3
+  - 1.5
   levelDescriptions:
   - Places 1st Floor Left Jukebox (+15% Customer Patience).
   - Places 1st Floor Right Jukebox (+30% Customer Patience).

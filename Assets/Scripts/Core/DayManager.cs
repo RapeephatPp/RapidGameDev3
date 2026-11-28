@@ -71,6 +71,35 @@ public class DayManager : MonoBehaviour
         new DayProfile(175, 80f, 3.0f, 6.0f, 6, 0.45f)  // Day 3: Rent $175 (~11-13 drinks)
     };
 
+    [Header("Cycle & Quota Configuration")]
+    [Tooltip("Number of days per rent cycle (default 3)")]
+    [Min(1)]
+    [SerializeField] private int daysPerCycle = 3;
+    [Tooltip("Rent quota per cycle [Cycle 1, Cycle 2, Cycle 3, ...]")]
+    [SerializeField] private int[] cycleQuotas = new int[] { 250, 550, 950 };
+    [Tooltip("Quota added for each cycle beyond the cycleQuotas array")]
+    [SerializeField] private int extraCycleQuotaStep = 450;
+
+    [Header("Day 4+ Procedural Scaling")]
+    [SerializeField] private int proceduralQuotaBase = 175;
+    [SerializeField] private int proceduralQuotaStepPerDay = 65;
+    [SerializeField] private float proceduralDurationBase = 80f;
+    [SerializeField] private float proceduralDurationStepPerDay = 5f;
+    [SerializeField] private float proceduralMaxDuration = 110f;
+    [SerializeField] private float proceduralMinIntervalBase = 3.0f;
+    [SerializeField] private float proceduralMinIntervalStep = 0.2f;
+    [SerializeField] private float proceduralMinIntervalFloor = 2.0f;
+    [SerializeField] private float proceduralMaxIntervalBase = 6.0f;
+    [SerializeField] private float proceduralMaxIntervalStep = 0.3f;
+    [SerializeField] private float proceduralMaxIntervalFloor = 4.5f;
+    [SerializeField] private int proceduralMaxConcurrentBase = 6;
+    [SerializeField] private int proceduralMaxConcurrentCap = 8;
+    [SerializeField] private float proceduralCowboyRatioBase = 0.45f;
+    [SerializeField] private float proceduralCowboyRatioStep = 0.05f;
+    [SerializeField] private float proceduralCowboyRatioCap = 0.60f;
+    [Range(0f, 1f)]
+    [SerializeField] private float day2PlusGroupChance = 0.08f;
+
     [Header("Shift Timings")]
     [Tooltip("Preparation time at start of day before doors open (seconds)")]
     [SerializeField] private float preparationDuration = 2.0f;
@@ -110,18 +139,25 @@ public class DayManager : MonoBehaviour
     public static event Action<DaySummaryData> OnDayCompleted;
     public static event Action<int> OnDayStarted;                // dayNumber
 
-    // Getters & 3-Day Cycle Properties
+    // Getters & Cycle Properties
+    public int DaysPerCycle => Mathf.Max(1, daysPerCycle);
     public int CurrentDay => currentDay;
-    public int CurrentCycle => ((currentDay - 1) / 3) + 1;
-    public int CycleDayIndex => ((currentDay - 1) % 3) + 1;
-    public bool IsCycleDeadlineDay => CycleDayIndex == 3;
+    public int CurrentCycle => ((currentDay - 1) / DaysPerCycle) + 1;
+    public int CycleDayIndex => ((currentDay - 1) % DaysPerCycle) + 1;
+    public bool IsCycleDeadlineDay => CycleDayIndex == DaysPerCycle;
 
     public int GetCycleQuota(int cycle)
     {
-        if (cycle <= 1) return 250;
-        if (cycle == 2) return 550;
-        if (cycle == 3) return 950;
-        return 950 + (cycle - 3) * 450;
+        if (cycleQuotas == null || cycleQuotas.Length == 0)
+        {
+            if (cycle <= 1) return 250;
+            if (cycle == 2) return 550;
+            if (cycle == 3) return 950;
+            return 950 + (cycle - 3) * extraCycleQuotaStep;
+        }
+        if (cycle <= 1) return cycleQuotas[0];
+        if (cycle <= cycleQuotas.Length) return cycleQuotas[cycle - 1];
+        return cycleQuotas[cycleQuotas.Length - 1] + (cycle - cycleQuotas.Length) * extraCycleQuotaStep;
     }
 
     public int CurrentCycleQuota => GetCycleQuota(CurrentCycle);
@@ -197,13 +233,14 @@ public class DayManager : MonoBehaviour
         }
 
         // Procedural scaling for Day 4+
-        int extraDays = Mathf.Max(0, day - 3);
-        int quota = 175 + (extraDays * 65);
-        float duration = Mathf.Min(110f, 80f + (extraDays * 5f));
-        float minInterval = Mathf.Max(2.0f, 3.0f - (extraDays * 0.2f));
-        float maxInterval = Mathf.Max(4.5f, 6.0f - (extraDays * 0.3f));
-        int maxConcurrent = Mathf.Min(8, 6 + (extraDays / 2));
-        float cowboyRatio = Mathf.Min(0.60f, 0.45f + (extraDays * 0.05f));
+        int baseDayCount = (predefinedDays != null && predefinedDays.Length > 0) ? predefinedDays.Length : 3;
+        int extraDays = Mathf.Max(0, day - baseDayCount);
+        int quota = proceduralQuotaBase + (extraDays * proceduralQuotaStepPerDay);
+        float duration = Mathf.Min(proceduralMaxDuration, proceduralDurationBase + (extraDays * proceduralDurationStepPerDay));
+        float minInterval = Mathf.Max(proceduralMinIntervalFloor, proceduralMinIntervalBase - (extraDays * proceduralMinIntervalStep));
+        float maxInterval = Mathf.Max(proceduralMaxIntervalFloor, proceduralMaxIntervalBase - (extraDays * proceduralMaxIntervalStep));
+        int maxConcurrent = Mathf.Min(proceduralMaxConcurrentCap, proceduralMaxConcurrentBase + (extraDays / 2));
+        float cowboyRatio = Mathf.Min(proceduralCowboyRatioCap, proceduralCowboyRatioBase + (extraDays * proceduralCowboyRatioStep));
 
         return new DayProfile(quota, duration, minInterval, maxInterval, maxConcurrent, cowboyRatio);
     }
@@ -241,7 +278,7 @@ public class DayManager : MonoBehaviour
         if (CustomerSpawner.Instance != null)
         {
             CustomerSpawner.Instance.ClearAllCustomers();
-            float dayGroupChance = (currentDay == 1) ? 0f : 0.08f;
+            float dayGroupChance = (currentDay == 1) ? 0f : day2PlusGroupChance;
             CustomerSpawner.Instance.ConfigureForDay(
                 profile.minSpawnInterval,
                 profile.maxSpawnInterval,
@@ -391,7 +428,9 @@ public class DayManager : MonoBehaviour
         yield return new WaitForSeconds(delay);
         if (currentPhase == DayPhase.ActiveShift)
         {
-            PlayerGuideDialogue.Trigger("CameraZoomPeek", "Scroll mouse wheel to survey the saloon.");
+            PlayerGuideDialogue.Trigger(
+                "CameraZoomPeek",
+                LocalizationManager.Get("guide.camera_zoom", "Scroll mouse wheel to survey the saloon."));
         }
     }
 
@@ -542,8 +581,10 @@ public class DayManager : MonoBehaviour
         DeductSheriffFine(fine);
 
         ServeJuiceManager.Instance?.SpawnFloatingText(worldPos + Vector3.up * 0.65f, $"-${fine}", new Color(0.98f, 0.25f, 0.22f), 1.15f);
-        string label = string.IsNullOrEmpty(drinkName) ? "WASTED DRINK" : $"WASTED {drinkName.ToUpper()}";
-        SaloonHUD.ShowNotification($"💸 {label}! BARTENDER TOSSED IT (-${fine})", new Color(1f, 0.35f, 0.28f));
+        string notifText = string.IsNullOrEmpty(drinkName)
+            ? LocalizationManager.FormatWithFallback("notif.wasted_drink", "💸 WASTED DRINK! BARTENDER TOSSED IT (-${0})", fine)
+            : LocalizationManager.FormatWithFallback("notif.wasted_named_drink", "💸 WASTED {0}! BARTENDER TOSSED IT (-${1})", drinkName.ToUpper(), fine);
+        SaloonHUD.ShowNotification(notifText, new Color(1f, 0.35f, 0.28f));
         return fine;
     }
 
@@ -591,7 +632,9 @@ public class DayManager : MonoBehaviour
         OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, -cost);
 
         ServeJuiceManager.Instance?.SpawnFloatingText(worldPos + Vector3.up * 0.45f, $"-${cost}", new Color(0.95f, 0.28f, 0.22f), 1.0f);
-        SaloonHUD.ShowNotification($"💥 BROKEN GLASS! (-${cost})", new Color(1f, 0.35f, 0.35f));
+        SaloonHUD.ShowNotification(
+            LocalizationManager.FormatWithFallback("notif.broken_glass", "💥 BROKEN GLASS! (-${0})", cost),
+            new Color(1f, 0.35f, 0.35f));
     }
 
     public bool SpendFromBank(int amount)

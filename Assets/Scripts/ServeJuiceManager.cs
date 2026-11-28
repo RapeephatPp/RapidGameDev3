@@ -62,6 +62,12 @@ public class ServeJuiceManager : MonoBehaviour
     [Tooltip("TMP Material Preset for floating serve/score popups (e.g. TA GBA monothai_Mini SDF - Outline)")]
     [SerializeField] private Material floatingScoreMaterial;
 
+    [Header("Material References")]
+    [Tooltip("Material asset for spilled liquid puddles (Assets/Materials/M_PuddleRipple.mat)")]
+    [SerializeField] private Material puddleRippleMaterial;
+    [Tooltip("Material asset for cup liquid slosh shader (Assets/Materials/M_LiquidSlosh.mat)")]
+    [SerializeField] private Material cupLiquidMaterial;
+
     public TMP_FontAsset FloatingScoreFontAsset => floatingScoreFontAsset;
     public Material FloatingScoreMaterial => floatingScoreMaterial;
 
@@ -95,6 +101,10 @@ public class ServeJuiceManager : MonoBehaviour
             return;
         }
         instance = this;
+        if (cupLiquidMaterial != null)
+        {
+            Cup.RegisterLiquidMaterial(cupLiquidMaterial);
+        }
         InitProceduralAssets();
     }
 
@@ -105,6 +115,7 @@ public class ServeJuiceManager : MonoBehaviour
 
     public void EnsureExternalSpritesLoaded()
     {
+        if (Application.isPlaying) return;
 #if UNITY_EDITOR
         if (bulletSparkSprite == null)
         {
@@ -993,7 +1004,7 @@ public class ServeJuiceManager : MonoBehaviour
 
         // Attach LiquidFloorPuddle component
         LiquidFloorPuddle puddleComp = stainGo.AddComponent<LiquidFloorPuddle>();
-        puddleComp.Initialize(isSlipperyHazard, puddleCol, 5.0f);
+        puddleComp.Initialize(isSlipperyHazard, puddleCol, 5.0f, puddleRippleMaterial);
     }
 
     private IEnumerator AnimatePuddlePopRoutine(GameObject go, SpriteRenderer sr, Color baseColor, float totalDuration)

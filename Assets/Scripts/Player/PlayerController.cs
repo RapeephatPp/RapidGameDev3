@@ -68,11 +68,7 @@ public class PlayerController : MonoBehaviour
     {
         if (tray == null || !tray.HasDrinks) return;
 
-        bool throwPressed = Input.GetKeyDown(KeyCode.Q);
-        if (Keyboard.current != null)
-        {
-            throwPressed |= Keyboard.current.qKey.wasPressedThisFrame;
-        }
+        bool throwPressed = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
         if (Gamepad.current != null)
         {
             throwPressed |= Gamepad.current.buttonNorth.wasPressedThisFrame;

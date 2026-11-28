@@ -65,6 +65,7 @@ public class SaloonHUD : MonoBehaviour
 
     private LocalizationManager.CachedTMPFontState phaseFontState;
     private LocalizationManager.CachedTMPFontState toastFontState;
+    private LocalizationManager.CachedTMPFontState dayFontState;
 
     private void Awake()
     {
@@ -130,13 +131,18 @@ public class SaloonHUD : MonoBehaviour
         {
             toastFontState = LocalizationManager.CachedTMPFontState.Capture(toastText);
         }
+        if (!dayFontState.captured && dayText != null)
+        {
+            dayFontState = LocalizationManager.CachedTMPFontState.Capture(dayText);
+        }
     }
 
-    private void HandleLanguageChanged(GameLanguage _)
+    private void HandleLanguageChanged(GameLanguage language)
     {
         CaptureLocalizedFonts();
         if (DayManager.Instance != null)
         {
+            HandleDayStarted(DayManager.Instance.CurrentDay);
             HandlePhaseChanged(DayManager.Instance.CurrentPhase);
         }
         if (toastText != null && toastText.gameObject.activeInHierarchy)
@@ -263,12 +269,15 @@ public class SaloonHUD : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
-        int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : ((Mathf.Max(1, day) - 1) / 3) + 1;
-        int cycleDay = DayManager.Instance != null ? DayManager.Instance.CycleDayIndex : ((Mathf.Max(1, day) - 1) % 3) + 1;
+        int daysPerCycle = DayManager.Instance != null ? DayManager.Instance.DaysPerCycle : 3;
+        int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : ((Mathf.Max(1, day) - 1) / daysPerCycle) + 1;
+        int cycleDay = DayManager.Instance != null ? DayManager.Instance.CycleDayIndex : ((Mathf.Max(1, day) - 1) % daysPerCycle) + 1;
 
         if (dayText != null)
         {
-            dayText.text = $"Day {day}";
+            CaptureLocalizedFonts();
+            dayText.text = LocalizationManager.FormatWithFallback("hud.day", "Day {0}", day);
+            LocalizationManager.ApplyFontStyle(dayText, in dayFontState);
         }
 
         if (cycleNumText != null)
@@ -278,7 +287,7 @@ public class SaloonHUD : MonoBehaviour
 
         if (cycleProgressText != null)
         {
-            cycleProgressText.text = $"{cycleDay}/3";
+            cycleProgressText.text = $"{cycleDay}/{daysPerCycle}";
         }
 
         lastTickSecond = -1;
@@ -316,8 +325,10 @@ public class SaloonHUD : MonoBehaviour
                 }
                 break;
             case DayPhase.LastCall:
-                phaseText.text = "LAST CALL!";
+                CaptureLocalizedFonts();
+                phaseText.text = LocalizationManager.Get("hud.last_call", "LAST CALL!");
                 phaseText.color = alertRed;
+                LocalizationManager.ApplyFontStyle(phaseText, in phaseFontState);
                 break;
             case DayPhase.ShiftSummary:
                 phaseText.text = "";

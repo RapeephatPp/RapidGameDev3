@@ -31,6 +31,8 @@ public class MerchantUpgradeData : ScriptableObject
     public int maxLevel = 5;
     [Tooltip("Bank money cost to purchase each level [Lv1, Lv2, ...]")]
     public int[] levelCosts = new int[] { 50, 100, 175, 275, 400 };
+    [Tooltip("Numeric effect multiplier/value per level [Lv1, Lv2, ...] (used by speed, wobble, patience, tip, slip resist, bartender speed)")]
+    public float[] levelEffectValues;
     [TextArea(1, 3)]
     [Tooltip("Specific effect description for each level [Lv1, Lv2, ...]")]
     public string[] levelDescriptions;
@@ -49,6 +51,13 @@ public class MerchantUpgradeData : ScriptableObject
         if (levelCosts == null || levelCosts.Length == 0) return 50 * Mathf.Max(1, targetLevel);
         int index = Mathf.Clamp(targetLevel - 1, 0, levelCosts.Length - 1);
         return levelCosts[index];
+    }
+
+    public float GetEffectValueForLevel(int level, float defaultValue)
+    {
+        if (level <= 0 || levelEffectValues == null || levelEffectValues.Length == 0) return defaultValue;
+        int index = Mathf.Clamp(level - 1, 0, levelEffectValues.Length - 1);
+        return levelEffectValues[index];
     }
 
     /// <summary>

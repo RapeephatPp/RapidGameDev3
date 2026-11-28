@@ -94,6 +94,11 @@ public class CustomerCigaretteProp : MonoBehaviour
     public void EnsureSpritesLoaded()
     {
         if (leftSprite != null && frontSprite != null && rightSprite != null) return;
+        if (Application.isPlaying)
+        {
+            Debug.LogWarning($"[CustomerCigaretteProp] Cigarette prop sprites are incomplete on '{name}'. Populate them on the NPC prefab in Edit Mode.", this);
+            return;
+        }
 
 #if UNITY_EDITOR
         string propPath = "Assets/Sprites/NpcProp01.aseprite";

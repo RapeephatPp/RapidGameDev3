@@ -23,6 +23,21 @@ public class MerchantShopManager : MonoBehaviour
     public const string UpgradeIdNonSlipBoots = "non_slip_boots";
     public const string UpgradeIdTroublemakerDetector = "troublemaker_detector";
     public const string UpgradeIdBartenderSpeed = "bartender_speed";
+    public const string UpgradeIdTableExpansion = "table_expansion";
+    public const string UpgradeIdSecondFloor = "second_floor";
+    public const string UpgradeIdStandingSpots = "standing_spots";
+    public const string UpgradeIdUprightPiano = "upright_piano";
+    public const string UpgradeIdSaloonDecor = "saloon_decor";
+    public const string UpgradeIdSteadyHands = "steady_hands";
+    public const string UpgradeIdBiggerTray = "bigger_tray";
+    public const string UpgradeIdCowboyBoots = "cowboy_boots";
+
+    private static readonly float[] DefaultBootSpeedValues = { 1.12f, 1.24f, 1.36f };
+    private static readonly float[] DefaultSteadyHandsValues = { 0.90f, 0.80f, 0.60f };
+    private static readonly float[] DefaultPatienceValues = { 1.15f, 1.30f, 1.50f };
+    private static readonly float[] DefaultDecorTipValues = { 1.10f, 1.20f, 1.35f };
+    private static readonly float[] DefaultSlipResistValues = { 0.10f, 0.25f, 0.50f };
+    private static readonly float[] DefaultBartenderPrepValues = { 0.85f, 0.70f, 0.55f };
 
     [Header("Upgrade Database (ScriptableObjects)")]
     [Tooltip("All available MerchantUpgradeData assets assigned in the Inspector")]
@@ -168,66 +183,35 @@ public class MerchantShopManager : MonoBehaviour
         }
         return fallbackCost;
     }
-    public bool IsSecondFloorUnlocked => GetUpgradeLevel("second_floor") >= 1;
-    public float BootSpeedMultiplier => 1.0f + 0.12f * GetUpgradeLevel("cowboy_boots");
-    public float TrayWobbleMultiplier
+    private float GetUpgradeEffectValue(string upgradeId, float unownedDefault, float[] fallbackPerLevel)
     {
-        get
+        int lvl = GetUpgradeLevel(upgradeId);
+        if (lvl <= 0) return unownedDefault;
+
+        MerchantUpgradeData data = FindDatabaseUpgradeById(upgradeId);
+        if (data != null && data.levelEffectValues != null && data.levelEffectValues.Length > 0)
         {
-            int lvl = GetUpgradeLevel("steady_hands");
-            if (lvl == 1) return 0.90f;
-            if (lvl == 2) return 0.80f;
-            if (lvl >= 3) return 0.60f;
-            return 1.0f;
+            return data.GetEffectValueForLevel(lvl, unownedDefault);
         }
-    }
-    public float CustomerPatienceMultiplier
-    {
-        get
+
+        if (fallbackPerLevel != null && fallbackPerLevel.Length > 0)
         {
-            int lvl = GetUpgradeLevel("upright_piano");
-            if (lvl == 1) return 1.15f;
-            if (lvl == 2) return 1.30f;
-            if (lvl >= 3) return 1.50f;
-            return 1.0f;
+            int index = Mathf.Clamp(lvl - 1, 0, fallbackPerLevel.Length - 1);
+            return fallbackPerLevel[index];
         }
+        return unownedDefault;
     }
-    public float DecorTipMultiplier
-    {
-        get
-        {
-            int lvl = GetUpgradeLevel("saloon_decor");
-            if (lvl == 1) return 1.10f;
-            if (lvl == 2) return 1.20f;
-            if (lvl >= 3) return 1.35f;
-            return 1.0f;
-        }
-    }
-    public int BiggerTraySlotBonus => Mathf.Clamp(GetUpgradeLevel("bigger_tray"), 0, 2);
+
+    public bool IsSecondFloorUnlocked => GetUpgradeLevel(UpgradeIdSecondFloor) >= 1;
+    public float BootSpeedMultiplier => GetUpgradeEffectValue(UpgradeIdCowboyBoots, 1.0f, DefaultBootSpeedValues);
+    public float TrayWobbleMultiplier => GetUpgradeEffectValue(UpgradeIdSteadyHands, 1.0f, DefaultSteadyHandsValues);
+    public float CustomerPatienceMultiplier => GetUpgradeEffectValue(UpgradeIdUprightPiano, 1.0f, DefaultPatienceValues);
+    public float DecorTipMultiplier => GetUpgradeEffectValue(UpgradeIdSaloonDecor, 1.0f, DefaultDecorTipValues);
+    public int BiggerTraySlotBonus => Mathf.Clamp(GetUpgradeLevel(UpgradeIdBiggerTray), 0, 2);
     public bool IsOrderRadarUnlocked => GetUpgradeLevel(UpgradeIdOrderRadar) >= 1;
     public bool IsTroublemakerDetectorUnlocked => GetUpgradeLevel(UpgradeIdTroublemakerDetector) >= 1;
-    public float SlipResistChance
-    {
-        get
-        {
-            int lvl = GetUpgradeLevel(UpgradeIdNonSlipBoots);
-            if (lvl == 1) return 0.10f;
-            if (lvl == 2) return 0.25f;
-            if (lvl >= 3) return 0.50f;
-            return 0f;
-        }
-    }
-    public float BartenderPrepMultiplier
-    {
-        get
-        {
-            int lvl = GetUpgradeLevel(UpgradeIdBartenderSpeed);
-            if (lvl == 1) return 0.85f;
-            if (lvl == 2) return 0.70f;
-            if (lvl >= 3) return 0.55f;
-            return 1.0f;
-        }
-    }
+    public float SlipResistChance => GetUpgradeEffectValue(UpgradeIdNonSlipBoots, 0f, DefaultSlipResistValues);
+    public float BartenderPrepMultiplier => GetUpgradeEffectValue(UpgradeIdBartenderSpeed, 1.0f, DefaultBartenderPrepValues);
 
     public Sprite FallbackItemSprite => (itemSprites != null && itemSprites.Length > 0 && itemSprites[0] != null) ? itemSprites[0] : null;
 
@@ -457,7 +441,7 @@ public class MerchantShopManager : MonoBehaviour
     /// </summary>
     public void ApplyWorldUpgrades()
     {
-        int tableLvl = GetUpgradeLevel("table_expansion");
+        int tableLvl = GetUpgradeLevel(UpgradeIdTableExpansion);
         bool floor2Unlocked = IsSecondFloorUnlocked;
 
         if (tableSet2 != null) tableSet2.SetActive(tableLvl >= 1);
@@ -494,16 +478,16 @@ public class MerchantShopManager : MonoBehaviour
             lockZoneController.ApplyUnlockState(tableLvl, floor2Unlocked);
         }
 
-        int spotLvl = GetUpgradeLevel("standing_spots");
+        int spotLvl = GetUpgradeLevel(UpgradeIdStandingSpots);
         if (standingSpotL != null) standingSpotL.SetActive(spotLvl >= 1);
         if (standingSpotR != null) standingSpotR.SetActive(spotLvl >= 2);
 
-        int decorLvl = GetUpgradeLevel("saloon_decor");
+        int decorLvl = GetUpgradeLevel(UpgradeIdSaloonDecor);
         if (saloonDecorLv1 != null) saloonDecorLv1.SetActive(decorLvl >= 1);
         if (saloonDecorLv2 != null) saloonDecorLv2.SetActive(decorLvl >= 2);
         if (saloonDecorLv3 != null) saloonDecorLv3.SetActive(decorLvl >= 3);
 
-        int jukeboxLvl = GetUpgradeLevel("upright_piano");
+        int jukeboxLvl = GetUpgradeLevel(UpgradeIdUprightPiano);
         if (jukeboxLv1 != null) jukeboxLv1.SetActive(jukeboxLvl >= 1);
         if (jukeboxLv2 != null) jukeboxLv2.SetActive(jukeboxLvl >= 2);
         if (jukeboxLv3 != null) jukeboxLv3.SetActive(jukeboxLvl >= 3);
@@ -524,8 +508,8 @@ public class MerchantShopManager : MonoBehaviour
         if (data == null) return false;
         int lvl = GetUpgradeLevel(data.upgradeId);
         if (lvl >= data.maxLevel) return false;
-        if (data.upgradeId == "table_expansion" && lvl >= 2 && !IsSecondFloorUnlocked) return false;
-        if (data.upgradeId == "second_floor" && GetUpgradeLevel("table_expansion") < 2) return false;
+        if (data.upgradeId == UpgradeIdTableExpansion && lvl >= 2 && !IsSecondFloorUnlocked) return false;
+        if (data.upgradeId == UpgradeIdSecondFloor && GetUpgradeLevel(UpgradeIdTableExpansion) < 2) return false;
         if (data.upgradeId == UpgradeIdOrderRadar)
         {
             int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : 1;
@@ -660,11 +644,11 @@ public class MerchantShopManager : MonoBehaviour
             }
             if (alreadyUsed) continue;
 
-            bool isFloor2Gated = candidate.upgradeId == "table_expansion"
+            bool isFloor2Gated = candidate.upgradeId == UpgradeIdTableExpansion
                 && GetUpgradeLevel(candidate.upgradeId) >= 2
                 && !IsSecondFloorUnlocked;
-            bool isFloor1TablesPending = candidate.upgradeId == "second_floor"
-                && GetUpgradeLevel("table_expansion") < 2;
+            bool isFloor1TablesPending = candidate.upgradeId == UpgradeIdSecondFloor
+                && GetUpgradeLevel(UpgradeIdTableExpansion) < 2;
             int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : 1;
             bool isCycleGated = candidate.upgradeId == UpgradeIdOrderRadar && cycle < 3;
             if (!isFloor2Gated && !isFloor1TablesPending && !isCycleGated)

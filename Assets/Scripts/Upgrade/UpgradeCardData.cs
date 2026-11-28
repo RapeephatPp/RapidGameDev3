@@ -88,6 +88,18 @@ public class UpgradeCardData : ScriptableObject
     [Tooltip("Flat cash bonus added to every successfully served drink (e.g. +$10)")]
     public int extraDrinkFlatBonus = 0;
 
+    [Tooltip("Extra cash bonus per Pyramid Tower served (Party Night)")]
+    public int extraPyramidBonus = 0;
+
+    [Tooltip("Extra cash bonus per Odd Cup served (Cursed Goblets)")]
+    public int extraOddCupBonus = 0;
+
+    [Tooltip("Extra bounty for busting smokers (Smoky Saloon)")]
+    public int extraSmokerBounty = 0;
+
+    [Tooltip("Extra bounty for catching thieves (Dine & Dash Spree)")]
+    public int extraThiefBounty = 0;
+
     [Tooltip("Tip multiplier paid by satisfied customers (e.g. 1.35 for +35% tips, default 1.0)")]
     [Range(0.5f, 3.0f)]
     public float tipMultiplier = 1.0f;
@@ -109,10 +121,25 @@ public class UpgradeCardData : ScriptableObject
     [Range(0.2f, 2.0f)]
     public float bartenderPrepMultiplier = 1.0f;
 
-    [Header("5. Combat & Gun Modifiers")]
+    [Header("5. Movement, Combat & Gun Modifiers")]
+    [Tooltip("Player movement speed multiplier (e.g. 0.75 for Sticky Boots, default 1.0)")]
+    [Range(0.2f, 2.0f)]
+    public float moveSpeedMultiplier = 1.0f;
+
+    [Tooltip("Player jump force multiplier (e.g. 0.82 for Sticky Boots, default 1.0)")]
+    [Range(0.2f, 2.0f)]
+    public float jumpForceMultiplier = 1.0f;
+
+    [Tooltip("Gun knockback multiplier on player (e.g. 3.2 for Buckshot Powder, default 1.0)")]
+    [Range(0.5f, 5.0f)]
+    public float gunKnockbackMultiplier = 1.0f;
+
     [Tooltip("Gun recoil kick penalty multiplier on tray balance (e.g. 2.8 for Buckshot Powder, default 1.0)")]
     [Range(0.5f, 5.0f)]
     public float recoilPenaltyMultiplier = 1.0f;
+
+    [HideInInspector]
+    public bool hasExtendedModifiers = false;
 
     private void OnValidate()
     {
@@ -258,12 +285,20 @@ public class UpgradeCardData : ScriptableObject
         cupWeightTorqueMultiplier = 1.0f;
         wobbleRateMultiplier = 1.0f;
         extraDrinkFlatBonus = 0;
+        extraPyramidBonus = 0;
+        extraOddCupBonus = 0;
+        extraSmokerBounty = 0;
+        extraThiefBounty = 0;
         tipMultiplier = 1.0f;
         outlawBountyMultiplier = 1;
         customerPatienceMultiplier = 1.0f;
         outlawSpawnMultiplier = 1.0f;
         bartenderPrepMultiplier = 1.0f;
+        moveSpeedMultiplier = 1.0f;
+        jumpForceMultiplier = 1.0f;
+        gunKnockbackMultiplier = 1.0f;
         recoilPenaltyMultiplier = 1.0f;
+        hasExtendedModifiers = true;
 
         switch (cardType)
         {
@@ -298,6 +333,7 @@ public class UpgradeCardData : ScriptableObject
                 title = "BUCKSHOT POWDER";
                 price = 30;
                 recoilPenaltyMultiplier = 2.8f;
+                gunKnockbackMultiplier = 3.2f;
                 outlawSpawnMultiplier = 1.6f;
                 tipMultiplier = 1.35f;
                 break;
@@ -317,6 +353,7 @@ public class UpgradeCardData : ScriptableObject
                 title = "PARTY NIGHT";
                 price = 45;
                 wobbleRateMultiplier = 1.25f;
+                extraPyramidBonus = 20;
                 break;
             case UpgradeCardType.HotheadRiot:
                 title = "HOTHEAD RIOT";
@@ -328,15 +365,19 @@ public class UpgradeCardData : ScriptableObject
                 title = "SMOKY SALOON";
                 price = 35;
                 customerPatienceMultiplier = 0.75f;
+                extraSmokerBounty = 20;
                 break;
             case UpgradeCardType.CursedGoblets:
                 title = "CURSED GOBLETS";
                 price = 35;
                 wobbleRateMultiplier = 1.30f;
+                extraOddCupBonus = 10;
                 break;
             case UpgradeCardType.StickyBoots:
                 title = "STICKY BOOTS";
                 price = 30;
+                moveSpeedMultiplier = 0.75f;
+                jumpForceMultiplier = 0.82f;
                 extraDrinkFlatBonus = 3;
                 break;
             case UpgradeCardType.TrainTremors:
@@ -347,6 +388,7 @@ public class UpgradeCardData : ScriptableObject
             case UpgradeCardType.DineAndDashSpree:
                 title = "DINE & DASH SPREE";
                 price = 40;
+                extraThiefBounty = 25;
                 break;
         }
 

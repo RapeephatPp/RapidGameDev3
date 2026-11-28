@@ -28,6 +28,9 @@ public class MainMenuManager : MonoBehaviour
     public AudioMixer mainMixer;
     public Slider volumeSlider;
 
+    [Header("Scene Navigation")]
+    [SerializeField] private string gameSceneName = "GameScene";
+
     [Header("Animation Settings")]
     public float slideDuration = 0.38f;
     public Vector2 offScreenPos = new Vector2(0, -1000f);
@@ -326,11 +329,11 @@ public class MainMenuManager : MonoBehaviour
         AudioManager.RestartMusic(SoundId.MusicGame);
         if (SceneFader.Instance != null)
         {
-            SceneFader.Instance.FadeToScene("GameScene");
+            SceneFader.Instance.FadeToScene(gameSceneName);
         }
         else
         {
-            SceneManager.LoadScene("GameScene");
+            SceneManager.LoadScene(gameSceneName);
         }
     }
 

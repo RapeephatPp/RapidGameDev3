@@ -245,9 +245,7 @@ public class BartenderTutorialManager : MonoBehaviour
 
         if (typewriterBlipClip == null)
         {
-#if UNITY_EDITOR
-            typewriterBlipClip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/sfx/tup.wav");
-#endif
+            Debug.LogWarning("[BartenderTutorialManager] 'typewriterBlipClip' is not assigned on '" + name + "'", this);
         }
     }
 
@@ -496,7 +494,7 @@ public class BartenderTutorialManager : MonoBehaviour
             }
 
             // Quick fast-forward if player presses Space
-            bool spacePressed = Input.GetKeyDown(KeyCode.Space) || (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
+            bool spacePressed = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
             if (spacePressed)
             {
                 CompleteTypewriterImmediately();
@@ -587,7 +585,7 @@ public class BartenderTutorialManager : MonoBehaviour
 
     private bool CheckSkipInput()
     {
-        bool skip = Input.GetKeyDown(KeyCode.Tab);
+        bool skip = false;
         if (Keyboard.current != null)
         {
             skip |= Keyboard.current.tabKey.wasPressedThisFrame;

@@ -193,22 +193,23 @@ public class CustomerSpawner : MonoBehaviour
 
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
 
-#if UNITY_EDITOR
-        if (hotheadPrefab == null)
-            hotheadPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC_Hothead.prefab");
-        if (thugPrefab == null)
-            thugPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC_Thug.prefab");
-        if (dineAndDashPrefab == null)
-            dineAndDashPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC_DineAndDash.prefab");
-        if (customerPrefab == null)
-            customerPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPCs/CustomerNPC.prefab");
-#endif
-
         FindAndConfigureEntrances();
 
         if (customerPrefab == null)
         {
             Debug.LogError($"[CustomerSpawner] 'customerPrefab' is not assigned on '{name}'! Customers cannot spawn.", this);
+        }
+        if (hotheadPrefab == null)
+        {
+            Debug.LogWarning($"[CustomerSpawner] 'hotheadPrefab' is not assigned on '{name}'. Hothead customers will fall back.", this);
+        }
+        if (thugPrefab == null)
+        {
+            Debug.LogWarning($"[CustomerSpawner] 'thugPrefab' is not assigned on '{name}'. Thug customers will fall back.", this);
+        }
+        if (dineAndDashPrefab == null)
+        {
+            Debug.LogWarning($"[CustomerSpawner] 'dineAndDashPrefab' is not assigned on '{name}'. Dine & Dash customers will fall back.", this);
         }
         if (drinksMenu == null || drinksMenu.Length == 0)
         {

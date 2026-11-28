@@ -18,6 +18,10 @@ MonoBehaviour:
   baseDescription: Tack grip gloves reduce tray wobble and inertia.
   maxLevel: 3
   levelCosts: 2d0000005f000000a0000000
+  levelEffectValues:
+  - 0.9
+  - 0.8
+  - 0.6
   levelDescriptions:
   - Grippy gloves steady your grip (-10% Tray Wobble).
   - Firm wrist control (-20% Tray Wobble).

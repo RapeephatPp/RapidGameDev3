@@ -270,7 +270,6 @@ public class PlayerMovement : MonoBehaviour
             {
                 // If holding Down on a one-way platform, drop down instead of jumping
                 bool isHoldingDown = rawMove.y < -0.4f ||
-                    Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ||
                     (Keyboard.current != null && (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)) ||
                     (Gamepad.current != null && (Gamepad.current.dpad.down.isPressed || Gamepad.current.leftStick.y.ReadValue() < -0.4f));
 

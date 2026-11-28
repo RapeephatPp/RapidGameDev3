@@ -75,7 +75,7 @@ Shader "Custom/SpriteSolidTint2D"
                 half texAlpha = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a;
                 half outAlpha = texAlpha * input.color.a * _OutlineColor.a;
                 if (outAlpha < 0.01) discard;
-                return half4(_OutlineColor.rgb, outAlpha);
+                return half4(_OutlineColor.rgb * input.color.rgb, outAlpha);
             }
             ENDHLSL
         }

@@ -347,12 +347,16 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             if (previousStage == BartenderDisguiseStage.FullDisguise && newStage == BartenderDisguiseStage.HatLost)
             {
                 SpawnFlyingProp(hatPropSprite, hitDirection, 3.2f, 320f, false);
-                SaloonHUD.ShowNotification("🤠 BARTENDER'S HAT WAS SHOT OFF! 'H-HEY! CAREFUL WITH THAT IRON!'", Color.yellow);
+                SaloonHUD.ShowNotification(
+                    LocalizationManager.Get("notif.bartender.hat_shot", "🤠 BARTENDER'S HAT WAS SHOT OFF! 'H-HEY! CAREFUL WITH THAT IRON!'"),
+                    Color.yellow);
             }
             else if (newStage == BartenderDisguiseStage.Unmasked)
             {
                 SpawnFlyingProp(mustachePropSprite, hitDirection, 2.2f, 160f, true);
-                SaloonHUD.ShowNotification("😱 BARTENDER UNMASKED?! 'E-EEK! DON'T LOOK AT MY REAL FACE!!'", new Color(1f, 0.4f, 0.8f));
+                SaloonHUD.ShowNotification(
+                    LocalizationManager.Get("notif.bartender.unmasked", "😱 BARTENDER UNMASKED?! 'E-EEK! DON'T LOOK AT MY REAL FACE!!'"),
+                    new Color(1f, 0.4f, 0.8f));
                 PlayState(BartenderVisualState.Apologize, 3.5f);
             }
         }
@@ -678,6 +682,14 @@ public class BartenderVisuals : MonoBehaviour, IShootable
 
     public void EnsureFramesLoaded()
     {
+        if (Application.isPlaying)
+        {
+            if (!HasAllFramesValid())
+            {
+                Debug.LogWarning($"[BartenderVisuals] Animation frames are incomplete on '{name}'. Populate them on the prefab/scene object in Edit Mode.", this);
+            }
+            return;
+        }
 #if UNITY_EDITOR
         // 1. Load Disguised Frames from BartenderAnimPackHat.aseprite (Full Bartender)
         string pathHat = "Assets/Sprites/Player&NPC/BartenderAnimPackHat.aseprite";
@@ -848,7 +860,9 @@ public class BartenderVisuals : MonoBehaviour, IShootable
         });
 
         DayManager.Instance?.DeductSheriffFine(15);
-        SaloonHUD.ShowNotification("💥 DON'T SHOOT THE BARTENDER! -$15 SHERIFF FINE!", Color.red);
+        SaloonHUD.ShowNotification(
+            LocalizationManager.Get("notif.bartender.shot_fine", "💥 DON'T SHOOT THE BARTENDER! -$15 SHERIFF FINE!"),
+            Color.red);
 
         if (CameraFollow2D.Instance != null)
         {
@@ -893,7 +907,9 @@ public class BartenderVisuals : MonoBehaviour, IShootable
             }
         });
 
-        SaloonHUD.ShowNotification("🍺 BARTENDER SPLASHED! 'H-HEY! CAREFUL WITH THE MUGS!'", Color.yellow);
+        SaloonHUD.ShowNotification(
+            LocalizationManager.Get("notif.bartender.splashed", "🍺 BARTENDER SPLASHED! 'H-HEY! CAREFUL WITH THE MUGS!'"),
+            Color.yellow);
 
         if (CameraFollow2D.Instance != null)
         {

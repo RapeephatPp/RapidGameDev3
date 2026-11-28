@@ -50,12 +50,17 @@ public class SaveGameIconUI : MonoBehaviour
     private float remainingHoldTime = 0f;
     private float punchMultiplier = 1f;
     private bool retriggerRequested = false;
+    private LocalizationManager.CachedTMPFontState statusFontState;
 
     private void Awake()
     {
         if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
         if (iconImage == null) iconImage = GetComponent<Image>();
         if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
+        if (optionalStatusLabel != null && !statusFontState.captured)
+        {
+            statusFontState = LocalizationManager.CachedTMPFontState.Capture(optionalStatusLabel);
+        }
 
         CaptureBaseTransform();
 
@@ -179,7 +184,12 @@ public class SaveGameIconUI : MonoBehaviour
 
             if (optionalStatusLabel != null)
             {
-                optionalStatusLabel.text = "SAVING...";
+                if (!statusFontState.captured)
+                {
+                    statusFontState = LocalizationManager.CachedTMPFontState.Capture(optionalStatusLabel);
+                }
+                optionalStatusLabel.text = LocalizationManager.Get("save.saving", "SAVING...");
+                LocalizationManager.ApplyFontStyle(optionalStatusLabel, in statusFontState);
                 optionalStatusLabel.gameObject.SetActive(true);
             }
 
@@ -286,7 +296,8 @@ public class SaveGameIconUI : MonoBehaviour
             }
             if (optionalStatusLabel != null)
             {
-                optionalStatusLabel.text = "SAVED!";
+                optionalStatusLabel.text = LocalizationManager.Get("save.saved", "SAVED!");
+                LocalizationManager.ApplyFontStyle(optionalStatusLabel, in statusFontState);
             }
 
             float exitPop = Mathf.Max(0.04f, exitPopDuration);

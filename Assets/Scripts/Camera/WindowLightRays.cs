@@ -212,21 +212,12 @@ public class WindowLightRays : MonoBehaviour
 
     private void BuildRays()
     {
-        // 1. Try assigned material asset, or load via Resources, or fallback to Shader.Find
-        if (baseMaterialAsset != null)
+        if (baseMaterialAsset == null)
         {
-            rayMaterial = new Material(baseMaterialAsset) { name = "WindowGodRay2D_Runtime" };
+            Debug.LogWarning("[WindowLightRays] 'baseMaterialAsset' is not assigned in Inspector (assign Assets/Materials/M_WindowGodRay2D.mat).", this);
+            return;
         }
-        else
-        {
-            Shader rayShader = Shader.Find("Custom/WindowGodRay2D");
-            if (rayShader == null)
-            {
-                Debug.LogWarning("[WindowLightRays] Shader 'Custom/WindowGodRay2D' not found.");
-                return;
-            }
-            rayMaterial = new Material(rayShader) { name = "WindowGodRay2D_Runtime" };
-        }
+        rayMaterial = new Material(baseMaterialAsset) { name = "WindowGodRay2D_Runtime" };
 
         EnsureSharedQuad();
 

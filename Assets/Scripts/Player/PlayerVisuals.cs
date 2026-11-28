@@ -795,6 +795,11 @@ public class PlayerVisuals : MonoBehaviour
     public void EnsureFramesLoaded()
     {
         if (HasAllFramesValid()) return;
+        if (Application.isPlaying)
+        {
+            Debug.LogWarning($"[PlayerVisuals] Animation frames are incomplete on '{name}'. Populate them on the Player prefab in Edit Mode.", this);
+            return;
+        }
 #if UNITY_EDITOR
         string path = "Assets/Sprites/TavernGirl_AnimPack.aseprite";
         Object[] allAssets = AssetDatabase.LoadAllAssetsAtPath(path);

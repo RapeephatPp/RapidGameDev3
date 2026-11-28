@@ -77,33 +77,6 @@ public class ContractBoardInteractable : MonoBehaviour
     private bool hasAppliedFontLanguage = false;
     private GameLanguage lastAppliedFontLanguage = GameLanguage.English;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void AutoEnsureOnStart()
-    {
-        ContractBoardInteractable found = Object.FindAnyObjectByType<ContractBoardInteractable>(FindObjectsInactive.Include);
-        if (found == null)
-        {
-            GameObject boardGo = GameObject.Find("ContractCardBoard");
-            if (boardGo == null)
-            {
-                GameObject[] allGos = Resources.FindObjectsOfTypeAll<GameObject>();
-                for (int i = 0; i < allGos.Length; i++)
-                {
-                    if (allGos[i] != null && allGos[i].name == "ContractCardBoard" && allGos[i].scene.isLoaded)
-                    {
-                        boardGo = allGos[i];
-                        break;
-                    }
-                }
-            }
-
-            if (boardGo != null)
-            {
-                boardGo.AddComponent<ContractBoardInteractable>();
-            }
-        }
-    }
-
     private void Awake()
     {
         baseScale = transform.localScale;
@@ -135,17 +108,9 @@ public class ContractBoardInteractable : MonoBehaviour
 
     private void EnsureContractSprite()
     {
-        if (activeContractSprite != null) return;
-
-        // Auto-find PROP_15 from loaded assets if not explicitly assigned in inspector
-        Sprite[] allSprites = Resources.FindObjectsOfTypeAll<Sprite>();
-        for (int i = 0; i < allSprites.Length; i++)
+        if (activeContractSprite == null)
         {
-            if (allSprites[i] != null && allSprites[i].name == "PROP_15")
-            {
-                activeContractSprite = allSprites[i];
-                break;
-            }
+            Debug.LogWarning($"[ContractBoardInteractable] 'activeContractSprite' is not assigned on '{name}'.", this);
         }
     }
 
@@ -516,8 +481,7 @@ public class ContractBoardInteractable : MonoBehaviour
     private bool CheckInteractPressed()
     {
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return false;
-        bool pressed = Input.GetKeyDown(KeyCode.E);
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) pressed = true;
+        bool pressed = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
         if (CheckMouseClickOnBoard()) pressed = true;
         return pressed;
     }
@@ -525,37 +489,31 @@ public class ContractBoardInteractable : MonoBehaviour
     private bool CheckInteractHeld()
     {
         if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return false;
-        bool held = Input.GetKey(KeyCode.E);
-        if (Keyboard.current != null && Keyboard.current.eKey.isPressed) held = true;
+        bool held = Keyboard.current != null && Keyboard.current.eKey.isPressed;
         if (CheckMouseHeldOnBoard()) held = true;
         return held;
     }
 
     private bool CheckMouseClickOnBoard()
     {
-        bool mouseClicked = Input.GetMouseButtonDown(0);
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) mouseClicked = true;
+        bool mouseClicked = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
         if (!mouseClicked) return false;
         return IsMouseOverBoard();
     }
 
     private bool CheckMouseHeldOnBoard()
     {
-        bool mouseHeld = Input.GetMouseButton(0);
-        if (Mouse.current != null && Mouse.current.leftButton.isPressed) mouseHeld = true;
+        bool mouseHeld = Mouse.current != null && Mouse.current.leftButton.isPressed;
         if (!mouseHeld) return false;
         return IsMouseOverBoard();
     }
 
     private bool IsMouseOverBoard()
     {
+        if (Mouse.current == null) return false;
         Camera cam = Camera.main;
         if (cam == null) return false;
-        Vector2 mouseWorld = cam.ScreenToWorldPoint(Input.mousePosition);
-        if (Mouse.current != null)
-        {
-            mouseWorld = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-        }
+        Vector2 mouseWorld = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
         if (boxCollider != null && boxCollider.OverlapPoint(mouseWorld)) return true;
         if (spriteRenderer != null && spriteRenderer.bounds.Contains(mouseWorld)) return true;
         return false;

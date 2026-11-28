@@ -450,35 +450,23 @@ public class PlayerWeapon : MonoBehaviour
         EjectCasing(breachPos, aimDirection);
     }
 
-    private void EnsureCasingSpriteLoaded()
-    {
-        if (casingSprite != null && muzzleFlashSprite != null) return;
+    private bool missingWeaponVfxWarned = false;
 
-#if UNITY_EDITOR
-        var assets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Sprites/GunnBullet.aseprite");
-        foreach (var a in assets)
+    private void WarnIfMissingWeaponVfxSprites()
+    {
+        if (casingSprite == null || muzzleFlashSprite == null)
         {
-            if (a is Sprite s)
+            if (!missingWeaponVfxWarned)
             {
-                if (s.name == "GunnBullet_2") casingSprite = s;
-                else if (s.name == "GunnBullet_3") muzzleFlashSprite = s;
+                missingWeaponVfxWarned = true;
+                Debug.LogWarning($"[PlayerWeapon] 'casingSprite' or 'muzzleFlashSprite' is not assigned on '{name}'.", this);
             }
-        }
-#endif
-        if (casingSprite == null)
-        {
-            Texture2D tex = new Texture2D(2, 1, TextureFormat.RGBA32, false);
-            tex.filterMode = FilterMode.Point;
-            tex.SetPixel(0, 0, new Color(0.96f, 0.78f, 0.22f, 1f));
-            tex.SetPixel(1, 0, new Color(0.82f, 0.62f, 0.15f, 1f));
-            tex.Apply();
-            casingSprite = Sprite.Create(tex, new Rect(0, 0, 2, 1), new Vector2(0.5f, 0.5f), 16f);
         }
     }
 
     private void SpawnMuzzleFlash(Vector3 pos, Vector2 aimDir)
     {
-        EnsureCasingSpriteLoaded();
+        WarnIfMissingWeaponVfxSprites();
         GameObject flashGo = new GameObject("MuzzleFlash");
         flashGo.layer = 2; // Ignore Raycast
         flashGo.transform.position = pos;
@@ -502,7 +490,7 @@ public class PlayerWeapon : MonoBehaviour
 
     private void EjectCasing(Vector3 origin, Vector2 aimDir)
     {
-        EnsureCasingSpriteLoaded();
+        WarnIfMissingWeaponVfxSprites();
         if (casingSprite == null) return;
 
         GameObject casingGo = new GameObject("BulletCasing");
@@ -548,13 +536,6 @@ public class PlayerWeapon : MonoBehaviour
         BulletCasingJuice juice = casingGo.AddComponent<BulletCasingJuice>();
         juice.Initialize(casingClinkSound);
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        EnsureCasingSpriteLoaded();
-    }
-#endif
 }
 
 public class BulletCasingJuice : MonoBehaviour

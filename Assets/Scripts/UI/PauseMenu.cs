@@ -16,6 +16,9 @@ public class PauseMenu : MonoBehaviour
     public Vector2 onScreenPosition = new Vector2(0, 0f);
     public float springOvershoot = 1.18f;
 
+    [Header("Scene Navigation")]
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
+
     [Header("Audio Settings")]
     public AudioMixer mainMixer;
     public Slider volumeSlider;
@@ -240,11 +243,11 @@ public class PauseMenu : MonoBehaviour
         UpgradeManager.Instance?.ResetAllUpgrades();
         if (SceneFader.Instance != null)
         {
-            SceneFader.Instance.FadeToScene("MainMenu");
+            SceneFader.Instance.FadeToScene(mainMenuSceneName);
         }
         else
         {
-            SceneManager.LoadScene("MainMenu");
+            SceneManager.LoadScene(mainMenuSceneName);
         }
     }
 }

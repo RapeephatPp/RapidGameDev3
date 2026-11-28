@@ -454,8 +454,6 @@ public class PlatformDropdown : MonoBehaviour
 
     public bool CheckDownInput()
     {
-        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow))
-            return true;
         if (Keyboard.current != null)
         {
             if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
@@ -471,8 +469,6 @@ public class PlatformDropdown : MonoBehaviour
 
     public bool CheckJumpInput()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
-            return true;
         if (Keyboard.current != null)
         {
             if (Keyboard.current.spaceKey.wasPressedThisFrame)

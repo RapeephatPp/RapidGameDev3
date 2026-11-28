@@ -133,6 +133,7 @@ public class CupData : ScriptableObject
 
     public void EnsurePrefabsLoaded(bool force = false)
     {
+        if (Application.isPlaying && !force) return;
 #if UNITY_EDITOR
         string folder = cupType switch
         {

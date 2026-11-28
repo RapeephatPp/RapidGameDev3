@@ -4,7 +4,9 @@ using System.IO;
 using System.Text;
 using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public static class LocalizationSetupUtility
 {
@@ -148,6 +150,85 @@ public static class LocalizationSetupUtility
         }
 
         Debug.Log($"[LocalizationSetupUtility] CSV OK: {count} unique keys loaded (empty EN: {emptyEn}, empty TH: {emptyTh}, duplicates: {duplicates.Count}).");
+    }
+
+    [MenuItem("Tools/Saloon/Setup HUD Localization (Cycle, Vault, Goal)")]
+    public static void SetupHudLocalization()
+    {
+        int wiredCount = 0;
+        var labelMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Cycle", "hud.cycle" },
+            { "Vault", "hud.vault" },
+            { "Goal", "hud.goal" }
+        };
+
+        foreach (TMP_Text tmp in UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (tmp == null) continue;
+
+            LocalizedTMPText existing = tmp.GetComponent<LocalizedTMPText>();
+            string existingKey = null;
+            if (existing != null)
+            {
+                var existingSo = new SerializedObject(existing);
+                existingKey = existingSo.FindProperty("localizationKey")?.stringValue;
+            }
+
+            string trimmed = tmp.text != null ? tmp.text.Trim() : string.Empty;
+            string targetKey = null;
+            if (!string.IsNullOrEmpty(existingKey) && (existingKey == "hud.cycle" || existingKey == "hud.vault" || existingKey == "hud.goal"))
+            {
+                targetKey = existingKey;
+            }
+            else if (labelMap.TryGetValue(trimmed, out string mappedKey))
+            {
+                targetKey = mappedKey;
+            }
+
+            if (string.IsNullOrEmpty(targetKey)) continue;
+
+            LocalizedTMPText loc = existing != null ? existing : Undo.AddComponent<LocalizedTMPText>(tmp.gameObject);
+            var so = new SerializedObject(loc);
+            SerializedProperty keyProp = so.FindProperty("localizationKey");
+            if (keyProp != null && keyProp.stringValue != targetKey)
+            {
+                keyProp.stringValue = targetKey;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(loc);
+            wiredCount++;
+            Debug.Log($"[LocalizationSetupUtility] Wired '{targetKey}' on '{GetHierarchyPath(tmp.transform)}'", tmp.gameObject);
+        }
+
+        SaloonHUD hud = UnityEngine.Object.FindFirstObjectByType<SaloonHUD>(FindObjectsInactive.Include);
+        if (hud != null)
+        {
+            var hudSo = new SerializedObject(hud);
+            SerializedProperty dayProp = hudSo.FindProperty("dayText");
+            if (dayProp == null || dayProp.objectReferenceValue == null)
+            {
+                Debug.LogWarning("[LocalizationSetupUtility] SaloonHUD 'dayText' is not assigned in Inspector (hud.day will not display).", hud);
+            }
+        }
+
+        if (wiredCount > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        }
+        Debug.Log($"<color=#44FF44><b>[LocalizationSetupUtility]</b> Setup HUD Localization complete: wired {wiredCount} label(s). Press Ctrl+S to save the scene.</color>");
+    }
+
+    private static string GetHierarchyPath(Transform t)
+    {
+        if (t == null) return string.Empty;
+        string path = t.name;
+        while (t.parent != null)
+        {
+            t = t.parent;
+            path = t.name + "/" + path;
+        }
+        return path;
     }
 
     private static void RunParserSelfChecks()

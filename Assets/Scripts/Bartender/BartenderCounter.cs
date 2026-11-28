@@ -37,7 +37,8 @@ public class CounterSlot
 
     private bool isHighlighted;
     private int slotIndex = 0;
-    private static Material sharedOutlineMaterial;
+    private Material outlineMaterial;
+    private static bool s_missingOutlineMatWarned = false;
 
     private readonly List<SpriteRenderer> extraCupRenderers = new List<SpriteRenderer>();
 
@@ -90,7 +91,7 @@ public class CounterSlot
         }
     }
 
-    public void Setup(Transform trans, SpriteRenderer rend, int index = 0, Sprite badgeSprite = null)
+    public void Setup(Transform trans, SpriteRenderer rend, int index = 0, Sprite badgeSprite = null, Material outlineMat = null)
     {
         slotTransform = trans;
         slotRenderer = rend;
@@ -98,6 +99,10 @@ public class CounterSlot
         if (badgeSprite != null)
         {
             numberBadgeSprite = badgeSprite;
+        }
+        if (outlineMat != null)
+        {
+            outlineMaterial = outlineMat;
         }
 
         if (slotTransform != null)
@@ -472,6 +477,10 @@ public class CounterSlot
             {
                 if (outlineRenderers[i] != null)
                 {
+                    if (outlineMaterial != null)
+                    {
+                        outlineRenderers[i].sharedMaterial = outlineMaterial;
+                    }
                     outlineRenderers[i].sortingLayerID = baseSortLayer;
                     outlineRenderers[i].sortingOrder = -4;
                 }
@@ -479,13 +488,10 @@ public class CounterSlot
             return;
         }
 
-        if (sharedOutlineMaterial == null)
+        if (outlineMaterial == null && !s_missingOutlineMatWarned)
         {
-            Shader textShader = Shader.Find("GUI/Text Shader");
-            if (textShader != null)
-            {
-                sharedOutlineMaterial = new Material(textShader);
-            }
+            s_missingOutlineMatWarned = true;
+            Debug.LogWarning("[BartenderCounter] 'slotOutlineMaterial' is not assigned in Inspector (assign Assets/Materials/M_CounterOutline2D.mat).");
         }
 
         outlineRenderers = new SpriteRenderer[OutlineOffsets.Length];
@@ -509,9 +515,9 @@ public class CounterSlot
             SpriteRenderer sr = child.GetComponent<SpriteRenderer>();
             if (sr == null) sr = child.gameObject.AddComponent<SpriteRenderer>();
 
-            if (sharedOutlineMaterial != null)
+            if (outlineMaterial != null)
             {
-                sr.sharedMaterial = sharedOutlineMaterial;
+                sr.sharedMaterial = outlineMaterial;
             }
             sr.sortingLayerID = sortLayer;
             sr.sortingOrder = -4;
@@ -853,6 +859,10 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Local position of the bartender relative to the counter")]
     [SerializeField] private Vector3 bartenderLocalOffset = new Vector3(0f, 2.15f, 0f);
 
+    [Header("Rendering")]
+    [Tooltip("Solid-tint outline material asset for highlighted counter drinks (Assets/Materials/M_CounterOutline2D.mat)")]
+    [SerializeField] private Material slotOutlineMaterial;
+
     public static BartenderCounter Instance { get; private set; }
     public BartenderVisuals Visuals => bartenderVisuals;
     public bool IsPlayerInRange => isPlayerInRange;
@@ -934,36 +944,11 @@ public class BartenderCounter : MonoBehaviour
 
     private void EnsureBadgeSprites()
     {
-#if UNITY_EDITOR
         if (interactKeySprite == null || warningKeySprite == null)
         {
-            string emojiPath = "Assets/Sprites/Emoji.aseprite";
-            UnityEngine.Object[] assets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(emojiPath);
-            if (assets != null)
-            {
-                foreach (var a in assets)
-                {
-                    if (a is Sprite sp)
-                    {
-                        if (sp.name == "Emoji_16" && interactKeySprite == null) interactKeySprite = sp;
-                        else if (sp.name == "Emoji_18" && warningKeySprite == null) warningKeySprite = sp;
-                    }
-                }
-                if (!Application.isPlaying)
-                {
-                    UnityEditor.EditorUtility.SetDirty(this);
-                }
-            }
+            Debug.LogWarning($"[BartenderCounter] 'interactKeySprite' or 'warningKeySprite' is not assigned on '{name}'.", this);
         }
-#endif
     }
-
-#if UNITY_EDITOR
-    private void OnValidate()
-    {
-        EnsureBadgeSprites();
-    }
-#endif
 
     private void OnEnable()
     {
@@ -1257,7 +1242,7 @@ public class BartenderCounter : MonoBehaviour
             {
                 if (counterSlots[i] != null && counterSlots[i].Transform != null)
                 {
-                    counterSlots[i].Setup(counterSlots[i].Transform, null, i, GetNumberSpriteForSlot(i));
+                    counterSlots[i].Setup(counterSlots[i].Transform, null, i, GetNumberSpriteForSlot(i), slotOutlineMaterial);
                 }
             }
             return;
@@ -1292,7 +1277,7 @@ public class BartenderCounter : MonoBehaviour
             }
 
             counterSlots[i] = new CounterSlot();
-            counterSlots[i].Setup(slotTrans, null, i, GetNumberSpriteForSlot(i));
+            counterSlots[i].Setup(slotTrans, null, i, GetNumberSpriteForSlot(i), slotOutlineMaterial);
         }
     }
 
@@ -1377,24 +1362,6 @@ public class BartenderCounter : MonoBehaviour
             }
             dispenser.enabled = false;
         }
-
-#if UNITY_EDITOR
-        if (standardMenu == null || standardMenu.Length == 0 || standardMenu[0] == null)
-        {
-            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:CupData");
-            if (guids != null && guids.Length > 0)
-            {
-                List<CupData> loaded = new List<CupData>();
-                foreach (var g in guids)
-                {
-                    string path = UnityEditor.AssetDatabase.GUIDToAssetPath(g);
-                    CupData cd = UnityEditor.AssetDatabase.LoadAssetAtPath<CupData>(path);
-                    if (cd != null && cd.CupType != CupType.OddCup) loaded.Add(cd);
-                }
-                if (loaded.Count > 0) standardMenu = loaded.ToArray();
-            }
-        }
-#endif
     }
 
     private void UpdateSlotVisualPop()
@@ -1485,11 +1452,7 @@ public class BartenderCounter : MonoBehaviour
         if (!isPlayerInRange || playerTrayInRange == null) return;
         if (Time.time < nextDispenseTime) return;
 
-        bool throwPressed = Input.GetKeyDown(KeyCode.Q);
-        if (Keyboard.current != null)
-        {
-            throwPressed |= Keyboard.current.qKey.wasPressedThisFrame;
-        }
+        bool throwPressed = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
 
         if (throwPressed && !playerTrayInRange.HasDrinks)
         {
@@ -1498,7 +1461,8 @@ public class BartenderCounter : MonoBehaviour
             {
                 if (MerchantShopManager.Instance != null && !MerchantShopManager.Instance.IsCupThrowUnlocked)
                 {
-                    MerchantShopManager.Instance.TryNotifyLockedFeature("Unlock Cup Toss at the Merchant first!");
+                    MerchantShopManager.Instance.TryNotifyLockedFeature(
+                        LocalizationManager.Get("shop.locked.cup_throw", "Unlock Cup Toss at the Merchant first!"));
                     return;
                 }
 
@@ -1509,26 +1473,22 @@ public class BartenderCounter : MonoBehaviour
 
         int targetedSlotIndex = -1;
 
-        bool key1 = Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
-        bool key2 = Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
-        bool key3 = Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3);
+        bool key1 = false;
+        bool key2 = false;
+        bool key3 = false;
 
         if (Keyboard.current != null)
         {
-            key1 |= Keyboard.current.digit1Key.wasPressedThisFrame || Keyboard.current.numpad1Key.wasPressedThisFrame;
-            key2 |= Keyboard.current.digit2Key.wasPressedThisFrame || Keyboard.current.numpad2Key.wasPressedThisFrame;
-            key3 |= Keyboard.current.digit3Key.wasPressedThisFrame || Keyboard.current.numpad3Key.wasPressedThisFrame;
+            key1 = Keyboard.current.digit1Key.wasPressedThisFrame || Keyboard.current.numpad1Key.wasPressedThisFrame;
+            key2 = Keyboard.current.digit2Key.wasPressedThisFrame || Keyboard.current.numpad2Key.wasPressedThisFrame;
+            key3 = Keyboard.current.digit3Key.wasPressedThisFrame || Keyboard.current.numpad3Key.wasPressedThisFrame;
         }
 
         if (key1) targetedSlotIndex = 0;
         else if (key2) targetedSlotIndex = 1;
         else if (key3) targetedSlotIndex = 2;
 
-        bool interactPressed = Input.GetKeyDown(KeyCode.E);
-        if (Keyboard.current != null)
-        {
-            interactPressed |= Keyboard.current.eKey.wasPressedThisFrame;
-        }
+        bool interactPressed = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
         if (Gamepad.current != null)
         {
             interactPressed |= Gamepad.current.buttonSouth.wasPressedThisFrame ||
@@ -1652,7 +1612,9 @@ public class BartenderCounter : MonoBehaviour
                 didThrow = true;
                 if (!isOrphanedByCustomerLeave)
                 {
-                    SaloonHUD.ShowNotification("💥 YEETED PYRAMID TRAY FROM COUNTER!", new Color(1f, 0.45f, 0.3f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.Get("notif.counter.yeet_pyramid", "💥 YEETED PYRAMID TRAY FROM COUNTER!"),
+                        new Color(1f, 0.45f, 0.3f));
                 }
             }
         }
@@ -1669,7 +1631,9 @@ public class BartenderCounter : MonoBehaviour
                 didThrow = true;
                 if (!isOrphanedByCustomerLeave)
                 {
-                    SaloonHUD.ShowNotification($"💥 YEETED {drink.CupName.ToUpper()} FROM COUNTER!", new Color(1f, 0.52f, 0.35f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.FormatWithFallback("notif.counter.yeet_drink", "💥 YEETED {0} FROM COUNTER!", drink.CupName.ToUpper()),
+                        new Color(1f, 0.52f, 0.35f));
                 }
             }
         }
@@ -1721,7 +1685,9 @@ public class BartenderCounter : MonoBehaviour
             {
                 if (tray.MaxSlots < 3)
                 {
-                    SaloonHUD.ShowNotification("UPGRADE TO 3-SLOT TRAY TO CARRY PYRAMID TOWER!", new Color(1f, 0.45f, 0.35f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.Get("notif.counter.need_3slot_pyramid", "UPGRADE TO 3-SLOT TRAY TO CARRY PYRAMID TOWER!"),
+                        new Color(1f, 0.45f, 0.35f));
                     PlaySound(noOrderSound);
                     slot.TriggerWarningShake();
                 }
@@ -1732,13 +1698,17 @@ public class BartenderCounter : MonoBehaviour
                     {
                         tray.LoadWholeTray(pyramidOrder);
                         PlaySound(pickupSound != null ? pickupSound : pourSound);
-                        SaloonHUD.ShowNotification($"PICKED UP WHOLE PYRAMID TRAY! STABILIZED (1.0s) [SLOT {slotIndex + 1}]", new Color(1f, 0.88f, 0.25f));
+                        SaloonHUD.ShowNotification(
+                            LocalizationManager.FormatWithFallback("notif.counter.pickup_pyramid", "PICKED UP WHOLE PYRAMID TRAY! STABILIZED (1.0s) [SLOT {0}]", slotIndex + 1),
+                            new Color(1f, 0.88f, 0.25f));
                         Debug.Log($"[Bartender] Picked up Whole Pyramid Tray from slot {slotIndex + 1}!");
                     }
                 }
                 else
                 {
-                    SaloonHUD.ShowNotification("CLEAR YOUR TRAY FIRST TO CARRY PYRAMID TOWER!", new Color(1f, 0.45f, 0.35f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.Get("notif.counter.clear_tray_pyramid", "CLEAR YOUR TRAY FIRST TO CARRY PYRAMID TOWER!"),
+                        new Color(1f, 0.45f, 0.35f));
                     PlaySound(noOrderSound);
                     slot.TriggerWarningShake();
                 }
@@ -1747,7 +1717,9 @@ public class BartenderCounter : MonoBehaviour
             {
                 if (tray.IsCarryingPyramid && tray.HasDrinks)
                 {
-                    SaloonHUD.ShowNotification("CANNOT CARRY EXTRA DRINKS WHILE BALANCING PYRAMID TOWER!", new Color(1f, 0.45f, 0.35f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.Get("notif.counter.no_extra_with_pyramid", "CANNOT CARRY EXTRA DRINKS WHILE BALANCING PYRAMID TOWER!"),
+                        new Color(1f, 0.45f, 0.35f));
                     PlaySound(noOrderSound);
                     slot.TriggerWarningShake();
                 }
@@ -1758,13 +1730,17 @@ public class BartenderCounter : MonoBehaviour
                     {
                         tray.PickUpDrink(drink, vIdx, col, dmg);
                         PlaySound(pickupSound != null ? pickupSound : pourSound);
-                        SaloonHUD.ShowNotification($"PICKED UP {drink.CupName.ToUpper()}! ({tray.CupCount}/{tray.MaxSlots})", new Color(0.4f, 1f, 0.6f));
+                        SaloonHUD.ShowNotification(
+                            LocalizationManager.FormatWithFallback("notif.counter.pickup_drink", "PICKED UP {0}! ({1}/{2})", drink.CupName.ToUpper(), tray.CupCount, tray.MaxSlots),
+                            new Color(0.4f, 1f, 0.6f));
                         Debug.Log($"[Bartender] Picked up single drink {drink.CupName} from slot {slotIndex + 1}! (Tray: {tray.CupCount}/{tray.MaxSlots})");
                     }
                 }
                 else
                 {
-                    SaloonHUD.ShowNotification($"TRAY IS FULL! ({tray.CupCount}/{tray.MaxSlots})", new Color(1f, 0.45f, 0.45f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.FormatWithFallback("notif.counter.tray_full", "TRAY IS FULL! ({0}/{1})", tray.CupCount, tray.MaxSlots),
+                        new Color(1f, 0.45f, 0.45f));
                     PlaySound(noOrderSound);
                     slot.TriggerWarningShake();
                 }
@@ -1779,7 +1755,9 @@ public class BartenderCounter : MonoBehaviour
                 {
                     slot.PlaceTray(playerPyramid);
                     PlaySound(pourSound);
-                    SaloonHUD.ShowNotification($"PLACED PYRAMID TRAY DOWN ON SLOT [{slotIndex + 1}]", new Color(1f, 0.95f, 0.45f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.FormatWithFallback("notif.counter.place_pyramid", "PLACED PYRAMID TRAY DOWN ON SLOT [{0}]", slotIndex + 1),
+                        new Color(1f, 0.95f, 0.45f));
                     Debug.Log($"[Bartender] Placed Whole Pyramid Tray down on slot {slotIndex + 1}!");
                 }
             }
@@ -1790,7 +1768,9 @@ public class BartenderCounter : MonoBehaviour
                 {
                     slot.PlaceDrink(cup.Data, cup.VariantIndex, cup.LiquidColor, cup.DamageTaken);
                     PlaySound(pourSound);
-                    SaloonHUD.ShowNotification($"PLACED {cup.Data.CupName.ToUpper()} DOWN ON SLOT [{slotIndex + 1}]", new Color(1f, 0.95f, 0.45f));
+                    SaloonHUD.ShowNotification(
+                        LocalizationManager.FormatWithFallback("notif.counter.place_drink", "PLACED {0} DOWN ON SLOT [{1}]", cup.Data.CupName.ToUpper(), slotIndex + 1),
+                        new Color(1f, 0.95f, 0.45f));
                     Debug.Log($"[Bartender] Placed 1 single cup {cup.Data.CupName} down on slot {slotIndex + 1}!");
                 }
             }
@@ -1799,11 +1779,15 @@ public class BartenderCounter : MonoBehaviour
         {
             if (isPrepping)
             {
-                SaloonHUD.ShowNotification($"SLOT [{slotIndex + 1}] IS EMPTY. BARTENDER IS PREPARING...", new Color(1f, 0.85f, 0.4f));
+                SaloonHUD.ShowNotification(
+                    LocalizationManager.FormatWithFallback("notif.counter.slot_preparing", "SLOT [{0}] IS EMPTY. BARTENDER IS PREPARING...", slotIndex + 1),
+                    new Color(1f, 0.85f, 0.4f));
             }
             else
             {
-                SaloonHUD.ShowNotification($"SLOT [{slotIndex + 1}] IS CURRENTLY EMPTY!", new Color(0.85f, 0.85f, 0.85f));
+                SaloonHUD.ShowNotification(
+                    LocalizationManager.FormatWithFallback("notif.counter.slot_empty", "SLOT [{0}] IS CURRENTLY EMPTY!", slotIndex + 1),
+                    new Color(0.85f, 0.85f, 0.85f));
                 PlaySound(noOrderSound);
             }
         }
@@ -1828,7 +1812,9 @@ public class BartenderCounter : MonoBehaviour
         bool waitingForTalk = BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsWaitingForTalk;
         if (!waitingForTalk && !DialogueSequen.BlocksCounterInput)
         {
-            SaloonHUD.ShowNotification("PRESS [1], [2], [3] OR [E] TO PICK UP / RETURN DRINKS", new Color(1f, 0.95f, 0.45f));
+            SaloonHUD.ShowNotification(
+                LocalizationManager.Get("notif.counter.interact_hint", "PRESS [1], [2], [3] OR [E] TO PICK UP / RETURN DRINKS"),
+                new Color(1f, 0.95f, 0.45f));
         }
     }
 

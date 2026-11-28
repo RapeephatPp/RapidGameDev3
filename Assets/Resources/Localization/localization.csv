@@ -283,3 +283,33 @@ shop.item.bartender_speed.lv1,"Polished keg taps speed up drink pouring (<color=
 shop.item.bartender_speed.lv2,"Dual-pour spout keeps orders flowing (<color=#1B7A2B>-30% Prep Time</color>).","หัวรินคู่ ทำออเดอร์ต่อเนื่องไวขึ้น (<color=#1B7A2B>-30% เวลาชง</color>)"
 shop.item.bartender_speed.lv3,"Master barkeep reflexes pour in a flash (<color=#1B7A2B>-45% Prep Time</color>).","สกิลบาร์เทนเดอร์ขั้นเทพ รินไวปานสายฟ้า (<color=#1B7A2B>-45% เวลาชง</color>)"
 shop.fx.no_slip,NO SLIP!,ไม่ลื่น!
+
+hud.day,Day {0},วันที่ {0}
+hud.last_call,LAST CALL!,ออเดอร์สุดท้าย!
+hud.cycle,Cycle,รอบ
+hud.vault,Vault,ตู้เซฟ
+hud.goal,Goal,เป้าหมาย
+save.saving,SAVING...,กำลังบันทึก...
+save.saved,SAVED!,บันทึกแล้ว!
+bell.locked.day2_gear,Buy Frontier Revolver & Quick Toss from the Merchant first!,ซื้อปืนRevoloverและท่าโยนแก้วจากพ่อค้าก่อน!
+guide.camera_zoom,Scroll mouse wheel to survey the saloon.,เลื่อนลูกกลิ้งเมาส์เพื่อซูมดูรอบร้าน
+notif.wasted_drink,WASTED DRINK! BARTENDER TOSSED IT (-${0}),เสียของ! บาร์เทนเดอร์โยนทิ้งแล้ว (-${0})
+notif.wasted_named_drink,WASTED {0}! BARTENDER TOSSED IT (-${1}),เสีย {0}! บาร์เทนเดอร์โยนทิ้งแล้ว (-${1})
+notif.broken_glass,BROKEN GLASS! (-${0}),แก้วแตก! (-${0})
+notif.bartender.hat_shot,BARTENDER'S HAT WAS SHOT OFF! 'H-HEY! CAREFUL WITH THAT IRON!',หมวกบาร์เทนเดอร์ปลิวแล้ว! 'ฮ-เฮ้ย! ระวังปืนนั่นหน่อยสิ!'
+notif.bartender.unmasked,BARTENDER UNMASKED?! 'E-EEK! DON'T LOOK AT MY REAL FACE!!',บาร์เทนเดอร์หลุดปลอมตัว?! 'อ-อ๊าย! อย่ามองหน้าจริงฉันนะ!!'
+notif.bartender.shot_fine,DON'T SHOOT THE BARTENDER! -$15 SHERIFF FINE!,อย่ายิงบาร์เทนเดอร์! โดนปรับ -$15!
+notif.bartender.splashed,BARTENDER SPLASHED! 'H-HEY! CAREFUL WITH THE MUGS!',สาดใส่บาร์เทนเดอร์! 'ฮ-เฮ้ย! ระวังแก้วนั่นหน่อยสิ!'
+notif.counter.yeet_pyramid,YEETED PYRAMID TRAY FROM COUNTER!,ขว้างแก้วพีระมิดออกจากเคาน์เตอร์!
+notif.counter.yeet_drink,YEETED {0} FROM COUNTER!,ขว้าง {0} ออกจากเคาน์เตอร์!
+notif.counter.need_3slot_pyramid,UPGRADE TO 3-SLOT TRAY TO CARRY PYRAMID TOWER!,อัปเกรดถาดเป็น 3 ช่องก่อนถึงจะถือแก้วพีระมิดได้!
+notif.counter.pickup_pyramid,PICKED UP WHOLE PYRAMID TRAY! STABILIZED (1.0s) [SLOT {0}],ยกแก้วพีระมิดทั้งถาดแล้ว! ประคองอัตโนมัติ (1.0 วิ) [ช่อง {0}]
+notif.counter.clear_tray_pyramid,CLEAR YOUR TRAY FIRST TO CARRY PYRAMID TOWER!,เคลียร์ถาดให้ว่างก่อนยกแก้วพีระมิด!
+notif.counter.no_extra_with_pyramid,CANNOT CARRY EXTRA DRINKS WHILE BALANCING PYRAMID TOWER!,ถือแก้วเพิ่มไม่ได้ขณะประคองแก้วพีระมิด!
+notif.counter.pickup_drink,PICKED UP {0}! ({1}/{2}),หยิบ {0} แล้ว! ({1}/{2})
+notif.counter.tray_full,TRAY IS FULL! ({0}/{1}),ถาดเต็มแล้ว! ({0}/{1})
+notif.counter.place_pyramid,PLACED PYRAMID TRAY DOWN ON SLOT [{0}],วางแก้วพีระมิดลงช่อง [{0}] แล้ว
+notif.counter.place_drink,PLACED {0} DOWN ON SLOT [{1}],วาง {0} ลงช่อง [{1}] แล้ว
+notif.counter.slot_preparing,SLOT [{0}] IS EMPTY. BARTENDER IS PREPARING...,ช่อง [{0}] ยังว่างอยู่ บาร์เทนเดอร์กำลังชง...
+notif.counter.slot_empty,SLOT [{0}] IS CURRENTLY EMPTY!,ช่อง [{0}] ว่างอยู่!
+notif.counter.interact_hint,"PRESS [1], [2], [3] OR [E] TO PICK UP / RETURN DRINKS","กด [1], [2], [3] หรือ [E] เพื่อหยิบ / วางเครื่องดื่ม"
