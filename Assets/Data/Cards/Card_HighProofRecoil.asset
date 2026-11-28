@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 4
   title: BUCKSHOT POWDER
-  iconSprite: {fileID: 1961426894829953585, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
+  iconSprite: {fileID: 2618683462598029382, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F4A5"
   hazardText: Buckshot powder! Firing <color=#FF6B5B>blasts you back</color> & 2
     thieves raid every 20s!

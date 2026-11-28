@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeCardData
   cardType: 3
   title: OUTLAW RAID
-  iconSprite: {fileID: 2618683462598029382, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
+  iconSprite: {fileID: 1961426894829953585, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F920"
   hazardText: Outlaws & Thieves raid the saloon <color=#FF6B5B>3x as often</color>!
   rewardText: Sheriff pays <color=#5CE669>2x Outlaw Bounty</color> for every outlaw

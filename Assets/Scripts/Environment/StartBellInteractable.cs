@@ -637,6 +637,24 @@ public class StartBellInteractable : MonoBehaviour
 
     private void SpawnSonicRipple()
     {
+        StartCoroutine(SpawnRippleRing(0f, 0.36f, 0.75f, 2.05f, 0.095f, 0.03f, 0.95f));
+        StartCoroutine(SpawnRippleRing(0.085f, 0.34f, 0.65f, 1.65f, 0.065f, 0.02f, 0.55f));
+    }
+
+    private IEnumerator SpawnRippleRing(
+        float delay,
+        float duration,
+        float startScale,
+        float maxScale,
+        float startWidth,
+        float endWidth,
+        float peakAlpha)
+    {
+        if (delay > 0f)
+        {
+            yield return new WaitForSeconds(delay);
+        }
+
         GameObject rippleGo = new GameObject("BellSonicRipple");
         rippleGo.transform.position = transform.position + new Vector3(0f, 0.10f, 0f);
 
@@ -644,8 +662,8 @@ public class StartBellInteractable : MonoBehaviour
         lr.useWorldSpace = false;
         lr.loop = true;
         lr.positionCount = 32;
-        lr.startWidth = 0.045f;
-        lr.endWidth = 0.045f;
+        lr.startWidth = startWidth;
+        lr.endWidth = startWidth;
         if (sonicRippleMaterial != null)
         {
             lr.sharedMaterial = sonicRippleMaterial;
@@ -657,9 +675,18 @@ public class StartBellInteractable : MonoBehaviour
         }
 
         Color gold = promptGoldColor;
-        lr.startColor = gold;
-        lr.endColor = new Color(gold.r, gold.g, gold.b, 0.2f);
-        lr.sortingOrder = 15;
+        Color initialCol = new Color(gold.r, gold.g, gold.b, peakAlpha);
+        lr.startColor = initialCol;
+        lr.endColor = initialCol;
+        if (spriteRenderer != null)
+        {
+            lr.sortingLayerID = spriteRenderer.sortingLayerID;
+            lr.sortingOrder = spriteRenderer.sortingOrder + 10;
+        }
+        else
+        {
+            lr.sortingOrder = 15;
+        }
 
         float radius = 0.1f;
         for (int i = 0; i < 32; i++)
@@ -668,23 +695,14 @@ public class StartBellInteractable : MonoBehaviour
             lr.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f));
         }
 
-        StartCoroutine(AnimateSonicRipple(rippleGo, lr));
-    }
-
-    private IEnumerator AnimateSonicRipple(GameObject rippleGo, LineRenderer lr)
-    {
-        float duration = 0.38f;
         float elapsed = 0f;
-        float maxScale = 1.9f;
-
-        Color startColor = promptGoldColor;
-
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
+            float easeOut = 1f - Mathf.Pow(1f - t, 3f);
 
-            float currentScale = Mathf.Lerp(0.8f, maxScale, t);
+            float currentScale = Mathf.Lerp(startScale, maxScale, easeOut);
             if (rippleGo != null)
             {
                 rippleGo.transform.localScale = new Vector3(currentScale, currentScale * 0.75f, 1f);
@@ -692,9 +710,14 @@ public class StartBellInteractable : MonoBehaviour
 
             if (lr != null)
             {
-                float alpha = (1f - t) * 0.85f;
-                lr.startColor = new Color(startColor.r, startColor.g, startColor.b, alpha);
-                lr.endColor = new Color(startColor.r, startColor.g, startColor.b, 0f);
+                float width = Mathf.Lerp(startWidth, endWidth, easeOut);
+                lr.startWidth = width;
+                lr.endWidth = width;
+
+                float alpha = (1f - t * t) * peakAlpha;
+                Color ringCol = new Color(gold.r, gold.g, gold.b, alpha);
+                lr.startColor = ringCol;
+                lr.endColor = ringCol;
             }
 
             yield return null;

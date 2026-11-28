@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_BellSonicRipple
-  m_Shader: {fileID: 4800000, guid: 13c02b14c4d048fa9653293d54f6e0e1, type: 3}
+  m_Shader: {fileID: 4800000, guid: aa1248eb9d7450e4cabab60e6784329f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -34,10 +34,18 @@ Material:
     m_Ints: []
     m_Floats:
     - PixelSnap: 0
+    - _ArcCount: 4
+    - _ArcDepth: 0.45
+    - _ArcSpinSpeed: 1.6
+    - _DitherStrength: 0.85
     - _EnableExternalAlpha: 0
+    - _GlowBoost: 1.35
+    - _PixelsPerUnit: 16
     - _ZWrite: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _CoreColor: {r: 1, g: 0.95, b: 0.74, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 0.9, g: 0.54, b: 0.16, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

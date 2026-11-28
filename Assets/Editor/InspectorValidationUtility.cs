@@ -26,9 +26,10 @@ public static class InspectorValidationUtility
         });
         Material bellRippleMat = EnsureOrLoadMaterialAsset(
             BellRippleMatPath,
-            "Universal Render Pipeline/2D/Sprite-Unlit-Default",
-            null,
-            "Sprites/Default"
+            "Custom/BellSonicRipple2D",
+            ApplyBellSonicRippleDefaults,
+            "Sprites/Default",
+            upgradeShaderIfMismatch: true
         );
 
         Material npcJuiceMat = AssetDatabase.LoadAssetAtPath<Material>(NpcJuiceMatPath);
@@ -238,12 +239,58 @@ public static class InspectorValidationUtility
         Debug.Log($"<color=#44FF44><b>[RapidGD P1 Sync]</b> Populated missing effect values on {merchantUpdated} MerchantUpgradeData asset(s) and {cardUpdated} UpgradeCardData asset(s) without overwriting existing values.</color>");
     }
 
-    private static Material EnsureOrLoadMaterialAsset(string path, string primaryShaderName, System.Action<Material> initializer, string fallbackShaderName = null)
+    [MenuItem("RapidGD/Apply Bell Sonic Ripple Shader to Material")]
+    public static void ApplyBellSonicRippleShaderMenu()
     {
-        Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (existing != null) return existing;
+        Material bellRippleMat = EnsureOrLoadMaterialAsset(
+            BellRippleMatPath,
+            "Custom/BellSonicRipple2D",
+            ApplyBellSonicRippleDefaults,
+            "Sprites/Default",
+            upgradeShaderIfMismatch: true
+        );
+        if (bellRippleMat != null)
+        {
+            EditorGUIUtility.PingObject(bellRippleMat);
+            Debug.Log("<color=#44FF44><b>[RapidGD Bell Ripple]</b> Applied Custom/BellSonicRipple2D shader and Western brass defaults to M_BellSonicRipple.mat.</color>", bellRippleMat);
+        }
+    }
 
-        Shader shader = Shader.Find(primaryShaderName);
+    private static void ApplyBellSonicRippleDefaults(Material mat)
+    {
+        if (mat == null) return;
+        if (mat.HasProperty("_CoreColor")) mat.SetColor("_CoreColor", new Color(1.0f, 0.95f, 0.74f, 1.0f));
+        if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", new Color(0.90f, 0.54f, 0.16f, 1.0f));
+        if (mat.HasProperty("_PixelsPerUnit")) mat.SetFloat("_PixelsPerUnit", 16.0f);
+        if (mat.HasProperty("_ArcCount")) mat.SetFloat("_ArcCount", 4.0f);
+        if (mat.HasProperty("_ArcDepth")) mat.SetFloat("_ArcDepth", 0.45f);
+        if (mat.HasProperty("_ArcSpinSpeed")) mat.SetFloat("_ArcSpinSpeed", 1.6f);
+        if (mat.HasProperty("_DitherStrength")) mat.SetFloat("_DitherStrength", 0.85f);
+        if (mat.HasProperty("_GlowBoost")) mat.SetFloat("_GlowBoost", 1.35f);
+    }
+
+    private static Material EnsureOrLoadMaterialAsset(
+        string path,
+        string primaryShaderName,
+        System.Action<Material> initializer,
+        string fallbackShaderName = null,
+        bool upgradeShaderIfMismatch = false)
+    {
+        Shader primaryShader = Shader.Find(primaryShaderName);
+        Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null)
+        {
+            if (upgradeShaderIfMismatch && primaryShader != null && existing.shader != primaryShader)
+            {
+                existing.shader = primaryShader;
+                initializer?.Invoke(existing);
+                EditorUtility.SetDirty(existing);
+                AssetDatabase.SaveAssets();
+            }
+            return existing;
+        }
+
+        Shader shader = primaryShader;
         if (shader == null && !string.IsNullOrEmpty(fallbackShaderName))
         {
             shader = Shader.Find(fallbackShaderName);
