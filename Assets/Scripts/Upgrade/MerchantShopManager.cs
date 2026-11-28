@@ -19,6 +19,10 @@ public class MerchantShopManager : MonoBehaviour
 
     public const string UpgradeIdRevolver = "revolver_unlock";
     public const string UpgradeIdCupThrow = "cup_throw_unlock";
+    public const string UpgradeIdOrderRadar = "order_radar";
+    public const string UpgradeIdNonSlipBoots = "non_slip_boots";
+    public const string UpgradeIdTroublemakerDetector = "troublemaker_detector";
+    public const string UpgradeIdBartenderSpeed = "bartender_speed";
 
     [Header("Upgrade Database (ScriptableObjects)")]
     [Tooltip("All available MerchantUpgradeData assets assigned in the Inspector")]
@@ -200,6 +204,30 @@ public class MerchantShopManager : MonoBehaviour
         }
     }
     public int BiggerTraySlotBonus => Mathf.Clamp(GetUpgradeLevel("bigger_tray"), 0, 2);
+    public bool IsOrderRadarUnlocked => GetUpgradeLevel(UpgradeIdOrderRadar) >= 1;
+    public bool IsTroublemakerDetectorUnlocked => GetUpgradeLevel(UpgradeIdTroublemakerDetector) >= 1;
+    public float SlipResistChance
+    {
+        get
+        {
+            int lvl = GetUpgradeLevel(UpgradeIdNonSlipBoots);
+            if (lvl == 1) return 0.10f;
+            if (lvl == 2) return 0.25f;
+            if (lvl >= 3) return 0.50f;
+            return 0f;
+        }
+    }
+    public float BartenderPrepMultiplier
+    {
+        get
+        {
+            int lvl = GetUpgradeLevel(UpgradeIdBartenderSpeed);
+            if (lvl == 1) return 0.85f;
+            if (lvl == 2) return 0.70f;
+            if (lvl >= 3) return 0.55f;
+            return 1.0f;
+        }
+    }
 
     public Sprite FallbackItemSprite => (itemSprites != null && itemSprites.Length > 0 && itemSprites[0] != null) ? itemSprites[0] : null;
 
@@ -498,6 +526,11 @@ public class MerchantShopManager : MonoBehaviour
         if (lvl >= data.maxLevel) return false;
         if (data.upgradeId == "table_expansion" && lvl >= 2 && !IsSecondFloorUnlocked) return false;
         if (data.upgradeId == "second_floor" && GetUpgradeLevel("table_expansion") < 2) return false;
+        if (data.upgradeId == UpgradeIdOrderRadar)
+        {
+            int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : 1;
+            if (cycle < 3) return false;
+        }
         return true;
     }
 
@@ -632,7 +665,9 @@ public class MerchantShopManager : MonoBehaviour
                 && !IsSecondFloorUnlocked;
             bool isFloor1TablesPending = candidate.upgradeId == "second_floor"
                 && GetUpgradeLevel("table_expansion") < 2;
-            if (!isFloor2Gated && !isFloor1TablesPending)
+            int cycle = DayManager.Instance != null ? DayManager.Instance.CurrentCycle : 1;
+            bool isCycleGated = candidate.upgradeId == UpgradeIdOrderRadar && cycle < 3;
+            if (!isFloor2Gated && !isFloor1TablesPending && !isCycleGated)
             {
                 return candidate;
             }

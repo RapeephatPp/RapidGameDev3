@@ -98,7 +98,7 @@ public class UpgradeManager : MonoBehaviour
         HasUpgrade(UpgradeCardType.HotheadRiot) || HasUpgrade(UpgradeCardType.TrainTremors) ? 1.45f :
         (HasUpgrade(UpgradeCardType.SlipperyVarnish) || HasUpgrade(UpgradeCardType.HighProofRecoil) ? 1.35f :
         (HasUpgrade(UpgradeCardType.ThirstyRush) ? 1.20f : 1.0f)))) * (MerchantShopManager.Instance != null ? MerchantShopManager.Instance.DecorTipMultiplier : 1.0f);
-    public float BartenderPrepMultiplier => 1.0f;
+    public float BartenderPrepMultiplier => MerchantShopManager.Instance != null ? MerchantShopManager.Instance.BartenderPrepMultiplier : 1.0f;
     public float RecoilPenaltyMultiplier => activeContract != null ? activeContract.recoilPenaltyMultiplier : (HasUpgrade(UpgradeCardType.HighProofRecoil) ? 2.8f : 1.0f);
     public float EnemySlowDurationMultiplier => 1.0f;
 

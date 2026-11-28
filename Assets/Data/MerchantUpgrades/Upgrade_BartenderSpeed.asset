@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_BartenderSpeed
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: bartender_speed
+  title: Fast Tap
+  category: 1
+  baseDescription: Faster keg taps shorten the Bartender's drink prep time.
+  maxLevel: 3
+  levelCosts: 500000009b000000fa000000
+  levelDescriptions:
+  - Polished keg taps speed up drink pouring (-15% Prep Time).
+  - Dual-pour spout keeps orders flowing (-30% Prep Time).
+  - Master barkeep reflexes pour in a flash (-45% Prep Time).
+  defaultIcon: {fileID: 5327889235544464150, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  levelIcons: []

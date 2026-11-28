@@ -37,6 +37,11 @@ public class DineAndDashCustomerNPC : CustomerNPC
 
     public override CustomerArchetype Archetype => CustomerArchetype.DineAndDash;
 
+    public override bool IsActivelyCausingTrouble =>
+        state != CustomerState.Defeated
+        && state != CustomerState.Despawned
+        && (base.IsActivelyCausingTrouble || state == CustomerState.DashingToExit || carriedLoot != null);
+
     protected override float GetSmokingChance(bool isSmokySaloon) => 0f;
 
     protected override bool PaysImmediatelyOnServe => false;

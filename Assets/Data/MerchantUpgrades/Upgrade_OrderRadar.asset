@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_OrderRadar
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: order_radar
+  title: Order Compass
+  category: 0
+  baseDescription: Shows off-screen indicators pointing to waiting customers (Unlocks
+    Cycle 3+).
+  maxLevel: 1
+  levelCosts: 6e000000
+  levelDescriptions:
+  - Shows off-screen indicators pointing to waiting customers, colored by patience
+    urgency.
+  defaultIcon: {fileID: -3726441570068581414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  levelIcons: []

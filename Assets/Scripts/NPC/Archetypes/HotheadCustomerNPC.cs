@@ -11,7 +11,14 @@ public class HotheadCustomerNPC : CustomerNPC
     [Range(0f, 1f)]
     [SerializeField] private float hotheadSmokingChance = 0.55f;
 
+    private float troubleAlertUntil = -1f;
+
     public override CustomerArchetype Archetype => CustomerArchetype.Hothead;
+
+    public override bool IsActivelyCausingTrouble =>
+        state != CustomerState.Defeated
+        && state != CustomerState.Despawned
+        && (base.IsActivelyCausingTrouble || Time.time < troubleAlertUntil);
 
     protected override Color GetArchetypeTint() => new Color(1f, 0.94f, 0.90f, 1f);
 
@@ -37,6 +44,7 @@ public class HotheadCustomerNPC : CustomerNPC
 
     protected override void OnPatienceExpiredReaction()
     {
+        troubleAlertUntil = Time.time + 4.5f;
         SaloonHUD.ShowNotification(" TABLE SLAM! PATRONS AGITATED! ", Color.red);
 
         // Hothead angrily splashes a drink hazard onto the floor (100% Slippery Hazard!)

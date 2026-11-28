@@ -300,6 +300,27 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
                 UpdateCustomState();
                 break;
         }
+
+        UpdateTroublemakerOutline();
+    }
+
+    public virtual bool IsActivelyCausingTrouble =>
+        isSmoking
+        && state != CustomerState.Defeated
+        && state != CustomerState.Despawned
+        && state != CustomerState.Spawning;
+
+    private void UpdateTroublemakerOutline()
+    {
+        if (visuals == null) return;
+
+        bool active = state != CustomerState.Defeated
+            && state != CustomerState.Despawned
+            && MerchantShopManager.Instance != null
+            && MerchantShopManager.Instance.IsTroublemakerDetectorUnlocked
+            && IsActivelyCausingTrouble;
+
+        visuals.SetAlertOutlineAmount(active ? 0.78f : 0f);
     }
 
     private void OnDestroy()

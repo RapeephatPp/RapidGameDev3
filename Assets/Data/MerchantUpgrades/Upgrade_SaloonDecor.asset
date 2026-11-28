@@ -17,10 +17,10 @@ MonoBehaviour:
   category: 2
   baseDescription: Ornate western furnishings entice patrons to leave higher tips.
   maxLevel: 3
-  levelCosts: 3700000078000000d2000000
+  levelCosts: 4100000078000000d2000000
   levelDescriptions:
   - Barrels, crates & cacti (+10% Bonus Tips per drink).
   - Paintings, wall hats & small tables/stools (+20% Bonus Tips per drink).
   - Trophy deer heads & upstairs decor (+35% Bonus Tips per drink).
-  defaultIcon: {fileID: -3925900775705363915, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  defaultIcon: {fileID: -1070463652103818123, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

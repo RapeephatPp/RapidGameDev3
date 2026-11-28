@@ -31,6 +31,14 @@ public class ThugCustomerNPC : CustomerNPC
 
     protected override float GetSmokingChance(bool isSmokySaloon) => 0f;
 
+    public override bool IsActivelyCausingTrouble =>
+        state != CustomerState.Defeated
+        && state != CustomerState.Despawned
+        && (base.IsActivelyCausingTrouble
+            || state == CustomerState.ChasingPlayer
+            || state == CustomerState.AttackingPlayer
+            || state == CustomerState.Staggered);
+
     public void InitializeThug(Vector3 spawnPos, Vector3 exitPos)
     {
         exitPosition = exitPos;

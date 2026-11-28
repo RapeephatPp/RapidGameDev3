@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8af198ccf875fad4580929fa2bea8e1b, type: 3}
+  m_Name: Upgrade_NonSlipBoots
+  m_EditorClassIdentifier: Assembly-CSharp::MerchantUpgradeData
+  upgradeId: non_slip_boots
+  title: Non-Slip Boots
+  category: 0
+  baseDescription: Rubber-tread boots reduce the chance of slipping on puddles.
+  maxLevel: 3
+  levelCosts: 4b0000008c000000e6000000
+  levelDescriptions:
+  - Rubber-tread soles give 10% Slip Resistance on spilled puddles.
+  - Deep-grip treads boost to 25% Slip Resistance (+15%) on puddles.
+  - Frontier iron-grip boots grant 50% Slip Resistance (+25%) on puddles.
+  defaultIcon: {fileID: -3968218999178414084, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  levelIcons: []

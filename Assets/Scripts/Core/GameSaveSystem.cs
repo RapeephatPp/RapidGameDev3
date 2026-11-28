@@ -41,7 +41,11 @@ public static class GameSaveSystem
         "bigger_tray",
         "cowboy_boots",
         "revolver_unlock",
-        "cup_throw_unlock"
+        "cup_throw_unlock",
+        "order_radar",
+        "non_slip_boots",
+        "troublemaker_detector",
+        "bartender_speed"
     };
 
     private static RunSaveData cachedData;

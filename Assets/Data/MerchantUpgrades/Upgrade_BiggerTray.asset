@@ -18,9 +18,9 @@ MonoBehaviour:
   baseDescription: Wider server tray lets you carry more drinks at once (up to 3
     cups).
   maxLevel: 2
-  levelCosts: 5000000096000000
+  levelCosts: 3c00000082000000
   levelDescriptions:
   - Expands your server tray to carry 2 drinks at once (+1 Tray Slot).
   - Master server tray carries 3 drinks at once (Max Tray Capacity).
-  defaultIcon: {fileID: -8263632152065516229, guid: 10636c02c14305f4ca4148387a79e7ed, type: 3}
+  defaultIcon: {fileID: 5896469576721536418, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

@@ -17,9 +17,9 @@ MonoBehaviour:
   category: 1
   baseDescription: Adds bar counter standing spots for rapid turnover drinkers.
   maxLevel: 2
-  levelCosts: 280000005a000000
+  levelCosts: 3200000064000000
   levelDescriptions:
   - Adds Left Standing Spot at the counter for quick drinkers.
   - Adds Right Standing Spot at the counter.
-  defaultIcon: {fileID: -4412002546195532184, guid: 79b0855392a3725498afaa45227a6816, type: 3}
+  defaultIcon: {fileID: -2225980059120293725, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

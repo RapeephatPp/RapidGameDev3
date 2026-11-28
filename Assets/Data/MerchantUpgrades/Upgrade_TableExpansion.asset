@@ -23,5 +23,5 @@ MonoBehaviour:
   - Unlocks Table Set 3 on Floor 1 (Expands ground floor dining capacity).
   - Unlocks Table Set 5 on Floor 2 Left (Requires 2nd Floor Expansion).
   - Unlocks Table Set 6 on Floor 2 Center (Maximum saloon capacity).
-  defaultIcon: {fileID: 2343315863918678675, guid: 9256f4ab2d5e2934c92dd5717244c54f, type: 3}
+  defaultIcon: {fileID: -2893639338162245579, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

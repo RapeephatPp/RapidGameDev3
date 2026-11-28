@@ -35,7 +35,7 @@ dlg.common.choice_open,Let's open up.,เปิดร้านกันเถอ
 dlg.day1.greeting,"Excited for our first day, Sadie? We finally have a saloon of our very own!",เปิดร้านวันแรกตื่นเต้นไหม ซาดี้? ในที่สุดพวกเราก็มีร้านเป็นของตัวเองสักที
 dlg.day1.greeting2,"Sure, we've still got rent to pay, but hey. Anything you want to ask?",ถึงจะต้องจ่ายค่าเช่าหน่อยก็เถอะนะ มีอะไรสงสัยรึเปล่า?
 dlg.day1.choice_ask,"Remind me how this works again, Bartender.",เธอช่วย เตือนความจำหน่อยสิว่าต้องทำยังไงมั่ง
-dlg.day1.choice_skip,I've got this. No need to worry. Let's open the saloon!,ไม่มีหรอก เปิดร้านกันเถอะ!
+dlg.day1.choice_skip,"Nope, let's open the saloon!",ไม่มีหรอก เปิดร้านกันเถอะ!
 dlg.day1.choice_open,Let's open the saloon!,เปิดร้านกันเลย!
 dlg.day1.tut1,"Sure thing. Customers sit at the tables, and I'll make whatever they order. You just carry it from the bar and serve it to them. Easy, right?",ได้เลย ลูกค้าจะมานั่งที่โต๊ะ ฉันจะทำตามออเดอร์ที่ลูกค้าสั่ง เธอก็ยกเมนูจากบาร์นี้ไปเสิร์ฟให้ลูกค้า ง่ายใช่ไหมล่ะ!
 dlg.day1.choice_more,Okay... anything else I should watch out for?,โอเค... มีอะไรต้องระวังอีกไหม?
@@ -77,7 +77,7 @@ dlg.mischief.cupthrown.1,P-please stop launching drinks into the wall... my hear
 dlg.mischief.cupthrown.2,I-is this a game to you?! We're going to go broke...!,น-นี่คิดว่าเป็นเกมเหรอ?! เราจะถังแตกกันหมดแล้ว...!
 dlg.mischief.customershot.0,A-a gun?! W-why would you shoot a paying customer...?!,ป-ปืน?! จ-จะยิงลูกค้าที่จ่ายเงินทำไม...?!
 dlg.mischief.customershot.1,T-they're running away! The Sheriff's gonna fine us into oblivion...!,ล-ลูกค้าหนีหมดแล้ว! นายอำเภอปรับเราจนหมดตัวแน่...!
-dlg.day2.gear.remind1,"Hold on, you still haven't picked up the Frontier Revolver and Quick Toss from the merchant!",เดี๋ยวนะ—เธอยังไม่ได้ซื้อปืน Revolver กับโยนแก้ว Quick Toss จากพ่อค้าเลยนะ!
+dlg.day2.gear.remind1,"Hold on, you still haven't picked up the Frontier Revolver and Cup Toss from the merchant!",เดี๋ยวนะ—เธอยังไม่ได้ซื้อปืน Revolver กับโยนแก้ว Cup Toss จากพ่อค้าเลยนะ!
 dlg.day2.gear.remind2,"Go grab both from him by the door first, then we'll ring the bell and open up.",ไปซื้อทั้ง 2 ชิ้นจากเขาตรงประตูให้ครบก่อนนะ แล้วค่อยมากดกริ่งเปิดร้านกัน
 dlg.day2.loan1.notice,"Wait a second... you're still ${0} short for the gear, aren't ya?",เดี๋ยวนะ... เงินเธอยังขาดอยู่อีก ${0} ถึงจะซื้อของครบใช่มะล่ะ?
 dlg.day2.loan1.offer,"Don't tell anyone I keep an emergency jar under the bar. I'll front you the ${0}—just pay me back out of tonight's earnings.",อย่าบอกใครล่ะว่าฉันซ่อนกระปุกเงินฉุกเฉินไว้ใต้เคาน์เตอร์... เอาไปก่อน ${0} แล้วเดี๋ยวหักคืนจากรายได้คืนนี้นะ
@@ -90,8 +90,8 @@ dlg.day2.loan2.notice,Wait... did you spend my emergency stash on something else
 dlg.day2.loan2.offer,"*Sigh*... Alright, alright. I'll dig up another ${0}, but every last cent is going straight onto tonight's tab!",*เฮ้อ*... ก็ได้ๆ เดี๋ยวฉันแคะมาเพิ่มให้อีก ${0} แต่คืนนี้จดบัญชีหักคืนทุกบาททุกสตางค์แน่!
 dlg.day2.loan2.choice_sorry,Sorry! It looked really shiny... I'll buy the gear now!,โทษที! ก็ชิ้นนั้นของมันต้องมีจริง ๆ นี่นา... เดี๋ยวไปซื้อของหลักตอนนี้เลย!
 dlg.day2.loan2.reply_sorry,You're lucky it was shiny... Hurry up before I run out of jars!,เอาเหอะ... รีบไปซื้อก่อนที่กระปุกสำรองฉันจะหมดร้านเลยนะ!
-dlg.day2.loan2.choice_boss,Hey, I'm the boss—consider it morale boosting!,เอาน่า ฉันเป็นหัวหน้านะ—ถือว่าช่วยๆกัน!
-dlg.day2.loan2.reply_boss,Morale boosting comes out of YOUR cut too! Just buy the gear already!,ฉันก็ช่วยหักจากส่วนแบ่งเธอคืนนี้เหมือนกันนั่นแหละ! รีบไปซื้อสักทีเถอะ!
+dlg.day2.loan2.choice_boss,"Hey, I'm the boss—let's help each other out!",เอาน่า ฉันเป็นหัวหน้านะ—ถือว่าช่วยๆกัน!
+dlg.day2.loan2.reply_boss,And I'll help myself to YOUR cut tonight too! Just buy the gear already!,ฉันก็ช่วยหักจากส่วนแบ่งเธอคืนนี้เหมือนกันนั่นแหละ! รีบไปซื้อสักทีเถอะ!
 
 card.slippery_varnish.title,SLIPPERY VARNISH,ถาดลื่นปรื๊ด
 card.slippery_varnish.hazard,Freshly waxed tray! Cups <color=#FF6B5B>slide almost 2x faster (1.95x)</color> when tilting.,ถาดเพิ่งขัดแว็กซ์! แก้ว<color=#FF6B5B>ไถลเร็วขึ้นเกือบ 2 เท่า (1.95x)</color>ตอนเอียง
@@ -112,7 +112,7 @@ card.thirsty_rush.title,THIRSTY RUSH HOUR,ชั่วโมงด่วนค�
 card.thirsty_rush.hazard,Rowdy crowd! Customers <color=#FF6B5B>lose patience 35% faster</color>.,ลูกค้าหิวจนหัวร้อน! <color=#FF6B5B>ความอดทนลดเร็วขึ้น 35%</color>
 card.thirsty_rush.reward,Earn <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed tips</color>!,ได้<color=#5CE669>+$3 ต่อแก้ว</color> และ<color=#5CE669>ทิปส่งไว +20%</color>!
 card.leaky_kegs.title,LEAKY KEGS,ถังเบียร์รั่ว
-card.leaky_kegs.hazard,Leaky barrels! <color=#FF6B5B>Multiple beer puddles leak</color> across the floor every 2.5s!,ถังเบียร์รั่ว! <color=#FF6B5B>แอ่งเบียร์นองพื้นหลายจุด</color>ทุก 2.5 วิ (ระวังลื่น!)
+card.leaky_kegs.hazard,Leaky barrels! <color=#FF6B5B>Multiple beer puddles leak</color> across the floor every 2.5s! (Slippery!),ถังเบียร์รั่ว! <color=#FF6B5B>แอ่งเบียร์นองพื้นหลายจุด</color>ทุก 2.5 วิ (ระวังลื่น!)
 card.leaky_kegs.reward,Earn <color=#5CE669>+$4 bonus payout</color> on every served drink!,ได้<color=#5CE669>โบนัส +$4</color> ทุกแก้วที่เสิร์ฟสำเร็จ!
 card.party_night.title,PARTY NIGHT,คืนปาร์ตี้โต๊ะใหญ่
 card.party_night.hazard,Big groups arrive <color=#FF6B5B>3.5x as often</color> demanding Pyramid Towers!,ลูกค้ามากันเป็นตี้ใหญ่<color=#FF6B5B>บ่อยขึ้น 3.5 เท่า</color> สั่งแก้วเป็นเขาพีระมิด!
@@ -129,10 +129,10 @@ card.cursed_goblets.reward,Every Odd Cup served pays <color=#5CE669>+$10 extra b
 card.sticky_boots.title,STICKY BOOTS,พื้นเหนียวหนึบๆ
 card.sticky_boots.hazard,Sticky spilt ale slows <color=#FF6B5B>walk & jump by 25%</color>!,เหล้าหกเหนียวไปทั้งร้านทำ<color=#FF6B5B>เดินและกระโดดช้าลง 25%</color>!
 card.sticky_boots.reward,Earn <color=#5CE669>+$3 bonus payout</color> on every served drink!,ได้<color=#5CE669>โบนัส +$3</color> ทุกแก้วที่เสิร์ฟสำเร็จ!
-card.train_tremors.title,TRAIN TREMORS,ฉันชอบรถไฟ
+card.train_tremors.title,I LIKE TRAINS,ฉันชอบรถไฟ
 card.train_tremors.hazard,Passing trains <color=#FF6B5B>rumble & violently shake tray</color> for 3.5s every 15s!,รถไฟวิ่งผ่าน<color=#FF6B5B>สั่นสะเทือนเขย่าทั่วร้านและถาด</color>นาน 3.5 วิ ทุก 15 วิ!
 card.train_tremors.reward,Thrill-seeking patrons pay <color=#5CE669>+45% higher speed tips</color>!,ลูกค้าชอบจ่าย<color=#5CE669>ทิปส่งไวเพิ่ม +45%</color>!
-card.dine_and_dash_spree.title,DINE & DASH SPREE,มหกรรมโจร EXPO
+card.dine_and_dash_spree.title,THIEF EXPO,มหกรรมโจร EXPO
 card.dine_and_dash_spree.hazard,<color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35% faster!,<color=#FF6B5B>ลูกค้า 45% เป็นโจรสายชิ่ง</color>ที่วิ่งหนีเร็วขึ้น 35%!
 card.dine_and_dash_spree.reward,Stopping any Thief pays <color=#5CE669>+$25 extra Bounty</color>!,สกัดโจรได้ทุกครั้งรับ<color=#5CE669>ค่าหัวเพิ่ม +$25</color>!
 
@@ -162,11 +162,11 @@ minitut.gun.title,FRONTIER REVOLVER,ปืนลูกโม่ Frontier
 minitut.gun.step1,Spot troublemakers & dine-and-dash thieves in the saloon.,สังเกตลูกค้าก่อเรื่องและโจรขโมยของในร้าน
 minitut.gun.step2,Hold [Right-Click] to draw and aim your revolver.,กด [คลิกขวา] ค้างไว้เพื่อชักปืนและเล็งเป้า
 minitut.gun.step3,Press [Left-Click] to fire and stop them in their tracks!,กด [คลิกซ้าย] เพื่อยิงสกัดไว้ไม่ให้หนีรอด!
-minitut.cup.title,QUICK TOSS,โยนแก้ว
-minitut.cup.step1,Hold a drink on your tray when things get hectic.,เมื่อมีแก้วเครื่องดื่มอยู่บนถาด
+minitut.cup.title,CUP TOSS,โยนแก้ว
+minitut.cup.step1,When you have a drink on your tray.,เมื่อมีแก้วเครื่องดื่มอยู่บนถาด
 minitut.cup.step2,Aim with your mouse and press [Q] to toss it!,ชี้เมาส์ไปที่เป้าหมายแล้วกด [Q] เพื่อโยนแก้ว!
 minitut.cup.step3,Fling a mug across the room to stun trouble or clear space.,ปาแก้วออกไปทันทีเพื่อสกัดตัวป่วนหรือเคลียร์ถาด
-minitut.close_hint,[SPACE / E / Click] Got it!,[SPACE / E / คลิก] อะเค!
+minitut.close_hint,[SPACE / E / Click] Okay!,[SPACE / E / คลิก] อะเค!
 minitut.next_hint,[SPACE / E / Click] Next Tutorial,[SPACE / E / คลิก] ดูวิธีใช้ถัดไป
 
 shop.item.bigger_tray.title,Bigger Tray,ถาดเสิร์ฟใหญ่ขึ้น
@@ -174,10 +174,10 @@ shop.item.bigger_tray.lv1,"Expands your server tray to carry <color=#1B7A2B>2 dr
 shop.item.bigger_tray.lv2,"Master server tray carries <color=#1B7A2B>3 drinks at once</color> (<color=#C25A12>Max Tray Capacity</color>).","ถาดเสิร์ฟขนาดใหญ่สุด ถือได้ <color=#1B7A2B>3 แก้วพร้อมกัน</color> (<color=#C25A12>ความจุถาดสูงสุด</color>)"
 shop.item.cowboy_boots.title,Cowboy Boots,รองเท้าคาวบอย
 shop.item.cowboy_boots.lv1,"Lightweight leather boots grant <color=#1B7A2B>+12% Move Speed</color>.","บูทหนังน้ำหนักเบา เพิ่มความเร็วในการเดิน <color=#1B7A2B>+12%</color>"
-shop.item.cowboy_boots.lv2,"Spurred swift boots grant nimble stride (<color=#1B7A2B>+24% Move Speed</color>).","บูทหนังรุ่นอัพเกรด วิ่งคล่องขึ้น (<color=#1B7A2B>+24% ความเร็วในการเดิน</color>)"
-shop.item.cowboy_boots.lv3,"Frontier sprint boots let you glide past patrons (<color=#1B7A2B>+36% Move Speed</color>).","บูทรุ่นใหญ่ชั้นสูง วิ่งเสิร์ฟพริ้วได้ทั่วร้าน (<color=#1B7A2B>+36% ความเร็วในการเดิน</color>)"
-shop.item.cup_throw_unlock.title,Quick Toss,โยนแก้วฉุกเฉิน
-shop.item.cup_throw_unlock.lv1,"Unlocks tossing drinks with <color=#C25A12>[Q]</color> from your tray or bar to <color=#1B7A2B>stun trouble or serve fast</color>.","ปลดล็อกการโยนแก้วด้วย <color=#C25A12>[Q]</color> จากถาดหรือบาร์ เพื่อ<color=#1B7A2B>ปาใส่ลูกค้านิสัยเสียได้</color>"
+shop.item.cowboy_boots.lv2,"Upgraded leather boots let you run more nimbly (<color=#1B7A2B>+24% Move Speed</color>).","บูทหนังรุ่นอัพเกรด วิ่งคล่องขึ้น (<color=#1B7A2B>+24% ความเร็วในการเดิน</color>)"
+shop.item.cowboy_boots.lv3,"High-end boots let you glide smoothly across the saloon (<color=#1B7A2B>+36% Move Speed</color>).","บูทรุ่นใหญ่ชั้นสูง วิ่งเสิร์ฟพริ้วได้ทั่วร้าน (<color=#1B7A2B>+36% ความเร็วในการเดิน</color>)"
+shop.item.cup_throw_unlock.title,Cup Toss,โยนแก้ว
+shop.item.cup_throw_unlock.lv1,"Unlocks tossing drinks with <color=#C25A12>[Q]</color> from your tray or bar to <color=#1B7A2B>throw at rude customers</color>.","ปลดล็อกการโยนแก้วด้วย <color=#C25A12>[Q]</color> จากถาดหรือบาร์ เพื่อ<color=#1B7A2B>ปาใส่ลูกค้านิสัยเสียได้</color>"
 shop.item.revolver_unlock.title,Frontier Revolver,ปืนลูกโม่ Frontier
 shop.item.revolver_unlock.lv1,"Unlocks revolver aiming (<color=#C25A12>Right-Click</color>) and firing (<color=#C25A12>Left-Click</color>) to <color=#1B7A2B>stop outlaws & thieves</color>.","ปลดล็อกการเล็ง (<color=#C25A12>คลิกขวา</color>) และยิงปืน (<color=#C25A12>คลิกซ้าย</color>) เพื่อ<color=#1B7A2B>สกัดโจรและตัวป่วนร้านได้</color>"
 shop.item.saloon_decor.title,Saloon Decor,ตกแต่งร้าน
@@ -238,7 +238,7 @@ shop.npc.bark_aim2,Point that elsewhere!,หันไอปืนนั่นไ
 shop.npc.bark_aim3,No discounts at gunpoint!,ถึงจะเอาปืนมาจี้ก็ไม่ลดราคาให้หรอกนะ!
 shop.npc.flee_bark,That's IT! Shop's CLOSED!,พอละ! ปิดร้าน!
 shop.npc.flee_notify,THE MERCHANT STORMED OFF! (Back tomorrow),พ่อค้าโกรธจนหนีไปแล้ว! (กลับมาใหม่พรุ่งนี้)
-shop.npc.hit_gun1,WHOA! Watch the coat!,เฮ้ย! ระวังเสื้อโค้ตฉันหน่อย ชั้นซื้อมาแพงนะ!
+shop.npc.hit_gun1,Hey! Watch my coat—that thing wasn't cheap!,เฮ้ย! ระวังเสื้อโค้ตฉันหน่อย ชั้นซื้อมาแพงนะ!
 shop.npc.hit_gun2,One more and I'm GONE!,อีกทีเดียวฉันไปจริงๆ ด้วย!
 shop.npc.hit_cup1,Hey! That's vintage leather!,เฮ้ย! นี่หนังแท้วินเทจนะ!
 shop.npc.hit_cup2,Do that again and I'm out!,ทำแบบนั้นอีกทีฉันไม่อยู่แล้วนะ!
@@ -269,3 +269,17 @@ summary.row.cycle_target,Cycle Target,เป้าหมายรอบนี้
 summary.prompt.next_day,[SPACE] Next Day\n[R] Retry Shift,[SPACE] วันถัดไป\n[R] เล่นกะนี้ใหม่
 summary.prompt.next_cycle,[SPACE] Next Cycle (Day {0})\n[R] Retry Shift,[SPACE] รอบถัดไป (วันที่ {0})\n[R] เล่นกะนี้ใหม่
 summary.prompt.new_run,[SPACE / R] New Run (Start Day 1),[SPACE / R] เริ่มเกมใหม่ (วันที่ 1)
+
+shop.item.order_radar.title,Order Compass,เข็มทิศออเดอร์
+shop.item.order_radar.lv1,"Shows <color=#C25A12>off-screen indicators</color> pointing to waiting customers, colored by <color=#1B7A2B>patience urgency</color>.","แสดง<color=#C25A12>ลูกศรขอบจอ</color>ชี้หาลูกค้าที่รอน้ำอยู่นอกจอ พร้อม<color=#1B7A2B>สีเตือนตามความอดทน</color>"
+shop.item.non_slip_boots.title,Non-Slip Boots,รองเท้ากันลื่น
+shop.item.non_slip_boots.lv1,"Rubber-tread soles give <color=#1B7A2B>10% Slip Resistance</color> on spilled puddles.","พื้นยางกันลื่น ช่วยลดโอกาสลื่นบนแอ่งน้ำ <color=#1B7A2B>10%</color>"
+shop.item.non_slip_boots.lv2,"Deep-grip treads boost to <color=#1B7A2B>25% Slip Resistance</color> (+15%) on puddles.","ยางยึดเกาะสูง ลดโอกาสลื่นเป็น <color=#1B7A2B>25%</color> (+15%)"
+shop.item.non_slip_boots.lv3,"Frontier iron-grip boots grant <color=#1B7A2B>50% Slip Resistance</color> (+25%) on puddles.","บูทกันลื่นขั้นสุด ลดโอกาสลื่นรวม <color=#1B7A2B>50%</color> (+25%)"
+shop.item.troublemaker_detector.title,Troublemaker Radar,เครื่องตรวจจับโจร
+shop.item.troublemaker_detector.lv1,"Highlights <color=#C25A12>thieves, thugs, smokers & hotheads</color> with a <color=#1B7A2B>glowing outline</color> the moment they cause trouble.","แสดง<color=#1B7A2B>เส้น Outline เรืองแสง</color>รอบตัว<color=#C25A12>โจร อันธพาล คนสูบบุหรี่ และคนหัวร้อน</color>ทันทีที่เริ่มก่อเรื่อง"
+shop.item.bartender_speed.title,Fast Tap,บาร์เทนเดอร์มือไว
+shop.item.bartender_speed.lv1,"Polished keg taps speed up drink pouring (<color=#1B7A2B>-15% Prep Time</color>).","หัวก๊อกลื่นไหล ช่วยชงเครื่องดื่มเร็วขึ้น (<color=#1B7A2B>-15% เวลาชง</color>)"
+shop.item.bartender_speed.lv2,"Dual-pour spout keeps orders flowing (<color=#1B7A2B>-30% Prep Time</color>).","หัวรินคู่ ทำออเดอร์ต่อเนื่องไวขึ้น (<color=#1B7A2B>-30% เวลาชง</color>)"
+shop.item.bartender_speed.lv3,"Master barkeep reflexes pour in a flash (<color=#1B7A2B>-45% Prep Time</color>).","สกิลบาร์เทนเดอร์ขั้นเทพ รินไวปานสายฟ้า (<color=#1B7A2B>-45% เวลาชง</color>)"
+shop.fx.no_slip,NO SLIP!,ไม่ลื่น!

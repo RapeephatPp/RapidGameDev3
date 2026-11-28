@@ -58,8 +58,9 @@ public static class MerchantUpgradeAssetGenerator
 
         Sprite GetSprite(int index)
         {
-            if (sprites.Count > index && index >= 0) return sprites[index];
-            return null;
+            if (sprites.Count == 0) return null;
+            if (index >= 0 && index < sprites.Count) return sprites[index];
+            return sprites[Mathf.Clamp(index, 0, sprites.Count - 1)];
         }
 
         Sprite jukeboxSprite = LoadNamedSprite("Assets/Sprites/PROP.ase", "PROP_7");
@@ -210,10 +211,66 @@ public static class MerchantUpgradeAssetGenerator
             },
             GetSprite(6));
 
+        CreateOrUpdateUpgrade(
+            "Upgrade_OrderRadar",
+            "order_radar",
+            "Order Compass",
+            MerchantUpgradeCategory.Player,
+            "Shows off-screen indicators pointing to waiting customers (Unlocks Cycle 3+).",
+            1,
+            new int[] { 110 },
+            new string[] {
+                "Shows off-screen indicators pointing to waiting customers, colored by patience urgency."
+            },
+            GetSprite(9));
+
+        CreateOrUpdateUpgrade(
+            "Upgrade_NonSlipBoots",
+            "non_slip_boots",
+            "Non-Slip Boots",
+            MerchantUpgradeCategory.Player,
+            "Rubber-tread boots reduce the chance of slipping on puddles.",
+            3,
+            new int[] { 75, 140, 230 },
+            new string[] {
+                "Rubber-tread soles give 10% Slip Resistance on spilled puddles.",
+                "Deep-grip treads boost to 25% Slip Resistance (+15%) on puddles.",
+                "Frontier iron-grip boots grant 50% Slip Resistance (+25%) on puddles."
+            },
+            GetSprite(10));
+
+        CreateOrUpdateUpgrade(
+            "Upgrade_TroublemakerDetector",
+            "troublemaker_detector",
+            "Troublemaker Radar",
+            MerchantUpgradeCategory.Player,
+            "Highlights thieves, thugs, smokers & hotheads the moment they cause trouble.",
+            1,
+            new int[] { 120 },
+            new string[] {
+                "Highlights thieves, thugs, smokers & hotheads with a glowing outline the moment they cause trouble."
+            },
+            GetSprite(11));
+
+        CreateOrUpdateUpgrade(
+            "Upgrade_BartenderSpeed",
+            "bartender_speed",
+            "Fast Tap",
+            MerchantUpgradeCategory.Bartender,
+            "Faster keg taps shorten the Bartender's drink prep time.",
+            3,
+            new int[] { 80, 155, 250 },
+            new string[] {
+                "Polished keg taps speed up drink pouring (-15% Prep Time).",
+                "Dual-pour spout keeps orders flowing (-30% Prep Time).",
+                "Master barkeep reflexes pour in a flash (-45% Prep Time)."
+            },
+            GetSprite(12));
+
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         SyncUpgradeDatabaseInActiveScene();
-        Debug.Log("[MerchantUpgradeAssetGenerator] Successfully generated 10 Merchant Upgrade assets in " + UPGRADES_DIR);
+        Debug.Log("[MerchantUpgradeAssetGenerator] Successfully generated 14 Merchant Upgrade assets in " + UPGRADES_DIR);
     }
 
     private static void SyncUpgradeDatabaseInActiveScene()
@@ -236,7 +293,11 @@ public static class MerchantUpgradeAssetGenerator
             "Upgrade_SaloonDecor.asset",
             "Upgrade_SteadyHands.asset",
             "Upgrade_BiggerTray.asset",
-            "Upgrade_CowboyBoots.asset"
+            "Upgrade_CowboyBoots.asset",
+            "Upgrade_OrderRadar.asset",
+            "Upgrade_NonSlipBoots.asset",
+            "Upgrade_TroublemakerDetector.asset",
+            "Upgrade_BartenderSpeed.asset"
         };
 
         List<MerchantUpgradeData> loaded = new List<MerchantUpgradeData>(assetNames.Length);

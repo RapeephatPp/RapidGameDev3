@@ -116,6 +116,25 @@ public class LiquidFloorPuddle : MonoBehaviour
         {
             hasTriggered = true;
 
+            float slipResist = MerchantShopManager.Instance != null ? MerchantShopManager.Instance.SlipResistChance : 0f;
+            if (slipResist > 0f && Random.value < slipResist)
+            {
+                if (ServeJuiceManager.Instance != null)
+                {
+                    ServeJuiceManager.Instance.SpawnPuddleSplash(transform.position, liquidColor, 2);
+                    ServeJuiceManager.Instance.SpawnFloatingText(
+                        transform.position + Vector3.up * 0.75f,
+                        LocalizationManager.Get("shop.fx.no_slip", "NO SLIP!"),
+                        new Color(0.65f, 0.96f, 1f, 1f),
+                        0.95f
+                    );
+                }
+
+                if (glistenCoroutine != null) StopCoroutine(glistenCoroutine);
+                Destroy(gameObject);
+                return;
+            }
+
             float slideDir;
             if (Mathf.Abs(movement.Velocity.x) > 0.2f)
             {

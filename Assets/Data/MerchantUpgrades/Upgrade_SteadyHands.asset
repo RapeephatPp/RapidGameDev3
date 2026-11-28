@@ -22,5 +22,5 @@ MonoBehaviour:
   - Grippy gloves steady your grip (-10% Tray Wobble).
   - Firm wrist control (-20% Tray Wobble).
   - Master frontier poise (-40% Tray Wobble).
-  defaultIcon: {fileID: -3726441570068581414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  defaultIcon: {fileID: -9090303533232742282, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

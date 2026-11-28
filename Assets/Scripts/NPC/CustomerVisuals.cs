@@ -106,11 +106,13 @@ public class CustomerVisuals : MonoBehaviour
     private Color currentFlashColor = Color.white;
     private float currentAngerAmount = 0f;
     private float currentDissolveAmount = 0f;
+    private float currentAlertOutlineAmount = 0f;
 
     private static readonly int FlashAmountPropId = Shader.PropertyToID("_FlashAmount");
     private static readonly int FlashColorPropId = Shader.PropertyToID("_FlashColor");
     private static readonly int AngerAmountPropId = Shader.PropertyToID("_AngerAmount");
     private static readonly int DissolveAmountPropId = Shader.PropertyToID("_DissolveAmount");
+    private static readonly int AlertOutlineAmountPropId = Shader.PropertyToID("_AlertOutlineAmount");
 
     private void Awake()
     {
@@ -181,7 +183,18 @@ public class CustomerVisuals : MonoBehaviour
         mpb.SetColor(FlashColorPropId, currentFlashColor);
         mpb.SetFloat(AngerAmountPropId, currentAngerAmount);
         mpb.SetFloat(DissolveAmountPropId, currentDissolveAmount);
+        mpb.SetFloat(AlertOutlineAmountPropId, currentAlertOutlineAmount);
         spriteRenderer.SetPropertyBlock(mpb);
+    }
+
+    public void SetAlertOutlineAmount(float amount)
+    {
+        float clamped = Mathf.Clamp01(amount);
+        if (Mathf.Abs(currentAlertOutlineAmount - clamped) > 0.005f)
+        {
+            currentAlertOutlineAmount = clamped;
+            ApplyShaderPropertyBlock();
+        }
     }
 
     public void SetShaderFlash(float amount, Color color)

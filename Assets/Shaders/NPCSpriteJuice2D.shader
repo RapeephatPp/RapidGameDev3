@@ -27,6 +27,10 @@ Shader "Custom/NPCSpriteJuice2D"
         [Header(Normal Map)]
         _NormalStrength ("Normal Map Strength", Range(0.0, 2.5)) = 1.4
 
+        [Header(Troublemaker Detector Outline)]
+        _AlertOutlineAmount ("Alert Outline Amount", Range(0.0, 1.0)) = 0.0
+        _AlertOutlineColor ("Alert Outline Color", Color) = (1.0, 0.34, 0.14, 1.0)
+
         // Legacy properties for Unity SpriteRenderer compatibility
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] PixelSnap ("Pixel snap", Float) = 0
@@ -95,6 +99,8 @@ Shader "Custom/NPCSpriteJuice2D"
                 float _BacklightRimIntensity;
                 float _BacklightDarken;
                 float _NormalStrength;
+                float _AlertOutlineAmount;
+                half4 _AlertOutlineColor;
             CBUFFER_END
 
             int _SaloonRimLightCount;
@@ -278,6 +284,13 @@ Shader "Custom/NPCSpriteJuice2D"
                     litCol.rgb = lerp(litCol.rgb, _FlashColor.rgb, saturate(_FlashAmount));
                 }
 
+                // 5. Troublemaker Detector 1px Alert Outline
+                if (_AlertOutlineAmount > 0.001 && isSilhouette > 0.5)
+                {
+                    float alertPulse = 0.72 + 0.28 * sin(_Time.y * 7.5);
+                    litCol.rgb = lerp(litCol.rgb, _AlertOutlineColor.rgb, saturate(_AlertOutlineAmount * alertPulse));
+                }
+
                 return litCol;
             }
             ENDHLSL
@@ -324,6 +337,8 @@ Shader "Custom/NPCSpriteJuice2D"
                 float _BacklightRimIntensity;
                 float _BacklightDarken;
                 float _NormalStrength;
+                float _AlertOutlineAmount;
+                half4 _AlertOutlineColor;
             CBUFFER_END
 
             Varyings NPCNormalsVertex(Attributes input)
