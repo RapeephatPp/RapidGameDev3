@@ -79,6 +79,7 @@ dlg.daily.dollar.disguise,A bartender without a mustache is just a fella pouring
 dlg.daily.dollar.choice_more,Let's make it more than a few.,ทำให้มันเป็นหลายดอลลาร์กัน
 dlg.daily.glass.line,Mind the glasses today. Every one you break comes out of our pay.,วันนี้ระวังแก้วด้วยล่ะ แตกใบไหนก็หักจากค่าแรงเราใบนั้น
 dlg.daily.glass.choice,I'll be careful.,จะระวัง
+
 dlg.mischief.cupbroken.0,E-eek! The glass... p-please be gentle with it!,อ-อี๊ก! แก้ว... ข-ขอร้องล่ะ เบามือหน่อย!
 dlg.mischief.cupbroken.1,A-another one?! A-are you doing this on purpose...?!,อ-อีกใบแล้วเหรอ?! น-นี่จงใจทำใช่ไหม...?!
 dlg.mischief.cupbroken.2,"H-hiiiieee! Stop smashing them, I-I'm begging you...!",ฮ-ฮี้ยยย! เลิกทุบแก้วสักทีเถอะ ข-ขอร้องล่ะ...!
@@ -94,6 +95,12 @@ dlg.mischief.bartendershot.2,"H-help! My own coworker is a bloodthirsty lunatic.
 dlg.mischief.wildgunfire.0,"H-hieee! Watch where you point that thing...!","ฮ-ฮี้ย! ระวังปลายกระบอกปืนหน่อยสิ...!"
 dlg.mischief.wildgunfire.1,"The ceiling isn't an outlaw! P-please stop wasting ammo...!","เพดานไม่ใช่อันธพาลนะ! ข-ขอร้องล่ะ เลิกยิงทิ้งยิงขว้างได้แล้ว...!"
 dlg.mischief.wildgunfire.2,"My ears are ringing... y-you're terrifying everyone...!","หูฉันอื้อไปหมดแล้ว... ธ-เธอทำให้ลูกค้ากลัวกันหมดแล้วนะ...!"
+dlg.bartender.smoke.0,"*Cough, cough!* Who's smoking in here?! I can barely pour through this!","*แค่กๆ!* ใครจุดบุหรี่ในร้านเนี่ย?! เหม็นจนชงเหล้าไม่ไหวแล้ว!"
+dlg.bartender.smoke.1,"*Cough!* Sadie, kick that smoker out—the smoke's slowing my hands down...","*แค่ก!* ซาดี้ รีบไปไล่คนสูบบุหรี่ที ควันเข้าตาจนมือช้าไปหมดแล้ว..."
+dlg.bartender.smoke.2,"Ugh, that cigarette smoke! We have a No Smoking rule for a reason... *cough*","เหม็นควันบุหรี่ชะมัด! กฎร้านก็มีเขียนอยู่แท้ๆ... *แค่กๆ*"
+dlg.bartender.smoke.3,"I can't breathe... *cough* Deal with that smoker quick, I'm falling behind!","หายใจไม่ออกเลย... *แค่ก* รีบจัดการคนสูบบุหรี่ก่อนเถอะ ฉันชงไม่ทันแล้ว!"
+dlg.bartender.smoke.cleared,"Phew... fresh air at last! Back to full pouring speed!","เฮ้อ... หมดควันสักที! กลับมาชงไวเหมือนเดิมแล้วนะ!"
+
 dlg.day2.gear.remind1,"Hold on, you still haven't picked up the Frontier Revolver and Cup Toss from the merchant!",เดี๋ยวนะ—เธอยังไม่ได้ซื้อปืน Revolver กับโยนแก้ว Cup Toss จากพ่อค้าเลยนะ!
 dlg.day2.gear.remind2,"Go grab both from him by the door first, then we'll ring the bell and open up.",ไปซื้อทั้ง 2 ชิ้นจากเขาตรงประตูให้ครบก่อนนะ แล้วค่อยมากดกริ่งเปิดร้านกัน
 dlg.day2.loan1.notice,"Wait a second... you're still ${0} short for the gear, aren't ya?",เดี๋ยวนะ... เงินเธอยังขาดอยู่อีก ${0} ถึงจะซื้อของครบใช่มะล่ะ?

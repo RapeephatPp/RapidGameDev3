@@ -830,6 +830,24 @@ public class BartenderCounter : MonoBehaviour
     [Tooltip("Preparation time per drink in seconds")]
     [SerializeField] private float prepTimePerDrink = 3.2f;
 
+    [Header("No Smoking Penalty")]
+    [Tooltip("Pouring speed multiplier while at least one smoking patron is inside (0.5 = 50% slower / 2x prep time)")]
+    [SerializeField, Range(0.1f, 1f)] private float smokingPrepSpeedMultiplier = 0.5f;
+    [SerializeField, Min(1f)] private float smokeComplaintInterval = 7.5f;
+    [SerializeField, Min(0.5f)] private float smokeComplaintDuration = 3.4f;
+
+    private bool wasSmokerPresent = false;
+    private float nextSmokeComplaintTime = 0f;
+    private int lastSmokeLineIndex = -1;
+
+    private static readonly string[] SmokeComplaintFallbacks =
+    {
+        "*Cough, cough!* Who's smoking in here?! I can barely pour through this!",
+        "*Cough!* Sadie, kick that smoker out—the smoke's slowing my hands down...",
+        "Ugh, that cigarette smoke! We have a No Smoking rule for a reason... *cough*",
+        "I can't breathe... *cough* Deal with that smoker quick, I'm falling behind!"
+    };
+
     [Header("Orphaned Drink Cleanup")]
     [Tooltip("Seconds to wait after no customer wants a drink on the counter before the bartender throws it away")]
     [SerializeField] private float orphanedDrinkGraceDelay = 1.5f;
@@ -1082,6 +1100,76 @@ public class BartenderCounter : MonoBehaviour
         HandlePlayerInput();
         UpdateOrphanedDrinks(Time.deltaTime);
         UpdateBartenderIdleAnimation(Time.deltaTime);
+        UpdateSmokeReaction();
+    }
+
+    public bool HasActiveSmoker()
+    {
+        var npcs = CustomerNPC.ActiveNPCs;
+        for (int i = 0; i < npcs.Count; i++)
+        {
+            CustomerNPC npc = npcs[i];
+            if (npc != null && npc.gameObject.activeInHierarchy && npc.IsSmoking && !npc.IsLeaving)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private IEnumerator WaitWithSmokerSpeed(float baseDuration)
+    {
+        float elapsed = 0f;
+        while (elapsed < baseDuration)
+        {
+            float speed = HasActiveSmoker() ? smokingPrepSpeedMultiplier : 1f;
+            elapsed += Time.deltaTime * speed;
+            yield return null;
+        }
+    }
+
+    private void UpdateSmokeReaction()
+    {
+        if (DayManager.Instance != null
+            && DayManager.Instance.CurrentPhase != DayPhase.ActiveShift
+            && DayManager.Instance.CurrentPhase != DayPhase.LastCall)
+        {
+            wasSmokerPresent = false;
+            return;
+        }
+
+        if (DialogueSequen.IsDialogueOpen
+            || PauseMenu.GameIsPaused
+            || (BartenderTutorialManager.Instance != null && BartenderTutorialManager.Instance.IsTutorialRunning))
+        {
+            return;
+        }
+
+        bool hasSmoker = HasActiveSmoker();
+        if (hasSmoker)
+        {
+            if (!wasSmokerPresent || Time.time >= nextSmokeComplaintTime)
+            {
+                int count = SmokeComplaintFallbacks.Length;
+                int idx = lastSmokeLineIndex >= 0
+                    ? (lastSmokeLineIndex + UnityEngine.Random.Range(1, count)) % count
+                    : UnityEngine.Random.Range(0, count);
+                lastSmokeLineIndex = idx;
+
+                string line = LocalizationManager.Get($"dlg.bartender.smoke.{idx}", SmokeComplaintFallbacks[idx]);
+                BartenderTutorialManager.Instance?.SetFloatingTextWithDuration(line, "", smokeComplaintDuration);
+                nextSmokeComplaintTime = Time.time + smokeComplaintInterval;
+            }
+            wasSmokerPresent = true;
+        }
+        else if (wasSmokerPresent)
+        {
+            wasSmokerPresent = false;
+            string cleared = LocalizationManager.Get(
+                "dlg.bartender.smoke.cleared",
+                "Phew... fresh air at last! Back to full pouring speed!");
+            BartenderTutorialManager.Instance?.SetFloatingTextWithDuration(cleared, "", 2.6f);
+        }
     }
 
     private void EnsureBartenderVisuals()
@@ -1883,7 +1971,7 @@ public class BartenderCounter : MonoBehaviour
             }
 
             float backPrepTime = Mathf.Max(0.2f, prepDuration - 0.55f);
-            yield return new WaitForSeconds(backPrepTime);
+            yield return WaitWithSmokerSpeed(backPrepTime);
 
             if (!IsOrderStillUnfulfilled(orderToPrep))
             {
@@ -1901,7 +1989,7 @@ public class BartenderCounter : MonoBehaviour
                 bartenderVisuals.PlayState(BartenderVisualState.Serve);
             }
 
-            yield return new WaitForSeconds(0.55f);
+            yield return WaitWithSmokerSpeed(0.55f);
 
             if (IsOrderStillUnfulfilled(orderToPrep))
             {
