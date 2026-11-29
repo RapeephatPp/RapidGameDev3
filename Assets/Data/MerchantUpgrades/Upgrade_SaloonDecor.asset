@@ -26,5 +26,5 @@ MonoBehaviour:
   - Barrels, crates & cacti (+10% Bonus Tips per drink).
   - Paintings, wall hats & small tables/stools (+20% Bonus Tips per drink).
   - Trophy deer heads & upstairs decor (+35% Bonus Tips per drink).
-  defaultIcon: {fileID: -1070463652103818123, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  defaultIcon: {fileID: 7968865581084982983, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

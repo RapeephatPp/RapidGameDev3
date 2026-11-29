@@ -19,7 +19,8 @@ MonoBehaviour:
     and its first dining tables.
   maxLevel: 1
   levelCosts: 96000000
+  levelEffectValues: []
   levelDescriptions:
   - Unlocks both staircases to the 2nd Floor and immediately opens Table Set 4 upstairs!
-  defaultIcon: {fileID: 227442692496438958, guid: 9256f4ab2d5e2934c92dd5717244c54f, type: 3}
+  defaultIcon: {fileID: -267355312332576138, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

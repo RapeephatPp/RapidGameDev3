@@ -321,3 +321,36 @@ notif.counter.place_drink,PLACED {0} DOWN ON SLOT [{1}],วาง {0} ลงช�
 notif.counter.slot_preparing,SLOT [{0}] IS EMPTY. BARTENDER IS PREPARING...,ช่อง [{0}] ยังว่างอยู่ บาร์เทนเดอร์กำลังชง...
 notif.counter.slot_empty,SLOT [{0}] IS CURRENTLY EMPTY!,ช่อง [{0}] ว่างอยู่!
 notif.counter.interact_hint,"PRESS [1], [2], [3] OR [E] TO PICK UP / RETURN DRINKS","กด [1], [2], [3] หรือ [E] เพื่อหยิบ / วางเครื่องดื่ม"
+
+dlg.npc_intro.choice_sketch,Let me see that sketch again.,ขอดูรูปที่วาดอีกที
+dlg.npc_intro.reply_sketch,"Here ya go—no teasing my drawing!",เอาไปดูเลย—ห้ามแซวลายเส้นฉันนะ!
+dlg.day3.hothead.l1,"Word's getting around town about our little saloon. Expect bigger crowds today... and maybe a few 'Hotheads' too.","ข่าวเรื่องซาลูนเราเริ่มลือไปทั่วเมืองแล้ว วันนี้คนน่าจะเยอะขึ้น... แถมอาจมีพวก 'ขี้หัวร้อน' โผล่มาด้วยนะ"
+dlg.day3.hothead.l2,"Hotheads? How bad could they be?",ขี้หัวร้อนเหรอ? จะสักแค่ไหนกันเชียว
+dlg.day3.hothead.l3,"Impatient as dynamite—serve 'em slow and they'll slam the table and spook everyone nearby... plus some of 'em love sneaking a smoke inside!","ก็พวกที่ใจร้อนสุดๆ เสิร์ฟช้านิดเดียวก็ทุบโต๊ะทำแก้วหกพาคนอื่นหงุดหงิดไปด้วย... แถมบางคนยังชอบแอบสูบบุหรี่ในร้านอีกต่างหาก!"
+dlg.day3.hothead.l4,"Figured it's a lot to remember, so I sketched a quick guide for ya—no laughing at my drawing!","กลัวเธอจะจำไม่หมด ฉันเลยแอบวาดภาพสรุปไว้ให้ดูด้วยนะ—ห้ามขำลายเส้นฉันล่ะ!"
+dlg.day4.dash.l1,"Morning, Sadie! Heard some bad news from down the street... 'Dine & Dash' crooks have been hitting saloons around here.","อรุณสวัสดิ์ซาดี้! เมื่อคืนฉันได้ยินข่าวไม่ค่อยดีจากร้านข้างๆ... พวกแก๊ง 'กินชิ่งไม่จ่าย' กำลังระบาดแถวนี้น่ะ"
+dlg.day4.dash.l2,"Drinking on the house and bolting? Real classy.",กินแล้วหนีเนี่ยนะ? แย่จริงๆ
+dlg.day4.dash.l3,"Worse—they don't always leave empty-handed. They'll snatch chairs, decor... even haul off a whole table!","ยิ่งกว่านั้นอีก—บางทีพวกมันไม่ได้หนีมือเปล่าด้วยนะ มันยกทั้งเก้าอี้ ยกของแต่งร้าน... หรือแม้แต่ยกโต๊ะทั้งตัวหนีไปด้วยได้เลย!"
+dlg.day4.dash.l4,"Here, I doodled another cheat sheet this morning. Take a good look at how to stop 'em!","อ่ะ นี่รูปที่ฉันรีบสเก็ตช์เมื่อเช้า ดูให้ชัดๆ เลยว่าจะสกัดพวกมันยังไง!"
+dlg.day4.again,"From today on, keep an eye on the doors—don't let any crooks walk off with our furniture!",ต่อจากวันนี้จับตาดูประตูให้ดีนะ อย่าให้พวกโจรยกเฟอร์นิเจอร์หนีไปได้ล่ะ!
+dlg.day5.thug.l1,"Sadie... keep your guard way up today. I spotted real 'Outlaw Thugs' lurking outside since sunrise.","ซาดี้... วันนี้ระวังตัวให้ดีเป็นพิเศษนะ ฉันเห็นพวก 'อันธพาล' เดินด้อมๆ มองๆ อยู่หน้าร้านตั้งแต่เช้าแล้ว"
+dlg.day5.thug.l2,"Let me guess—they're not here for a drink?",ไอพวกนี้คงไม่มาสั่งเหล้าใช่ไหม?
+dlg.day5.thug.l3,"Not a chance—they seem way more interested in you! They come straight at you, mostly to knock your tray over, and some even pack a gun!","ไม่เลย พวกมันดูสนใจเธอมากกว่า มันจะพุ่งมาหาเธอแบบตรงๆ! ส่วนใหญ่เข้ามาต่อยถาดให้คว่ำ แต่บางคนพกปืนมายิงใส่ด้วยนะ!"
+dlg.day5.thug.l4,"Wait, what did you even do to tick 'em off...? Actually, never mind.",นี่เธอไปมีเรื่องอะไรพวกมันมาเนี่ย แต่ช่างเหอะ
+dlg.day5.thug.l5,"I drew one last survival sketch for ya. Study it well—I don't wanna lose you.","ฉันวาดคู่มือเอาตัวรอดแผ่นสุดท้ายไว้ให้แล้ว ดูดีๆล่ะ ฉันไม่อยากเสียเธอไปนะ"
+dlg.day5.again,"Stay sharp out there, Sadie. Two hits to put a thug down—and jump if they draw iron!",ระวังตัวด้วยนะซาดี้ พวกอันธพาลต้องซัดตั้ง 2 ทีถึงจะล้ม—แล้วถ้าเห็นมันชักปืนรีบกระโดดหลบเลย!
+minitut.hothead.title,MEET... THE HOTHEAD,นี่คือ ลูกค้า... ที่หัวร้อนไปหน่อย
+minitut.hothead.step1,"Hotheads lose patience fast—keep an eye on them!",ลูกค้าหัวร้อนความอดทนจะสั้นกว่าปกติมาก รีบจับตาดูให้ดี!
+minitut.hothead.step2,"Watch out for folks sneaking a cigarette! No smoking in here (because I hate it).",ระวังคนที่แอบสูบบุหรี่ในร้าน! ที่นี่มีกฎห้ามสูบบุหรี่ (เพราะฉันไม่ชอบ)
+minitut.hothead.step3,"If they're smoking, shoot or toss a mug to stop them for a bounty!",ถ้าเห็นคนสูบบุหรี่ ยิงหรือปาแก้วสกัดได้เลย ได้ค่าหัวด้วย!
+minitut.hothead.step4,"Never shoot a patron who isn't smoking—or the Sheriff will fine you!",แต่ถ้าไม่ได้สูบ ห้ามยิงเด็ดขาดนะ เดี๋ยวจะถูกปรับเอา!
+minitut.hothead.step5,"Serve them before they blow up and slam drinks onto the floor!",รีบเสิร์ฟก่อนระเบิดลง ไม่งั้นมันจะทุบโต๊ะทำพื้นลื่นและลูกค้าข้างๆจะหัวเสียหมดนะ!
+minitut.dash.title,DINE & DASH,โจรชิ่งขี้ขโมย
+minitut.dash.step1,"This guy's a thief.",เจ้านี่คือโจร
+minitut.dash.step2,"Acts like a regular patron, then pays $0 after you serve 'em and bolts!",เนียนเหมือนลูกค้าปกติ แต่เสิร์ฟเสร็จจะจ่าย $0 แล้ววิ่งหนี
+minitut.dash.step3,"Press [Q] to toss a mug or shoot them before they reach the door!",กด [Q] ปาแก้วใส่ หรือชักปืนยิงสกัดก่อนมันหนีออกประตู!
+minitut.dash.step4,"Stop them for a bounty—and watch out, sometimes they'll even haul off our furniture!",สกัดทันจะได้ค่าหัว! แถมบางทีมันอาจจะยกเฟอร์นิเจอร์หนีไปด้วยนะ!
+minitut.thug.title,OUTLAW THUG,อันธพาลบุกร้าน
+minitut.thug.step1,"Thugs never order drinks—they chase you across floors immediately!",พวกอันธพาลไม่สั่งเครื่องดื่ม—จะไล่ตามเธอข้ามชั้นเพื่อก่อกวนทันที!
+minitut.thug.step2,"Watch out for their punches or your drinks will fly! Some even pack a gun—jump the bullet if they shoot!",ระวังมันตีเธอนะ! เดี๋ยวเครื่องดื่มบนถาดจะหล่นหมดเอา แถมบางคนแอบพกปืนอีกหากมันยิง ให้รีบกระโดดหลบกระสุนเลยนะ!
+minitut.thug.step3,"These guys are pretty tough! First hit staggers them—hit again to knock 'em out for a big bounty!",พวกนี้ค่อนข้างอึด! ยิงหรือปาแก้วครั้งแรกจะชะงัก ซ้ำอีกครั้งเพื่อล้มและรับค่าหัวก้อนโต!

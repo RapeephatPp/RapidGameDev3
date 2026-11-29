@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -54,6 +55,8 @@ public class DialogueSequen : MonoBehaviour
     private bool shiftStartedToday = false;
     private bool talkPromptActive = false;
     private bool shouldReleaseCameraOnEnd = false;
+    private readonly HashSet<int> shownNpcIntroDays = new HashSet<int>();
+    private string pendingMiniTutorialId = null;
 
     private void Awake()
     {
@@ -127,6 +130,7 @@ public class DialogueSequen : MonoBehaviour
         if (!enableDailyTalk || IsDialogueOpen) return false; // IsDialogueOpen กัน SPACE ที่กดปิดแล้วเปิดใหม่ทันที
         if (talkedToday && !allowRepeatTalk) return false;
         if (PauseMenu.GameIsPaused) return false;
+        if (MiniTutorialUI.Instance != null && MiniTutorialUI.Instance.IsOpen) return false;
         if (BartenderCounter.Instance == null) return false;
 
         // วันแรกที่ Tutorial ยังไม่จบ ให้ Tutorial จัดการเอง
@@ -173,6 +177,28 @@ public class DialogueSequen : MonoBehaviour
             StartDialogue(BartenderDialogues.BuildForDay(day, talkCountToday));
         }
         talkCountToday++;
+    }
+
+    public void QueueMiniTutorialAfterDialogue(string tutorialId)
+    {
+        pendingMiniTutorialId = tutorialId;
+    }
+
+    public bool TryAutoStartNpcIntroForDay(int day, bool force = false)
+    {
+        string tutId = BartenderDialogues.GetNpcIntroTutorialIdForDay(day);
+        if (string.IsNullOrEmpty(tutId)) return false;
+        if (!force && shownNpcIntroDays.Contains(day)) return false;
+        if (isRunning || dialogueUI == null) return false;
+
+        shownNpcIntroDays.Add(day);
+        talkedToday = true;
+        talkCountToday = Mathf.Max(talkCountToday, 1);
+        SetTalkPrompt(false);
+        BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.IdleFront);
+
+        StartDialogue(BartenderDialogues.BuildNpcIntroForDay(day), () => MiniTutorialUI.Instance?.ShowTutorialByUpgradeId(tutId));
+        return true;
     }
 
     public void FocusCameraForDialogue(Transform target, float orthoSize = 4.4f, float smoothTime = 0.45f)
@@ -259,7 +285,8 @@ public class DialogueSequen : MonoBehaviour
             return;
         }
 
-        dialogueUI.HideInstruction(); // ถ้ามีกล่อง Tutorial ค้างอยู่ ปิดก่อน
+        dialogueUI.HideInstruction();
+        pendingMiniTutorialId = null; // ถ้ามีกล่อง Tutorial ค้างอยู่ ปิดก่อน
         tree = conversation;
         PlayerWantsTutorial = false;
         this.onFinished = onFinished;
@@ -310,6 +337,12 @@ public class DialogueSequen : MonoBehaviour
         Action cb = onFinished;
         onFinished = null;
         cb?.Invoke();
+        if (!string.IsNullOrEmpty(pendingMiniTutorialId))
+        {
+            string queuedTutId = pendingMiniTutorialId;
+            pendingMiniTutorialId = null;
+            MiniTutorialUI.Instance?.ShowTutorialByUpgradeId(queuedTutId);
+        }
         OnDialogueEnded?.Invoke();
     }
 }

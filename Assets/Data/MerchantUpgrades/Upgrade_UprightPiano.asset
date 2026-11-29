@@ -27,5 +27,5 @@ MonoBehaviour:
   - Places 1st Floor Left Jukebox (+15% Customer Patience).
   - Places 1st Floor Right Jukebox (+30% Customer Patience).
   - Places 2nd Floor Jukebox (+50% Customer Patience).
-  defaultIcon: {fileID: -5037166144564920227, guid: 76bd9542d0ba5d445afbad24c8d1eee6, type: 3}
+  defaultIcon: {fileID: -6354407887133679821, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

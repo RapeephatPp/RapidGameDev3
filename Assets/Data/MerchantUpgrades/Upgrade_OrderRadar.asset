@@ -19,8 +19,9 @@ MonoBehaviour:
     Cycle 3+).
   maxLevel: 1
   levelCosts: 6e000000
+  levelEffectValues: []
   levelDescriptions:
   - Shows off-screen indicators pointing to waiting customers, colored by patience
     urgency.
-  defaultIcon: {fileID: -3726441570068581414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  defaultIcon: {fileID: 5327889235544464150, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

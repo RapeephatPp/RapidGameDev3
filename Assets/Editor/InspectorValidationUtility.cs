@@ -77,6 +77,187 @@ public static class InspectorValidationUtility
         Debug.Log($"[RapidGD Setup] Refreshed 31-frame CustomerVisuals on {updatedPrefabs} NPC prefab(s) and assigned Bullet prefab to CustomerNPC_Thug.");
     }
 
+    [MenuItem("RapidGD/Setup NPC Intro MiniTutorials (GameScene)")]
+    public static void SetupNpcIntroMiniTutorials()
+    {
+        MiniTutorialUI miniTut = Object.FindAnyObjectByType<MiniTutorialUI>(FindObjectsInactive.Include);
+        if (miniTut == null)
+        {
+            Debug.LogError("[RapidGD Setup] MiniTutorialUI not found in active scene! Open GameScene first.");
+            return;
+        }
+
+        const string sheetPath = "Assets/Sprites/UIs/MiniTutorial.aseprite";
+        Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(sheetPath);
+        if (subAssets == null || subAssets.Length == 0)
+        {
+            Debug.LogError($"[RapidGD Setup] Could not load sprites from '{sheetPath}'.");
+            return;
+        }
+
+        var frameByIndex = new Dictionary<int, Sprite>();
+        foreach (Object obj in subAssets)
+        {
+            if (!(obj is Sprite s)) continue;
+
+            if (s.name.StartsWith("Frame_") && int.TryParse(s.name.Substring(6), out int idx))
+            {
+                if (idx == 0)
+                {
+                    // Frame 11 (index 10) in MiniTutorial.aseprite was imported as 192x108 named Frame_0; ignore the 22x17 thumbnail Frame_0
+                    if (s.rect.width >= 100f && s.rect.height >= 100f)
+                    {
+                        frameByIndex[10] = s;
+                    }
+                }
+                else
+                {
+                    frameByIndex[idx] = s;
+                }
+            }
+        }
+
+        for (int req = 10; req <= 23; req++)
+        {
+            if (!frameByIndex.ContainsKey(req) || frameByIndex[req] == null)
+            {
+                Debug.LogError($"[RapidGD Setup] Missing MiniTutorial sprite for index {req} in '{sheetPath}'.");
+                return;
+            }
+        }
+
+        Undo.RecordObject(miniTut, "Setup NPC Intro MiniTutorials");
+        var so = new SerializedObject(miniTut);
+
+        // Expand stepDotImages to 5 dots if needed so Hothead (5 steps) shows all dots
+        SerializedProperty dotsProp = so.FindProperty("stepDotImages");
+        if (dotsProp != null && dotsProp.arraySize >= 2 && dotsProp.arraySize < 5)
+        {
+            var dotList = new List<UnityEngine.UI.Image>();
+            for (int i = 0; i < dotsProp.arraySize; i++)
+            {
+                var img = dotsProp.GetArrayElementAtIndex(i).objectReferenceValue as UnityEngine.UI.Image;
+                if (img != null) dotList.Add(img);
+            }
+
+            if (dotList.Count >= 2 && dotList.Count < 5)
+            {
+                UnityEngine.UI.Image firstDot = dotList[0];
+                UnityEngine.UI.Image secondDot = dotList[1];
+                UnityEngine.UI.Image lastDot = dotList[dotList.Count - 1];
+                Transform parent = lastDot.transform.parent;
+                bool hasLayoutGroup = parent != null && parent.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>() != null;
+                Vector2 spacing = secondDot.rectTransform.anchoredPosition - firstDot.rectTransform.anchoredPosition;
+
+                while (dotList.Count < 5)
+                {
+                    GameObject clone = Object.Instantiate(lastDot.gameObject, parent);
+                    clone.name = $"StepDot_{dotList.Count}";
+                    Undo.RegisterCreatedObjectUndo(clone, "Create Step Dot");
+                    var cloneImg = clone.GetComponent<UnityEngine.UI.Image>();
+                    if (!hasLayoutGroup && cloneImg != null)
+                    {
+                        cloneImg.rectTransform.anchoredPosition = dotList[dotList.Count - 1].rectTransform.anchoredPosition + spacing;
+                    }
+                    dotList.Add(cloneImg);
+                    lastDot = cloneImg;
+                }
+
+                dotsProp.arraySize = dotList.Count;
+                for (int i = 0; i < dotList.Count; i++)
+                {
+                    dotsProp.GetArrayElementAtIndex(i).objectReferenceValue = dotList[i];
+                }
+            }
+        }
+
+        SerializedProperty tutorialsProp = so.FindProperty("tutorials");
+        if (tutorialsProp == null)
+        {
+            Debug.LogError("[RapidGD Setup] Could not find 'tutorials' property on MiniTutorialUI.");
+            return;
+        }
+
+        UpsertMiniTutorialEntry(tutorialsProp, BartenderDialogues.MiniTutIdHothead, "minitut.hothead.title", "MEET... THE HOTHEAD", new[]
+        {
+            (new[] { frameByIndex[10], frameByIndex[11] }, false, 4.5f, 2.2f, "minitut.hothead.step1", "Hotheads lose patience fast—keep an eye on them!"),
+            (new[] { frameByIndex[12], frameByIndex[13] }, true,  4.0f, 2.2f, "minitut.hothead.step2", "Watch out for folks sneaking a cigarette! No smoking in here (because I hate it)."),
+            (new[] { frameByIndex[14] },                   false, 4.0f, 2.0f, "minitut.hothead.step3", "If they're smoking, shoot or toss a mug to stop them for a bounty!"),
+            (new[] { frameByIndex[15] },                   false, 4.0f, 2.0f, "minitut.hothead.step4", "Never shoot a patron who isn't smoking—or the Sheriff will fine you!"),
+            (new[] { frameByIndex[16] },                   false, 4.0f, 2.2f, "minitut.hothead.step5", "Serve them before they blow up and slam drinks onto the floor!")
+        });
+
+        UpsertMiniTutorialEntry(tutorialsProp, BartenderDialogues.MiniTutIdDineAndDash, "minitut.dash.title", "DINE & DASH", new[]
+        {
+            (new[] { frameByIndex[17] }, false, 4.0f, 2.2f, "minitut.dash.step1", "This guy's a thief."),
+            (new[] { frameByIndex[18] }, false, 4.0f, 2.0f, "minitut.dash.step2", "Acts like a regular patron, then pays $0 after you serve 'em and bolts!"),
+            (new[] { frameByIndex[19] }, false, 4.0f, 2.0f, "minitut.dash.step3", "Press [Q] to toss a mug or shoot them before they reach the door!"),
+            (new[] { frameByIndex[20] }, false, 4.0f, 2.2f, "minitut.dash.step4", "Stop them for a bounty—and watch out, sometimes they'll even haul off our furniture!")
+        });
+
+        UpsertMiniTutorialEntry(tutorialsProp, BartenderDialogues.MiniTutIdThug, "minitut.thug.title", "OUTLAW THUG", new[]
+        {
+            (new[] { frameByIndex[21] }, false, 4.0f, 2.2f, "minitut.thug.step1", "Thugs never order drinks—they chase you across floors immediately!"),
+            (new[] { frameByIndex[22] }, false, 4.0f, 2.2f, "minitut.thug.step2", "Watch out for their punches or your drinks will fly! Some even pack a gun—jump the bullet if they shoot!"),
+            (new[] { frameByIndex[23] }, false, 4.0f, 2.2f, "minitut.thug.step3", "These guys are pretty tough! First hit staggers them—hit again to knock 'em out for a big bounty!")
+        });
+
+        so.ApplyModifiedProperties();
+        EditorUtility.SetDirty(miniTut);
+        EditorSceneManager.MarkSceneDirty(miniTut.gameObject.scene);
+        Debug.Log("<color=#44FF44><b>[RapidGD Setup]</b> Added/Updated Day 3 Hothead, Day 4 Dine & Dash, Day 5 Thug MiniTutorials + 5 step dots on GameScene! Press Ctrl+S to save scene.</color>");
+    }
+
+    private static void UpsertMiniTutorialEntry(
+        SerializedProperty tutorialsProp,
+        string upgradeId,
+        string titleKey,
+        string titleFallback,
+        (Sprite[] frames, bool loop, float fps, float duration, string descKey, string descFallback)[] steps)
+    {
+        SerializedProperty targetEntry = null;
+        for (int i = 0; i < tutorialsProp.arraySize; i++)
+        {
+            SerializedProperty entry = tutorialsProp.GetArrayElementAtIndex(i);
+            SerializedProperty idProp = entry.FindPropertyRelative("upgradeId");
+            if (idProp != null && string.Equals(idProp.stringValue, upgradeId, System.StringComparison.Ordinal))
+            {
+                targetEntry = entry;
+                break;
+            }
+        }
+
+        if (targetEntry == null)
+        {
+            int newIdx = tutorialsProp.arraySize;
+            tutorialsProp.InsertArrayElementAtIndex(newIdx);
+            targetEntry = tutorialsProp.GetArrayElementAtIndex(newIdx);
+        }
+
+        targetEntry.FindPropertyRelative("upgradeId").stringValue = upgradeId;
+        targetEntry.FindPropertyRelative("titleKey").stringValue = titleKey;
+        targetEntry.FindPropertyRelative("titleFallback").stringValue = titleFallback;
+
+        SerializedProperty stepsProp = targetEntry.FindPropertyRelative("steps");
+        stepsProp.arraySize = steps.Length;
+        for (int s = 0; s < steps.Length; s++)
+        {
+            SerializedProperty stepProp = stepsProp.GetArrayElementAtIndex(s);
+            SerializedProperty framesProp = stepProp.FindPropertyRelative("frames");
+            framesProp.arraySize = steps[s].frames.Length;
+            for (int f = 0; f < steps[s].frames.Length; f++)
+            {
+                framesProp.GetArrayElementAtIndex(f).objectReferenceValue = steps[s].frames[f];
+            }
+
+            stepProp.FindPropertyRelative("loopFrames").boolValue = steps[s].loop;
+            stepProp.FindPropertyRelative("frameRate").floatValue = steps[s].fps;
+            stepProp.FindPropertyRelative("stepDuration").floatValue = steps[s].duration;
+            stepProp.FindPropertyRelative("descKey").stringValue = steps[s].descKey;
+            stepProp.FindPropertyRelative("descFallback").stringValue = steps[s].descFallback;
+        }
+    }
+
     [MenuItem("RapidGD/Setup P0 Build-Safe Materials & References")]
     public static void SetupP0MaterialsAndReferences()
     {

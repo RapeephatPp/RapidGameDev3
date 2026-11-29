@@ -441,6 +441,23 @@ public class SaloonDebugManager : MonoBehaviour
         }
         GUILayout.EndHorizontal();
 
+        GUILayout.Space(8);
+        GUILayout.Label("<b>📖 NPC INTRO TUTORIAL DEBUG:</b>");
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("🔥 Day 3 Hothead"))
+        {
+            TriggerNpcIntroDebug(3, BartenderDialogues.MiniTutIdHothead);
+        }
+        if (GUILayout.Button("🏃 Day 4 Dine&Dash"))
+        {
+            TriggerNpcIntroDebug(4, BartenderDialogues.MiniTutIdDineAndDash);
+        }
+        if (GUILayout.Button("🥊 Day 5 Thug"))
+        {
+            TriggerNpcIntroDebug(5, BartenderDialogues.MiniTutIdThug);
+        }
+        GUILayout.EndHorizontal();
+
         GUILayout.Space(10);
         GUILayout.Box("<b>💡 Counter Drink Spawner Shortcuts:</b>\n• <b>F1:</b> Single Cup on Counter\n• <b>F2:</b> Pair Cups on Counter\n• <b>F3:</b> Pyramid Tower on Counter\n• <b>F4:</b> Odd Cup on Counter\n• <b>T:</b> Cycle Test Order | <b>O:</b> Force Customer Order", GUILayout.ExpandWidth(true));
     }
@@ -527,5 +544,17 @@ public class SaloonDebugManager : MonoBehaviour
         string label = thug.IsGunThug ? "🔫 [DEBUG] SPAWNED GUN THUG!" : "🥊 [DEBUG] SPAWNED MELEE THUG!";
         SaloonHUD.ShowNotification(label, new Color(1f, 0.55f, 0.25f));
         return thug;
+    }
+
+    private static void TriggerNpcIntroDebug(int day, string fallbackTutId)
+    {
+        if (DialogueSequen.Instance != null)
+        {
+            DialogueSequen.Instance.TryAutoStartNpcIntroForDay(day, force: true);
+        }
+        else
+        {
+            MiniTutorialUI.Instance?.ShowTutorialByUpgradeId(fallbackTutId);
+        }
     }
 }

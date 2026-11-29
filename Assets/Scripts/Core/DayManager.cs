@@ -295,24 +295,24 @@ public class DayManager : MonoBehaviour
 
             if (currentDay == 3)
             {
-                reg = 0.60f;
-                hothead = 0.25f;
-                dash = 0.15f;
+                reg = 0.70f;
+                hothead = 0.30f;
+                dash = 0f;
                 thug = 0f;
             }
             else if (currentDay == 4)
             {
-                reg = 0.45f;
+                reg = 0.55f;
                 hothead = 0.25f;
-                dash = 0.15f;
-                thug = 0.15f;
+                dash = 0.20f;
+                thug = 0f;
             }
             else if (currentDay >= 5)
             {
                 reg = 0.35f;
-                hothead = 0.30f;
+                hothead = 0.25f;
                 dash = 0.20f;
-                thug = 0.15f;
+                thug = 0.20f;
             }
 
             CustomerSpawner.Instance.ConfigureArchetypes(reg, hothead, dash, thug);
@@ -359,6 +359,14 @@ public class DayManager : MonoBehaviour
             if (tutorial != null && tutorial.ShouldRunTutorial)
             {
                 yield return StartCoroutine(tutorial.RunTutorialRoutine());
+            }
+        }
+        else if (currentDay >= 3 && currentDay <= 5 && DialogueSequen.Instance != null)
+        {
+            DialogueSequen.Instance.TryAutoStartNpcIntroForDay(currentDay);
+            while (DialogueSequen.IsDialogueOpen || (MiniTutorialUI.Instance != null && MiniTutorialUI.Instance.IsOpen))
+            {
+                yield return null;
             }
         }
 

@@ -19,8 +19,9 @@ MonoBehaviour:
     cause trouble.
   maxLevel: 1
   levelCosts: 78000000
+  levelEffectValues: []
   levelDescriptions:
   - Highlights thieves, thugs, smokers & hotheads with a glowing outline the moment
     they cause trouble.
-  defaultIcon: {fileID: 7968865581084982983, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  defaultIcon: {fileID: -8585410860844320854, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

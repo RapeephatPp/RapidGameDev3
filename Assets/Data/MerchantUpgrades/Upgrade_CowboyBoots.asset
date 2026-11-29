@@ -26,5 +26,5 @@ MonoBehaviour:
   - Lightweight leather boots increase move speed (+12% Move Speed).
   - Spurred swift boots grant nimble stride (+24% Move Speed).
   - Frontier sprint boots let you glide past patrons (+36% Move Speed).
-  defaultIcon: {fileID: -267355312332576138, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  defaultIcon: {fileID: -9090303533232742282, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []
