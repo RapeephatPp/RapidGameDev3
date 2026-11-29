@@ -1238,7 +1238,9 @@ public class PlayerTray : MonoBehaviour
 
         PlayClink(order.PrimaryCupData != null ? order.PrimaryCupData.ClinkSound : defaultClinkSfx);
         UpdateVisualSlots();
-        PlayerGuideDialogue.Trigger("FirstDrinkCarried", "Press [Q] to throw carried drinks!");
+        PlayerGuideDialogue.Trigger(
+            "FirstDrinkCarried",
+            LocalizationManager.Get("guide.throw_drink", "Press [Q] to throw carried drinks!"));
 
         return true;
     }
@@ -1439,7 +1441,9 @@ public class PlayerTray : MonoBehaviour
         PlayClink(cupData.ClinkSound);
         UpdateVisualSlots();
         OnCupAdded?.Invoke(newCup);
-        PlayerGuideDialogue.Trigger("FirstDrinkCarried", "Press [Q] to throw carried drinks!");
+        PlayerGuideDialogue.Trigger(
+            "FirstDrinkCarried",
+            LocalizationManager.Get("guide.throw_drink", "Press [Q] to throw carried drinks!"));
 
         return true;
     }

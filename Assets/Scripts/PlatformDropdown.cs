@@ -113,7 +113,9 @@ public class PlatformDropdown : MonoBehaviour
 
         if (IsStandingOnAnyOneWayPlatform())
         {
-            PlayerGuideDialogue.Trigger("PlatformDropdown", "Drop through platforms with [S] + [SPACE].");
+            PlayerGuideDialogue.Trigger(
+                "PlatformDropdown",
+                LocalizationManager.Get("guide.platform_dropdown", "Drop through platforms with [S] + [SPACE]."));
         }
     }
 

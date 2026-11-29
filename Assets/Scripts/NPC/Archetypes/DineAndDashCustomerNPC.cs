@@ -112,7 +112,9 @@ public class DineAndDashCustomerNPC : CustomerNPC
             SaloonHUD.ShowNotification("DINE & DASH! SHOOT HIM TO STOP HIM!", Color.yellow);
         }
 
-        PlayerGuideDialogue.Trigger("DineAndDashThief", "Thief! [Q] to throw mug or [R-Click] to aim!");
+        PlayerGuideDialogue.Trigger(
+            "DineAndDashThief",
+            LocalizationManager.Get("guide.dine_and_dash", "Thief! [Q] to throw mug or [R-Click] to aim!"));
 
         if (thiefSprintRoutine != null) StopCoroutine(thiefSprintRoutine);
         thiefSprintRoutine = StartCoroutine(ThiefSprintEffectsRoutine());

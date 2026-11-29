@@ -73,11 +73,15 @@ public class ThugCustomerNPC : CustomerNPC
 
         if (isGunThug)
         {
-            PlayerGuideDialogue.Trigger("ThugGunman", "Armed outlaw! Jump his shots or shoot him first!");
+            PlayerGuideDialogue.Trigger(
+                "ThugGunman",
+                LocalizationManager.Get("guide.thug_gunman", "Armed outlaw! Jump his shots or shoot him first!"));
         }
         else
         {
-            PlayerGuideDialogue.Trigger("ThugBrawler", "A thug! Toss mugs with [Q] or shoot him!");
+            PlayerGuideDialogue.Trigger(
+                "ThugBrawler",
+                LocalizationManager.Get("guide.thug_brawler", "A thug! Toss mugs with [Q] or shoot him!"));
         }
     }
 

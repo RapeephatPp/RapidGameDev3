@@ -25,6 +25,8 @@ pause.resume,Resume,เล่นต่อ
 pause.main_menu,Main Menu,หน้าหลัก
 
 dlg.speaker.bartender,Bartender,บาร์เทนเดอร์
+dlg.speaker.sadie,Sadie,ซาดี้
+dlg.speaker.merchant,Merchant,พ่อค้า
 dlg.prompt.talk,[SPACE] Talk to the Bartender,[SPACE] คุยกับบาร์เทนเดอร์
 dlg.hint.continue,[SPACE / Click] Continue,[SPACE / คลิก] ไปต่อ
 dlg.hint.choose,[1-{0} / Click] Choose,[1-{0} / คลิก] เลือก
@@ -85,6 +87,13 @@ dlg.mischief.cupthrown.1,P-please stop launching drinks into the wall... my hear
 dlg.mischief.cupthrown.2,I-is this a game to you?! We're going to go broke...!,น-นี่คิดว่าเป็นเกมเหรอ?! เราจะถังแตกกันหมดแล้ว...!
 dlg.mischief.customershot.0,A-a gun?! W-why would you shoot a paying customer...?!,ป-ปืน?! จ-จะยิงลูกค้าที่จ่ายเงินทำไม...?!
 dlg.mischief.customershot.1,T-they're running away! The Sheriff's gonna fine us into oblivion...!,ล-ลูกค้าหนีหมดแล้ว! นายอำเภอปรับเราจนหมดตัวแน่...!
+dlg.mischief.customershot.2,"M-murderer! I-I mean... please put the safety on! Please!!","ฆ-ฆาตกร! อ-เอ่อ... ขอร้องล่ะ ใส่เซฟปืนเถอะ! ขอร้องล่ะ!!"
+dlg.mischief.bartendershot.0,"OWW! W-why are you aiming at ME?! I-I'm on your team...!","โอ๊ย! ม-มาเล็งฉันทำไมเนี่ย?! ฉ-ฉันอยู่ทีมเดียวกับเธอนะ...!"
+dlg.mischief.bartendershot.1,"P-please don't shoot! I just work here... I-I'll pour faster, I promise!","ข-ขอร้องล่ะอย่ายิง! ฉันก็แค่คนชงเหล้า... ด-เดี๋ยวรินให้ไวขึ้นก็ได้ สัญญาเลย!"
+dlg.mischief.bartendershot.2,"H-help! My own coworker is a bloodthirsty lunatic...!!","ช-ช่วยด้วย! คู่หูฉันคลั่งเลือดไปแล้ว...!!"
+dlg.mischief.wildgunfire.0,"H-hieee! Watch where you point that thing...!","ฮ-ฮี้ย! ระวังปลายกระบอกปืนหน่อยสิ...!"
+dlg.mischief.wildgunfire.1,"The ceiling isn't an outlaw! P-please stop wasting ammo...!","เพดานไม่ใช่อันธพาลนะ! ข-ขอร้องล่ะ เลิกยิงทิ้งยิงขว้างได้แล้ว...!"
+dlg.mischief.wildgunfire.2,"My ears are ringing... y-you're terrifying everyone...!","หูฉันอื้อไปหมดแล้ว... ธ-เธอทำให้ลูกค้ากลัวกันหมดแล้วนะ...!"
 dlg.day2.gear.remind1,"Hold on, you still haven't picked up the Frontier Revolver and Cup Toss from the merchant!",เดี๋ยวนะ—เธอยังไม่ได้ซื้อปืน Revolver กับโยนแก้ว Cup Toss จากพ่อค้าเลยนะ!
 dlg.day2.gear.remind2,"Go grab both from him by the door first, then we'll ring the bell and open up.",ไปซื้อทั้ง 2 ชิ้นจากเขาตรงประตูให้ครบก่อนนะ แล้วค่อยมากดกริ่งเปิดร้านกัน
 dlg.day2.loan1.notice,"Wait a second... you're still ${0} short for the gear, aren't ya?",เดี๋ยวนะ... เงินเธอยังขาดอยู่อีก ${0} ถึงจะซื้อของครบใช่มะล่ะ?
@@ -301,6 +310,12 @@ save.saving,SAVING...,กำลังบันทึก...
 save.saved,SAVED!,บันทึกแล้ว!
 bell.locked.day2_gear,Buy Frontier Revolver & Quick Toss from the Merchant first!,ซื้อปืนRevoloverและท่าโยนแก้วจากพ่อค้าก่อน!
 guide.camera_zoom,Scroll mouse wheel to survey the saloon.,เลื่อนลูกกลิ้งเมาส์เพื่อซูมดูรอบร้าน
+guide.platform_dropdown,"Drop through platforms with [S] + [SPACE].","ลงชั้นล่างได้ด้วย [S] + [SPACE]"
+guide.throw_drink,"Press [Q] to throw carried drinks!","กด [Q] เพื่อปาแก้วที่ถืออยู่ได้นะ!"
+guide.smoking_hothead,"Hey! No smoking!!!","เฮ้ย! ห้ามสูบบุหรี่ในร้านนะ!!!"
+guide.dine_and_dash,"Thief! [Q] to throw mug or [R-Click] to aim!","โจร! กด [Q] ปาแก้ว หรือ [คลิกขวา] เล็งยิงเลย!"
+guide.thug_brawler,"A thug! Toss mugs with [Q] or shoot him!","อันธพาล! กด [Q] ปาแก้ว หรือยิงสกัดเลย!"
+guide.thug_gunman,"Armed outlaw! Jump his shots or shoot him first!","มันมีปืน! กระโดดหลบกระสุน หรือชิงยิงก่อนเลย!"
 notif.wasted_drink,WASTED DRINK! BARTENDER TOSSED IT (-${0}),เสียของ! บาร์เทนเดอร์โยนทิ้งแล้ว (-${0})
 notif.wasted_named_drink,WASTED {0}! BARTENDER TOSSED IT (-${1}),เสีย {0}! บาร์เทนเดอร์โยนทิ้งแล้ว (-${1})
 notif.broken_glass,BROKEN GLASS! (-${0}),แก้วแตก! (-${0})
@@ -339,6 +354,7 @@ dlg.day5.thug.l3,"Not a chance—they seem way more interested in you! They come
 dlg.day5.thug.l4,"Wait, what did you even do to tick 'em off...? Actually, never mind.",นี่เธอไปมีเรื่องอะไรพวกมันมาเนี่ย แต่ช่างเหอะ
 dlg.day5.thug.l5,"I drew one last survival sketch for ya. Study it well—I don't wanna lose you.","ฉันวาดคู่มือเอาตัวรอดแผ่นสุดท้ายไว้ให้แล้ว ดูดีๆล่ะ ฉันไม่อยากเสียเธอไปนะ"
 dlg.day5.again,"Stay sharp out there, Sadie. Two hits to put a thug down—and jump if they draw iron!",ระวังตัวด้วยนะซาดี้ พวกอันธพาลต้องซัดตั้ง 2 ทีถึงจะล้ม—แล้วถ้าเห็นมันชักปืนรีบกระโดดหลบเลย!
+
 minitut.hothead.title,MEET... THE HOTHEAD,นี่คือ ลูกค้า... ที่หัวร้อนไปหน่อย
 minitut.hothead.step1,"Hotheads lose patience fast—keep an eye on them!",ลูกค้าหัวร้อนความอดทนจะสั้นกว่าปกติมาก รีบจับตาดูให้ดี!
 minitut.hothead.step2,"Watch out for folks sneaking a cigarette! No smoking in here (because I hate it).",ระวังคนที่แอบสูบบุหรี่ในร้าน! ที่นี่มีกฎห้ามสูบบุหรี่ (เพราะฉันไม่ชอบ)

@@ -168,6 +168,16 @@ public class PlayerGuideDialogue : MonoBehaviour
         SeenEventKeys.Clear();
     }
 
+    private LocalizationManager.CachedTMPFontState mainFontState;
+    private LocalizationManager.CachedTMPFontState shadowFontState;
+
+    private static void ApplyLocalizedFont(TMP_Text tmp, ref LocalizationManager.CachedTMPFontState state)
+    {
+        if (tmp == null) return;
+        if (!state.captured) state = LocalizationManager.CachedTMPFontState.Capture(tmp);
+        LocalizationManager.ApplyFontStyle(tmp, in state);
+    }
+
     public void ShowDialogue(string dialogueText, Color? customColor = null)
     {
         InitializeReferences();
@@ -185,6 +195,9 @@ public class PlayerGuideDialogue : MonoBehaviour
     {
         floatingRoot.gameObject.SetActive(true);
         floatingRoot.position = transform.position + baseLocalPos;
+
+        ApplyLocalizedFont(mainTextMesh, ref mainFontState);
+        ApplyLocalizedFont(shadowTextMesh, ref shadowFontState);
 
         string wrappedText = WordWrap(fullText, maxLineCharacters);
 

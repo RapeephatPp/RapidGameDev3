@@ -412,7 +412,9 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
                 cigaretteProp.gameObject.SetActive(true);
                 cigaretteProp.enabled = true;
                 cigaretteProp.EnsureSpritesLoaded();
-                PlayerGuideDialogue.Trigger("SmokingHothead", "Hey! No smoking!!!");
+                PlayerGuideDialogue.Trigger(
+                    "SmokingHothead",
+                    LocalizationManager.Get("guide.smoking_hothead", "Hey! No smoking!!!"));
             }
         }
         else if (cigaretteProp != null)
