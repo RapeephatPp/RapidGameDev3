@@ -110,8 +110,6 @@ public class SettingsCycleButton : MonoBehaviour
 
     private void OnClicked()
     {
-        AudioManager.Play(SoundId.UiButton);
-
         switch (settingType)
         {
             case SettingButtonType.DisplayMode:

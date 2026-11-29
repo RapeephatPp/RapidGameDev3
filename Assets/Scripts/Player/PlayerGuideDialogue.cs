@@ -212,6 +212,10 @@ public class PlayerGuideDialogue : MonoBehaviour
             string currentPartial = wrappedText.Substring(0, i);
             mainTextMesh.text = currentPartial;
             if (shadowTextMesh != null) shadowTextMesh.text = currentPartial;
+            if (!char.IsWhiteSpace(wrappedText[i - 1]))
+            {
+                AudioManager.Play(SoundId.TextBlip);
+            }
 
             yield return new WaitForSeconds(charTypeInterval);
         }

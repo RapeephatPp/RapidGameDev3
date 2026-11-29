@@ -84,9 +84,10 @@ public class NPCAudioHelper : MonoBehaviour
         wasHitReacting = hitReacting;
 
         // ==========================================
-        // 1. เสียงต่อย (Punch) - ดังทุกดอกขณะยืนนิ่ง
+        // 1. เสียงต่อย (Punch) - เฉพาะ Melee Thug (ไม่เล่นซ้ำให้ Gun Thug)
         // ==========================================
-        if (currentState == CustomerState.AttackingPlayer)
+        bool isGunThug = npc is ThugCustomerNPC thug && thug.IsGunThug;
+        if (currentState == CustomerState.AttackingPlayer && !isGunThug)
         {
             if (previousState != CustomerState.AttackingPlayer)
             {

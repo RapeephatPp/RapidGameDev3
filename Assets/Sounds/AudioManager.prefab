@@ -528,6 +528,30 @@ MonoBehaviour:
     volume: 1
     pitchVariance: 0
     minInterval: 0
+  - name: ThiefLaugh
+    id: 62
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef015, type: 3}
+    volume: 0.9
+    pitchVariance: 0.06
+    minInterval: 0.2
+  - name: TableFly
+    id: 63
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: dbaa632597461da4cb7a082b857cb0b6, type: 3}
+    volume: 0.85
+    pitchVariance: 0.05
+    minInterval: 0
+  - name: TableLand
+    id: 64
+    bus: 0
+    clips:
+    - {fileID: 8300000, guid: a1b2c3d4e5f601234567890abcdef016, type: 3}
+    volume: 0.95
+    pitchVariance: 0.05
+    minInterval: 0
   sfxVoices: 48
   musicFade: 0.6
 --- !u!114 &5003624073220001096

@@ -37,7 +37,10 @@ public enum SoundId
     HouseDrag,      // saloon scraping across desert floor
     DustWind,       // ambient wind / dust during cutscene
     SweatDrop,      // bartender dejected sweat emoji pop
-    MusicLose       // lose cutscene background music
+    MusicLose,      // lose cutscene background music
+    ThiefLaugh,     // thief evil chuckle when stealing loot
+    TableFly,       // whoosh when pressing E to return stolen item
+    TableLand       // heavy wooden thud when stolen item lands
 }
 
 public enum AudioBus { Sfx, Ui, Music, Ambience }

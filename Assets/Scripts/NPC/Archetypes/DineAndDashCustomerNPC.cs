@@ -101,6 +101,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
 
         if (carriedLoot != null)
         {
+            AudioManager.Play(SoundId.ThiefLaugh);
             SaloonHUD.ShowNotification($"THIEF STOLE THE {carriedLoot.displayName}! STOP HIM!", Color.yellow);
             ServeJuiceManager.Instance?.SpawnFloatingText(
                 transform.position + Vector3.up * 1.45f,
@@ -162,6 +163,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
         carriedLoot = SaloonTheftManager.Instance.ForceStealTableForThief(transform.position, prevTable, this);
         if (carriedLoot == null) return false;
 
+        AudioManager.Play(SoundId.ThiefLaugh);
         state = CustomerState.DashingToExit;
         SetupCarryAndWarningVisuals();
         ShowThiefOverheadIndicator();

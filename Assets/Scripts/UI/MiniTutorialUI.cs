@@ -314,10 +314,12 @@ public class MiniTutorialUI : MonoBehaviour
         RefreshTitleAndHint();
         ApplyVisualMotion();
         PlaySfx(openSfx);
+        if (openSfx == null) AudioManager.Play(SoundId.CardFlip);
     }
 
     private void CloseAndResume()
     {
+        AudioManager.Play(SoundId.UiButton);
         if (tutorialImage != null && imageRestCaptured)
         {
             RectTransform rt = tutorialImage.rectTransform;
@@ -422,6 +424,7 @@ public class MiniTutorialUI : MonoBehaviour
         if (playAudio)
         {
             PlaySfx(stepTickSfx);
+            if (stepTickSfx == null) AudioManager.Play(SoundId.CardFlip);
         }
 
         RefreshStepDescription(step);

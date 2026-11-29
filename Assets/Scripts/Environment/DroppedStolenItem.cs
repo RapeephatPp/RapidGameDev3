@@ -177,6 +177,7 @@ public class DroppedStolenItem : MonoBehaviour
         }
 
         ServeJuiceManager.Instance?.SpawnDustPuff(landPos, 3, Vector2.up * 0.35f, 0.7f);
+        AudioManager.Play(SoundId.TableLand);
 
         hasLanded = true;
         if (triggerCollider != null) triggerCollider.enabled = true;
@@ -207,6 +208,7 @@ public class DroppedStolenItem : MonoBehaviour
 
         if (inInteractRange && IsInteractAllowed() && IsInteractPressed())
         {
+            AudioManager.Play(SoundId.TableFly);
             StartCoroutine(ReturnToOriginRoutine());
         }
     }
@@ -305,6 +307,7 @@ public class DroppedStolenItem : MonoBehaviour
         if (record != null)
         {
             SaloonTheftManager.Instance?.RestoreLoot(record);
+            AudioManager.Play(SoundId.TableLand);
 
             if (record.recoveryBonus > 0)
             {
