@@ -486,7 +486,7 @@ public class CustomerVisuals : MonoBehaviour
 
     private void ApplyAnimation()
     {
-        if (useAnimator && animatorReady && animator != null && !holdCurrentFrame)
+        if (useAnimator && animatorReady && animator != null && !holdCurrentFrame && currentState != CustomerVisualState.Defeated)
         {
             ApplyAnimatorState();
         }
@@ -500,29 +500,32 @@ public class CustomerVisuals : MonoBehaviour
     private void ApplyAnimatorState()
     {
         string clipName = GetClipName(currentState);
-        int hash = Animator.StringToHash(clipName);
-        if (animator.HasState(0, hash))
+        if (!string.IsNullOrEmpty(clipName))
         {
-            if (!animator.enabled) animator.enabled = true;
-            if (currentAnimHash != hash)
+            int hash = Animator.StringToHash(clipName);
+            if (animator.HasState(0, hash))
             {
-                currentAnimHash = hash;
-                animator.Play(hash, 0, 0f);
+                if (!animator.enabled) animator.enabled = true;
+                if (currentAnimHash != hash)
+                {
+                    currentAnimHash = hash;
+                    animator.Play(hash, 0, 0f);
+                }
+                return;
             }
-            return;
-        }
 
-        string noSpace = clipName.Replace(" ", "");
-        hash = Animator.StringToHash(noSpace);
-        if (animator.HasState(0, hash))
-        {
-            if (!animator.enabled) animator.enabled = true;
-            if (currentAnimHash != hash)
+            string noSpace = clipName.Replace(" ", "");
+            hash = Animator.StringToHash(noSpace);
+            if (animator.HasState(0, hash))
             {
-                currentAnimHash = hash;
-                animator.Play(hash, 0, 0f);
+                if (!animator.enabled) animator.enabled = true;
+                if (currentAnimHash != hash)
+                {
+                    currentAnimHash = hash;
+                    animator.Play(hash, 0, 0f);
+                }
+                return;
             }
-            return;
         }
 
         // Disable Animator during fallback so it doesn't overwrite spriteRenderer.sprite after Update
@@ -600,6 +603,7 @@ public class CustomerVisuals : MonoBehaviour
             case CustomerVisualState.AttackRight: return "Attack Right";
             case CustomerVisualState.ShootRight: return "Shoot Right";
             case CustomerVisualState.GunWalkRight: return "Gun Walk Right";
+            case CustomerVisualState.Defeated: return string.Empty;
             default: return "Idle";
         }
     }
@@ -643,7 +647,7 @@ public class CustomerVisuals : MonoBehaviour
         transform.localRotation = Quaternion.identity;
         transform.localScale = originalLocalScale;
         SetFacing(facingDirection);
-        SetState(CustomerVisualState.Defeated);
+        SetState(CustomerVisualState.Defeated, holdFrame: true, forceRestart: true);
         if (spriteRenderer != null && deadFrame != null)
         {
             spriteRenderer.sprite = deadFrame;

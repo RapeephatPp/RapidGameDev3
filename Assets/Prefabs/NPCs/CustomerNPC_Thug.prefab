@@ -661,9 +661,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.ShadowCaster2D
   m_ShadowGroup: 0
-  m_Priority: 0
+  m_Priority: -2
   m_ComponentVersion: 6
-  m_HasRenderer: 0
+  m_HasRenderer: 1
   m_UseRendererSilhouette: 1
   m_CastsShadows: 1
   m_SelfShadows: 0
@@ -704,8 +704,8 @@ MonoBehaviour:
     rid: 5599105819875475708
   m_CastingOption: 1
   m_PreviousTrimEdge: 0
-  m_PreviousEdgeProcessing: -1
-  m_PreviousShadowCastingSource: -1
+  m_PreviousEdgeProcessing: 1
+  m_PreviousShadowCastingSource: 1
   m_PreviousShadowShape2DSource: {fileID: 0}
   m_SelectionSources:
     rid: 5599105819875475699
@@ -1059,5 +1059,5 @@ MonoBehaviour:
   enemyBulletSlowDuration: 1.25
   muzzleLocalOffset: {x: 0.45, y: 0.55}
   meleeThugTint: {r: 0.82, g: 0.72, b: 0.95, a: 1}
-  gunThugTint: {r: 0.95, g: 0.74, b: 0.68, a: 1}
+  gunThugTint: {r: 0.8196079, g: 0.72156864, b: 0.9490197, a: 1}
   enemyBulletTint: {r: 1, g: 0.38, b: 0.18, a: 1}

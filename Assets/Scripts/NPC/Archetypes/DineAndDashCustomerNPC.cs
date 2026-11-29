@@ -75,6 +75,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
     protected override IEnumerator OnFinishedDrinkingRoutine()
     {
         yield return new WaitForSeconds(0.3f);
+        if (state == CustomerState.Defeated || state == CustomerState.Despawned) yield break;
 
         CustomerTable prevTable = assignedTable;
         TableSeatSlot prevSlot = assignedSeatSlot;
@@ -85,6 +86,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
         {
             visuals.SetState(CustomerVisualState.Sit);
             yield return new WaitForSeconds(standUpDuration * 0.5f);
+            if (state == CustomerState.Defeated || state == CustomerState.Despawned) yield break;
         }
 
         ReleaseAssignedSeat();
@@ -122,6 +124,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
 
     private void TryStealLootOnDash(CustomerTable prevTable, TableSeatSlot prevSlot)
     {
+        if (state == CustomerState.Defeated || state == CustomerState.Despawned) return;
         if (carriedLoot != null || stealChance <= 0f || UnityEngine.Random.value >= stealChance) return;
         if (SaloonTheftManager.Instance == null) return;
 
@@ -369,6 +372,7 @@ public class DineAndDashCustomerNPC : CustomerNPC
 
     protected override void OnBeforeDefeat()
     {
+        thiefSprintRoutine = null;
         DropCarriedLoot(lastDefeatHitDir);
         HideThiefOverheadIndicator();
     }

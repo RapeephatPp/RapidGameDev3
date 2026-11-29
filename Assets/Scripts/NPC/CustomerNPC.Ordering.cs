@@ -633,6 +633,8 @@ public partial class CustomerNPC
             yield return null;
         }
 
+        if (state == CustomerState.Defeated || state == CustomerState.Despawned) yield break;
+
         if (assignedTable != null)
         {
             assignedTable.SetServedDrinkLiquidRatioForCustomer(this, 0f);

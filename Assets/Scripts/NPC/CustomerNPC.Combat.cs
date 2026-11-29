@@ -46,11 +46,23 @@ public partial class CustomerNPC
         knockbackCoroutine = null;
     }
 
-    protected void DefeatWithBounty(int totalBounty, string reason, string notificationText, Vector2 hitDir)
+    private void StopAllActiveBehaviorCoroutines()
     {
         CancelStairsTransition();
-        OnBeforeDefeat();
+        StopAllCoroutines();
+        knockbackCoroutine = null;
+        currentOrder = null;
+        currentTrayOrder = null;
+    }
+
+    protected void DefeatWithBounty(int totalBounty, string reason, string notificationText, Vector2 hitDir)
+    {
+        StopAllActiveBehaviorCoroutines();
         state = CustomerState.Defeated;
+        ReleaseAssignedSeat();
+        SetSortingOrder(4);
+        if (orderBubble != null) orderBubble.HideOrder();
+        OnBeforeDefeat();
 
         if (CoinMagnetManager.Instance != null && totalBounty > 0)
         {
@@ -162,6 +174,7 @@ public partial class CustomerNPC
             SaloonVolumeJuice.Instance?.PulseDamage(0.5f);
         }
 
+        StopAllActiveBehaviorCoroutines();
         ReleaseAssignedSeat();
         SetSortingOrder(4);
         if (orderBubble != null) orderBubble.HideOrder();
