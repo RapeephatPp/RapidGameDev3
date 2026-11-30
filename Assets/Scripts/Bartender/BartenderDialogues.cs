@@ -5,7 +5,9 @@ using UnityEngine;
 /// บทพูดทั้งหมดของบาร์เทนเดอร์ แยกตามวัน
 /// ข้อความภาษาอังกฤษในนี้เป็นค่าสำรอง ข้อความจริงทั้ง 2 ภาษาอยู่ใน CSV (ใช้ key เดียวกัน)
 ///
-/// เพิ่มวันใหม่: เขียนฟังก์ชัน BuildDayN() แล้วเพิ่ม case ใน BuildForDay()
+/// วันที่ 10 คุยครั้งแรกอธิบายเรื่องภาษี (ร้านเป็นของเราแล้ว) จากนั้นสุ่มบท
+/// วันที่ 1-9 (3 รอบค่าเช่า) เป็นบทตายตัว วันที่ 10 ขึ้นไปเป็น Free Play สุ่มบทจาก FreePlayPool
+/// เพิ่มบทสุ่ม: เขียนฟังก์ชัน FreeXxx() แล้วใส่ชื่อลงใน FreePlayPool
 /// </summary>
 public static class BartenderDialogues
 {
@@ -100,7 +102,12 @@ public static class BartenderDialogues
             case 3: return talkCount == 0 ? BuildNpcIntroForDay(3) : BuildDay3Repeat();
             case 4: return talkCount == 0 ? BuildNpcIntroForDay(4) : BuildDay4Repeat();
             case 5: return talkCount == 0 ? BuildNpcIntroForDay(5) : BuildDay5Repeat();
-            default: return BuildDailyPool(day);
+            case 6: return talkCount == 0 ? BuildDay6() : BuildDay6Repeat();
+            case 7: return talkCount == 0 ? BuildDay7() : BuildDay7Repeat();
+            case 8: return talkCount == 0 ? BuildDay8() : BuildDay8Repeat();
+            case 9: return talkCount == 0 ? BuildDay9() : BuildDay9Repeat();
+            case 10: return talkCount == 0 ? BuildDay10TaxIntro() : BuildFreePlay(talkCount);
+            default: return BuildFreePlay(talkCount); // วันที่ 10 ขึ้นไป = Free Play (สุ่มบท)
         }
     }
 
@@ -109,35 +116,35 @@ public static class BartenderDialogues
         switch (day)
         {
             case 3:
-            {
-                DialogueNode l1 = B("dlg.day3.hothead.l1", "Word's getting around town about our little saloon. Expect bigger crowds today... and maybe a few 'Hotheads' too.");
-                DialogueNode l2 = S("dlg.day3.hothead.l2", "Hotheads? How bad could they be?");
-                DialogueNode l3 = B("dlg.day3.hothead.l3", "Impatient as dynamite—serve 'em slow and they'll slam the table and spook everyone nearby... plus some of 'em love sneaking a smoke inside!");
-                DialogueNode l4 = B("dlg.day3.hothead.l4", "Figured it's a lot to remember, so I sketched a quick guide for ya—no laughing at my drawing!");
-                l1.Then(l2).Then(l3).Then(l4);
-                return new DialogueTree(l1);
-            }
+                {
+                    DialogueNode l1 = B("dlg.day3.hothead.l1", "Word's getting around town about our little saloon. Expect bigger crowds today... and maybe a few 'Hotheads' too.");
+                    DialogueNode l2 = S("dlg.day3.hothead.l2", "Hotheads? How bad could they be?");
+                    DialogueNode l3 = B("dlg.day3.hothead.l3", "Impatient as dynamite—serve 'em slow and they'll slam the table and spook everyone nearby... plus some of 'em love sneaking a smoke inside!");
+                    DialogueNode l4 = B("dlg.day3.hothead.l4", "Figured it's a lot to remember, so I sketched a quick guide for ya—no laughing at my drawing!");
+                    l1.Then(l2).Then(l3).Then(l4);
+                    return new DialogueTree(l1);
+                }
             case 4:
-            {
-                DialogueNode l1 = B("dlg.day4.dash.l1", "Morning, Sadie! Heard some bad news from down the street... 'Dine & Dash' crooks have been hitting saloons around here.");
-                DialogueNode l2 = S("dlg.day4.dash.l2", "Drinking on the house and bolting? Real classy.");
-                DialogueNode l3 = B("dlg.day4.dash.l3", "Worse—they don't always leave empty-handed. They'll snatch chairs, decor... even haul off a whole table!");
-                DialogueNode l4 = B("dlg.day4.dash.l4", "Here, I doodled another cheat sheet this morning. Take a good look at how to stop 'em!");
-                l1.Then(l2).Then(l3).Then(l4);
-                return new DialogueTree(l1);
-            }
+                {
+                    DialogueNode l1 = B("dlg.day4.dash.l1", "Morning, Sadie! Heard some bad news from down the street... 'Dine & Dash' crooks have been hitting saloons around here.");
+                    DialogueNode l2 = S("dlg.day4.dash.l2", "Drinking on the house and bolting? Real classy.");
+                    DialogueNode l3 = B("dlg.day4.dash.l3", "Worse—they don't always leave empty-handed. They'll snatch chairs, decor... even haul off a whole table!");
+                    DialogueNode l4 = B("dlg.day4.dash.l4", "Here, I doodled another cheat sheet this morning. Take a good look at how to stop 'em!");
+                    l1.Then(l2).Then(l3).Then(l4);
+                    return new DialogueTree(l1);
+                }
             case 5:
-            {
-                DialogueNode l1 = B("dlg.day5.thug.l1", "Sadie... keep your guard way up today. I spotted real 'Outlaw Thugs' lurking outside since sunrise.");
-                DialogueNode l2 = S("dlg.day5.thug.l2", "Let me guess—they're not here for a drink?");
-                DialogueNode l3 = B("dlg.day5.thug.l3", "Not a chance—they seem way more interested in you! They come straight at you, mostly to knock your tray over, and some even pack a gun!");
-                DialogueNode l4 = B("dlg.day5.thug.l4", "Wait, what did you even do to tick 'em off...? Actually, never mind.");
-                DialogueNode l5 = B("dlg.day5.thug.l5", "I drew one last survival sketch for ya. Study it well—I don't wanna lose you.");
-                l1.Then(l2).Then(l3).Then(l4).Then(l5);
-                return new DialogueTree(l1);
-            }
+                {
+                    DialogueNode l1 = B("dlg.day5.thug.l1", "Sadie... keep your guard way up today. I spotted real 'Outlaw Thugs' lurking outside since sunrise.");
+                    DialogueNode l2 = S("dlg.day5.thug.l2", "Let me guess—they're not here for a drink?");
+                    DialogueNode l3 = B("dlg.day5.thug.l3", "Not a chance—they seem way more interested in you! They come straight at you, mostly to knock your tray over, and some even pack a gun!");
+                    DialogueNode l4 = B("dlg.day5.thug.l4", "Wait, what did you even do to tick 'em off...? Actually, never mind.");
+                    DialogueNode l5 = B("dlg.day5.thug.l5", "I drew one last survival sketch for ya. Study it well—I don't wanna lose you.");
+                    l1.Then(l2).Then(l3).Then(l4).Then(l5);
+                    return new DialogueTree(l1);
+                }
             default:
-                return BuildDailyPool(day);
+                return BuildForDay(day);
         }
     }
 
@@ -291,33 +298,271 @@ public static class BartenderDialogues
         return new DialogueTree(line);
     }
 
-    // วันที่ 4 ขึ้นไป: วนบทสั้นๆ ตามเลขวัน (วันเดียวกันได้บทเดิมเสมอ)
-    private static DialogueTree BuildDailyPool(int day)
+    // ===================== ค่าเช่า (ใช้ในวัน 6-9) =====================
+    private static int RentQuota() => DayManager.Instance != null ? DayManager.Instance.CurrentCycleQuota : 0;
+    private static int RentSaved() => DayManager.Instance != null ? DayManager.Instance.CumulativeBank : 0;
+    private static int RentNeeded() => Mathf.Max(0, RentQuota() - RentSaved());
+
+    /// <summary>บอกว่าเก็บเงินค่าเช่าได้เท่าไหร่แล้ว ยังขาดอีกเท่าไหร่ (คำนวณตอนเปิดบทสนทนา)</summary>
+    private static DialogueNode RentStatus()
     {
-        switch (day % 3)
-        {
-            case 0:
-                {
-                    DialogueNode line = B("dlg.daily.gun.line", "Keep that iron holstered today, will ya? Every stray bullet means another fine from the Sheriff.");
-                    DialogueNode reply = B("dlg.daily.gun.reply", "...I mean it, Sadie.");
-                    line.AddNext(reply, C("dlg.daily.gun.choice", "No promises."));
-                    reply.AddNext(ReadyToOpen(), ChoiceOpenUp);
-                    return new DialogueTree(line);
-                }
-            case 1:
-                {
-                    DialogueNode line = B("dlg.daily.dollar.line", "Another day, another dollar. Or a few, if we're lucky.");
-                    DialogueNode reply = B("dlg.daily.dollar.disguise", "A bartender without a mustache is just a fella pouring water. Quit asking and go open up.");
-                    line.AddNext(reply, C("dlg.daily.dollar.choice_ask", "Why do you always wear that hat and mustache?"));
-                    line.AddNext(ReadyToOpen(), C("dlg.daily.dollar.choice_more", "Let's make it more than a few."));
-                    return new DialogueTree(line);
-                }
-            default:
-                {
-                    DialogueNode line = B("dlg.daily.glass.line", "Mind the glasses today. Every one you break comes out of our pay.");
-                    line.AddNext(ReadyToOpen(), C("dlg.daily.glass.choice", "I'll be careful."));
-                    return new DialogueTree(line);
-                }
-        }
+        int need = RentNeeded();
+        if (need > 0)
+            return BFormat("dlg.rent.status_short", "We've saved ${0} of the ${1} rent so far. Still ${2} to go.", RentSaved(), RentQuota(), need);
+        return BFormat("dlg.rent.status_ready", "Good news: we've already got the full ${0} for rent. Anything extra goes straight into our pockets!", RentQuota());
     }
+
+    // ===================== วันที่ 6: วันจ่ายค่าเช่ารอบที่ 2 =====================
+    private static DialogueTree BuildDay6()
+    {
+        DialogueNode l1 = B("dlg.day6.l1", "Morning, Sadie. It's rent day again. Heard the landlord's coming by after closing.");
+        DialogueNode l2 = S("dlg.day6.l2", "Already? Feels like we just paid him.");
+        DialogueNode status = BFormat("dlg.day6.status", "We've got ${0} saved up now.", RentSaved());
+        l1.Then(l2).Then(status);
+
+        // เงินค่าเช่าครบแล้วตั้งแต่เช้า
+        if (RentNeeded() <= 0)
+        {
+            DialogueNode relax = S("dlg.day6.ready.l1", "Then we can take it easy today, right?");
+            DialogueNode warn = B("dlg.day6.ready.l2", "Pretty much, as long as you don't break any glasses or blow all our money shopping. Still, better to earn what we can.");
+            DialogueNode promise = S("dlg.day6.ready.l3", "Okay, okay. I'll do my best.");
+            DialogueNode doubt = B("dlg.day6.ready.l4", "Can I really count on that? Oh well. Ring the bell over there when you're ready, and let's get to work!");
+            status.Then(relax).Then(warn).Then(promise).Then(doubt);
+            return new DialogueTree(l1);
+        }
+
+        // เงินยังไม่พอ
+        DialogueNode shortLine = BFormat("dlg.day6.short", "Still ${0} short. Gotta work extra hard today.", RentNeeded());
+        status.Then(shortLine);
+
+        DialogueNode replyShort = B("dlg.day6.reply_short", "Then he takes our saloon! And we'd have to start all over again.");
+        replyShort.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        replyShort.AddNext(ReadyToOpen(), ChoiceOpenUp);
+
+        shortLine.AddNext(replyShort, C("dlg.day6.choice_short", "And what if we can't pay today?"));
+        shortLine.AddNext(ReadyToOpen(), C("dlg.day6.choice_go", "Leave it to the boss!"));
+        return new DialogueTree(l1);
+    }
+
+    private static DialogueTree BuildDay6Repeat()
+    {
+        DialogueNode status = RentStatus();
+        status.AddNext(ReadyToOpen(), ChoiceOpenUp);
+        return new DialogueTree(status);
+    }
+
+    // ===================== วันที่ 7: เจ้าของที่จะขายร้าน เลยตัดสินใจซื้อ =====================
+    private static DialogueTree BuildDay7()
+    {
+        DialogueNode l1 = B("dlg.day7.l1", "We did it, Sadie! We made this round's rent..");
+        DialogueNode l2 = S("dlg.day7.l2", "Isn't that a good thing? ...So why the long face?");
+        DialogueNode l3 = B("dlg.day7.l3", "Sigh.. The landlord stopped by this morning. He says he's selling this place... If we don't buy it, he'll sell it to someone else.");
+        l3.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        DialogueNode l4 = S("dlg.day7.l4", "All of a sudden?!");
+        DialogueNode l5 = B("dlg.day7.l5", "Hey, boss... why don't we buy this place? Make it truly ours, once and for all.");
+        DialogueNode l6 = S("dlg.day7.l6", "..Sure. If you say so, Mr. Bartender, let's give it a shot.");
+        DialogueNode l7 = B("dlg.day7.l7", "But we'll have to pay way more than before.");
+        DialogueNode l8 = S("dlg.day7.l8", "Then we'll just sell more!");
+        DialogueNode l9 = B("dlg.day7.l9", "....That's my boss.");
+        DialogueNode l10 = B("dlg.day7.l10", "Thank you, Sadie. Opening this place with you was the right call. Let's give it our all, together.");
+        l1.Then(l2).Then(l3).Then(l4).Then(l5).Then(l6).Then(l7).Then(l8).Then(l9).Then(l10);
+        return new DialogueTree(l1);
+    }
+
+    private static DialogueTree BuildDay7Repeat()
+    {
+        DialogueNode line = BFormat("dlg.day7.again", "We need ${0} before the deadline, boss.", RentQuota());
+        line.AddNext(ReadyToOpen(), ChoiceOpenUp);
+        return new DialogueTree(line);
+    }
+
+    // ===================== วันที่ 8: หนวดหลุด =====================
+    private static DialogueTree BuildDay8()
+    {
+        DialogueNode l1 = B("dlg.day8.l1", "Morning, boss! Let's go rake in some big—");
+        DialogueNode l2 = S("dlg.day8.l2", "Hold still. Your fake mustache is peeling off on one side.");
+        DialogueNode l3 = B("dlg.day8.l3", "Wh-what?! (slaps it back on) ...Just pretend you didn't see that, okay?");
+        l3.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Surprise);
+        l1.Then(l2).Then(l3);
+
+        DialogueNode closing = B("dlg.day8.l4", "Alright, quit staring at my face and let's go make money! We've got a saloon to buy.");
+        DialogueNode replyAsk = B("dlg.day8.reply_ask", "Hmm.. Once we keep the promise we made when we first met, I'll tell you myself.");
+        DialogueNode replySafe = B("dlg.day8.reply_safe", "...Thanks, Sadie.");
+        replySafe.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        replyAsk.Then(closing);
+        replySafe.Then(closing);
+
+        l3.AddNext(replyAsk, C("dlg.day8.choice_ask", "So when are you finally going to tell me why you wear that mustache?"));
+        l3.AddNext(replySafe, C("dlg.day8.choice_safe", "Don't worry, I won't tell anyone."));
+        return new DialogueTree(l1);
+    }
+
+    private static DialogueTree BuildDay8Repeat()
+    {
+        DialogueNode line = B("dlg.day8.again", "Once this place is fully ours, I might consider taking this mustache off.");
+        line.Then(RentStatus()).AddNext(ReadyToOpen(), ChoiceOpenUp);
+        return new DialogueTree(line);
+    }
+
+    // ===================== วันที่ 9: จ่ายงวดสุดท้าย ร้านเป็นของเรา (ปิดเนื้อเรื่อง) =====================
+    private static DialogueTree BuildDay9()
+    {
+        DialogueNode l1 = B("dlg.day9.l1", "Day nine, boss. If we can pay tonight, this place will truly be ours.");
+        bool covered = RentNeeded() <= 0;
+        DialogueNode status = covered
+            ? RentStatus()
+            : BFormat("dlg.day9.status_short", "We've saved ${0} of the ${1} so far. Only ${2} left to go!", RentSaved(), RentQuota(), RentNeeded());
+
+        DialogueNode l2, l3;
+        if (covered)
+        {
+            // เงินครบแล้วตั้งแต่เช้า
+            l2 = S("dlg.day9.ready.l2", "Looks like we've already hit the target, huh?");
+            l3 = B("dlg.day9.ready.l3", "Guess so... Turns out I panicked over nothing. Still, we can't let our guard down.");
+        }
+        else
+        {
+            l2 = S("dlg.day9.l2", "You nervous?");
+            l3 = B("dlg.day9.l3", "Me? Nah... Okay, a little. I mean, come on, it's our very own saloon.");
+        }
+        l1.Then(status).Then(l2).Then(l3);
+
+        DialogueNode replyGlad = B("dlg.day9.reply_glad", "..Don't get sappy on me now, boss. But... I'm glad too.");
+        replyGlad.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        DialogueNode replyNight = B("dlg.day9.reply_night", "Ha! Now that's the Sadie I know.");
+
+        l3.AddNext(replyGlad, C("dlg.day9.choice_glad", "Whatever happens, I'm glad I opened this place with you."));
+        l3.AddNext(replyNight, C("dlg.day9.choice_night", "It's our saloon, so we've gotta give it everything we've got!"));
+        return new DialogueTree(l1);
+    }
+
+    private static DialogueTree BuildDay9Repeat()
+    {
+        DialogueNode status = RentStatus();
+        status.AddNext(ReadyToOpen(), ChoiceOpenUp);
+        return new DialogueTree(status);
+    }
+
+    // ===================== ภาษี (Free Play: ร้านเป็นของเราแล้ว จ่ายภาษีแทนค่าเช่า) =====================
+    /// <summary>บอกว่าเก็บเงินภาษีได้เท่าไหร่แล้ว ยังขาดอีกเท่าไหร่</summary>
+    private static DialogueNode TaxStatus()
+    {
+        int need = RentNeeded();
+        if (need > 0)
+            return BFormat("dlg.tax.status_short", "We've saved ${0} of the ${1} in taxes so far. Still ${2} to go.", RentSaved(), RentQuota(), need);
+        return BFormat("dlg.tax.status_ready", "Good news: we've already got the full ${0} for taxes. Anything extra goes straight into our pockets!", RentQuota());
+    }
+
+    // ===================== วันที่ 10: วันแรกของ Free Play อธิบายเรื่องภาษี =====================
+    private static DialogueTree BuildDay10TaxIntro()
+    {
+        DialogueNode l1 = B("dlg.day10.l1", "Morning, boss! First morning this place is truly ours!");
+        DialogueNode l2 = S("dlg.day10.l2", "Finally, no more rent!");
+        DialogueNode l3 = B("dlg.day10.l3", "About that... The town's tax collector came by this morning. Now that we own the place, we pay taxes every three days instead.");
+        l3.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        DialogueNode l4 = S("dlg.day10.l4", "What?! We escaped rent just to get hit with taxes?");
+        DialogueNode l5 = BFormat("dlg.day10.l5", "This round it's ${0}, due in three days. And the better business gets, the higher the tax goes.", RentQuota());
+        DialogueNode l6 = B("dlg.day10.l6", "Miss a payment and the town can still seize the place... but at least every dollar we make now goes into our own saloon.");
+        l1.Then(l2).Then(l3).Then(l4).Then(l5).Then(l6);
+        l6.AddNext(ReadyToOpen(), C("dlg.day10.choice", "Then let's keep the money rolling!"));
+        return new DialogueTree(l1);
+    }
+
+    // ===================== Free Play (วันที่ 10 ขึ้นไป) =====================
+    // สุ่มบทจากชุดด้านล่างทุกครั้งที่คุย ไม่ซ้ำกับครั้งก่อน
+    // วันแรกของรอบภาษีใหม่ / วันจ่ายภาษี: คุยครั้งแรกของวันจะบอกเรื่องภาษีก่อน แล้วค่อยต่อบทสุ่ม
+    private static int lastFreePlayIndex = -1;
+
+    private static readonly Func<DialogueNode>[] FreePlayPool =
+    {
+        FreeGun, FreeDollar, FreeGlass, FreeMustache, FreeSheriff, FreeMerchant,
+        FreeTaxman,
+    };
+
+    private static DialogueTree BuildFreePlay(int talkCount)
+    {
+        int index;
+        if (lastFreePlayIndex < 0 || FreePlayPool.Length < 2)
+            index = UnityEngine.Random.Range(0, FreePlayPool.Length);
+        else
+            index = (lastFreePlayIndex + UnityEngine.Random.Range(1, FreePlayPool.Length)) % FreePlayPool.Length;
+        lastFreePlayIndex = index;
+
+        DialogueNode body = FreePlayPool[index]();
+
+        DayManager dm = DayManager.Instance;
+        if (talkCount == 0 && dm != null)
+        {
+            if (dm.IsCycleDeadlineDay)
+            {
+                DialogueNode due = B("dlg.tax.due_today", "Heads up, Sadie. Taxes are due tonight.");
+                due.Then(TaxStatus()).Then(body);
+                return new DialogueTree(due);
+            }
+            if (dm.CycleDayIndex == 1)
+            {
+                DialogueNode fresh = BFormat("dlg.tax.new_cycle", "New tax bill's in. The town wants ${0} this time, due in three days.", RentQuota());
+                fresh.Then(body);
+                return new DialogueTree(fresh);
+            }
+        }
+        return new DialogueTree(body);
+    }
+
+    private static DialogueNode FreeGun()
+    {
+        DialogueNode line = B("dlg.daily.gun.line", "Keep that iron holstered today, will ya? Every stray bullet means another fine from the Sheriff.");
+        DialogueNode reply = B("dlg.daily.gun.reply", "...I mean it, Sadie.");
+        line.AddNext(reply, C("dlg.daily.gun.choice", "No promises."));
+        reply.AddNext(ReadyToOpen(), ChoiceOpenUp);
+        return line;
+    }
+
+    private static DialogueNode FreeDollar()
+    {
+        DialogueNode line = B("dlg.daily.dollar.line", "Another day, another dollar. Or a few, if we're lucky.");
+        DialogueNode reply = B("dlg.daily.dollar.disguise", "A bartender without a mustache is just a fella pouring water. Quit asking and go open up.");
+        line.AddNext(reply, C("dlg.daily.dollar.choice_ask", "Why do you always wear that hat and mustache?"));
+        line.AddNext(ReadyToOpen(), C("dlg.daily.dollar.choice_more", "Let's make it more than a few."));
+        return line;
+    }
+
+    private static DialogueNode FreeGlass()
+    {
+        DialogueNode line = B("dlg.daily.glass.line", "Mind the glasses today. Every one you break comes out of our pay.");
+        line.AddNext(ReadyToOpen(), C("dlg.daily.glass.choice", "I'll be careful."));
+        return line;
+    }
+
+    private static DialogueNode FreeMustache()
+    {
+        DialogueNode ask = S("dlg.free.mustache.l1", "So... about that mustache story you promised?");
+        DialogueNode dodge = B("dlg.free.mustache.l2", "Hm? Oh, look at the time! That bell's not gonna ring itself!");
+        dodge.onEnter = () => BartenderCounter.Instance?.Visuals?.PlayState(BartenderVisualState.Apologize);
+        ask.Then(dodge);
+        dodge.AddNext(B("dlg.free.mustache.reply", "Watch me."), C("dlg.free.mustache.choice", "You can't dodge it forever!"));
+        return ask;
+    }
+
+    private static DialogueNode FreeSheriff()
+    {
+        DialogueNode line = B("dlg.free.sheriff.line", "The Sheriff came by. Says ours is the only saloon that deals with the weirdos before he even shows up.");
+        line.AddNext(B("dlg.free.sheriff.reply", "Coming from him? I guess it is... maybe."), C("dlg.free.sheriff.choice", "Is that a compliment?"));
+        return line;
+    }
+
+    private static DialogueNode FreeMerchant()
+    {
+        DialogueNode line = B("dlg.free.merchant.line", "I asked the merchant how many pockets that coat has. He just smiled.");
+        line.AddNext(B("dlg.free.merchant.reply", "Nobody knows. And I think nobody should ask."), C("dlg.free.merchant.choice", "What's he hiding in there?"));
+        return line;
+    }
+
+    private static DialogueNode FreeTaxman()
+    {
+        DialogueNode line = B("dlg.free.taxman.line", "The tax collector counted our money two or three times last time. I think he was hoping we'd come up short.");
+        line.AddNext(B("dlg.free.taxman.reply", "You got it, boss."), C("dlg.free.taxman.choice", "Let's disappoint him again."));
+        return line;
+    }
+
 }
