@@ -115,21 +115,19 @@ public class CustomerSpawner : MonoBehaviour
 
     private CustomerArchetype RollArchetype()
     {
+        if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.DineAndDashSpree))
+        {
+            return CustomerArchetype.DineAndDash;
+        }
+
         if (DayManager.Instance != null && DayManager.Instance.CurrentDay <= 2)
         {
             return CustomerArchetype.Regular;
         }
 
-        if (UpgradeManager.Instance != null)
+        if (UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.HotheadRiot) && Random.value < 0.70f)
         {
-            if (UpgradeManager.Instance.HasUpgrade(UpgradeCardType.HotheadRiot) && Random.value < 0.70f)
-            {
-                return CustomerArchetype.Hothead;
-            }
-            if (UpgradeManager.Instance.HasUpgrade(UpgradeCardType.DineAndDashSpree) && Random.value < 0.45f)
-            {
-                return CustomerArchetype.DineAndDash;
-            }
+            return CustomerArchetype.Hothead;
         }
 
         float outlawMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.OutlawSpawnMultiplier : 1f;
@@ -353,6 +351,16 @@ public class CustomerSpawner : MonoBehaviour
             return thugNpc;
         }
 
+        // 2b. If Thief Expo card is active, Dine & Dash thieves storm straight in solely to rob (no table needed!)
+        if (rolledArchetype == CustomerArchetype.DineAndDash
+            && UpgradeManager.Instance != null
+            && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.DineAndDashSpree))
+        {
+            DineAndDashCustomerNPC thiefNpc = SpawnRaidThiefFromPrefab(targetPrefab, spawnPos, exitPos, chosenDoor.name);
+            spawnTimer = Random.Range(minSpawnInterval, maxSpawnInterval);
+            return thiefNpc;
+        }
+
         // 3. Check for Group Arrival (groups sit together at available table slots)
         int remainingCap = maxConcurrentCustomers - ActiveCustomerCount;
         bool isPartyNight = UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.PartyNight);
@@ -562,6 +570,33 @@ public class CustomerSpawner : MonoBehaviour
         return thugNpc;
     }
 
+    private DineAndDashCustomerNPC SpawnRaidThiefFromPrefab(GameObject targetPrefab, Vector3 spawnPos, Vector3 exitPos, string doorName = null)
+    {
+        GameObject thiefGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
+        if (thiefGo == null) return null;
+
+        DineAndDashCustomerNPC thiefNpc = thiefGo.GetComponent<DineAndDashCustomerNPC>();
+        if (thiefNpc != null)
+        {
+            bool allowFloor2 = MerchantShopManager.Instance != null && MerchantShopManager.Instance.IsSecondFloorUnlocked;
+            thiefNpc.InitializeRaidRobber(spawnPos, exitPos, allowFloor2);
+            activeCustomers.Add(thiefNpc);
+            PlayDoorChime();
+            SaloonHUD.ShowNotification("💸 THIEF RAID! STOP HIM BEFORE HE ROBS THE SALOON!", new Color(1f, 0.55f, 0.15f));
+            if (!string.IsNullOrEmpty(doorName))
+            {
+                Debug.Log($"[CustomerSpawner] 💸 Raid Thief (Thief Expo) entered via {doorName} at {spawnPos}!");
+            }
+        }
+        else
+        {
+            Debug.LogWarning("[CustomerSpawner] DineAndDash prefab is missing DineAndDashCustomerNPC.", thiefGo);
+            Destroy(thiefGo);
+        }
+
+        return thiefNpc;
+    }
+
     /// <summary>
     /// Forces spawning of a specific customer archetype (Thug, DineAndDash, Hothead, etc.) entering via a saloon door.
     /// Used by daily hazard events like Outlaw Raids or Buckshot Powder Raiding Waves.
@@ -590,6 +625,13 @@ public class CustomerSpawner : MonoBehaviour
         if (arch == CustomerArchetype.Thug)
         {
             return SpawnThugFromPrefab(targetPrefab, spawnPos, exitPos);
+        }
+
+        if (arch == CustomerArchetype.DineAndDash
+            && UpgradeManager.Instance != null
+            && UpgradeManager.Instance.HasUpgrade(UpgradeCardType.DineAndDashSpree))
+        {
+            return SpawnRaidThiefFromPrefab(targetPrefab, spawnPos, exitPos, chosenDoor != null ? chosenDoor.name : null);
         }
 
         // For DineAndDash or others that sit at tables:

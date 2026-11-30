@@ -234,7 +234,7 @@ public class UpgradeCardData : ScriptableObject
             case UpgradeCardType.TrainTremors:
                 return "Passing trains <color=#FF6B5B>rumble & violently shake tray</color> for 3.5s every 15s!";
             case UpgradeCardType.DineAndDashSpree:
-                return "<color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35% faster!";
+                return "<color=#FF6B5B>100% of patrons are Thieves</color> who storm in solely to rob & sprint 35% faster!";
             default:
                 return hazardText;
         }

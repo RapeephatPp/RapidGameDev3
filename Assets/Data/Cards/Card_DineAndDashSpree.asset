@@ -16,10 +16,9 @@ MonoBehaviour:
   title: DINE & DASH SPREE
   iconSprite: {fileID: -4949932108798150332, guid: 22f0e4266bee9ed41b040953b8877947, type: 3}
   iconGlyph: "\U0001F4B8"
-  hazardText: <color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35% faster!
+  hazardText: <color=#FF6B5B>100% of patrons are Thieves</color> who storm in solely to rob & sprint 35% faster!
   rewardText: Stopping any Thief pays <color=#5CE669>+$25 extra Bounty</color>!
-  description: '<color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35%
-    faster!
+  description: '<color=#FF6B5B>100% of patrons are Thieves</color> who storm in solely to rob & sprint 35% faster!
 
 
     Stopping any Thief pays <color=#5CE669>+$25 extra Bounty</color>!'

@@ -34,13 +34,19 @@ public class DineAndDashCustomerNPC : CustomerNPC
     private Vector3 activeWarningBaseLocalPos;
     private Vector3 activeLootBaseLocalPos;
     private bool hasActiveCarriedPieces;
+    private bool isRaidRobber;
+    private bool hasRetargetedRaid;
+    private Vector3 raidTargetPos;
+    private CustomerTable raidTargetTable;
+    private float raidWalkTimer;
+    private int raidRetryCount;
 
     public override CustomerArchetype Archetype => CustomerArchetype.DineAndDash;
 
     public override bool IsActivelyCausingTrouble =>
         state != CustomerState.Defeated
         && state != CustomerState.Despawned
-        && (base.IsActivelyCausingTrouble || state == CustomerState.DashingToExit || carriedLoot != null);
+        && (base.IsActivelyCausingTrouble || state == CustomerState.RaidingLoot || state == CustomerState.DashingToExit || carriedLoot != null);
 
     protected override float GetSmokingChance(bool isSmokySaloon) => 0f;
 
@@ -55,10 +61,138 @@ public class DineAndDashCustomerNPC : CustomerNPC
     protected override void Start()
     {
         base.Start();
-        if (carriedLoot == null && state != CustomerState.DashingToExit)
+        if (carriedLoot == null && state != CustomerState.DashingToExit && state != CustomerState.RaidingLoot)
         {
             HideTheftVisuals();
         }
+    }
+
+    public void InitializeRaidRobber(Vector3 spawnPos, Vector3 exitPos, bool allowFloor2)
+    {
+        isRaidRobber = true;
+        hasRetargetedRaid = false;
+        exitPosition = exitPos;
+        pendingDrinkPrice = 0;
+        raidWalkTimer = 0f;
+        raidRetryCount = 0;
+        isInitialized = true;
+
+        ApplyArchetypeSetup();
+        IgnorePhysicalCollisions();
+        SetSortingOrder(4);
+
+        float groundedY = GetGroundedY(spawnPos.x, spawnPos.y);
+        transform.position = new Vector3(spawnPos.x, groundedY, spawnPos.z);
+
+        bool foundTarget = SaloonTheftManager.Instance != null
+            && SaloonTheftManager.Instance.TryPickRaidTarget(transform.position, allowFloor2, out raidTargetPos, out raidTargetTable);
+        if (!foundTarget)
+        {
+            raidTargetTable = null;
+            raidTargetPos = new Vector3(UnityEngine.Random.Range(-5.5f, 5.5f), transform.position.y, transform.position.z);
+        }
+
+        state = CustomerState.RaidingLoot;
+
+        if (warningEmojiRenderer != null)
+        {
+            warningEmojiRenderer.enabled = true;
+            warningEmojiRenderer.transform.localPosition = baseWarningEmojiLocalPos;
+            warningEmojiRenderer.transform.localScale = Vector3.one;
+            warningEmojiRenderer.sortingOrder = 41;
+        }
+    }
+
+    protected override void UpdateCustomState()
+    {
+        if (state == CustomerState.RaidingLoot)
+        {
+            UpdateRaidingLoot();
+        }
+    }
+
+    private void UpdateRaidingLoot()
+    {
+        if (isTransitioningStairs) return;
+
+        raidWalkTimer += Time.deltaTime;
+
+        if (!hasRetargetedRaid && raidTargetTable != null && raidTargetTable.IsTableStolen && SaloonTheftManager.Instance != null)
+        {
+            hasRetargetedRaid = true;
+            bool allowFloor2 = MerchantShopManager.Instance != null && MerchantShopManager.Instance.IsSecondFloorUnlocked;
+            if (!SaloonTheftManager.Instance.TryPickRaidTarget(transform.position, allowFloor2, out raidTargetPos, out raidTargetTable))
+            {
+                raidTargetTable = null;
+            }
+        }
+
+        float raidSpeed = walkSpeed * 1.15f;
+        if (TryNavigateStairs(raidTargetPos, raidSpeed, 2.5f))
+        {
+            return;
+        }
+
+        float dist = Mathf.Abs(raidTargetPos.x - transform.position.x);
+        if (dist <= 0.45f || raidWalkTimer >= 18f)
+        {
+            BeginRaidDashOut();
+        }
+        else
+        {
+            WalkTowardsX(raidTargetPos.x, raidSpeed);
+        }
+    }
+
+    private void BeginRaidDashOut()
+    {
+        if (state == CustomerState.Defeated || state == CustomerState.Despawned) return;
+
+        if (SaloonTheftManager.Instance != null && carriedLoot == null)
+        {
+            carriedLoot = SaloonTheftManager.Instance.TryStealLootForRaidThief(transform.position, raidTargetTable, this);
+        }
+
+        if (carriedLoot == null && raidRetryCount < 2 && SaloonTheftManager.Instance != null)
+        {
+            bool allowFloor2 = MerchantShopManager.Instance != null && MerchantShopManager.Instance.IsSecondFloorUnlocked;
+            if (SaloonTheftManager.Instance.TryPickRaidTarget(transform.position, allowFloor2, out Vector3 nextPos, out CustomerTable nextTable))
+            {
+                raidRetryCount++;
+                raidWalkTimer = 0f;
+                hasRetargetedRaid = false;
+                raidTargetPos = nextPos;
+                raidTargetTable = nextTable;
+                return;
+            }
+        }
+
+        state = CustomerState.DashingToExit;
+        SetupCarryAndWarningVisuals();
+        ShowThiefOverheadIndicator();
+
+        if (carriedLoot != null)
+        {
+            AudioManager.Play(SoundId.ThiefLaugh);
+            SaloonHUD.ShowNotification($"THIEF STOLE THE {carriedLoot.displayName}! STOP HIM!", Color.yellow);
+            ServeJuiceManager.Instance?.SpawnFloatingText(
+                transform.position + Vector3.up * 1.45f,
+                $"STOLE {carriedLoot.displayName}!",
+                new Color(1f, 0.55f, 0.15f),
+                1.15f
+            );
+        }
+        else
+        {
+            SaloonHUD.ShowNotification("THIEF RAID! STOP HIM!", Color.yellow);
+        }
+
+        PlayerGuideDialogue.Trigger(
+            "DineAndDashThief",
+            LocalizationManager.Get("guide.dine_and_dash", "Thief! [Q] to throw mug or [R-Click] to aim!"));
+
+        if (thiefSprintRoutine != null) StopCoroutine(thiefSprintRoutine);
+        thiefSprintRoutine = StartCoroutine(ThiefSprintEffectsRoutine());
     }
 
     protected override void OnServedUnpaidFeedback(bool isWholeTray)
@@ -334,13 +468,20 @@ public class DineAndDashCustomerNPC : CustomerNPC
         }
 
         HideThiefOverheadIndicator();
-        SaloonHUD.ShowNotification($"DINE & DASH ESCAPED! -${pendingDrinkPrice} LOST!", Color.red);
-        ServeJuiceManager.Instance?.SpawnFloatingText(
-            transform.position + Vector3.up * 1.2f,
-            $"-${pendingDrinkPrice} LOST!",
-            new Color(0.95f, 0.25f, 0.2f),
-            1.35f
-        );
+        if (pendingDrinkPrice > 0)
+        {
+            SaloonHUD.ShowNotification($"DINE & DASH ESCAPED! -${pendingDrinkPrice} LOST!", Color.red);
+            ServeJuiceManager.Instance?.SpawnFloatingText(
+                transform.position + Vector3.up * 1.2f,
+                $"-${pendingDrinkPrice} LOST!",
+                new Color(0.95f, 0.25f, 0.2f),
+                1.35f
+            );
+        }
+        else
+        {
+            SaloonHUD.ShowNotification("THIEF ESCAPED!", new Color(1f, 0.55f, 0.2f));
+        }
         SaloonVolumeJuice.Instance?.PulseDamage(0.6f);
     }
 
@@ -437,7 +578,8 @@ public class DineAndDashCustomerNPC : CustomerNPC
         thiefOverheadBadge.transform.localPosition = badgeAnchor;
 
         TextMeshPro tmp = thiefOverheadBadge.AddComponent<TextMeshPro>();
-        tmp.text = $"${pendingDrinkPrice}";
+        int displayValue = pendingDrinkPrice + (carriedLoot != null ? carriedLoot.escapeFine : 0);
+        tmp.text = displayValue > 0 ? $"${displayValue}" : "THIEF!";
         tmp.fontSize = 3.6f;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.textWrappingMode = TextWrappingModes.NoWrap;

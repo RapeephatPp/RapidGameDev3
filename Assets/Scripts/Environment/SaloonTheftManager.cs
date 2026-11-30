@@ -100,6 +100,8 @@ public class SaloonTheftManager : MonoBehaviour
     [Header("Target Search Range")]
     [SerializeField] private float propSearchRadiusX = 3.5f;
     [SerializeField] private float propSearchMaxDeltaY = 1.6f;
+    [SerializeField] private float propSearchMaxBelow = 1.0f;
+    [SerializeField] private float propSearchMaxAbove = 4.8f;
 
     [Header("Escape Damage Fines (Added to Unpaid Tab)")]
     [SerializeField] private int propEscapeFine = 15;
@@ -189,9 +191,204 @@ public class SaloonTheftManager : MonoBehaviour
     /// </summary>
     public StolenLootRecord TryStealLootForThief(Vector3 thiefPos, CustomerTable previousTable, TableSeatSlot previousSlot, CustomerNPC thief = null)
     {
+        return TryStealLootInternal(thiefPos, previousTable, previousSlot, thief, propRadiusMultiplier: 1f);
+    }
+
+    public StolenLootRecord TryStealLootForRaidThief(Vector3 thiefPos, CustomerTable preferredTable, CustomerNPC thief = null)
+    {
+        if (preferredTable == null && TryFindClosestPropCandidate(thiefPos, out PropCandidate propCand, 1f))
+        {
+            StolenLootRecord propLoot = propCand.isTilemap ? StealDecorTile(propCand) : StealStandaloneProp(propCand.prop);
+            if (propLoot != null)
+            {
+                stolenRecords.Add(propLoot);
+                return propLoot;
+            }
+        }
+
+        StolenLootRecord loot = TryStealLootInternal(thiefPos, preferredTable, null, thief, propRadiusMultiplier: 1f);
+        if (loot != null) return loot;
+
+        return TryStealLootInternal(thiefPos, null, null, thief, propRadiusMultiplier: 2.5f);
+    }
+
+    private bool IsPropWithinFloorReach(float propY, float standY)
+    {
+        float dy = propY - standY;
+        return dy >= -propSearchMaxBelow && dy <= propSearchMaxAbove;
+    }
+
+    public bool TryPickRaidTarget(Vector3 fromPos, bool allowFloor2, out Vector3 targetWorldPos, out CustomerTable targetTable)
+    {
+        targetWorldPos = Vector3.zero;
+        targetTable = null;
+
+        float floor1MinX = float.MaxValue;
+        float floor1MaxX = float.MinValue;
+        float floor1RefY = -2.5f;
+        bool hasFloor1 = false;
+
+        float floor2MinX = float.MaxValue;
+        float floor2MaxX = float.MinValue;
+        float floor2RefY = 3.38f;
+        bool hasFloor2 = false;
+
+        List<CustomerTable> furnitureTargets = new List<CustomerTable>();
+        IReadOnlyList<CustomerTable> tables = CustomerTable.AllTables;
+        for (int i = 0; i < tables.Count; i++)
+        {
+            CustomerTable tbl = tables[i];
+            if (tbl == null || !tbl.gameObject.activeInHierarchy) continue;
+
+            Vector3 p = tbl.transform.position;
+            bool isFloor2Tbl = p.y >= 1.0f;
+            if (isFloor2Tbl && !allowFloor2) continue;
+
+            if (!isFloor2Tbl)
+            {
+                if (!hasFloor1 || p.y < floor1RefY) floor1RefY = p.y;
+                hasFloor1 = true;
+                if (p.x < floor1MinX) floor1MinX = p.x;
+                if (p.x > floor1MaxX) floor1MaxX = p.x;
+            }
+            else
+            {
+                if (!hasFloor2 || p.y < floor2RefY) floor2RefY = p.y;
+                hasFloor2 = true;
+                if (p.x < floor2MinX) floor2MinX = p.x;
+                if (p.x > floor2MaxX) floor2MaxX = p.x;
+            }
+
+            if (!tbl.IsStandingSpot && !tbl.IsTableStolen)
+            {
+                furnitureTargets.Add(tbl);
+            }
+        }
+
+        if (fromPos.y < 1.0f)
+        {
+            if (!hasFloor1) { hasFloor1 = true; floor1MinX = fromPos.x; floor1MaxX = fromPos.x; }
+            else
+            {
+                if (fromPos.x < floor1MinX) floor1MinX = fromPos.x;
+                if (fromPos.x > floor1MaxX) floor1MaxX = fromPos.x;
+            }
+        }
+
+        float floor1StandY = (fromPos.y < 1.0f) ? fromPos.y : (hasFloor1 ? floor1RefY - 0.25f : -2.76f);
+        float floor2StandY = (fromPos.y >= 1.0f) ? fromPos.y : (hasFloor2 ? floor2RefY - 0.15f : 3.24f);
+
+        List<Vector3> propTargets = new List<Vector3>();
+        IReadOnlyList<StealableProp> props = StealableProp.ActiveProps;
+        for (int i = 0; i < props.Count; i++)
+        {
+            StealableProp prop = props[i];
+            if (prop == null || !prop.CanBeStolen) continue;
+
+            Vector3 p = prop.transform.position;
+            bool nearFloor1 = hasFloor1 && IsPropWithinFloorReach(p.y, floor1StandY)
+                              && p.x >= floor1MinX - 3.5f && p.x <= floor1MaxX + 3.5f;
+            bool nearFloor2 = allowFloor2 && hasFloor2 && IsPropWithinFloorReach(p.y, floor2StandY)
+                              && p.x >= floor2MinX - 3.5f && p.x <= floor2MaxX + 3.5f;
+
+            if (nearFloor1)
+            {
+                propTargets.Add(new Vector3(p.x, floor1StandY, p.z));
+            }
+            else if (nearFloor2)
+            {
+                propTargets.Add(new Vector3(p.x, floor2StandY, p.z));
+            }
+        }
+
+        if (stealableDecorTilemaps != null)
+        {
+            HashSet<Vector3Int> visited = new HashSet<Vector3Int>();
+            List<Vector3Int> groupCells = new List<Vector3Int>(4);
+            for (int t = 0; t < stealableDecorTilemaps.Length; t++)
+            {
+                Tilemap tm = stealableDecorTilemaps[t];
+                if (tm == null || !tm.gameObject.activeInHierarchy) continue;
+
+                visited.Clear();
+                BoundsInt bounds = tm.cellBounds;
+                for (int y = bounds.yMin; y < bounds.yMax; y++)
+                {
+                    for (int x = bounds.xMin; x < bounds.xMax; x++)
+                    {
+                        Vector3Int cell = new Vector3Int(x, y, 0);
+                        if (visited.Contains(cell)) continue;
+
+                        TileBase tile = tm.GetTile(cell);
+                        if (tile == null) continue;
+                        if (tm.GetSprite(cell) == null) continue;
+
+                        bool blockedByRule = false;
+                        ResolveTileGroupAtCell(tm, cell, tile, groupCells, out blockedByRule);
+                        for (int gcIdx = 0; gcIdx < groupCells.Count; gcIdx++) visited.Add(groupCells[gcIdx]);
+                        if (blockedByRule || groupCells.Count == 0) continue;
+                        if (requireClearAboveForTiles && IsGroupBlockedFromAbove(tm, groupCells)) continue;
+
+                        float sumX = 0f;
+                        float minY = float.MaxValue;
+                        for (int gcIdx = 0; gcIdx < groupCells.Count; gcIdx++)
+                        {
+                            Vector3 cw = tm.GetCellCenterWorld(groupCells[gcIdx]);
+                            sumX += cw.x;
+                            if (cw.y < minY) minY = cw.y;
+                        }
+                        float centerX = sumX / groupCells.Count;
+
+                        bool nearFloor1 = hasFloor1 && IsPropWithinFloorReach(minY, floor1StandY)
+                                          && centerX >= floor1MinX - 3.5f && centerX <= floor1MaxX + 3.5f;
+                        bool nearFloor2 = allowFloor2 && hasFloor2 && IsPropWithinFloorReach(minY, floor2StandY)
+                                          && centerX >= floor2MinX - 3.5f && centerX <= floor2MaxX + 3.5f;
+
+                        if (nearFloor1)
+                        {
+                            propTargets.Add(new Vector3(centerX, floor1StandY, tm.transform.position.z));
+                        }
+                        else if (nearFloor2)
+                        {
+                            propTargets.Add(new Vector3(centerX, floor2StandY, tm.transform.position.z));
+                        }
+                    }
+                }
+            }
+        }
+
+        if (furnitureTargets.Count == 0 && propTargets.Count == 0) return false;
+
+        bool pickProp;
+        if (furnitureTargets.Count == 0) pickProp = true;
+        else if (propTargets.Count == 0) pickProp = false;
+        else
+        {
+            float wFurn = Mathf.Max(0f, chairWeight + tableWeight);
+            float wProp = Mathf.Max(0f, propWeight);
+            float total = wFurn + wProp;
+            pickProp = total > 0.001f ? (Random.Range(0f, total) >= wFurn) : (Random.value < 0.5f);
+        }
+
+        if (pickProp)
+        {
+            targetWorldPos = propTargets[Random.Range(0, propTargets.Count)];
+            targetTable = null;
+        }
+        else
+        {
+            targetTable = furnitureTargets[Random.Range(0, furnitureTargets.Count)];
+            targetWorldPos = targetTable.transform.position;
+        }
+
+        return true;
+    }
+
+    private StolenLootRecord TryStealLootInternal(Vector3 thiefPos, CustomerTable previousTable, TableSeatSlot previousSlot, CustomerNPC thief, float propRadiusMultiplier)
+    {
         bool canStealChair = TryResolveChairTarget(thiefPos, previousTable, previousSlot, out CustomerTable chairTable, out TableSeatSlot chairSlot, out int chairSlotIndex);
         bool canStealTable = TryResolveTableTarget(thiefPos, previousTable, out CustomerTable tableTarget);
-        bool canStealProp = TryFindClosestPropCandidate(thiefPos, out PropCandidate propCand);
+        bool canStealProp = TryFindClosestPropCandidate(thiefPos, out PropCandidate propCand, propRadiusMultiplier);
 
         float wChair = canStealChair ? Mathf.Max(0f, chairWeight) : 0f;
         float wTable = canStealTable ? Mathf.Max(0f, tableWeight) : 0f;
@@ -457,11 +654,12 @@ public class SaloonTheftManager : MonoBehaviour
         return -1;
     }
 
-    private bool TryFindClosestPropCandidate(Vector3 thiefPos, out PropCandidate best)
+    private bool TryFindClosestPropCandidate(Vector3 thiefPos, out PropCandidate best, float radiusMultiplier = 1f)
     {
         best = default;
         float bestDistSq = float.MaxValue;
         bool found = false;
+        float effRadiusX = propSearchRadiusX * Mathf.Max(0.5f, radiusMultiplier);
 
         // 1. Standalone StealableProp GameObjects
         IReadOnlyList<StealableProp> props = StealableProp.ActiveProps;
@@ -472,10 +670,10 @@ public class SaloonTheftManager : MonoBehaviour
 
             Vector3 pPos = prop.transform.position;
             float dx = pPos.x - thiefPos.x;
-            float dy = Mathf.Abs(pPos.y - thiefPos.y);
-            if (Mathf.Abs(dx) > propSearchRadiusX || dy > propSearchMaxDeltaY) continue;
+            float dySigned = pPos.y - thiefPos.y;
+            if (Mathf.Abs(dx) > effRadiusX || !IsPropWithinFloorReach(pPos.y, thiefPos.y)) continue;
 
-            float distSq = dx * dx + dy * dy;
+            float distSq = dx * dx + dySigned * dySigned * 0.15f;
             if (distSq < bestDistSq)
             {
                 bestDistSq = distSq;
@@ -500,8 +698,8 @@ public class SaloonTheftManager : MonoBehaviour
                 if (tm == null || !tm.gameObject.activeInHierarchy) continue;
 
                 visited.Clear();
-                Vector3Int minCell = tm.WorldToCell(new Vector3(thiefPos.x - propSearchRadiusX, thiefPos.y - propSearchMaxDeltaY, thiefPos.z));
-                Vector3Int maxCell = tm.WorldToCell(new Vector3(thiefPos.x + propSearchRadiusX, thiefPos.y + propSearchMaxDeltaY, thiefPos.z));
+                Vector3Int minCell = tm.WorldToCell(new Vector3(thiefPos.x - effRadiusX, thiefPos.y - propSearchMaxBelow, thiefPos.z));
+                Vector3Int maxCell = tm.WorldToCell(new Vector3(thiefPos.x + effRadiusX, thiefPos.y + propSearchMaxAbove, thiefPos.z));
 
                 for (int y = minCell.y; y <= maxCell.y; y++)
                 {
@@ -544,11 +742,11 @@ public class SaloonTheftManager : MonoBehaviour
                             if (cw.y < minY) minY = cw.y;
 
                             float dx = cw.x - thiefPos.x;
-                            float dy = Mathf.Abs(cw.y - thiefPos.y);
-                            if (Mathf.Abs(dx) <= propSearchRadiusX && dy <= propSearchMaxDeltaY)
+                            float dySigned = cw.y - thiefPos.y;
+                            if (Mathf.Abs(dx) <= effRadiusX && IsPropWithinFloorReach(cw.y, thiefPos.y))
                             {
                                 anyInRange = true;
-                                float dSq = dx * dx + dy * dy;
+                                float dSq = dx * dx + dySigned * dySigned * 0.15f;
                                 if (dSq < groupMinDistSq) groupMinDistSq = dSq;
                             }
                         }

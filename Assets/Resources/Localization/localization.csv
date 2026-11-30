@@ -152,7 +152,7 @@ card.train_tremors.title,I LIKE TRAINS,ฉันชอบรถไฟ
 card.train_tremors.hazard,Passing trains <color=#FF6B5B>rumble & violently shake tray</color> for 3.5s every 15s!,รถไฟวิ่งผ่าน<color=#FF6B5B>สั่นสะเทือนเขย่าทั่วร้านและถาด</color>นาน 3.5 วิ ทุก 15 วิ!
 card.train_tremors.reward,Thrill-seeking patrons pay <color=#5CE669>+45% higher speed tips</color>!,ลูกค้าชอบจ่าย<color=#5CE669>ทิปส่งไวเพิ่ม +45%</color>!
 card.dine_and_dash_spree.title,THIEF EXPO,มหกรรมโจร EXPO
-card.dine_and_dash_spree.hazard,<color=#FF6B5B>45% of patrons are Thieves</color> who sprint 35% faster!,<color=#FF6B5B>ลูกค้า 45% เป็นโจรสายชิ่ง</color>ที่วิ่งหนีเร็วขึ้น 35%!
+card.dine_and_dash_spree.hazard,<color=#FF6B5B>100% of patrons are Thieves</color> who storm in solely to rob & sprint 35% faster!,<color=#FF6B5B>ลูกค้า 100% เป็นโจร</color>ที่เดินบุกเข้ามาปล้นของในร้านโดยตรง และวิ่งหนีเร็วขึ้น 35%!
 card.dine_and_dash_spree.reward,Stopping any Thief pays <color=#5CE669>+$25 extra Bounty</color>!,สกัดโจรได้ทุกครั้งรับ<color=#5CE669>ค่าหัวเพิ่ม +$25</color>!
 contract.day_header,DAY {0} CONTRACT,สัญญาจ้างพิเศษวันที่ {0}
 contract.skip,SKIP,ข้าม

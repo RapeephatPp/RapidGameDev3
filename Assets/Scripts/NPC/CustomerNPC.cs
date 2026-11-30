@@ -15,6 +15,7 @@ public enum CustomerState
     StandingUp,
     WalkingToExit,
     DashingToExit,
+    RaidingLoot,
     ChasingPlayer,
     AttackingPlayer,
     Staggered,
