@@ -533,9 +533,13 @@ public class MainMenuManager : MonoBehaviour
             float delayElapsed = 0f;
             while (delayElapsed < entranceStartDelay)
             {
-                delayElapsed += Time.unscaledDeltaTime;
+                delayElapsed += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
                 yield return null;
             }
+        }
+        else
+        {
+            yield return null;
         }
 
         int activeCount = 0;
@@ -557,7 +561,7 @@ public class MainMenuManager : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < totalDuration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
 
             if (logoTransform != null && logoEntranceDuration > 0.001f)
             {
@@ -654,17 +658,17 @@ public class MainMenuManager : MonoBehaviour
             }
         }
 
-        AudioManager.RestartMusic(SoundId.MusicGame);
-
         float exitDur = Mathf.Max(0.12f, exitSlideDuration);
         float totalExitTime = activeCount > 0
             ? Mathf.Max(0, activeCount - 1) * exitStagger + exitDur
             : (logoTransform != null ? exitDur : 0f);
 
+        yield return null;
+
         float elapsed = 0f;
         while (elapsed < totalExitTime)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
 
             if (logoTransform != null)
             {
@@ -702,10 +706,11 @@ public class MainMenuManager : MonoBehaviour
 
         if (SceneFader.Instance != null)
         {
-            SceneFader.Instance.FadeToScene(gameSceneName);
+            SceneFader.Instance.FadeToScene(gameSceneName, -1f, () => AudioManager.RestartMusic(SoundId.MusicGame));
         }
         else
         {
+            AudioManager.RestartMusic(SoundId.MusicGame);
             SceneManager.LoadScene(gameSceneName);
         }
 
@@ -782,7 +787,7 @@ public class MainMenuManager : MonoBehaviour
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
             float t = Mathf.Clamp01(elapsed / duration);
             float curveT = opening ? EaseOutBack(t, springOvershoot) : EaseInBack(t, 0.85f);
 

@@ -222,7 +222,7 @@ public class SceneFader : MonoBehaviour
         activeFadeRoutine = null;
     }
 
-    public void FadeToScene(string sceneName, float duration = -1f)
+    public void FadeToScene(string sceneName, float duration = -1f, System.Action onSceneBlack = null)
     {
         ActivateAndEnable();
         if (duration <= 0f) duration = defaultDuration;
@@ -233,7 +233,7 @@ public class SceneFader : MonoBehaviour
             activeFadeRoutine = null;
         }
 
-        activeFadeRoutine = StartCoroutine(FadeToSceneRoutine(sceneName, duration));
+        activeFadeRoutine = StartCoroutine(FadeToSceneRoutine(sceneName, duration, onSceneBlack));
     }
 
     public void FadeAndExecute(System.Action midAction, float duration = 0.35f, float mode = 6f)
@@ -272,11 +272,23 @@ public class SceneFader : MonoBehaviour
         activeFadeRoutine = null;
     }
 
-    private IEnumerator FadeToSceneRoutine(string sceneName, float duration)
+    private IEnumerator FadeToSceneRoutine(string sceneName, float duration, System.Action onSceneBlack)
     {
         isFading = true;
         // Mode 1: Retro Diamond Grid Wipe for full scene transitions
         yield return Fade(currentProgress, 1f, duration, 1f, new Vector2(0.5f, 0.5f));
+
+        if (onSceneBlack != null)
+        {
+            try
+            {
+                onSceneBlack.Invoke();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[SceneFader] Exception in onSceneBlack: {ex}");
+            }
+        }
 
         Time.timeScale = 1f;
         AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
@@ -286,6 +298,11 @@ public class SceneFader : MonoBehaviour
             yield return null;
 
         op.allowSceneActivation = true;
+        while (!op.isDone)
+            yield return null;
+
+        // Let the destination scene run Start() and initial render behind the black curtain
+        yield return null;
         yield return null;
 
         yield return Fade(1f, 0f, duration, 1f, new Vector2(0.5f, 0.5f));
@@ -300,10 +317,11 @@ public class SceneFader : MonoBehaviour
 
         float t = 0f;
         ApplyTransitionState(from, mode, center);
+        yield return null;
 
         while (t < duration)
         {
-            t += Time.unscaledDeltaTime;
+            t += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
             float norm = Mathf.Clamp01(t / Mathf.Max(0.01f, duration));
             float smooth = norm * norm * (3f - 2f * norm);
             ApplyTransitionState(Mathf.Lerp(from, to, smooth), mode, center);
