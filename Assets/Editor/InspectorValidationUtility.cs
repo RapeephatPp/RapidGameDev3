@@ -1501,5 +1501,292 @@ public static class InspectorValidationUtility
         var p = parent.FindPropertyRelative(name);
         if (p != null) p.stringValue = val;
     }
+
+    private const string GameScenePath = "Assets/Scenes/GameScene.unity";
+    private const string TileAssetsFolder = "Assets/Sprites/TilesMap";
+
+    [MenuItem("RapidGD/Fix GameScene Tilemaps, Props Theft & Chandeliers")]
+    public static void FixGameSceneTilemapsPropsAndChandeliers()
+    {
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (activeScene.path != GameScenePath)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+            activeScene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+        }
+
+        int fixedRules = FixSaloonTheftTileGroupRules();
+        int optimizedLights = OptimizeChandelierLighting();
+        int clearedTiles = CleanForegroundInvalidTilesAndRefreshDecor();
+        bool colliderFixed = ClearGroundWallUsedByEffector();
+
+        EditorSceneManager.MarkSceneDirty(activeScene);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"<color=#44FF44><b>[RapidGD GameScene Repair]</b> Restored {fixedRules} theft rule(s), optimized {optimizedLights} chandelier wick light(s) into main lights, cleared {clearedTiles} invalid Foreground tile(s), Ground&Wall UsedByEffector={(!colliderFixed ? "unchanged" : "cleared")}. Press Ctrl+S to save GameScene.unity.</color>");
+    }
+
+    private static int FixSaloonTheftTileGroupRules()
+    {
+        SaloonTheftManager theft = Object.FindFirstObjectByType<SaloonTheftManager>(FindObjectsInactive.Include);
+        if (theft == null)
+        {
+            Debug.LogWarning("[RapidGD GameScene Repair] SaloonTheftManager not found in GameScene.");
+            return 0;
+        }
+
+        var so = new SerializedObject(theft);
+        SerializedProperty rulesProp = so.FindProperty("tileGroupRules");
+        if (rulesProp == null) return 0;
+
+        int updated = 0;
+        for (int i = 0; i < rulesProp.arraySize; i++)
+        {
+            SerializedProperty ruleProp = rulesProp.GetArrayElementAtIndex(i);
+            string displayName = ruleProp.FindPropertyRelative("displayName")?.stringValue;
+            SerializedProperty cellsProp = ruleProp.FindPropertyRelative("cells");
+            if (string.IsNullOrEmpty(displayName) || cellsProp == null) continue;
+
+            if (displayName == "SALOON BENCH")
+            {
+                updated += AssignRuleCells(cellsProp, new (int x, int y, string tileName)[]
+                {
+                    (0, 0, "PROPss_35"),
+                    (1, 0, "PROPss_36")
+                });
+            }
+            else if (displayName == "COWBOY PORTRAIT")
+            {
+                updated += AssignRuleCells(cellsProp, new (int x, int y, string tileName)[]
+                {
+                    (0, 0, "PROPss_3"),
+                    (1, 0, "PROPss_4"),
+                    (0, 1, "PROPss_0"),
+                    (1, 1, "PROPss_1")
+                });
+            }
+            else if (displayName == "WOOD COUNTER")
+            {
+                updated += AssignRuleCells(cellsProp, new (int x, int y, string tileName)[]
+                {
+                    (0, 0, "PROPss_38"),
+                    (1, 0, "PROPss_39"),
+                    (2, 0, "PROPss_39"),
+                    (3, 0, "PROPss_40")
+                });
+            }
+        }
+
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(theft);
+        return updated;
+    }
+
+    private static int AssignRuleCells(SerializedProperty cellsProp, (int x, int y, string tileName)[] spec)
+    {
+        cellsProp.arraySize = spec.Length;
+        for (int i = 0; i < spec.Length; i++)
+        {
+            string tilePath = $"{TileAssetsFolder}/{spec[i].tileName}.asset";
+            UnityEngine.Tilemaps.TileBase tile = AssetDatabase.LoadAssetAtPath<UnityEngine.Tilemaps.TileBase>(tilePath);
+            if (tile == null)
+            {
+                Debug.LogWarning($"[RapidGD GameScene Repair] Missing TileBase asset at '{tilePath}'.");
+            }
+
+            SerializedProperty elem = cellsProp.GetArrayElementAtIndex(i);
+            SerializedProperty offsetProp = elem.FindPropertyRelative("offset");
+            if (offsetProp != null) offsetProp.vector2IntValue = new Vector2Int(spec[i].x, spec[i].y);
+            SerializedProperty tileProp = elem.FindPropertyRelative("tile");
+            if (tileProp != null) tileProp.objectReferenceValue = tile;
+        }
+        return 1;
+    }
+
+    private static int OptimizeChandelierLighting()
+    {
+        UnityEngine.Tilemaps.Tilemap chanderiaMap = null;
+        UnityEngine.Tilemaps.Tilemap[] tilemaps = Object.FindObjectsByType<UnityEngine.Tilemaps.Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < tilemaps.Length; i++)
+        {
+            if (tilemaps[i] != null && tilemaps[i].name == "Chanderia")
+            {
+                chanderiaMap = tilemaps[i];
+                break;
+            }
+        }
+
+        if (chanderiaMap == null) return 0;
+
+        int adjustedWicks = 0;
+        Transform root = chanderiaMap.transform;
+        for (int c = 0; c < root.childCount; c++)
+        {
+            Transform group = root.GetChild(c);
+            if (group == null || !group.name.StartsWith("ChanderiaLight")) continue;
+
+            SaloonLanternLight[] wicks = group.GetComponentsInChildren<SaloonLanternLight>(true);
+            Vector3 avgPos = Vector3.zero;
+            int count = 0;
+
+            for (int w = 0; w < wicks.Length; w++)
+            {
+                SaloonLanternLight wick = wicks[w];
+                if (wick == null) continue;
+
+                avgPos += wick.transform.localPosition;
+                count++;
+
+                wick.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
+                EditorUtility.SetDirty(wick.transform);
+
+                var wickSo = new SerializedObject(wick);
+                SetFloatProp(wickSo, "hazeIntensity", 0.22f);
+                SetFloatProp(wickSo, "pointLightIntensity", 0f);
+                wickSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(wick);
+
+                Light2D wickLight = wick.GetComponent<Light2D>();
+                if (wickLight != null)
+                {
+                    wickLight.enabled = false;
+                    var wlSo = new SerializedObject(wickLight);
+                    var shadowProp = wlSo.FindProperty("m_ShadowsEnabled");
+                    if (shadowProp != null) shadowProp.boolValue = false;
+                    wlSo.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(wickLight);
+                }
+
+                adjustedWicks++;
+            }
+
+            if (count > 0) avgPos /= count;
+
+            Transform mainChild = group.Find("ChanderiaMainLight");
+            GameObject mainGo = mainChild != null ? mainChild.gameObject : new GameObject("ChanderiaMainLight");
+            if (mainChild == null)
+            {
+                Undo.RegisterCreatedObjectUndo(mainGo, "Create ChanderiaMainLight");
+                mainGo.transform.SetParent(group, false);
+            }
+            mainGo.transform.localPosition = avgPos;
+            mainGo.transform.localScale = Vector3.one;
+
+            Light2D mainLight = mainGo.GetComponent<Light2D>() ?? Undo.AddComponent<Light2D>(mainGo);
+            mainLight.enabled = true;
+            var mlSo = new SerializedObject(mainLight);
+            SetIntProp(mlSo, "m_LightType", (int)Light2D.LightType.Point);
+            SetColorProp(mlSo, "m_Color", new Color(1.0f, 0.78f, 0.45f, 1.0f));
+            SetFloatProp(mlSo, "m_Intensity", 1.05f);
+            SetFloatProp(mlSo, "m_PointLightInnerRadius", 0.7f);
+            SetFloatProp(mlSo, "m_PointLightOuterRadius", 4.6f);
+            SetFloatProp(mlSo, "m_FalloffIntensity", 0.55f);
+            SetBoolProp(mlSo, "m_ShadowsEnabled", false);
+            SetBoolProp(mlSo, "m_UseNormalMap", true);
+            SetIntProp(mlSo, "m_NormalMapQuality", 1);
+            mlSo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(mainLight);
+
+            SaloonURPLight2D flicker = mainGo.GetComponent<SaloonURPLight2D>() ?? Undo.AddComponent<SaloonURPLight2D>(mainGo);
+            var flSo = new SerializedObject(flicker);
+            var targetLightProp = flSo.FindProperty("targetLight");
+            if (targetLightProp != null) targetLightProp.objectReferenceValue = mainLight;
+            SetBoolProp(flSo, "enableTimeProgression", false);
+            SetBoolProp(flSo, "enableLanternFlicker", true);
+            SetFloatProp(flSo, "flickerStrength", 0.10f);
+            SetFloatProp(flSo, "flickerSpeed", 1.4f);
+            SetBoolProp(flSo, "boostPointLightAtDusk", true);
+            SetBoolProp(flSo, "enableWaveringShadows", false);
+            flSo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(flicker);
+        }
+
+        return adjustedWicks;
+    }
+
+    private static int CleanForegroundInvalidTilesAndRefreshDecor()
+    {
+        int clearedCount = 0;
+        UnityEngine.Tilemaps.Tilemap[] tilemaps = Object.FindObjectsByType<UnityEngine.Tilemaps.Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < tilemaps.Length; i++)
+        {
+            UnityEngine.Tilemaps.Tilemap tm = tilemaps[i];
+            if (tm == null) continue;
+
+            if (tm.name == "Foreground")
+            {
+                BoundsInt bounds = tm.cellBounds;
+                for (int y = bounds.yMin; y < bounds.yMax; y++)
+                {
+                    for (int x = bounds.xMin; x < bounds.xMax; x++)
+                    {
+                        Vector3Int cell = new Vector3Int(x, y, 0);
+                        if (!tm.HasTile(cell)) continue;
+                        Sprite sp = tm.GetSprite(cell);
+                        if (sp == null || sp.name == "Invalid Tile Sprite")
+                        {
+                            tm.SetTile(cell, null);
+                            clearedCount++;
+                        }
+                    }
+                }
+                tm.CompressBounds();
+                tm.RefreshAllTiles();
+                EditorUtility.SetDirty(tm);
+            }
+            else if (tm.name == "Decor_Lv1" || tm.name == "Decor_Lv2" || tm.name == "Decor_Lv3")
+            {
+                tm.CompressBounds();
+                tm.RefreshAllTiles();
+                EditorUtility.SetDirty(tm);
+            }
+        }
+        return clearedCount;
+    }
+
+    private static bool ClearGroundWallUsedByEffector()
+    {
+        UnityEngine.Tilemaps.Tilemap[] tilemaps = Object.FindObjectsByType<UnityEngine.Tilemaps.Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < tilemaps.Length; i++)
+        {
+            UnityEngine.Tilemaps.Tilemap tm = tilemaps[i];
+            if (tm == null || tm.name != "Ground&Wall") continue;
+
+            UnityEngine.Tilemaps.TilemapCollider2D col = tm.GetComponent<UnityEngine.Tilemaps.TilemapCollider2D>();
+            if (col != null && tm.GetComponent<PlatformEffector2D>() == null)
+            {
+                var so = new SerializedObject(col);
+                var prop = so.FindProperty("m_UsedByEffector");
+                if (prop != null && prop.boolValue)
+                {
+                    prop.boolValue = false;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(col);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void SetIntProp(SerializedObject so, string name, int val)
+    {
+        var p = so.FindProperty(name);
+        if (p != null) p.intValue = val;
+    }
+
+    private static void SetBoolProp(SerializedObject so, string name, bool val)
+    {
+        var p = so.FindProperty(name);
+        if (p != null) p.boolValue = val;
+    }
+
+    private static void SetColorProp(SerializedObject so, string name, Color val)
+    {
+        var p = so.FindProperty(name);
+        if (p != null) p.colorValue = val;
+    }
 }
 #endif
