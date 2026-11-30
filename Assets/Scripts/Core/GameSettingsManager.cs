@@ -23,7 +23,7 @@ public static class GameSettingsManager
 
     private static bool initialized;
     private static bool screenShakeEnabled = true;
-    private static int displayModeIndex = 0; // 0: Fullscreen, 1: Borderless, 2: Windowed
+    private static int displayModeIndex = 1; // 0: Fullscreen, 1: Borderless, 2: Windowed
     private static Vector2Int currentResolution = new Vector2Int(1920, 1080);
 
     public static event Action OnSettingsChanged;
@@ -85,7 +85,7 @@ public static class GameSettingsManager
         initialized = true;
 
         screenShakeEnabled = PlayerPrefs.GetInt(ScreenShakePrefKey, 1) != 0;
-        displayModeIndex = Mathf.Clamp(PlayerPrefs.GetInt(DisplayModePrefKey, 0), 0, 2);
+        displayModeIndex = Mathf.Clamp(PlayerPrefs.GetInt(DisplayModePrefKey, 1), 0, 2);
 
         List<Vector2Int> available = GetAvailableResolutions();
         int savedW = PlayerPrefs.GetInt(ResWidthPrefKey, 0);

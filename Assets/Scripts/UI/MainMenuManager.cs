@@ -16,6 +16,7 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private Button continueButton;
     [SerializeField] private TMP_Text playNewGameButtonLabel;
     [SerializeField] private TMP_Text continueInfoLabel;
+    [SerializeField] private TMP_Text versionText;
     [SerializeField] private string noSavePlayText = "Play";
     [SerializeField] private string hasSaveNewGameText = "New Game";
 
@@ -149,6 +150,10 @@ public class MainMenuManager : MonoBehaviour
         }
 
         RefreshSaveMenuState();
+        if (versionText != null)
+        {
+            versionText.text = $"v{Application.version}";
+        }
         SyncParallaxModalState();
         StartEntranceTransition();
 

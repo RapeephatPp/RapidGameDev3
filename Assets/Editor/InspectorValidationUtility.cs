@@ -1302,6 +1302,38 @@ public static class InspectorValidationUtility
         RectTransform frontContainer = EnsureStretchContainer(canvas.transform, "DustMotes_Front", frontIndex);
         RectTransform[] frontMotes = EnsureDustMotePool(frontContainer, "DustFront", 12, dustSprite, new Color(1f, 0.93f, 0.68f, 0.42f), 8f, 15f);
 
+        // 4b. Create / reuse subtle bottom-left VersionText
+        Transform verExisting = canvas.transform.Find("VersionText");
+        GameObject verGo = verExisting != null ? verExisting.gameObject : new GameObject("VersionText", typeof(RectTransform));
+        if (verExisting == null) Undo.RegisterCreatedObjectUndo(verGo, "Create VersionText");
+
+        RectTransform verRt = verGo.GetComponent<RectTransform>() ?? Undo.AddComponent<RectTransform>(verGo);
+        verRt.SetParent(canvas.transform, false);
+        verRt.anchorMin = Vector2.zero;
+        verRt.anchorMax = Vector2.zero;
+        verRt.pivot = Vector2.zero;
+        verRt.anchoredPosition = new Vector2(24f, 18f);
+        verRt.sizeDelta = new Vector2(260f, 32f);
+        verRt.localScale = Vector3.one;
+        verRt.SetSiblingIndex(Mathf.Clamp(frontContainer.GetSiblingIndex() + 1, 0, canvas.transform.childCount - 1));
+
+        TextMeshProUGUI verTmp = verGo.GetComponent<TextMeshProUGUI>() ?? Undo.AddComponent<TextMeshProUGUI>(verGo);
+        TMP_Text refLabel = null;
+        if (menuManager != null)
+        {
+            var tmpMenuSo = new SerializedObject(menuManager);
+            refLabel = tmpMenuSo.FindProperty("playNewGameButtonLabel")?.objectReferenceValue as TMP_Text;
+        }
+        if (refLabel == null) refLabel = canvas.GetComponentInChildren<TMP_Text>(true);
+        if (refLabel != null && refLabel.font != null) verTmp.font = refLabel.font;
+        verTmp.text = $"v{PlayerSettings.bundleVersion}";
+        verTmp.fontSize = 20f;
+        verTmp.alignment = TextAlignmentOptions.BottomLeft;
+        verTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        verTmp.color = new Color(1f, 0.94f, 0.80f, 0.70f);
+        verTmp.raycastTarget = false;
+        EditorUtility.SetDirty(verTmp);
+
         MainMenuAtmosphereUI atmosphere = canvas.GetComponent<MainMenuAtmosphereUI>();
         if (atmosphere == null) atmosphere = Undo.AddComponent<MainMenuAtmosphereUI>(canvas.gameObject);
         var atmoSo = new SerializedObject(atmosphere);
@@ -1350,6 +1382,7 @@ public static class InspectorValidationUtility
             menuSo.FindProperty("mainMenuParallax").objectReferenceValue = parallax;
             menuSo.FindProperty("logoTransform").objectReferenceValue = logoRt;
             menuSo.FindProperty("logoCanvasGroup").objectReferenceValue = logoGroup;
+            menuSo.FindProperty("versionText").objectReferenceValue = verTmp;
             AssignRectArray(menuSo.FindProperty("menuButtons"), buttonList.ToArray());
             menuSo.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(menuManager);

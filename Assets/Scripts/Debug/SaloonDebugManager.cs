@@ -14,6 +14,7 @@ public class SaloonDebugManager : MonoBehaviour
 
     private readonly string[] tabTitles = new string[] { "💰 Money", "🃏 Cards (14)", "⏱️ Day & Shift" };
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoInitialize()
     {
@@ -31,6 +32,7 @@ public class SaloonDebugManager : MonoBehaviour
             }
         }
     }
+#endif
 
     private void Awake()
     {
@@ -146,9 +148,9 @@ public class SaloonDebugManager : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void OnGUI()
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         // Discreet Toggle Button in Top-Right
         if (GUI.Button(new Rect(Screen.width - 125, 10, 115, 26), showDebugWindow ? "Close [~]" : "🛠️ Debug [~]"))
         {
@@ -159,8 +161,8 @@ public class SaloonDebugManager : MonoBehaviour
 
         GUI.skin.window.fontSize = 13;
         windowRect = GUI.Window(8888, windowRect, DrawDebugWindow, "🤠 Rapid Saloon Debug Console [F5 or ~]");
-#endif
     }
+#endif
 
     private void DrawDebugWindow(int windowId)
     {
