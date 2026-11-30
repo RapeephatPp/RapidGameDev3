@@ -121,6 +121,12 @@ public class CustomerTable : MonoBehaviour
     [SerializeField] private Sprite happyCustomerSprite;
     [SerializeField] private Sprite waitingCustomerSprite;
 
+    [Header("Serving Proximity")]
+    [Tooltip("Maximum horizontal distance from the player to a specific customer to deliver a drink.")]
+    [SerializeField] private float maxServeHorizontalDistance = 1.15f;
+    [Tooltip("Maximum vertical distance from the player to a customer (prevents serving Floor 2 tables from underneath while jumping).")]
+    [SerializeField] private float maxServeVerticalDistance = 0.85f;
+
     [Header("Served Drink Visuals on Table")]
     [Tooltip("Local offset from the table root where served drinks are placed on the tabletop surface.")]
     [SerializeField] private Vector3 tableDrinkOffset = new Vector3(0f, 0.88f, 0f);
@@ -740,8 +746,9 @@ public class CustomerTable : MonoBehaviour
         var activeCustomers = GetAllActiveCustomersWithOrders();
         if (activeCustomers.Count == 0) return;
         GameObject playerObj = CustomerNPC.GetPlayer();
-        if (playerObj == null || Vector2.Distance(transform.position, playerObj.transform.position) > 2.2f) return;
+        if (playerObj == null) return;
         PlayerTray tray = playerObj.GetComponent<PlayerTray>() ?? playerObj.GetComponentInChildren<PlayerTray>();
+        if (tray == null || !tray.HasDrinks) return;
         DeliverToCustomers(activeCustomers, tray, playerObj);
     }
 
@@ -767,12 +774,31 @@ public class CustomerTable : MonoBehaviour
         DeliverToCustomers(activeCustomers, tray, playerObj);
     }
 
-    private static void DeliverToCustomers(List<CustomerNPC> activeCustomers, PlayerTray tray, GameObject playerObj)
+    private void DeliverToCustomers(List<CustomerNPC> activeCustomers, PlayerTray tray, GameObject playerObj)
     {
-        if (tray == null || !tray.HasDrinks || activeCustomers == null) return;
+        if (tray == null || !tray.HasDrinks || activeCustomers == null || activeCustomers.Count == 0 || playerObj == null) return;
+
+        Vector3 playerPos = playerObj.transform.position;
+        if (activeCustomers.Count > 1)
+        {
+            activeCustomers.Sort((a, b) =>
+            {
+                float da = a != null ? Mathf.Abs(a.transform.position.x - playerPos.x) : float.MaxValue;
+                float db = b != null ? Mathf.Abs(b.transform.position.x - playerPos.x) : float.MaxValue;
+                return da.CompareTo(db);
+            });
+        }
+
         for (int i = 0; i < activeCustomers.Count; i++)
         {
-            if (activeCustomers[i] != null && activeCustomers[i].TryDeliverFromTray(tray, playerObj))
+            CustomerNPC c = activeCustomers[i];
+            if (c == null) continue;
+
+            Vector3 custPos = c.transform.position;
+            if (Mathf.Abs(playerPos.x - custPos.x) > maxServeHorizontalDistance) continue;
+            if (Mathf.Abs(playerPos.y - custPos.y) > maxServeVerticalDistance) continue;
+
+            if (c.TryDeliverFromTray(tray, playerObj))
             {
                 break;
             }
