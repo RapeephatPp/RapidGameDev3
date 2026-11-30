@@ -202,6 +202,7 @@ public class SaloonTheftManager : MonoBehaviour
             if (propLoot != null)
             {
                 stolenRecords.Add(propLoot);
+                SaloonWindowSunbeam.RefreshAllStaticSurfaces();
                 return propLoot;
             }
         }
@@ -416,6 +417,7 @@ public class SaloonTheftManager : MonoBehaviour
         if (record != null)
         {
             stolenRecords.Add(record);
+            SaloonWindowSunbeam.RefreshAllStaticSurfaces();
         }
         return record;
     }
@@ -456,6 +458,7 @@ public class SaloonTheftManager : MonoBehaviour
         if (record != null)
         {
             stolenRecords.Add(record);
+            SaloonWindowSunbeam.RefreshAllStaticSurfaces();
         }
         return record;
     }
@@ -511,6 +514,8 @@ public class SaloonTheftManager : MonoBehaviour
                 }
                 break;
         }
+
+        SaloonWindowSunbeam.RefreshAllStaticSurfaces();
     }
 
     /// <summary>
@@ -533,6 +538,7 @@ public class SaloonTheftManager : MonoBehaviour
     /// </summary>
     public void RestoreAllStolenItemsForNewDay()
     {
+        bool anyRestored = false;
         for (int i = 0; i < stolenRecords.Count; i++)
         {
             StolenLootRecord record = stolenRecords[i];
@@ -547,9 +553,14 @@ public class SaloonTheftManager : MonoBehaviour
             if (!record.isRestored)
             {
                 RestoreLoot(record);
+                anyRestored = true;
             }
         }
         stolenRecords.Clear();
+        if (anyRestored)
+        {
+            SaloonWindowSunbeam.RefreshAllStaticSurfaces();
+        }
     }
 
     private bool TryResolveChairTarget(

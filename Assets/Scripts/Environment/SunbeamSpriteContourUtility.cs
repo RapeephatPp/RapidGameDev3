@@ -30,6 +30,16 @@ public static class SunbeamSpriteContourUtility
     private static Camera s_MainCamera;
     private static float s_NextCameraFindTime = -1f;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ClearCachesOnDomainLoad()
+    {
+        s_TexturePixelsCache.Clear();
+        s_TextureSizeCache.Clear();
+        s_SpriteContourCache.Clear();
+        s_MainCamera = null;
+        s_NextCameraFindTime = -1f;
+    }
+
     public static bool IsInCameraView(Vector3 pos, float width, float height)
     {
         if (!Application.isPlaying) return true;
@@ -87,7 +97,7 @@ public static class SunbeamSpriteContourUtility
         Color32[] pixels = GetTexturePixels(sprite.texture, out int texW, out int texH);
         if (pixels == null || pixels.Length == 0)
         {
-            s_SpriteContourCache[sprite] = null;
+            // Do not permanently cache null so GPU-not-ready textures can retry next frame
             return null;
         }
 
@@ -100,6 +110,7 @@ public static class SunbeamSpriteContourUtility
         bool[] hasOpaque = new bool[widthPx];
         float[] topLocalY = new float[widthPx];
         float[] bottomLocalY = new float[widthPx];
+        bool anyOpaque = false;
 
         float uvSpanY = Mathf.Max(1e-5f, uvMaxY - uvMinY);
 
@@ -120,6 +131,7 @@ public static class SunbeamSpriteContourUtility
 
             if (foundTopY >= 0)
             {
+                anyOpaque = true;
                 for (int texY = pyMin; texY <= foundTopY; texY++)
                 {
                     if (pixels[texY * texW + texX].a >= AlphaThreshold)
@@ -155,7 +167,10 @@ public static class SunbeamSpriteContourUtility
             bottomLocalY = bottomLocalY
         };
 
-        s_SpriteContourCache[sprite] = data;
+        if (anyOpaque || sprite.texture.isReadable)
+        {
+            s_SpriteContourCache[sprite] = data;
+        }
         return data;
     }
 
@@ -211,6 +226,9 @@ public static class SunbeamSpriteContourUtility
         if (tex.isReadable)
         {
             pixels = tex.GetPixels32();
+            s_TexturePixelsCache[tex] = pixels;
+            s_TextureSizeCache[tex] = new Vector2Int(texW, texH);
+            return pixels;
         }
         else
         {
@@ -235,11 +253,26 @@ public static class SunbeamSpriteContourUtility
             {
                 Object.DestroyImmediate(readable);
             }
-        }
 
-        s_TexturePixelsCache[tex] = pixels;
-        s_TextureSizeCache[tex] = new Vector2Int(texW, texH);
-        return pixels;
+            bool hasAnyNonZeroAlpha = false;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a > 0)
+                {
+                    hasAnyNonZeroAlpha = true;
+                    break;
+                }
+            }
+
+            if (!hasAnyNonZeroAlpha)
+            {
+                return null;
+            }
+
+            s_TexturePixelsCache[tex] = pixels;
+            s_TextureSizeCache[tex] = new Vector2Int(texW, texH);
+            return pixels;
+        }
     }
 
     private static Camera GetMainCamera()

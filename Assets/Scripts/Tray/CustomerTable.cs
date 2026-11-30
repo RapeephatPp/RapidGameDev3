@@ -208,6 +208,7 @@ public class CustomerTable : MonoBehaviour
         {
             ClearServedDrinks();
             RandomizeChairs();
+            SaloonWindowSunbeam.RefreshAllStaticSurfaces();
         }
     }
 
