@@ -151,6 +151,7 @@ public class DaySummaryUI : MonoBehaviour
     private LocalizationManager.CachedTMPFontState statusBadgeFontState;
     private LocalizationManager.CachedTMPFontState detailsFontState;
     private LocalizationManager.CachedTMPFontState promptFontState;
+    private LocalizationManager.CachedTMPFontState bartenderNoteFontState;
 
     private void Awake()
     {
@@ -219,6 +220,10 @@ public class DaySummaryUI : MonoBehaviour
         {
             detailsLabel.text = fullLedgerText;
         }
+        if (!isTextRevealing && bartenderNoteLabel != null)
+        {
+            bartenderNoteLabel.text = $"\"{ResolveNote(lastNote)}\"";
+        }
     }
 
     private void CaptureLocalizedFontStates()
@@ -228,6 +233,7 @@ public class DaySummaryUI : MonoBehaviour
         if (!statusBadgeFontState.captured && statusBadgeLabel != null) statusBadgeFontState = LocalizationManager.CachedTMPFontState.Capture(statusBadgeLabel);
         if (!detailsFontState.captured && detailsLabel != null) detailsFontState = LocalizationManager.CachedTMPFontState.Capture(detailsLabel);
         if (!promptFontState.captured && promptLabel != null) promptFontState = LocalizationManager.CachedTMPFontState.Capture(promptLabel);
+        if (!bartenderNoteFontState.captured && bartenderNoteLabel != null) bartenderNoteFontState = LocalizationManager.CachedTMPFontState.Capture(bartenderNoteLabel);
     }
 
     private void ApplyLocalizedFontStyles()
@@ -238,6 +244,7 @@ public class DaySummaryUI : MonoBehaviour
         LocalizationManager.ApplyFontStyle(statusBadgeLabel, in statusBadgeFontState);
         LocalizationManager.ApplyFontStyle(detailsLabel, in detailsFontState);
         LocalizationManager.ApplyFontStyle(promptLabel, in promptFontState);
+        LocalizationManager.ApplyFontStyle(bartenderNoteLabel, in bartenderNoteFontState);
     }
 
     private void EnsureDetailsSpriteAssetAssigned()
@@ -791,7 +798,7 @@ public class DaySummaryUI : MonoBehaviour
             notebookContainer.anchoredPosition = offScreenPos;
         }
 
-        // à¸‰à¸²à¸¢ Warm Lamp Spotlight, à¸à¸¥à¹‰à¸­à¸‡à¸”à¸­à¸¥à¸¥à¸µà¹ˆà¹‚à¸Ÿà¸à¸±à¸ª 1.02x à¹à¸¥à¸°à¹€à¸¥à¹ˆà¸™à¹€à¸ªà¸µà¸¢à¸‡à¹€à¸›à¸´à¸”à¸ªà¸¡à¸¸à¸”à¸šà¸±à¸à¸Šà¸µ
+        // ฉายไฟ Warm Lamp Spotlight, กล้องดอลลี่โฟกัส 1.02x และเล่นเสียงเปิดสมุดบัญชี
         CameraFollow2D.Instance?.SetFocusDolly(true);
 
         ResetPromptBreathing();
@@ -840,7 +847,8 @@ public class DaySummaryUI : MonoBehaviour
             }
         }
 
-        string formattedBartenderNote = $"\"{GetBartenderJournalNote(summary)}\"";
+        lastNote = GetBartenderJournalNote(summary);
+        string formattedBartenderNote = $"\"{ResolveNote(lastNote)}\"";
 
         if (bartenderNoteLabel != null)
         {
@@ -893,7 +901,7 @@ public class DaySummaryUI : MonoBehaviour
             else
             {
                 statusBadgeLabel.text = summary.isQuotaMet
-                    ? LocalizationManager.Get("summary.status.rent_paid", "RENT PAID IN FULL")
+                    ? GetPaidStatusText(summary)
                     : LocalizationManager.Get("summary.status.foreclosed", "FORECLOSED / EVICTED");
                 statusBadgeLabel.color = summary.isQuotaMet ? successColor : failColor;
             }
@@ -935,7 +943,7 @@ public class DaySummaryUI : MonoBehaviour
             if (summary.isDeadlineDay)
             {
                 string rentLabel = FormatRowLabelWithIcon(
-                    LocalizationManager.Get("summary.row.saloon_rent", "Saloon Rent"),
+                    GetPaymentRowText(summary),
                     iconRent);
                 ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(rentLabel, "-", summary.targetQuota, "#A61C1C"), ledgerRowDelay));
             }
@@ -946,7 +954,7 @@ public class DaySummaryUI : MonoBehaviour
                     ? LocalizationManager.Get("summary.due.tomorrow", "Due Tomorrow")
                     : LocalizationManager.FormatWithFallback("summary.due.days", "Due in {0} days", daysRemaining);
                 string deadlineLabel = FormatRowLabelWithIcon(
-                    LocalizationManager.Get("summary.row.rent_deadline", "Rent Deadline"),
+                    GetPaymentDeadlineText(summary),
                     iconRent);
                 ledgerEntries.Add(MakeStaticEntry(FormatLedgerRow(deadlineLabel, dueText, "#8B5A00"), ledgerRowDelay));
             }
@@ -1062,30 +1070,237 @@ public class DaySummaryUI : MonoBehaviour
         return $"<align=left>{label}</align><line-height=0>\n<align=right><color={hexColor}>{rawValue}</color></align></line-height>";
     }
 
-    private string GetBartenderJournalNote(DaySummaryData s)
+    // ===================== โน้ตบาร์เทนเดอร์ท้ายวัน =====================
+    // ข้อความอยู่ใน localization.csv คีย์ summary.note.<หมวด>.<ลำดับ> (อาร์เรย์ด้านล่างคือภาษาอังกฤษสำรอง)
+    private struct NoteChoice
     {
-        // 1. กรณีโดนค่าปรับจากนายอำเภอ (Sheriff Fines > 0) - พฤติกรรมอุกอาจ ยิงมั่ว/ยิงบาร์เทนเดอร์
-        if (s.sheriffFines > 0)
+        public string key;
+        public string fallback;
+        public object[] args;
+    }
+
+    private NoteChoice lastNote;
+
+    private static string ResolveNote(NoteChoice note)
+    {
+        if (string.IsNullOrEmpty(note.key)) return note.fallback ?? "";
+        return (note.args != null && note.args.Length > 0)
+            ? LocalizationManager.FormatWithFallback(note.key, note.fallback, note.args)
+            : LocalizationManager.Get(note.key, note.fallback);
+    }
+
+    private static NoteChoice PickNote(string category, string[] fallbacks, params object[] args)
+    {
+        int i = UnityEngine.Random.Range(0, fallbacks.Length);
+        return new NoteChoice { key = $"summary.note.{category}.{i}", fallback = fallbacks[i], args = args };
+    }
+
+    private static readonly string[] NotePurchase =
+    {
+        "We did it, Sadie. This saloon is really ours now.",
+        "All paid off. No landlord coming to collect, no one kicking us out. Pretty awesome, huh?",
+    };
+    private static readonly string[] NoteFine =
+    {
+        "The Sheriff was glaring right at me! Quit shooting customers for fun, Sadie.",
+        "Gunfire in the saloon is one thing, but hitting a regular customer? See, now the Sheriff's got his eye on us.",
+        "Did you just point your gun at me?! You shouldn't aim at the person who sorts out your fines.",
+        "Put the gun away, boss. The Sheriff's fines took all our money.",
+    };
+    private static readonly string[] NoteLoan =
+    {
+        "Took back my ${0}. That gear was worth the money, right?",
+        "My emergency jar's full again. Pay me back on time like this and next time it's interest-free.",
+    };
+    private static readonly string[] NoteTrain =
+    {
+        "The whole place shook like an earthquake. Trains are terrifying, huh?",
+        "That train nearly knocked every bottle off my shelf.",
+    };
+    private static readonly string[] NoteRecoil =
+    {
+        "That shotgun kick sent you flying back pretty far. Be careful, okay?",
+        "That shotgun really is something else.",
+    };
+    private static readonly string[] NoteKegs =
+    {
+        "This floor is so slippery, but you still kept serving. I've gotta hand it to you, boss.",
+        "With the floor this wet, how did you keep sliding around without falling, boss?",
+    };
+    private static readonly string[] NoteSlip =
+    {
+        "These glasses are slick as if they were dipped in oil. Don't tell anyone, but I dropped one myself.",
+    };
+    private static readonly string[] NoteHeavy =
+    {
+        "Those mugs looked super heavy. Your arms still okay, boss?",
+        "These mugs are so heavy, I thought the counter was going to snap.",
+    };
+    private static readonly string[] NoteCrystal =
+    {
+        "Today's glasses break so easily. I almost broke a few myself.",
+    };
+    private static readonly string[] NoteParty =
+    {
+        "A packed saloon, and you still served everyone? Not bad, boss.",
+    };
+    private static readonly string[] NoteSmoke =
+    {
+        "This smoke stinks. I'm really not a fan.",
+        "Serving through smoke this thick? That's my boss.",
+    };
+
+    private static readonly string[] NoteThirsty =
+    {
+        "Is the whole town parched today? I've been pouring so much my arm's about to fall off, boss.",
+        "They were rushing me before they even sat down. So impatient.",
+    };
+
+    private static readonly string[] NoteRaid =
+    {
+        "This town is so lawless! Good thing your aim is sharp, boss.",
+        "All that bounty money is nice and all, but things got a little too hectic.",
+    };
+
+    private static readonly string[] NoteHothead =
+    {
+        "Table-slamming all over the saloon. What's gotten into them? Is it the heat?",
+        "The customers were so aggressive, but you kept serving with a straight face. Respect, boss.",
+    };
+
+    private static readonly string[] NoteCursed =
+    {
+        "Where did those weird cups even come from? I swear some of them were staring at me.",
+        "Does a cup like that even count as a cup...",
+    };
+
+    private static readonly string[] NoteSticky =
+    {
+        "The floor's so sticky my boots nearly came off. Did someone spit gum all over it?",
+        "Watching you crawl along like a turtle... I'd help, but I'm stuck to the floor too.",
+    };
+
+    private static readonly string[] NoteDash =
+    {
+        "Everyone ate and ran! What gives, is this town nothing but thieves?",
+        "These guys run so fast, but the bounty makes it worth it.",
+    };
+    private static readonly string[] NoteZero =
+    {
+        "We made $0...? We're going to starve.",
+        "Did a single mug reach a customer in one piece? We're doomed.",
+        "Did you toss every drink I made? Sigh.. whatever.",
+    };
+    private static readonly string[] NoteClose =
+    {
+        "So close! If we'd served just one or two more orders...",
+        "Short by a hair... One more customer and we'd have made it.",
+    };
+    private static readonly string[] NoteFail =
+    {
+        "Broken glass everywhere... we're done for.",
+        "We're broke, boss.",
+        "Let's start packing our things..",
+    };
+    private static readonly string[] NoteFailTax =
+    {
+        "The tax collector's going to take everything... probably starting with the chairs.",
+    };
+    private static readonly string[] NoteGlass =
+    {
+        "Four mugs shattered? My broom is weeping.",
+        "Glass all over the floor! Watch your step.",
+    };
+    private static readonly string[] NoteFlawless =
+    {
+        "Zero broken glasses? Are you feeling okay, boss? Usually at least one breaks.",
+        "Not a single break, and I didn't have to duck once. Today deserves to go in the record books.",
+        "Every glass survived? Fantastic. Great job, Sadie.",
+    };
+    private static readonly string[] NoteGun =
+    {
+        "So are you a waitress or a gunslinger, boss?",
+        "Every time you draw your gun mid-serve, my heart nearly stops.",
+    };
+    private static readonly string[] NoteRich =
+    {
+        "We made THIS much? Amazing, boss!",
+        "Sales blew past the target today! A bit chaotic, but your money-making skills are the real deal, boss.",
+        "The safe's about to overflow! Awesome. If we keep working together like this, we'll be rich for sure.",
+    };
+    private static readonly string[] NoteTips =
+    {
+        "Huge tips! Guess the customers loved our service... or they were scared?",
+        "The customers tipped a ton! My, you're quite the charmer, boss.",
+    };
+    private static readonly string[] NoteNormal =
+    {
+        "Another great day in the books! Let's go at it again tomorrow, boss.",
+        "Nobody's in the infirmary... I'd call that a miracle.",
+        "Another day done! You've worked hard. Go rest, I'll clean up the place.",
+    };
+
+    // ===================== เงินที่ต้องจ่ายแต่ละช่วงของเนื้อเรื่อง =====================
+    // รอบ 1-2 (วัน 1-6) = ค่าเช่า, รอบ 3 (วัน 7-9) = ค่าซื้อร้าน, รอบ 4 ขึ้นไป (วัน 10+) = ภาษี
+    private enum PaymentPhase { Rent, Purchase, Tax }
+
+    private static PaymentPhase GetPaymentPhase(DaySummaryData s)
+    {
+        if (s.cycleNumber >= 4) return PaymentPhase.Tax;
+        if (s.cycleNumber == 3) return PaymentPhase.Purchase;
+        return PaymentPhase.Rent;
+    }
+
+    private static string GetPaidStatusText(DaySummaryData s)
+    {
+        switch (GetPaymentPhase(s))
         {
-            string[] fineNotes =
-            {
-                "T-the Sheriff looked right at me! P-please stop shooting customers!",
-                "Y-you shot inside the saloon?! The Sheriff took our money... I was shaking under the counter!",
-                "D-did you just shoot at ME earlier?! W-we got fined by the law!",
-                "Eeeek! The Sheriff's badge was so shiny... and terrifying! No more shootouts!",
-                "P-please holster that iron! The Sheriff's fines are eating our entire wage!"
-            };
-            return fineNotes[UnityEngine.Random.Range(0, fineNotes.Length)];
+            case PaymentPhase.Tax: return LocalizationManager.Get("summary.status.tax_paid", "TAXES PAID IN FULL");
+            case PaymentPhase.Purchase: return LocalizationManager.Get("summary.status.purchase_paid", "SALOON PURCHASED");
+            default: return LocalizationManager.Get("summary.status.rent_paid", "RENT PAID IN FULL");
+        }
+    }
+
+    private static string GetPaymentRowText(DaySummaryData s)
+    {
+        switch (GetPaymentPhase(s))
+        {
+            case PaymentPhase.Tax: return LocalizationManager.Get("summary.row.saloon_tax", "Saloon Tax");
+            case PaymentPhase.Purchase: return LocalizationManager.Get("summary.row.saloon_purchase", "Saloon Purchase");
+            default: return LocalizationManager.Get("summary.row.saloon_rent", "Saloon Rent");
+        }
+    }
+
+    private static string GetPaymentDeadlineText(DaySummaryData s)
+    {
+        switch (GetPaymentPhase(s))
+        {
+            case PaymentPhase.Tax: return LocalizationManager.Get("summary.row.tax_deadline", "Tax Deadline");
+            case PaymentPhase.Purchase: return LocalizationManager.Get("summary.row.purchase_deadline", "Purchase Deadline");
+            default: return LocalizationManager.Get("summary.row.rent_deadline", "Rent Deadline");
+        }
+    }
+
+    private NoteChoice GetBartenderJournalNote(DaySummaryData s)
+    {
+        PaymentPhase phase = GetPaymentPhase(s);
+
+        // 0. วันที่ 9 จ่ายครบ = ซื้อร้านสำเร็จ (จุดสำคัญของเนื้อเรื่อง มาก่อนทุกอย่าง)
+        if (phase == PaymentPhase.Purchase && s.isDeadlineDay && s.isQuotaMet)
+        {
+            return PickNote("purchase", NotePurchase);
         }
 
+        // 1. โดนค่าปรับจากนายอำเภอ (ยิงมั่ว/ยิงลูกค้า/ยิงบาร์เทนเดอร์)
+        if (s.sheriffFines > 0)
+        {
+            return PickNote("fine", NoteFine);
+        }
+
+        // คืนเงินที่ยืมบาร์เทนเดอร์ (วันที่ 2)
         if (s.bartenderLoanRepaid > 0)
         {
-            string[] loanNotes =
-            {
-                $"T-took back my ${s.bartenderLoanRepaid} from the register! Glad that gear kept you safe, boss!",
-                $"Emergency jar's topped back up (${s.bartenderLoanRepaid} repaid). Worth every penny to keep us both standing!"
-            };
-            return loanNotes[UnityEngine.Random.Range(0, loanNotes.Length)];
+            return PickNote("loan", NoteLoan, s.bartenderLoanRepaid);
         }
 
         // ตรวจสอบการ์ด Daily Hazard Contract ประจำวัน
@@ -1093,192 +1308,83 @@ public class DaySummaryUI : MonoBehaviour
             ? UpgradeManager.Instance.ActiveContract.cardType
             : (UpgradeManager.Instance != null ? UpgradeManager.Instance.LastContractType : null);
 
-        // 2. ถ้ามีการ์ด Hazard ประจำวัน มีโอกาส 50% ที่บาร์เทนเดอร์จะบ่นถึงเหตุการณ์เฉพาะของการ์ดนั้นๆ
+        // 2. ถ้ามีการ์ด Hazard ประจำวัน มีโอกาส 50% ที่บาร์เทนเดอร์จะบ่นถึงการ์ดนั้น
         if (activeHazard.HasValue && UnityEngine.Random.value < 0.50f)
         {
             switch (activeHazard.Value)
             {
-                case UpgradeCardType.TrainTremors:
-                {
-                    string[] trainNotes =
-                    {
-                        "T-the whole saloon rattled like an earthquake! I held onto the counter for dear life!",
-                        "T-train vibrations almost knocked all my bottles down! E-eep!"
-                    };
-                    return trainNotes[UnityEngine.Random.Range(0, trainNotes.Length)];
-                }
-                case UpgradeCardType.HighProofRecoil:
-                {
-                    string[] recoilNotes =
-                    {
-                        "T-that shotgun kick sent you flying backwards! Please don't blast into me!",
-                        "B-buckshot everywhere! And sneaky thieves kept rushing the door... terrifying!"
-                    };
-                    return recoilNotes[UnityEngine.Random.Range(0, recoilNotes.Length)];
-                }
-                case UpgradeCardType.LeakyKegs:
-                {
-                    string[] kegNotes =
-                    {
-                        "T-the floor was an absolute slip-n-slide... I almost ruined my favorite apron!",
-                        "P-puddles everywhere! How did you not break your neck skating on ale?!"
-                    };
-                    return kegNotes[UnityEngine.Random.Range(0, kegNotes.Length)];
-                }
-                case UpgradeCardType.SlipperyVarnish:
-                {
-                    string[] slipNotes =
-                    {
-                        "T-the mugs were sliding like ice! My palms were sweating the entire shift!",
-                        "Watching your tray drift from table to table took five years off my life... eep!"
-                    };
-                    return slipNotes[UnityEngine.Random.Range(0, slipNotes.Length)];
-                }
-                case UpgradeCardType.HeavyPour:
-                {
-                    string[] heavyNotes =
-                    {
-                        "T-those massive mugs looked heavier than an anvil! Your poor arms...",
-                        "W-we poured so much extra beer... I thought our wooden counter would snap!"
-                    };
-                    return heavyNotes[UnityEngine.Random.Range(0, heavyNotes.Length)];
-                }
-                case UpgradeCardType.CrystalGlassware:
-                {
-                    string[] crystalNotes =
-                    {
-                        "D-delicate crystal glasses?! I was holding my breath every single second!",
-                        "C-crystal didn't shatter?! My chest was hurting from sheer anxiety..."
-                    };
-                    return crystalNotes[UnityEngine.Random.Range(0, crystalNotes.Length)];
-                }
-                case UpgradeCardType.PartyNight:
-                {
-                    string[] partyNotes =
-                    {
-                        "S-so many rowdy people at once! The noise... I could barely hear orders!",
-                        "A packed saloon is terrifying... but you somehow fed the whole mob?!"
-                    };
-                    return partyNotes[UnityEngine.Random.Range(0, partyNotes.Length)];
-                }
-                case UpgradeCardType.SmokySaloon:
-                {
-                    string[] smokeNotes =
-                    {
-                        "*Cough* *cough*... I couldn't see past my nose! Pure smoky chaos!",
-                        "Serving blindly through thick haze?! Y-you're crazy, but it worked!"
-                    };
-                    return smokeNotes[UnityEngine.Random.Range(0, smokeNotes.Length)];
-                }
+                case UpgradeCardType.TrainTremors: return PickNote("train", NoteTrain);
+                case UpgradeCardType.HighProofRecoil: return PickNote("recoil", NoteRecoil);
+                case UpgradeCardType.LeakyKegs: return PickNote("kegs", NoteKegs);
+                case UpgradeCardType.SlipperyVarnish: return PickNote("slip", NoteSlip);
+                case UpgradeCardType.HeavyPour: return PickNote("heavy", NoteHeavy);
+                case UpgradeCardType.CrystalGlassware: return PickNote("crystal", NoteCrystal);
+                case UpgradeCardType.PartyNight: return PickNote("party", NoteParty);
+                case UpgradeCardType.SmokySaloon: return PickNote("smoke", NoteSmoke);
+                case UpgradeCardType.ThirstyRush: return PickNote("thirsty", NoteThirsty);
+                case UpgradeCardType.OutlawRaid: return PickNote("raid", NoteRaid);
+                case UpgradeCardType.HotheadRiot: return PickNote("hothead", NoteHothead);
+                case UpgradeCardType.CursedGoblets: return PickNote("cursed", NoteCursed);
+                case UpgradeCardType.StickyBoots: return PickNote("sticky", NoteSticky);
+                case UpgradeCardType.DineAndDashSpree: return PickNote("dash", NoteDash);
             }
         }
 
-        // 3. กรณีไม่ผ่านเกณฑ์ค่าเช่า (Failed Quota on Deadline Day)
+        // 3. ไม่ผ่านเป้าในวันครบกำหนด
         if (!s.isQuotaMet && s.isDeadlineDay)
         {
             if (s.totalEarned <= 0)
             {
-                string[] zeroNotes =
-                {
-                    "I-I hid under the bar all shift... $0 profit?! W-we're going to starve!",
-                    "U-um... did a SINGLE mug reach a customer alive?! We're doomed!",
-                    "Did you throw EVERY drink I poured?! We made nothing!"
-                };
-                return zeroNotes[UnityEngine.Random.Range(0, zeroNotes.Length)];
+                return PickNote("zero", NoteZero);
             }
 
-            if (s.targetQuota - s.totalEarned <= 25)
+            // ขาดอีกไม่เกิน $25 (เทียบเงินสะสมกับเป้าของรอบ)
+            if (s.targetQuota - s.cumulativeBank <= 25)
             {
-                string[] closeNotes =
-                {
-                    "S-so painfully close! If only one less mug got smashed against the wall...",
-                    "W-we almost paid rent! Please, j-just carry one less cup tomorrow!"
-                };
-                return closeNotes[UnityEngine.Random.Range(0, closeNotes.Length)];
+                return PickNote("close", NoteClose);
             }
 
-            string[] failNotes =
+            NoteChoice fail = PickNote("fail", NoteFail);
+            // ช่วงภาษีไม่มีเจ้าของที่แล้ว ใช้บทคนเก็บภาษีแทน
+            if (phase == PaymentPhase.Tax && fail.key == "summary.note.fail.2")
             {
-                "S-so much broken glass... we're completely doomed!",
-                "My hands are shaking... and we're broke!",
-                "The landlord is going to feed us to the buzzards... m-mostly you!"
-            };
-            return failNotes[UnityEngine.Random.Range(0, failNotes.Length)];
+                fail = PickNote("fail_tax", NoteFailTax);
+            }
+            return fail;
         }
 
-        // 4. กรณีแก้วแตกยับเยิน (4 ใบขึ้นไป)
+        // 4. แก้วแตก 4 ใบขึ้นไป
         if (s.brokenGlassesCount >= 4)
         {
-            string[] glassNotes =
-            {
-                "F-four mugs shattered?! My broom is weeping... glass shards everywhere!",
-                "S-so much crunchy glass on the floor! Please walk, don't dive!",
-                "I spent half the shift ducking flying ceramic! W-why so violent?!",
-                "Are you serving drinks or stress-testing the wooden floor?! Eep!"
-            };
-            return glassNotes[UnityEngine.Random.Range(0, glassNotes.Length)];
+            return PickNote("glass", NoteGlass);
         }
 
-        // 5. กรณีเสิร์ฟเนี้ยบ แก้วไม่แตกเลย (Flawless Shift: 0 broken & served >= 5)
+        // 5. เสิร์ฟเนี้ยบ แก้วไม่แตกเลย (เสิร์ฟ 5 แก้วขึ้นไป)
         if (s.brokenGlassesCount == 0 && s.drinksServed >= 5)
         {
-            string[] flawlessNotes =
-            {
-                "Z-zero broken glasses?! A-are you feeling okay? No wild stunts today?",
-                "N-not a single shatter?! I... I didn't even have to hide under the bar!",
-                "Every single cup survived?! M-maybe you're actually a miracle worker...",
-                "I braced for an explosion all evening... b-but everything stayed intact?!"
-            };
-            return flawlessNotes[UnityEngine.Random.Range(0, flawlessNotes.Length)];
+            return PickNote("flawless", NoteFlawless);
         }
 
-        // 6. กรณีสาวเสิร์ฟมือปืน (เน้นยิงโจร/ค่าหัวเยอะมาก หรือยิงมากกว่าเสิร์ฟ)
+        // 6. สาวเสิร์ฟมือปืน (ได้ค่าหัวเยอะ หรือยิงมากกว่าเสิร์ฟ)
         if (s.quickdrawCount >= 3 || (s.quickdrawCount >= 1 && s.drinksServed <= 2))
         {
-            string[] gunNotes =
-            {
-                "M-more gunsmoke than beer aroma! Are you a waitress or a gunslinger?! Eep!",
-                "P-please stop quickdrawing while balancing three pints! My heart can't take it!",
-                "Y-you shot another outlaw right over my head! My pigtails were singed!",
-                "Gunfire, ricochets, flying foam... w-was that really a normal dinner rush?!"
-            };
-            return gunNotes[UnityEngine.Random.Range(0, gunNotes.Length)];
+            return PickNote("gun", NoteGun);
         }
 
-        // 7. กรณีผ่านเกณฑ์แบบยอดทะลุเป้า รวยงงๆ (1.6 เท่าของค่าเช่าขึ้นไป)
-        if (s.totalEarned >= s.targetQuota * 1.6f)
+        // 7. รายได้วันนี้ทะลุเป้า (1.6 เท่าของส่วนแบ่งต่อวันของเป้ารอบนี้)
+        if (s.targetQuota > 0 && s.totalEarned >= (s.targetQuota / 3f) * 1.6f)
         {
-            string[] richNotes =
-            {
-                "W-we made THIS much?! Even with all your chaotic tumbling?!",
-                "I shut my eyes expecting disaster... a-and opened them to a full vault?!",
-                "H-how does your frantic parkour actually turn a profit?! I'm baffled!",
-                "V-vault's overflowing! Maybe... maybe you're not as hopeless as you look..."
-            };
-            return richNotes[UnityEngine.Random.Range(0, richNotes.Length)];
+            return PickNote("rich", NoteRich);
         }
 
-        // 8. กรณีได้ทิปเยอะเป็นพิเศษ (สปีดเสิร์ฟไว)
+        // 8. ได้ทิปเยอะเป็นพิเศษ (เสิร์ฟไว)
         if (s.tipsEarned >= Mathf.Max(25, s.baseEarned * 0.35f))
         {
-            string[] tipNotes =
-            {
-                "S-such big tips! ...I think the patrons tipped fast out of sheer intimidation.",
-                "T-they threw coins at us just so you wouldn't stare at them like that!",
-                "You zoomed across the room like a tornado... b-but hey, extra pocket cash!"
-            };
-            return tipNotes[UnityEngine.Random.Range(0, tipNotes.Length)];
+            return PickNote("tips", NoteTips);
         }
 
-        // 9. กรณีเอาชีวิตรอดผ่านเกณฑ์ทั่วไป (Standard Survival)
-        string[] normalNotes =
-        {
-            "W-we survived today... please, can we walk at a normal human pace tomorrow?",
-            "Rent's paid, nobody's in the infirmary... I-I call that an absolute miracle.",
-            "Another day without the roof caving in. I-I need a long, warm cup of tea...",
-            "My apron's soaked, my legs are wobbly... b-but the register is balanced!"
-        };
-        return normalNotes[UnityEngine.Random.Range(0, normalNotes.Length)];
+        // 9. วันปกติ
+        return PickNote("normal", NoteNormal);
     }
 
     private IEnumerator CinematicSummaryRoutine(Vector2 targetPos, bool animateStamp, List<LedgerEntry> ledgerEntries, string fullText, string bartenderNote, Color stampThemeColor, bool isFail)

@@ -283,6 +283,69 @@ summary.row.cycle_target,Cycle Target,เป้าหมายรอบนี้
 summary.prompt.next_day,[SPACE] Next Day\n[R] Retry Shift,[SPACE] วันถัดไป\n[R] เล่นกะนี้ใหม่
 summary.prompt.next_cycle,[SPACE] Next Cycle (Day {0})\n[R] Retry Shift,[SPACE] รอบถัดไป (วันที่ {0})\n[R] เล่นกะนี้ใหม่
 summary.prompt.new_run,[SPACE / R] New Run (Start Day 1),[SPACE / R] เริ่มเกมใหม่ (วันที่ 1)
+summary.status.purchase_paid,SALOON PURCHASED,ซื้อร้านสำเร็จ
+summary.status.tax_paid,TAXES PAID IN FULL,จ่ายภาษีครบแล้ว
+summary.row.saloon_purchase,Saloon Purchase,ค่าซื้อร้าน
+summary.row.purchase_deadline,Purchase Deadline,กำหนดจ่ายค่าซื้อร้าน
+summary.row.saloon_tax,Saloon Tax,ภาษีร้าน
+summary.row.tax_deadline,Tax Deadline,กำหนดจ่ายภาษี
+summary.note.purchase.0,"We did it, Sadie. This saloon is really ours now.",เราทำได้แล้วซาดี้ ร้านนี้เป็นของเราแล้วจริงๆ แล้วล่ะ
+summary.note.purchase.1,"All paid off. No landlord coming to collect, no one kicking us out. Pretty awesome, huh?",จ่ายครบหมดแล้ว ไม่มีเจ้าของที่มาเก็บเงิน ไม่มีใครมาไล่ เจ๋งไปเลยเนอะ!
+summary.note.fine.0,"The Sheriff was glaring right at me! Quit shooting customers for fun, Sadie.",นายอำเภอจ้องหน้าฉันเขม็งเลย! เลิกยิงลูกค้าเล่นได้แล้วซาดี้
+summary.note.fine.1,"Gunfire in the saloon is one thing, but hitting a regular customer? See, now the Sheriff's got his eye on us.",ยิงกันในร้านยังพอว่า แต่ยิงไปโดนลูกค้าธรรมดาเนี่ยนะ นายอำเภอเพ่งเล็งเราแล้วเห็นไหม
+summary.note.fine.2,Did you just point your gun at me?! You shouldn't aim at the person who sorts out your fines.,เมื่อกี้เธอเล็งปืนใส่ฉันใช่ไหมเนี่ย?! เธอไม่ควรเล็งปืนมาที่คนที่เคลียร์เรื่องค่าปรับให้เธอนะ
+summary.note.fine.3,"Put the gun away, boss. The Sheriff's fines took all our money.",เก็บปืนไปเลยบอส ค่าปรับนายอำเภอเก็บเงินเราไปหมดแล้ว
+summary.note.loan.0,"Took back my ${0}. That gear was worth the money, right?",หักเงิน ${0} คืนแล้วนะ ของที่เธอซื้อคุ้มกับเงินที่เสียไปใช่ไหมล่ะ
+summary.note.loan.1,My emergency jar's full again. Pay me back on time like this and next time it's interest-free.,กระปุกเงินฉุกเฉินของฉันกลับมาเต็มเหมือนเดิม คราวหน้าก็ยืมได้ถ้าคืนตรงเวลาแบบนี้จะไม่เก็บดอกเบี้ยนะ
+summary.note.train.0,"The whole place shook like an earthquake. Trains are terrifying, huh?",ร้านสั่นยังกับแผ่นดินไหวเลยแหะ รถไฟนี่น่ากลัวชะมัดเลยเนอะ
+summary.note.train.1,That train nearly knocked every bottle off my shelf.,รถไฟเกือบทำขวดบนชั้นฉันร่วงหมดแล้ว
+summary.note.recoil.0,"That shotgun kick sent you flying back pretty far. Be careful, okay?",แรงถีบลูกซองทำเธอกระเด็นถอยมาไกลอยู่นะ ระวังด้วยล่ะ
+summary.note.recoil.1,That shotgun really is something else.,ลูกซองนี่ไม่ธรรมดาจริงๆ ด้วย
+summary.note.kegs.0,"This floor is so slippery, but you still kept serving. I've gotta hand it to you, boss.",พื้นนี่ลื่นชะมัด แต่บอสยังเสิร์ฟได้นี่ต้องขอชมจริงๆ
+summary.note.kegs.1,"With the floor this wet, how did you keep sliding around without falling, boss?",น้ำเต็มพื้นขนาดนี้ บอสก็ลื่นไปแต่ไม่ล้มได้ยังไงน่ะ?
+summary.note.slip.0,"These glasses are slick as if they were dipped in oil. Don't tell anyone, but I dropped one myself.",แก้วนี่ลื่นยังกับชุบน้ำมัน อย่าบอกใครนะฉันเผลอทำตกไปตั้งใบนึงแหนะ
+summary.note.heavy.0,"Those mugs looked super heavy. Your arms still okay, boss?",แก้วพวกนั้นดูหนักสุดๆ แขนบอสยังไหวใช่ไหมน่ะ
+summary.note.heavy.1,"These mugs are so heavy, I thought the counter was going to snap.",แก้วหนักชะมัด นึกว่าเคาน์เตอร์จะหักซะแล้ว
+summary.note.crystal.0,Today's glasses break so easily. I almost broke a few myself.,แก้ววันนี้ดูแตกง่ายจังนะ ฉันเองก็เกือบจะทำแตกไปหลายใบเหมือนกัน
+summary.note.party.0,"A packed saloon, and you still served everyone? Not bad, boss.",ร้านแน่นขนาดนั้น บอสยังเสิร์ฟได้ทั่วถึงอีก ไม่เลวเลยนะบอส
+summary.note.smoke.0,This smoke stinks. I'm really not a fan.,ควันนี่เหม็นชะมัด ฉันไม่ค่อยชอบเท่าไหร่
+summary.note.smoke.1,Serving through smoke this thick? That's my boss.,เสิร์ฟฝ่าควันหนาๆแบบนี้เนี่ยนะ? สมเป็นบอสจริงๆ
+summary.note.thirsty.0,"Is the whole town parched today? I've been pouring so much my arm's about to fall off, boss.",ลูกค้าวันนี้คอแห้งกันทั้งเมืองเลยรึไง? ฉันรินจนแขนจะหลุดแล้วนะบอส
+summary.note.thirsty.1,They were rushing me before they even sat down. So impatient.,ยังไม่ทันนั่งก็เร่งกันแล้ว ใจร้อนกันชะมัด
+summary.note.raid.0,"This town is so lawless! Good thing your aim is sharp, boss.",แถวนี้เถื่อนชะมัด! ดีนะที่บอสยิงแม่น
+summary.note.raid.1,"All that bounty money is nice and all, but things got a little too hectic.",ได้ค่าหัวมาเยอะก็ดีอยู่หรอก แต่วุ่นวายไปหน่อยนะ
+summary.note.hothead.0,Table-slamming all over the saloon. What's gotten into them? Is it the heat?,ทุบโต๊ะกันทั้งร้านเลย เป็นไรกัน อากาศมันร้อนรึไง
+summary.note.hothead.1,"The customers were so aggressive, but you kept serving with a straight face. Respect, boss.",โดนลูกค้าก้าวร้าวชะมัด แต่บอสยังเสิร์ฟต่อได้หน้าตาเฉย นับถือเลย
+summary.note.cursed.0,Where did those weird cups even come from? I swear some of them were staring at me.,แก้วทรงประหลาดพวกนั้นมาจากไหนเนี่ย? ฉันว่าบางอันมันจ้องหน้าฉันอยู่นะ
+summary.note.cursed.1,Does a cup like that even count as a cup...,แก้วแบบนี้มันนับว่าเป็นแก้วได้ใช่ไหม...
+summary.note.sticky.0,The floor's so sticky my boots nearly came off. Did someone spit gum all over it?,พื้นเหนียวหนึบจนรองเท้าฉันจะหลุดอยู่แล้ว ใครถุยหมากฝรั่งไว้ที่พื้นรึเปล่าเนี่ย
+summary.note.sticky.1,"Watching you crawl along like a turtle... I'd help, but I'm stuck to the floor too.",เห็นบอสเดินช้ายังกับเต่า อยากช่วยนะ แต่ฉันก็ติดพื้นอยู่เหมือนกัน
+summary.note.dash.0,"Everyone ate and ran! What gives, is this town nothing but thieves?",กินแล้วชิ่งกันทั้งร้านเลย! อะไรเนี่ย แถวนี้มีแต่โจรรึไง
+summary.note.dash.1,"These guys run so fast, but the bounty makes it worth it.",พวกนี้วิ่งเร็วชะมัด แต่ค่าหัวก็ถือว่าคุ้มค่าล่ะนะ
+summary.note.zero.0,We made $0...? We're going to starve.,เราได้ $0 เนี่ยนะ...? อดตายแน่
+summary.note.zero.1,Did a single mug reach a customer in one piece? We're doomed.,มีแก้วไหนไปถึงมือลูกค้าครบสักใบไหมเนี่ย? จบเห่แล้ว
+summary.note.zero.2,Did you toss every drink I made? Sigh.. whatever.,นี่เธอโยนทิ้งทุกแก้วที่ฉันทำเลยใช่ไหม? เห้อ..เอาเถอะ
+summary.note.close.0,So close! If we'd served just one or two more orders...,เกือบแล้วแท้ๆ! ถ้าเสิร์ฟได้อีกสักออเดอร์สองออเดอร์ล่ะก็...
+summary.note.close.1,Short by a hair... One more customer and we'd have made it.,ขาดไปนิดเดียวเอง... ถ้าได้ลูกค้าอีกสักคนก็รอดแล้ว
+summary.note.fail.0,Broken glass everywhere... we're done for.,เศษแก้วแตกเต็มไปหมด... เราจบเห่แล้ว
+summary.note.fail.1,"We're broke, boss.",เราถังแตกแล้วล่ะบอส
+summary.note.fail.2,Let's start packing our things..,เตรียมตัวเก็บของกันเถอะ..
+summary.note.fail_tax.0,The tax collector's going to take everything... probably starting with the chairs.,คนเก็บภาษีต้องยึดทุกอย่างไปแน่... เริ่มจากเก้าอี้เลยมั้งเนี่ย
+summary.note.glass.0,Four mugs shattered? My broom is weeping.,แก้วแตกไปตั้งสี่ใบ? ไม้กวาดฉันร้องไห้แล้ว
+summary.note.glass.1,Glass all over the floor! Watch your step.,เศษแก้วเต็มพื้นเลย! เดินระวังเท้าด้วยล่ะ
+summary.note.flawless.0,"Zero broken glasses? Are you feeling okay, boss? Usually at least one breaks.",ไม่มีแก้วแตกเลย? บอสไม่สบายรึเปล่า? ปกติต้องมีสักแก้วนะ
+summary.note.flawless.1,"Not a single break, and I didn't have to duck once. Today deserves to go in the record books.",ไม่แตกสักใบ ฉันไม่ต้องหลบวันนี้ต้องบันทึกไว้แล้วล่ะมั้ง
+summary.note.flawless.2,"Every glass survived? Fantastic. Great job, Sadie.",แก้วรอดทุกใบ? เริ่ดเลยล่ะ เจ๋งมากซาดี้
+summary.note.gun.0,"So are you a waitress or a gunslinger, boss?",ตกลงบอสเป็นสาวเสิร์ฟหรือมือปืนกันแน่?
+summary.note.gun.1,"Every time you draw your gun mid-serve, my heart nearly stops.",ตอนเธอชักปืนตอนเสิร์ฟทีเนี่ย หัวใจฉันจะวาย
+summary.note.rich.0,"We made THIS much? Amazing, boss!",ได้เยอะขนาดนี้เลยเหรอ? เจ๋งมากบอส!
+summary.note.rich.1,"Sales blew past the target today! A bit chaotic, but your money-making skills are the real deal, boss.",ยอดขายทะลุเป้าเลยนะวันนี้! ถึงจะวุ่นไปหน่อย แต่ฝีมือหาเงินของบอสเนี่ยของจริงเลย
+summary.note.rich.2,"The safe's about to overflow! Awesome. If we keep working together like this, we'll be rich for sure.",เงินจะล้นตู้เซฟแล้ว! เจ๋งสุด ทำงานเข้าขากันแบบนี้ เราเป็นเศรษฐีได้แน่ๆ
+summary.note.tips.0,Huge tips! Guess the customers loved our service... or they were scared?,ทิปหนักมาก! สงสัยลูกค้าจะประทับใจการบริการของเรานะ ไม่ก็..กลัว?
+summary.note.tips.1,"The customers tipped a ton! My, you're quite the charmer, boss.",ลูกค้าทิปเยอะเลย! แหม เสน่ห์แรงไม่เบานี่นาบอส
+summary.note.normal.0,"Another great day in the books! Let's go at it again tomorrow, boss.",จบไปอีกหนึ่งวันที่ยอดเยี่ยม! พรุ่งนี้ก็มาลุยด้วยกันใหม่นะบอส
+summary.note.normal.1,Nobody's in the infirmary... I'd call that a miracle.,ไม่มีใครต้องเข้าโรงหมอ... ถือว่าปาฏิหาริย์แล้ว
+summary.note.normal.2,"Another day done! You've worked hard. Go rest, I'll clean up the place.",ผ่านไปอีกวัน! เหนื่อยหน่อยนะ ไปพักเถอะ เดี๋ยวฉันเก็บกวาดร้านให้เอง
 shop.item.order_radar.title,Order Compass,เข็มทิศออเดอร์
 shop.item.order_radar.lv1,"Shows <color=#C25A12>off-screen indicators</color> pointing to waiting customers, colored by <color=#1B7A2B>patience urgency</color>.",แสดง<color=#C25A12>ลูกศรขอบจอ</color>ชี้หาลูกค้าที่รอน้ำอยู่นอกจอ พร้อม<color=#1B7A2B>สีเตือนตามความอดทน</color>
 shop.item.non_slip_boots.title,Non-Slip Boots,รองเท้ากันลื่น
