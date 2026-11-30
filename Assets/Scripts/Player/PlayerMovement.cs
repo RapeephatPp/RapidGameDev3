@@ -185,7 +185,9 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen)
+        bool merchantShopOpen = MerchantNPCInteractable.Instance != null
+            && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning);
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen || merchantShopOpen)
         {
             moveInputX = 0f;
             jumpBufferCounter = 0f;

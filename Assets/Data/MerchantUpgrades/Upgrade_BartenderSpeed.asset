@@ -26,5 +26,5 @@ MonoBehaviour:
   - Polished keg taps speed up drink pouring (-15% Prep Time).
   - Dual-pour spout keeps orders flowing (-30% Prep Time).
   - Master barkeep reflexes pour in a flash (-45% Prep Time).
-  defaultIcon: {fileID: 5327889235544464150, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
+  defaultIcon: {fileID: -7073197376571513888, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

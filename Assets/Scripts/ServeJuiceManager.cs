@@ -540,10 +540,13 @@ public class ServeJuiceManager : MonoBehaviour
         // รอตามเวลาจริง (Realtime) เพราะ timeScale ลดลง
         yield return new WaitForSecondsRealtime(duration);
 
-        // ตรวจสอบว่าระหว่าง Hitstop ผู้เล่นเปิดเมนู Pause / Shop / Summary หรือไม่
+        // ตรวจสอบว่าระหว่าง Hitstop ผู้เล่นเปิดเมนู Pause / Shop / Summary / Modal หรือไม่
         bool isPaused = PauseMenu.GameIsPaused ||
                         (DayManager.Instance != null && DayManager.Instance.CurrentPhase == DayPhase.ShiftSummary) ||
-                        (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen);
+                        (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen) ||
+                        (MiniTutorialUI.Instance != null && MiniTutorialUI.Instance.IsOpen) ||
+                        (ContractInfoPanelUI.Instance != null && ContractInfoPanelUI.Instance.IsOpen) ||
+                        (LoseSceneController.Instance != null && LoseSceneController.Instance.IsPlaying);
 
         if (!isPaused)
         {

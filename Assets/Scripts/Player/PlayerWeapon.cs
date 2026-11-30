@@ -230,7 +230,9 @@ public class PlayerWeapon : MonoBehaviour
 
         UpdateMuzzleFlashLight();
 
-        if (DialogueSequen.IsDialogueOpen)
+        bool merchantShopOpen = MerchantNPCInteractable.Instance != null
+            && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning);
+        if (DialogueSequen.IsDialogueOpen || merchantShopOpen)
         {
             if (isAiming) SetAimState(false);
             return;

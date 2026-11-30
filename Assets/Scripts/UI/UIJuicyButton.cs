@@ -13,6 +13,8 @@ public class UIJuicyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     [SerializeField] private float maxHoverTiltZ = 2.8f;
     [SerializeField] private float springStiffness = 320f;
     [SerializeField] private float springDamping = 18f;
+    [SerializeField] private Vector2 hoverPositionOffset = Vector2.zero;
+    [SerializeField] private float hoverOffsetSpeed = 14f;
 
     private RectTransform rectTransform;
     private Button button;
@@ -31,6 +33,7 @@ public class UIJuicyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     private float currentTiltZ = 0f;
     private float squashStretch = 0f;
     private float shakeTimer = 0f;
+    private Vector2 appliedHoverOffset = Vector2.zero;
 
     public static UIJuicyButton AttachIfNeeded(Component buttonOrTransform)
     {
@@ -55,6 +58,7 @@ public class UIJuicyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         scaleVelocity = 0f;
         currentTiltZ = 0f;
         squashStretch = 0f;
+        appliedHoverOffset = Vector2.zero;
         isHovered = false;
         isPressed = false;
     }
@@ -66,6 +70,11 @@ public class UIJuicyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         shakeTimer = 0f;
         if (rectTransform != null && baseCaptured)
         {
+            if (appliedHoverOffset.sqrMagnitude > 0.0001f)
+            {
+                rectTransform.anchoredPosition -= appliedHoverOffset;
+                appliedHoverOffset = Vector2.zero;
+            }
             rectTransform.localScale = baseScale;
             rectTransform.localEulerAngles = Vector3.zero;
         }
@@ -185,5 +194,21 @@ public class UIJuicyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         float sy = baseScale.y * (currentScale + squashStretch);
         rectTransform.localScale = new Vector3(sx, sy, baseScale.z);
         rectTransform.localEulerAngles = new Vector3(0f, 0f, currentTiltZ + shakeRoll);
+
+        if (hoverPositionOffset.sqrMagnitude > 0.0001f || appliedHoverOffset.sqrMagnitude > 0.0001f)
+        {
+            Vector2 targetOffset = !interactable
+                ? Vector2.zero
+                : (isPressed ? hoverPositionOffset * 0.35f : (isHovered ? hoverPositionOffset : Vector2.zero));
+            Vector2 nextOffset = Vector2.Lerp(appliedHoverOffset, targetOffset, 1f - Mathf.Exp(-hoverOffsetSpeed * dt));
+            if ((nextOffset - targetOffset).sqrMagnitude < 0.0004f) nextOffset = targetOffset;
+
+            Vector2 delta = nextOffset - appliedHoverOffset;
+            if (delta.sqrMagnitude > 0f)
+            {
+                rectTransform.anchoredPosition += delta;
+                appliedHoverOffset = nextOffset;
+            }
+        }
     }
 }

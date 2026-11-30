@@ -104,6 +104,7 @@ public class PauseMenu : MonoBehaviour
         }
 
         if (UIInput.IsEscapeConsumedThisFrame) return;
+        if (DialogueSequen.IsDialogueOpen) return;
         if (SaloonShopUI.Instance != null && SaloonShopUI.Instance.IsOpen) return;
         if (MerchantNPCInteractable.Instance != null
             && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning)) return;

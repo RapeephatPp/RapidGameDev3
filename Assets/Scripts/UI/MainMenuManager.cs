@@ -37,10 +37,32 @@ public class MainMenuManager : MonoBehaviour
     public Vector2 onScreenPos = Vector2.zero;
     public float springOvershoot = 1.18f;
 
+    [Header("Main Menu Intro / Exit Transitions")]
+    [SerializeField] private MainMenuParallax mainMenuParallax;
+    [SerializeField] private RectTransform logoTransform;
+    [SerializeField] private CanvasGroup logoCanvasGroup;
+    [SerializeField] private RectTransform[] menuButtons;
+    [SerializeField] private float entranceStartDelay = 0.14f;
+    [SerializeField] private float logoEntranceDuration = 0.56f;
+    [SerializeField] private float logoDropDistance = 85f;
+    [SerializeField] private float logoStartScale = 0.86f;
+    [SerializeField] private float buttonSlideDuration = 0.42f;
+    [SerializeField] private float buttonStagger = 0.065f;
+    [SerializeField] private float buttonSlideDistance = 460f;
+    [SerializeField] private float buttonSpringOvershoot = 1.12f;
+    [SerializeField] private float exitSlideDuration = 0.24f;
+    [SerializeField] private float exitStagger = 0.03f;
+
     private Coroutine settingSlideRoutine;
     private Coroutine confirmSlideRoutine;
+    private Coroutine menuTransitionRoutine;
     private Vector3 settingRestScale = Vector3.one;
     private Vector3 confirmRestScale = Vector3.one;
+    private Vector2[] buttonRestPositions;
+    private CanvasGroup[] buttonCanvasGroups;
+    private Vector2 logoRestPos;
+    private Vector3 logoRestScale = Vector3.one;
+    private bool entranceStateCaptured = false;
     private bool isSettingsOpen = false;
     private bool isCreditsOpen = false;
     private bool isConfirmOpen = false;
@@ -127,6 +149,8 @@ public class MainMenuManager : MonoBehaviour
         }
 
         RefreshSaveMenuState();
+        SyncParallaxModalState();
+        StartEntranceTransition();
 
         float savedVol = PlayerPrefs.GetFloat("GameVolume", 1f);
         if (volumeSlider != null)
@@ -145,6 +169,10 @@ public class MainMenuManager : MonoBehaviour
         if (continueButton != null)
         {
             continueButton.gameObject.SetActive(hasSave);
+            if (entranceStateCaptured && menuTransitionRoutine == null)
+            {
+                SyncButtonRestState(continueButton.transform as RectTransform);
+            }
         }
 
         if (playNewGameButtonLabel != null)
@@ -298,6 +326,7 @@ public class MainMenuManager : MonoBehaviour
     {
         if (isLoadingScene) return;
         isConfirmOpen = false;
+        SyncParallaxModalState();
         StartNewGameConfirmed();
     }
 
@@ -305,6 +334,7 @@ public class MainMenuManager : MonoBehaviour
     {
         if (!isConfirmOpen || confirmNewGamePanel == null) return;
         isConfirmOpen = false;
+        SyncParallaxModalState();
         ClearEventSystemSelection();
         if (confirmSlideRoutine != null) StopCoroutine(confirmSlideRoutine);
         confirmSlideRoutine = StartCoroutine(SlidePanel(confirmNewGamePanel, confirmRestScale, offScreenPos, hideAfter: true));
@@ -326,15 +356,9 @@ public class MainMenuManager : MonoBehaviour
         if (isLoadingScene) return;
         isLoadingScene = true;
         Time.timeScale = 1f;
-        AudioManager.RestartMusic(SoundId.MusicGame);
-        if (SceneFader.Instance != null)
-        {
-            SceneFader.Instance.FadeToScene(gameSceneName);
-        }
-        else
-        {
-            SceneManager.LoadScene(gameSceneName);
-        }
+        SyncParallaxModalState();
+        if (menuTransitionRoutine != null) StopCoroutine(menuTransitionRoutine);
+        menuTransitionRoutine = StartCoroutine(ExitAndLoadSceneRoutine());
     }
 
     public void OpenSettings()
@@ -344,6 +368,7 @@ public class MainMenuManager : MonoBehaviour
         CloseCredits();
         ClearEventSystemSelection();
         isSettingsOpen = true;
+        SyncParallaxModalState();
         settingPanel.gameObject.SetActive(true);
         if (settingSlideRoutine != null) StopCoroutine(settingSlideRoutine);
         settingSlideRoutine = StartCoroutine(SlidePanel(settingPanel, settingRestScale, onScreenPos, hideAfter: false));
@@ -353,6 +378,7 @@ public class MainMenuManager : MonoBehaviour
     {
         if (!isSettingsOpen || settingPanel == null) return;
         isSettingsOpen = false;
+        SyncParallaxModalState();
         ClearEventSystemSelection();
         if (settingSlideRoutine != null) StopCoroutine(settingSlideRoutine);
         settingSlideRoutine = StartCoroutine(SlidePanel(settingPanel, settingRestScale, offScreenPos, hideAfter: true));
@@ -365,6 +391,7 @@ public class MainMenuManager : MonoBehaviour
         CloseSetting();
         ClearEventSystemSelection();
         isCreditsOpen = true;
+        SyncParallaxModalState();
         creditsPanel.Open();
     }
 
@@ -372,6 +399,7 @@ public class MainMenuManager : MonoBehaviour
     {
         if (!isCreditsOpen || creditsPanel == null) return;
         isCreditsOpen = false;
+        SyncParallaxModalState();
         ClearEventSystemSelection();
         creditsPanel.Close();
     }
@@ -381,9 +409,307 @@ public class MainMenuManager : MonoBehaviour
         if (confirmNewGamePanel == null) return;
         ClearEventSystemSelection();
         isConfirmOpen = true;
+        SyncParallaxModalState();
         confirmNewGamePanel.gameObject.SetActive(true);
         if (confirmSlideRoutine != null) StopCoroutine(confirmSlideRoutine);
         confirmSlideRoutine = StartCoroutine(SlidePanel(confirmNewGamePanel, confirmRestScale, onScreenPos, hideAfter: false));
+    }
+
+    private void SyncParallaxModalState()
+    {
+        if (mainMenuParallax != null)
+        {
+            mainMenuParallax.SetModalOpen(isSettingsOpen || isCreditsOpen || isConfirmOpen);
+        }
+    }
+
+    private void CaptureEntranceStateIfNeeded()
+    {
+        if (entranceStateCaptured) return;
+        entranceStateCaptured = true;
+
+        if (logoTransform != null)
+        {
+            logoRestPos = logoTransform.anchoredPosition;
+            logoRestScale = CaptureRestScale(logoTransform);
+            if (logoCanvasGroup == null)
+            {
+                logoCanvasGroup = logoTransform.GetComponent<CanvasGroup>();
+            }
+        }
+
+        if (menuButtons != null)
+        {
+            buttonRestPositions = new Vector2[menuButtons.Length];
+            buttonCanvasGroups = new CanvasGroup[menuButtons.Length];
+            for (int i = 0; i < menuButtons.Length; i++)
+            {
+                RectTransform btn = menuButtons[i];
+                if (btn == null) continue;
+                buttonRestPositions[i] = btn.anchoredPosition;
+                buttonCanvasGroups[i] = btn.GetComponent<CanvasGroup>();
+            }
+        }
+    }
+
+    private void SyncButtonRestState(RectTransform target)
+    {
+        if (target == null || menuButtons == null || buttonRestPositions == null) return;
+        for (int i = 0; i < menuButtons.Length; i++)
+        {
+            if (menuButtons[i] == target)
+            {
+                target.anchoredPosition = buttonRestPositions[i];
+                SetCanvasGroupState(buttonCanvasGroups != null ? buttonCanvasGroups[i] : null, 1f, interactable: true);
+                break;
+            }
+        }
+    }
+
+    private Vector2 GetOffscreenPosition(Vector2 restPos)
+    {
+        float edgeSign = restPos.x >= 0f ? 1f : -1f;
+        return restPos + new Vector2(edgeSign * buttonSlideDistance, 0f);
+    }
+
+    private static void SetCanvasGroupState(CanvasGroup group, float alpha, bool interactable)
+    {
+        if (group == null) return;
+        group.alpha = alpha;
+        group.interactable = interactable;
+        group.blocksRaycasts = interactable;
+    }
+
+    private void SetLogoTransitionState(Vector2 offset, float scaleMult, float alpha)
+    {
+        if (logoTransform != null)
+        {
+            bool handledByParallax = mainMenuParallax != null
+                && mainMenuParallax.SetLayerTransitionOverride(logoTransform, offset, scaleMult);
+            if (!handledByParallax)
+            {
+                logoTransform.anchoredPosition = logoRestPos + offset;
+                logoTransform.localScale = logoRestScale * scaleMult;
+            }
+        }
+
+        if (logoCanvasGroup != null)
+        {
+            logoCanvasGroup.alpha = alpha;
+        }
+    }
+
+    private void StartEntranceTransition()
+    {
+        CaptureEntranceStateIfNeeded();
+
+        if (logoTransform == null && (menuButtons == null || menuButtons.Length == 0)) return;
+
+        if (menuTransitionRoutine != null) StopCoroutine(menuTransitionRoutine);
+
+        if (logoTransform != null)
+        {
+            SetLogoTransitionState(new Vector2(0f, logoDropDistance), logoStartScale, 0f);
+        }
+
+        if (menuButtons != null)
+        {
+            for (int i = 0; i < menuButtons.Length; i++)
+            {
+                RectTransform btn = menuButtons[i];
+                if (btn == null || !btn.gameObject.activeSelf) continue;
+                btn.anchoredPosition = GetOffscreenPosition(buttonRestPositions[i]);
+                SetCanvasGroupState(buttonCanvasGroups[i], 0f, interactable: false);
+            }
+        }
+
+        menuTransitionRoutine = StartCoroutine(PlayEntranceRoutine());
+    }
+
+    private IEnumerator PlayEntranceRoutine()
+    {
+        if (entranceStartDelay > 0f)
+        {
+            float delayElapsed = 0f;
+            while (delayElapsed < entranceStartDelay)
+            {
+                delayElapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+
+        int activeCount = 0;
+        if (menuButtons != null)
+        {
+            for (int i = 0; i < menuButtons.Length; i++)
+            {
+                if (menuButtons[i] != null && menuButtons[i].gameObject.activeSelf) activeCount++;
+            }
+        }
+
+        const float buttonStartOffset = 0.08f;
+        float totalLogoTime = logoTransform != null ? logoEntranceDuration : 0f;
+        float totalButtonsTime = activeCount > 0
+            ? buttonStartOffset + Mathf.Max(0, activeCount - 1) * buttonStagger + buttonSlideDuration
+            : 0f;
+        float totalDuration = Mathf.Max(totalLogoTime, totalButtonsTime);
+
+        float elapsed = 0f;
+        while (elapsed < totalDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+
+            if (logoTransform != null && logoEntranceDuration > 0.001f)
+            {
+                float lt = Mathf.Clamp01(elapsed / logoEntranceDuration);
+                float easedBack = EaseOutBack(lt, 1.15f);
+                float fadeT = 1f - Mathf.Pow(1f - lt, 3f);
+                Vector2 offset = new Vector2(0f, logoDropDistance * (1f - easedBack));
+                float scaleMult = Mathf.LerpUnclamped(logoStartScale, 1f, easedBack);
+                SetLogoTransitionState(offset, scaleMult, fadeT);
+            }
+
+            if (menuButtons != null)
+            {
+                int activeOrder = 0;
+                for (int i = 0; i < menuButtons.Length; i++)
+                {
+                    RectTransform btn = menuButtons[i];
+                    if (btn == null || !btn.gameObject.activeSelf) continue;
+
+                    float btnStart = buttonStartOffset + activeOrder * buttonStagger;
+                    activeOrder++;
+
+                    float bt = buttonSlideDuration > 0.001f
+                        ? Mathf.Clamp01((elapsed - btnStart) / buttonSlideDuration)
+                        : 1f;
+
+                    Vector2 startPos = GetOffscreenPosition(buttonRestPositions[i]);
+                    if (bt <= 0f)
+                    {
+                        btn.anchoredPosition = startPos;
+                        SetCanvasGroupState(buttonCanvasGroups[i], 0f, interactable: false);
+                        continue;
+                    }
+
+                    float curveT = EaseOutBack(bt, buttonSpringOvershoot);
+                    btn.anchoredPosition = Vector2.LerpUnclamped(startPos, buttonRestPositions[i], curveT);
+                    float alphaT = Mathf.Clamp01(bt / 0.55f);
+                    SetCanvasGroupState(buttonCanvasGroups[i], alphaT, interactable: bt >= 0.72f);
+                }
+            }
+
+            yield return null;
+        }
+
+        if (logoTransform != null)
+        {
+            SetLogoTransitionState(Vector2.zero, 1f, 1f);
+        }
+
+        if (menuButtons != null)
+        {
+            for (int i = 0; i < menuButtons.Length; i++)
+            {
+                RectTransform btn = menuButtons[i];
+                if (btn == null || !btn.gameObject.activeSelf) continue;
+                btn.anchoredPosition = buttonRestPositions[i];
+                SetCanvasGroupState(buttonCanvasGroups[i], 1f, interactable: true);
+            }
+        }
+
+        menuTransitionRoutine = null;
+    }
+
+    private IEnumerator ExitAndLoadSceneRoutine()
+    {
+        CaptureEntranceStateIfNeeded();
+
+        if (isConfirmOpen && confirmNewGamePanel != null)
+        {
+            isConfirmOpen = false;
+            if (confirmSlideRoutine != null) StopCoroutine(confirmSlideRoutine);
+            confirmSlideRoutine = StartCoroutine(SlidePanel(confirmNewGamePanel, confirmRestScale, offScreenPos, hideAfter: true));
+        }
+
+        int activeCount = 0;
+        Vector2[] startPositions = null;
+        if (menuButtons != null && menuButtons.Length > 0)
+        {
+            startPositions = new Vector2[menuButtons.Length];
+            for (int i = 0; i < menuButtons.Length; i++)
+            {
+                RectTransform btn = menuButtons[i];
+                if (btn == null) continue;
+                if (buttonCanvasGroups != null && i < buttonCanvasGroups.Length && buttonCanvasGroups[i] != null)
+                {
+                    buttonCanvasGroups[i].interactable = false;
+                    buttonCanvasGroups[i].blocksRaycasts = false;
+                }
+                if (btn.gameObject.activeSelf)
+                {
+                    startPositions[i] = btn.anchoredPosition;
+                    activeCount++;
+                }
+            }
+        }
+
+        AudioManager.RestartMusic(SoundId.MusicGame);
+
+        float exitDur = Mathf.Max(0.12f, exitSlideDuration);
+        float totalExitTime = activeCount > 0
+            ? Mathf.Max(0, activeCount - 1) * exitStagger + exitDur
+            : (logoTransform != null ? exitDur : 0f);
+
+        float elapsed = 0f;
+        while (elapsed < totalExitTime)
+        {
+            elapsed += Time.unscaledDeltaTime;
+
+            if (logoTransform != null)
+            {
+                float lt = Mathf.Clamp01(elapsed / exitDur);
+                float liftCurve = lt * lt;
+                SetLogoTransitionState(new Vector2(0f, logoDropDistance * 0.45f * liftCurve), Mathf.Lerp(1f, 0.94f, lt), 1f - lt);
+            }
+
+            if (menuButtons != null && startPositions != null)
+            {
+                int activeOrder = 0;
+                for (int i = 0; i < menuButtons.Length; i++)
+                {
+                    RectTransform btn = menuButtons[i];
+                    if (btn == null || !btn.gameObject.activeSelf) continue;
+
+                    float btnStart = activeOrder * exitStagger;
+                    activeOrder++;
+
+                    float bt = Mathf.Clamp01((elapsed - btnStart) / exitDur);
+                    if (bt <= 0f) continue;
+
+                    float curveT = EaseInBack(bt, 0.85f);
+                    Vector2 offPos = GetOffscreenPosition(buttonRestPositions[i]);
+                    btn.anchoredPosition = Vector2.LerpUnclamped(startPositions[i], offPos, curveT);
+                    if (buttonCanvasGroups != null && i < buttonCanvasGroups.Length && buttonCanvasGroups[i] != null)
+                    {
+                        buttonCanvasGroups[i].alpha = 1f - bt;
+                    }
+                }
+            }
+
+            yield return null;
+        }
+
+        if (SceneFader.Instance != null)
+        {
+            SceneFader.Instance.FadeToScene(gameSceneName);
+        }
+        else
+        {
+            SceneManager.LoadScene(gameSceneName);
+        }
+
+        menuTransitionRoutine = null;
     }
 
     private static void ClearEventSystemSelection()

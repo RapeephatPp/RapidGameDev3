@@ -77,6 +77,47 @@ public static class InspectorValidationUtility
         Debug.Log($"[RapidGD Setup] Refreshed 31-frame CustomerVisuals on {updatedPrefabs} NPC prefab(s) and assigned Bullet prefab to CustomerNPC_Thug.");
     }
 
+    [MenuItem("RapidGD/Cleanup Missing Scripts in Active Scene")]
+    public static void CleanupMissingScriptsInActiveScene()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid())
+        {
+            Debug.LogError("[RapidGD Cleanup] Active scene is invalid.");
+            return;
+        }
+
+        int removedCount = 0;
+        var affectedObjects = new List<string>();
+        foreach (GameObject rootGo in scene.GetRootGameObjects())
+        {
+            foreach (Transform t in rootGo.GetComponentsInChildren<Transform>(true))
+            {
+                int missingOnObj = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject);
+                if (missingOnObj > 0)
+                {
+                    Undo.RegisterCompleteObjectUndo(t.gameObject, "Remove Missing Scripts");
+                    int removed = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
+                    if (removed > 0)
+                    {
+                        removedCount += removed;
+                        affectedObjects.Add($"{t.gameObject.name} ({removed})");
+                    }
+                }
+            }
+        }
+
+        if (removedCount > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log($"<color=#44FF44><b>[RapidGD Cleanup]</b> Removed {removedCount} missing script(s) from {scene.name}: {string.Join(", ", affectedObjects)}. Press Ctrl+S to save the scene.</color>");
+        }
+        else
+        {
+            Debug.Log($"[RapidGD Cleanup] No missing scripts found in '{scene.name}'.");
+        }
+    }
+
     [MenuItem("RapidGD/Setup NPC Intro MiniTutorials (GameScene)")]
     public static void SetupNpcIntroMiniTutorials()
     {
@@ -1126,6 +1167,339 @@ public static class InspectorValidationUtility
             Debug.LogWarning(message, context);
             warningCount++;
         }
+    }
+
+    private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
+    private const string MainMenuVignetteMatPath = "Assets/Materials/M_MainMenuVignette.mat";
+    private const string MainMenuLogoSheenMatPath = "Assets/Materials/M_MainMenuLogoSheen.mat";
+    private const string DustMoteSpritePath = "Assets/Sprites/Environment/DustMote8.png";
+
+    [MenuItem("RapidGD/Setup MainMenu Transitions & Effects (MainMenu Scene)")]
+    public static void SetupMainMenuPolishAndEffects()
+    {
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (activeScene.path != MainMenuScenePath)
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+            activeScene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+        }
+
+        Canvas canvas = Object.FindFirstObjectByType<Canvas>();
+        if (canvas == null)
+        {
+            Debug.LogError("[RapidGD MainMenu Setup] No Canvas found in MainMenu scene.");
+            return;
+        }
+
+        RectTransform bgRt = canvas.transform.Find("Background") as RectTransform;
+        RectTransform softLightRt = bgRt != null ? bgRt.Find("SoftLight") as RectTransform : null;
+        RectTransform logoRt = bgRt != null ? bgRt.Find("Logo") as RectTransform : null;
+        MainMenuParallax parallax = Object.FindFirstObjectByType<MainMenuParallax>(FindObjectsInactive.Include);
+        MainMenuManager menuManager = Object.FindFirstObjectByType<MainMenuManager>(FindObjectsInactive.Include);
+
+        // 1. Create persistent shader materials on disk
+        Material vignetteMat = EnsureOrLoadMaterialAsset(
+            MainMenuVignetteMatPath,
+            "Custom/UIMainMenuVignette",
+            ApplyMainMenuVignetteDefaults,
+            upgradeShaderIfMismatch: true);
+
+        Material logoSheenMat = EnsureOrLoadMaterialAsset(
+            MainMenuLogoSheenMatPath,
+            "Custom/UICardFoilShine",
+            ApplyMainMenuLogoSheenDefaults,
+            upgradeShaderIfMismatch: true);
+
+        if (logoRt != null && logoSheenMat != null)
+        {
+            var logoImg = logoRt.GetComponent<UnityEngine.UI.Image>();
+            if (logoImg != null)
+            {
+                logoImg.material = logoSheenMat;
+                EditorUtility.SetDirty(logoImg);
+            }
+        }
+
+        // 2. Rebalance MainMenuParallax (calm Logo + smoother damping + intro dolly + modal focus)
+        if (parallax != null)
+        {
+            var parallaxSo = new SerializedObject(parallax);
+            SetFloatProp(parallaxSo, "smoothTime", 0.24f);
+            SetFloatProp(parallaxSo, "introZoomExtraScale", 0.055f);
+            SetFloatProp(parallaxSo, "introZoomDuration", 1.15f);
+            SetFloatProp(parallaxSo, "modalParallaxMultiplier", 0.25f);
+            SetFloatProp(parallaxSo, "modalBlendSpeed", 6f);
+
+            var layersProp = parallaxSo.FindProperty("layers");
+            if (layersProp != null && logoRt != null)
+            {
+                int logoIndex = -1;
+                for (int i = 0; i < layersProp.arraySize; i++)
+                {
+                    var elem = layersProp.GetArrayElementAtIndex(i);
+                    var targetProp = elem.FindPropertyRelative("target");
+                    if (targetProp != null && targetProp.objectReferenceValue == logoRt)
+                    {
+                        logoIndex = i;
+                        break;
+                    }
+                }
+
+                if (logoIndex < 0)
+                {
+                    logoIndex = layersProp.arraySize;
+                    layersProp.InsertArrayElementAtIndex(logoIndex);
+                }
+
+                var logoElem = layersProp.GetArrayElementAtIndex(logoIndex);
+                SetStringProp(logoElem, "layerName", "Logo (Title)");
+                logoElem.FindPropertyRelative("target").objectReferenceValue = logoRt;
+                SetVec2Prop(logoElem, "parallaxOffset", new Vector2(14f, 7f));
+                SetFloatProp(logoElem, "maxRotationTilt", 0.28f);
+                SetFloatProp(logoElem, "overscanScale", 1.0f);
+                SetVec2Prop(logoElem, "idleBobAmplitude", new Vector2(0f, 3.5f));
+                SetFloatProp(logoElem, "idleBobFrequency", 1.05f);
+                SetFloatProp(logoElem, "idlePhaseOffset", 0.8f);
+            }
+
+            parallaxSo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(parallax);
+        }
+
+        // 3. Create / reuse Warm Vignette Overlay right after Background under Canvas
+        if (vignetteMat != null)
+        {
+            RectTransform vignetteRt = EnsureStretchContainer(canvas.transform, "VignetteOverlay", bgRt != null ? bgRt.GetSiblingIndex() + 1 : 1);
+            var vigImg = vignetteRt.GetComponent<UnityEngine.UI.Image>();
+            if (vigImg == null) vigImg = Undo.AddComponent<UnityEngine.UI.Image>(vignetteRt.gameObject);
+            vigImg.sprite = null;
+            vigImg.color = Color.white;
+            vigImg.material = vignetteMat;
+            vigImg.raycastTarget = false;
+            EditorUtility.SetDirty(vigImg);
+        }
+
+        // 4. Create / reuse 2-Layer Pooled Floating Saloon Dust Motes
+        Sprite dustSprite = AssetDatabase.LoadAssetAtPath<Sprite>(DustMoteSpritePath);
+        if (dustSprite == null)
+        {
+            Debug.LogWarning($"[RapidGD MainMenu Setup] Sprite not found at '{DustMoteSpritePath}'. Dust motes will use default white quad until assigned.");
+        }
+
+        RectTransform[] backMotes = System.Array.Empty<RectTransform>();
+        if (bgRt != null)
+        {
+            int backIndex = softLightRt != null ? softLightRt.GetSiblingIndex() + 1 : bgRt.childCount;
+            RectTransform backContainer = EnsureStretchContainer(bgRt, "DustMotes_Back", backIndex);
+            backMotes = EnsureDustMotePool(backContainer, "DustBack", 14, dustSprite, new Color(1f, 0.90f, 0.62f, 0.28f), 5f, 10f);
+        }
+
+        Transform vigExisting = canvas.transform.Find("VignetteOverlay");
+        int frontIndex = vigExisting != null ? vigExisting.GetSiblingIndex() + 1 : (bgRt != null ? bgRt.GetSiblingIndex() + 1 : 1);
+        RectTransform frontContainer = EnsureStretchContainer(canvas.transform, "DustMotes_Front", frontIndex);
+        RectTransform[] frontMotes = EnsureDustMotePool(frontContainer, "DustFront", 12, dustSprite, new Color(1f, 0.93f, 0.68f, 0.42f), 8f, 15f);
+
+        MainMenuAtmosphereUI atmosphere = canvas.GetComponent<MainMenuAtmosphereUI>();
+        if (atmosphere == null) atmosphere = Undo.AddComponent<MainMenuAtmosphereUI>(canvas.gameObject);
+        var atmoSo = new SerializedObject(atmosphere);
+        atmoSo.FindProperty("parallax").objectReferenceValue = parallax;
+        AssignRectArray(atmoSo.FindProperty("backDustMotes"), backMotes);
+        AssignRectArray(atmoSo.FindProperty("frontDustMotes"), frontMotes);
+        atmoSo.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(atmosphere);
+
+        // 5. Prepare Logo & Menu Buttons (CanvasGroup + UIJuicyButton hover nudge + MainMenuManager wiring)
+        CanvasGroup logoGroup = null;
+        if (logoRt != null)
+        {
+            logoGroup = logoRt.GetComponent<CanvasGroup>();
+            if (logoGroup == null) logoGroup = Undo.AddComponent<CanvasGroup>(logoRt.gameObject);
+            EditorUtility.SetDirty(logoGroup);
+        }
+
+        string[] buttonNames = { "Btn_Continue", "Btn_Play", "Btn_Setting", "Btn_Credits", "Btn_Quint" };
+        var buttonList = new List<RectTransform>();
+        Transform buttonSearchRoot = menuManager != null ? menuManager.transform : canvas.transform;
+        for (int i = 0; i < buttonNames.Length; i++)
+        {
+            RectTransform btnRt = FindRectByName(buttonSearchRoot, buttonNames[i]) ?? FindRectByName(canvas.transform, buttonNames[i]);
+            if (btnRt == null) continue;
+
+            if (btnRt.GetComponent<CanvasGroup>() == null)
+            {
+                Undo.AddComponent<CanvasGroup>(btnRt.gameObject);
+            }
+
+            var juicy = btnRt.GetComponent<UIJuicyButton>();
+            if (juicy == null) juicy = Undo.AddComponent<UIJuicyButton>(btnRt.gameObject);
+            var juicySo = new SerializedObject(juicy);
+            SetVec2Prop(juicySo, "hoverPositionOffset", new Vector2(-14f, 0f));
+            SetFloatProp(juicySo, "hoverOffsetSpeed", 14f);
+            juicySo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(juicy);
+
+            buttonList.Add(btnRt);
+        }
+
+        if (menuManager != null)
+        {
+            var menuSo = new SerializedObject(menuManager);
+            menuSo.FindProperty("mainMenuParallax").objectReferenceValue = parallax;
+            menuSo.FindProperty("logoTransform").objectReferenceValue = logoRt;
+            menuSo.FindProperty("logoCanvasGroup").objectReferenceValue = logoGroup;
+            AssignRectArray(menuSo.FindProperty("menuButtons"), buttonList.ToArray());
+            menuSo.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(menuManager);
+        }
+
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(activeScene);
+        Debug.Log($"<color=#44FF44><b>[RapidGD MainMenu Setup]</b> Configured parallax, vignette, {backMotes.Length}+{frontMotes.Length} dust motes, Logo sheen, and {buttonList.Count} menu button transitions! Press Ctrl+S to save MainMenu.unity.</color>");
+    }
+
+    private static void ApplyMainMenuVignetteDefaults(Material mat)
+    {
+        if (mat.HasProperty("_Center")) mat.SetVector("_Center", new Vector4(0.45f, 0.52f, 0f, 0f));
+        if (mat.HasProperty("_InnerRadius")) mat.SetFloat("_InnerRadius", 0.34f);
+        if (mat.HasProperty("_OuterRadius")) mat.SetFloat("_OuterRadius", 1.05f);
+        if (mat.HasProperty("_VignetteColor")) mat.SetColor("_VignetteColor", new Color(0.07f, 0.03f, 0.015f, 0.56f));
+        if (mat.HasProperty("_WarmGlowColor")) mat.SetColor("_WarmGlowColor", new Color(1.0f, 0.78f, 0.42f, 0.075f));
+        if (mat.HasProperty("_FlickerSpeed")) mat.SetFloat("_FlickerSpeed", 1.8f);
+        if (mat.HasProperty("_FlickerAmount")) mat.SetFloat("_FlickerAmount", 0.035f);
+        if (mat.HasProperty("_Intensity")) mat.SetFloat("_Intensity", 1.0f);
+    }
+
+    private static void ApplyMainMenuLogoSheenDefaults(Material mat)
+    {
+        if (mat.HasProperty("_EmbossStrength")) mat.SetFloat("_EmbossStrength", 0f);
+        if (mat.HasProperty("_BevelStrength")) mat.SetFloat("_BevelStrength", 0f);
+        if (mat.HasProperty("_GlitterStrength")) mat.SetFloat("_GlitterStrength", 0f);
+        if (mat.HasProperty("_HoloStrength")) mat.SetFloat("_HoloStrength", 0f);
+        if (mat.HasProperty("_BurnAmount")) mat.SetFloat("_BurnAmount", 0f);
+        if (mat.HasProperty("_FlashAmount")) mat.SetFloat("_FlashAmount", 0f);
+        if (mat.HasProperty("_UseCardSpace")) mat.SetFloat("_UseCardSpace", 0f);
+        if (mat.HasProperty("_HoverAmount")) mat.SetFloat("_HoverAmount", 0f);
+        if (mat.HasProperty("_FoilStrength")) mat.SetFloat("_FoilStrength", 1.25f);
+        if (mat.HasProperty("_ShineColor")) mat.SetColor("_ShineColor", new Color(1.0f, 0.93f, 0.68f, 0.40f));
+        if (mat.HasProperty("_ShineWidth")) mat.SetFloat("_ShineWidth", 0.085f);
+        if (mat.HasProperty("_LayerShineSharpness")) mat.SetFloat("_LayerShineSharpness", 1.0f);
+    }
+
+    private static RectTransform EnsureStretchContainer(Transform parent, string name, int siblingIndex)
+    {
+        Transform existing = parent.Find(name);
+        GameObject go = existing != null ? existing.gameObject : new GameObject(name, typeof(RectTransform));
+        if (existing == null) Undo.RegisterCreatedObjectUndo(go, $"Create {name}");
+
+        RectTransform rt = go.GetComponent<RectTransform>();
+        if (rt == null) rt = Undo.AddComponent<RectTransform>(go);
+        rt.SetParent(parent, false);
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = Vector2.zero;
+        rt.localScale = Vector3.one;
+        rt.SetSiblingIndex(Mathf.Clamp(siblingIndex, 0, parent.childCount - 1));
+        EditorUtility.SetDirty(rt);
+        return rt;
+    }
+
+    private static RectTransform[] EnsureDustMotePool(
+        RectTransform container,
+        string prefix,
+        int count,
+        Sprite sprite,
+        Color baseColor,
+        float minSize,
+        float maxSize)
+    {
+        var result = new RectTransform[count];
+        for (int i = 0; i < count; i++)
+        {
+            string moteName = $"{prefix}_{i:D2}";
+            Transform existing = container.Find(moteName);
+            GameObject go = existing != null ? existing.gameObject : new GameObject(moteName, typeof(RectTransform));
+            if (existing == null) Undo.RegisterCreatedObjectUndo(go, $"Create {moteName}");
+
+            RectTransform rt = go.GetComponent<RectTransform>();
+            if (rt == null) rt = Undo.AddComponent<RectTransform>(go);
+            rt.SetParent(container, false);
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            float t = count > 1 ? (float)i / (count - 1) : 0.5f;
+            float size = Mathf.Lerp(minSize, maxSize, (i * 0.6180339f) % 1f);
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = new Vector2(Mathf.Lerp(-860f, 860f, t), Mathf.Lerp(-440f, 440f, (i * 0.381966f) % 1f));
+            rt.localScale = Vector3.one;
+
+            var img = go.GetComponent<UnityEngine.UI.Image>();
+            if (img == null) img = Undo.AddComponent<UnityEngine.UI.Image>(go);
+            img.sprite = sprite;
+            img.color = baseColor;
+            img.raycastTarget = false;
+
+            EditorUtility.SetDirty(img);
+            result[i] = rt;
+        }
+        return result;
+    }
+
+    private static RectTransform FindRectByName(Transform root, string targetName)
+    {
+        if (root == null) return null;
+        if (root.name == targetName) return root as RectTransform;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            RectTransform found = FindRectByName(root.GetChild(i), targetName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static void AssignRectArray(SerializedProperty arrayProp, RectTransform[] rects)
+    {
+        if (arrayProp == null || rects == null) return;
+        arrayProp.arraySize = rects.Length;
+        for (int i = 0; i < rects.Length; i++)
+        {
+            arrayProp.GetArrayElementAtIndex(i).objectReferenceValue = rects[i];
+        }
+    }
+
+    private static void SetFloatProp(SerializedObject so, string name, float val)
+    {
+        var p = so.FindProperty(name);
+        if (p != null) p.floatValue = val;
+    }
+
+    private static void SetFloatProp(SerializedProperty parent, string name, float val)
+    {
+        var p = parent.FindPropertyRelative(name);
+        if (p != null) p.floatValue = val;
+    }
+
+    private static void SetVec2Prop(SerializedObject so, string name, Vector2 val)
+    {
+        var p = so.FindProperty(name);
+        if (p != null) p.vector2Value = val;
+    }
+
+    private static void SetVec2Prop(SerializedProperty parent, string name, Vector2 val)
+    {
+        var p = parent.FindPropertyRelative(name);
+        if (p != null) p.vector2Value = val;
+    }
+
+    private static void SetStringProp(SerializedProperty parent, string name, string val)
+    {
+        var p = parent.FindPropertyRelative(name);
+        if (p != null) p.stringValue = val;
     }
 }
 #endif

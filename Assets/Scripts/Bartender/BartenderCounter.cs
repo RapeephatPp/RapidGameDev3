@@ -839,6 +839,7 @@ public class BartenderCounter : MonoBehaviour
     private bool wasSmokerPresent = false;
     private float nextSmokeComplaintTime = 0f;
     private int lastSmokeLineIndex = -1;
+    private Camera cachedMainCamera;
 
     private static readonly string[] SmokeComplaintFallbacks =
     {
@@ -915,6 +916,7 @@ public class BartenderCounter : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        cachedMainCamera = Camera.main;
 
         if (audioSource == null)
         {
@@ -1017,6 +1019,8 @@ public class BartenderCounter : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
+        wasSmokerPresent = false;
+        nextSmokeComplaintTime = 0f;
         ClearAllCounterSlots();
         RestartAutonomousPrepRoutine();
         if (bartenderVisuals != null)
@@ -1648,9 +1652,10 @@ public class BartenderCounter : MonoBehaviour
         {
             throwOrigin = slot.Transform.position + Vector3.up * 0.25f;
             throwDir = new Vector2(trayToUse.FacingDirection, 0.45f).normalized;
-            if (Camera.main != null && Mouse.current != null)
+            if (cachedMainCamera == null) cachedMainCamera = Camera.main;
+            if (cachedMainCamera != null && Mouse.current != null)
             {
-                Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+                Vector2 mouseWorld = cachedMainCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
                 Vector2 dir = (mouseWorld - (Vector2)throwOrigin).normalized;
                 if (dir.sqrMagnitude > 0.01f) throwDir = dir;
             }

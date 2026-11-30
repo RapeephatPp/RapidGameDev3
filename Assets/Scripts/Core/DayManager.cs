@@ -721,30 +721,6 @@ public class DayManager : MonoBehaviour
         return isTimeFrozen;
     }
 
-    private void Update()
-    {
-#if UNITY_EDITOR
-        // Debug hotkeys to make testing effortless:
-        // [C] - Immediately open the Daily Card Contract
-        if (Input.GetKeyDown(KeyCode.C))
-        {
-            SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
-            if (shop != null) shop.OpenForDay(currentDay);
-        }
-        // [N] - Immediately advance to next day
-        if (Input.GetKeyDown(KeyCode.N))
-        {
-            AdvanceToNextDay();
-        }
-        // [K] - Complete current shift with quota met
-        if (Input.GetKeyDown(KeyCode.K))
-        {
-            cumulativeBank = Mathf.Max(cumulativeBank, CurrentCycleQuota);
-            CompleteShift();
-        }
-#endif
-    }
-
     public void AdvanceToNextDay()
     {
         Time.timeScale = 1f;
@@ -776,6 +752,7 @@ public class DayManager : MonoBehaviour
         {
             MerchantShopManager.Instance.ResetAllUpgrades();
         }
+        DialogueSequen.Instance?.ResetNpcIntroHistory();
         GameSaveSystem.ClearRunKeepTutorial();
         StartDay(1);
     }

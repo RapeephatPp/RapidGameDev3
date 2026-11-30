@@ -37,6 +37,9 @@ public class MainMenuParallax : MonoBehaviour
         [NonSerialized] public Vector3 baseLocalScale;
         [NonSerialized] public Vector3 baseLocalEulerAngles;
         [NonSerialized] public bool initialized;
+        [NonSerialized] public Vector2 extraOffset;
+        [NonSerialized] public float extraScaleMultiplier = 1f;
+        [NonSerialized] public bool isRootLayer;
     }
 
     [Header("Global Parallax Settings")]
@@ -46,10 +49,20 @@ public class MainMenuParallax : MonoBehaviour
 
     [Tooltip("Smoothing time (seconds) for camera damping. Lower = snappier, Higher = weightier/cinematic.")]
     [Range(0.02f, 1f)]
-    [SerializeField] private float smoothTime = 0.18f;
+    [SerializeField] private float smoothTime = 0.24f;
 
     [Tooltip("If true, layers shift opposite to cursor movement (camera pans toward cursor).")]
     [SerializeField] private bool invertMouseDirection = true;
+
+    [Header("Intro Dolly & Modal Focus")]
+    [Tooltip("Extra root scale added on menu enter that eases smoothly into normal scale.")]
+    [Range(0f, 0.2f)]
+    [SerializeField] private float introZoomExtraScale = 0.055f;
+    [SerializeField] private float introZoomDuration = 1.15f;
+    [Tooltip("Parallax intensity multiplier when a modal panel (Settings / Credits / Confirm) is open.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float modalParallaxMultiplier = 0.25f;
+    [SerializeField] private float modalBlendSpeed = 6f;
 
     [Header("Global Camera Handheld Sway (Idle)")]
     [Tooltip("Normalized sway amplitude added even when the mouse is stationary.")]
@@ -69,9 +82,38 @@ public class MainMenuParallax : MonoBehaviour
     private Vector2 inputVelocity;
     private float baseSoftLightAlpha = 0.1f;
     private bool softLightInitialized;
+    private float introElapsed;
+    private bool modalOpen;
+    private float currentIntensityMult = 1f;
+
+    public Vector2 CurrentNormalizedInput => currentNormalizedInput;
+
+    public void SetModalOpen(bool open)
+    {
+        modalOpen = open;
+    }
+
+    public bool SetLayerTransitionOverride(RectTransform target, Vector2 offset, float scaleMultiplier = 1f)
+    {
+        if (target == null || layers == null) return false;
+        for (int i = 0; i < layers.Length; i++)
+        {
+            ParallaxLayer layer = layers[i];
+            if (layer != null && layer.target == target)
+            {
+                layer.extraOffset = offset;
+                layer.extraScaleMultiplier = scaleMultiplier;
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void Awake()
     {
+        introElapsed = 0f;
+        currentIntensityMult = 1f;
+
         if (layers == null || layers.Length == 0 || !HasAnyValidTarget())
         {
             AutoBindDefaultLayers();
@@ -112,6 +154,7 @@ public class MainMenuParallax : MonoBehaviour
         RectTransform counterRt = bgRoot.Find("Counter") as RectTransform;
         RectTransform girlRt = bgRoot.Find("Girl") as RectTransform;
         RectTransform trayGunRt = bgRoot.Find("Tray&Gun") as RectTransform;
+        RectTransform logoRt = bgRoot.Find("Logo") as RectTransform;
 
         if (softLightImage == null && softLightRt != null)
         {
@@ -186,6 +229,17 @@ public class MainMenuParallax : MonoBehaviour
                 idleBobAmplitude = new Vector2(4.5f, 6.5f),
                 idleBobFrequency = 1.55f,
                 idlePhaseOffset = 3.7f
+            },
+            new ParallaxLayer
+            {
+                layerName = "Logo (Title)",
+                target = logoRt,
+                parallaxOffset = new Vector2(14f, 7f),
+                maxRotationTilt = 0.28f,
+                overscanScale = 1.0f,
+                idleBobAmplitude = new Vector2(0f, 3.5f),
+                idleBobFrequency = 1.05f,
+                idlePhaseOffset = 0.8f
             }
         };
     }
@@ -202,6 +256,11 @@ public class MainMenuParallax : MonoBehaviour
                 layer.baseAnchoredPosition = layer.target.anchoredPosition;
                 layer.baseLocalScale = layer.target.localScale;
                 layer.baseLocalEulerAngles = layer.target.localEulerAngles;
+                if (!layer.initialized)
+                {
+                    layer.extraScaleMultiplier = 1f;
+                }
+                layer.isRootLayer = !HasParentInLayers(layer.target);
                 layer.initialized = true;
             }
         }
@@ -213,10 +272,30 @@ public class MainMenuParallax : MonoBehaviour
         }
     }
 
+    private bool HasParentInLayers(RectTransform candidate)
+    {
+        if (candidate == null || candidate.parent == null || layers == null) return false;
+        Transform parent = candidate.parent;
+        for (int i = 0; i < layers.Length; i++)
+        {
+            ParallaxLayer other = layers[i];
+            if (other != null && other.target == parent) return true;
+        }
+        return false;
+    }
+
     private void Update()
     {
         float dt = Time.unscaledDeltaTime;
         float time = Time.unscaledTime;
+
+        introElapsed += dt;
+        float introT = introZoomDuration > 0.001f ? Mathf.Clamp01(introElapsed / introZoomDuration) : 1f;
+        float easeOutCubic = 1f - Mathf.Pow(1f - introT, 3f);
+        float introZoomMult = 1f + introZoomExtraScale * (1f - easeOutCubic);
+
+        float targetModalMult = modalOpen ? modalParallaxMultiplier : 1f;
+        currentIntensityMult = Mathf.Lerp(currentIntensityMult, targetModalMult, 1f - Mathf.Exp(-modalBlendSpeed * dt));
 
         // 1. Read normalized mouse position in [-1, +1] range from screen center
         Vector2 rawMouse = GetNormalizedMousePosition();
@@ -231,7 +310,7 @@ public class MainMenuParallax : MonoBehaviour
             Mathf.Cos(time * globalIdleSwaySpeed * 0.78f) * globalIdleSwayAmount.y
         );
 
-        Vector2 targetInput = (rawMouse + idleDrift) * parallaxIntensity;
+        Vector2 targetInput = (rawMouse + idleDrift) * (parallaxIntensity * currentIntensityMult);
 
         // 3. Smoothly damp toward target input
         currentNormalizedInput = Vector2.SmoothDamp(
@@ -256,6 +335,8 @@ public class MainMenuParallax : MonoBehaviour
                     layer.baseAnchoredPosition = layer.target.anchoredPosition;
                     layer.baseLocalScale = layer.target.localScale;
                     layer.baseLocalEulerAngles = layer.target.localEulerAngles;
+                    layer.extraScaleMultiplier = 1f;
+                    layer.isRootLayer = !HasParentInLayers(layer.target);
                     layer.initialized = true;
                 }
 
@@ -275,10 +356,11 @@ public class MainMenuParallax : MonoBehaviour
                     currentNormalizedInput.y * layer.parallaxOffset.y
                 ) + layerBob;
 
-                layer.target.anchoredPosition = layer.baseAnchoredPosition + offset;
+                layer.target.anchoredPosition = layer.baseAnchoredPosition + offset + layer.extraOffset;
 
-                // Apply overscan scale relative to original localScale
-                float scaleMult = Mathf.Max(0.1f, layer.overscanScale);
+                // Apply overscan, root intro dolly zoom, and optional transition scale without compounding onto children
+                float rootDolly = layer.isRootLayer ? introZoomMult : 1f;
+                float scaleMult = Mathf.Max(0.1f, layer.overscanScale) * rootDolly * Mathf.Max(0.01f, layer.extraScaleMultiplier);
                 layer.target.localScale = layer.baseLocalScale * scaleMult;
 
                 // Apply subtle tilt rotation if configured

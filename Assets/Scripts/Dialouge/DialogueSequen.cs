@@ -179,6 +179,12 @@ public class DialogueSequen : MonoBehaviour
         talkCountToday++;
     }
 
+    public void ResetNpcIntroHistory()
+    {
+        shownNpcIntroDays.Clear();
+        pendingMiniTutorialId = null;
+    }
+
     public void QueueMiniTutorialAfterDialogue(string tutorialId)
     {
         pendingMiniTutorialId = tutorialId;

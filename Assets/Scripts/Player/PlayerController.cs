@@ -31,6 +31,7 @@ public class PlayerController : MonoBehaviour
     public PlayerVisuals Visuals => visuals;
 
     private float stairTeleportGraceTimer = 0f;
+    private Camera cachedMainCamera;
 
     public void NotifyStairTeleport()
     {
@@ -49,6 +50,7 @@ public class PlayerController : MonoBehaviour
         {
             gameObject.AddComponent<PlayerGuideDialogue>();
         }
+        cachedMainCamera = Camera.main;
 
         SubscribeEvents();
     }
@@ -60,7 +62,9 @@ public class PlayerController : MonoBehaviour
             stairTeleportGraceTimer -= Time.deltaTime;
         }
 
-        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f) return;
+        bool merchantShopOpen = MerchantNPCInteractable.Instance != null
+            && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning);
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen || merchantShopOpen) return;
         HandleThrowInput();
     }
 
@@ -84,9 +88,10 @@ public class PlayerController : MonoBehaviour
             }
 
             Vector2? aimPos = null;
-            if (Camera.main != null && Mouse.current != null)
+            if (cachedMainCamera == null) cachedMainCamera = Camera.main;
+            if (cachedMainCamera != null && Mouse.current != null)
             {
-                aimPos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+                aimPos = cachedMainCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
             }
             if (tray.ThrowCarriedDrink(aimPos))
             {

@@ -747,6 +747,16 @@ public class CustomerSpawner : MonoBehaviour
             }
         }
         activeCustomers.Clear();
+
+        // Also destroy any orphan CustomerNPCs not spawned through autoSpawn (e.g. debug spawns)
+        var allActive = CustomerNPC.ActiveNPCs;
+        for (int i = allActive.Count - 1; i >= 0; i--)
+        {
+            if (allActive[i] != null)
+            {
+                Destroy(allActive[i].gameObject);
+            }
+        }
     }
 
     public void SetupMenu(CupData[] drinks, CupData oddCup)

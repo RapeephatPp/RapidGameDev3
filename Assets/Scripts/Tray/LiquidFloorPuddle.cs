@@ -189,6 +189,21 @@ public class LiquidFloorPuddle : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        DayManager.OnDayStarted += HandleDayStarted;
+    }
+
+    private void OnDisable()
+    {
+        DayManager.OnDayStarted -= HandleDayStarted;
+    }
+
+    private void HandleDayStarted(int _)
+    {
+        Destroy(gameObject);
+    }
+
     private void OnDestroy()
     {
         if (glistenCoroutine != null)
