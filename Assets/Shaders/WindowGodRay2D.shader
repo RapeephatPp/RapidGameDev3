@@ -25,6 +25,7 @@ Shader "Custom/WindowGodRay2D"
         _DoorSpillStart ("Doorway Floor Spill Start (UV)", Float) = 0.58
         _EntrancePulseBoost ("Entrance Activity Flash Boost", Float) = 0.0
 
+        [NoScaleOffset] [HideInInspector] _ContourTex ("Contour Data LUT", 2D) = "black" {}
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
     }
@@ -90,13 +91,11 @@ Shader "Custom/WindowGodRay2D"
                 float _EntrancePulseBoost;
             CBUFFER_END
 
-            // Up to 128-column per-pixel contour & Order-in-Layer highlight weights (matches 16 PPU world grid)
-            float _FloorStopT[128];
-            float _ObstacleHitT[128];
-            float _ObstacleHighlightWeight[128];
-            float _SecondaryHitT[128];
-            float _SecondaryHighlightWeight[128];
-            float _SolidOccludeT[128];
+            // 128x2 point-filtered contour LUT (WebGL2/GLES3 safe — replaces 6x float[128] uniform arrays):
+            // Row 0 (v = 0.25): R = floorStopT, G = obstacleHitT, B = obstacleWeight, A = solidOccludeT
+            // Row 1 (v = 0.75): R = secondaryHitT, G = secondaryWeight
+            TEXTURE2D(_ContourTex);
+            SAMPLER(sampler_ContourTex);
 
             float Hash21(float2 p)
             {
@@ -196,7 +195,11 @@ Shader "Custom/WindowGodRay2D"
                     ? clamp((int)floor(input.uv.x * px.x - _GridShiftX + 1.0), 0, colMax)
                     : bgColIdx;
 
-                float rawFloorT = _FloorStopT[bgColIdx];
+                float bgU = ((float)bgColIdx + 0.5) / 128.0;
+                float fgU = ((float)colIdx + 0.5) / 128.0;
+
+                float4 bgRow0 = SAMPLE_TEXTURE2D_LOD(_ContourTex, sampler_ContourTex, float2(bgU, 0.25), 0);
+                float rawFloorT = bgRow0.r;
                 bool hasFloorHit = (rawFloorT > 0.001 && rawFloorT < 0.995);
                 float floorT = hasFloorHit ? rawFloorT : maxLen;
 
@@ -212,16 +215,21 @@ Shader "Custom/WindowGodRay2D"
                     return half4(0, 0, 0, 0);
                 }
 
-                float obstT = _ObstacleHitT[colIdx];
-                if (obstT <= 0.001) obstT = 2.0;
-                float obstWeight = _ObstacleHighlightWeight[colIdx];
+                float4 fgRow0 = (_ExactHighlightGrid > 0.5)
+                    ? SAMPLE_TEXTURE2D_LOD(_ContourTex, sampler_ContourTex, float2(fgU, 0.25), 0)
+                    : bgRow0;
+                float4 fgRow1 = SAMPLE_TEXTURE2D_LOD(_ContourTex, sampler_ContourTex, float2(fgU, 0.75), 0);
 
-                float secT = _SecondaryHitT[colIdx];
-                if (secT <= 0.001) secT = 2.0;
-                float secWeight = _SecondaryHighlightWeight[colIdx];
+                float obstT = fgRow0.g;
+                if (obstT <= 0.001 || obstT >= 0.999) obstT = 2.0;
+                float obstWeight = fgRow0.b;
 
-                float solidT = _SolidOccludeT[bgColIdx];
-                if (solidT <= 0.00001) solidT = 2.0;
+                float secT = fgRow1.r;
+                if (secT <= 0.001 || secT >= 0.999) secT = 2.0;
+                float secWeight = fgRow1.g;
+
+                float solidT = bgRow0.a;
+                if (solidT <= 0.00001 || solidT >= 0.999) solidT = 2.0;
                 bool isSolidFullCover = (solidT < 0.001);
                 bool isUnderSolid = (solidT < 1.5) && (isSolidFullCover || t > solidT + halfPxT);
                 bool floorOccludedBySolid = (solidT < floorT - halfPxT);

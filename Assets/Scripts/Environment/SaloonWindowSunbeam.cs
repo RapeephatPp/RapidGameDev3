@@ -147,6 +147,9 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private readonly float[] activeFgObstacleWeight = new float[ColumnCount];
     private readonly float[] activeFgSecondaryHitT = new float[ColumnCount];
     private readonly float[] activeFgSecondaryWeight = new float[ColumnCount];
+    private readonly Color[] contourPixelBuffer = new Color[ColumnCount * 2];
+    private Texture2D bgContourTex;
+    private Texture2D fgContourTex;
 
     private readonly List<ColumnSpanHit> columnHits = new List<ColumnSpanHit>(16);
     private readonly Collider2D[] dynamicOverlapBuffer = new Collider2D[64];
@@ -170,12 +173,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private static readonly int DustSpeedId = Shader.PropertyToID("_DustSpeed");
     private static readonly int HighlightIntensityId = Shader.PropertyToID("_HighlightIntensity");
     private static readonly int FloorHighlightWeightId = Shader.PropertyToID("_FloorHighlightWeight");
-    private static readonly int FloorStopTId = Shader.PropertyToID("_FloorStopT");
-    private static readonly int ObstacleHitTId = Shader.PropertyToID("_ObstacleHitT");
-    private static readonly int ObstacleHighlightWeightId = Shader.PropertyToID("_ObstacleHighlightWeight");
-    private static readonly int SecondaryHitTId = Shader.PropertyToID("_SecondaryHitT");
-    private static readonly int SecondaryHighlightWeightId = Shader.PropertyToID("_SecondaryHighlightWeight");
-    private static readonly int SolidOccludeTId = Shader.PropertyToID("_SolidOccludeT");
+    private static readonly int ContourTexId = Shader.PropertyToID("_ContourTex");
     private static readonly int SolidOccludeResidualId = Shader.PropertyToID("_SolidOccludeResidual");
     private static readonly int SeedId = Shader.PropertyToID("_Seed");
     private static readonly int ColumnCountId = Shader.PropertyToID("_ColumnCount");
@@ -213,6 +211,57 @@ public class SaloonWindowSunbeam : MonoBehaviour
     private void OnDisable()
     {
         s_ActiveSunbeams.Remove(this);
+        ReleaseContourTextures();
+    }
+
+    private void OnDestroy()
+    {
+        ReleaseContourTextures();
+    }
+
+    private void ReleaseContourTextures()
+    {
+        ReleaseTexture(ref bgContourTex);
+        ReleaseTexture(ref fgContourTex);
+    }
+
+    private static void ReleaseTexture(ref Texture2D tex)
+    {
+        if (tex == null) return;
+        if (Application.isPlaying)
+        {
+            Destroy(tex);
+        }
+        else
+        {
+            DestroyImmediate(tex);
+        }
+        tex = null;
+    }
+
+    private Texture2D EnsureContourTexture(ref Texture2D tex, string debugName)
+    {
+        if (tex != null) return tex;
+
+        TextureFormat format = TextureFormat.RGBA32;
+        if (SystemInfo.SupportsTextureFormat(TextureFormat.RGBAFloat))
+        {
+            format = TextureFormat.RGBAFloat;
+        }
+        else if (SystemInfo.SupportsTextureFormat(TextureFormat.RGBAHalf))
+        {
+            format = TextureFormat.RGBAHalf;
+        }
+
+        tex = new Texture2D(ColumnCount, 2, format, false, true)
+        {
+            name = debugName,
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            anisoLevel = 0,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        return tex;
     }
 
     public static void RefreshAllStaticSurfaces()
@@ -1105,6 +1154,8 @@ public class SaloonWindowSunbeam : MonoBehaviour
         // Renders Floor (-5), Table (-5), and Chair/Cactus (-8) highlights BEHIND the Player and NPCs
         ApplyRendererPass(
             backgroundBeamRenderer,
+            ref bgContourTex,
+            "SunbeamBgContourLUT",
             currentColor,
             finalDust,
             floorWeight,
@@ -1136,6 +1187,8 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
                 ApplyRendererPass(
                     foregroundWashRenderer,
+                    ref fgContourTex,
+                    "SunbeamFgContourLUT",
                     washColor,
                     finalDust * 0.5f,
                     0f,
@@ -1160,6 +1213,8 @@ public class SaloonWindowSunbeam : MonoBehaviour
 
     private void ApplyRendererPass(
         SpriteRenderer targetRenderer,
+        ref Texture2D contourTex,
+        string contourTexName,
         Color color,
         float dust,
         float floorWeight,
@@ -1179,6 +1234,15 @@ public class SaloonWindowSunbeam : MonoBehaviour
         float doorSpillStart,
         float pulseBoost)
     {
+        Texture2D tex = EnsureContourTexture(ref contourTex, contourTexName);
+        for (int i = 0; i < ColumnCount; i++)
+        {
+            contourPixelBuffer[i] = new Color(activeFloorStopT[i], obstacleHitT[i], obstacleWeight[i], activeSolidOccludeT[i]);
+            contourPixelBuffer[ColumnCount + i] = new Color(secondaryHitT[i], secondaryWeight[i], 0f, 0f);
+        }
+        tex.SetPixels(contourPixelBuffer);
+        tex.Apply(false, false);
+
         targetRenderer.GetPropertyBlock(mpb);
         mpb.SetColor(RayColorId, color);
         mpb.SetFloat(GlassHalfWidthUVId, glassHalfWidthUV);
@@ -1191,12 +1255,7 @@ public class SaloonWindowSunbeam : MonoBehaviour
         mpb.SetFloat(DustSpeedId, dustSpeed);
         mpb.SetFloat(HighlightIntensityId, surfaceHighlightIntensity);
         mpb.SetFloat(FloorHighlightWeightId, floorWeight);
-        mpb.SetFloatArray(FloorStopTId, activeFloorStopT);
-        mpb.SetFloatArray(ObstacleHitTId, obstacleHitT);
-        mpb.SetFloatArray(ObstacleHighlightWeightId, obstacleWeight);
-        mpb.SetFloatArray(SecondaryHitTId, secondaryHitT);
-        mpb.SetFloatArray(SecondaryHighlightWeightId, secondaryWeight);
-        mpb.SetFloatArray(SolidOccludeTId, activeSolidOccludeT);
+        mpb.SetTexture(ContourTexId, tex);
         mpb.SetFloat(SolidOccludeResidualId, solidOccluderResidualLight);
         mpb.SetFloat(SeedId, effectiveSeed);
         mpb.SetFloat(ColumnCountId, activeColumnCount);
