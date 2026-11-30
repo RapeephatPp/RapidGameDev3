@@ -350,8 +350,17 @@ dlg.day5.thug.l5,I drew one last survival sketch for ya. Study it well—I don't
 dlg.day5.again,"Stay sharp out there, Sadie. Two hits to put a thug down—and jump if they draw iron!",ระวังตัวด้วยนะซาดี้ พวกอันธพาลต้องซัดตั้ง 2 ทีถึงจะล้ม—แล้วถ้าเห็นมันชักปืนรีบกระโดดหลบเลย!
 dlg.rent.status_short,We've saved ${0} of the ${1} rent so far. Still ${2} to go.,ตอนนี้เราเก็บค่าเช่าได้ ${0} จาก ${1} แล้ว ยังขาดอีก ${2}
 dlg.rent.status_ready,Good news: we've already got the full ${0} for rent. Anything extra goes straight into our pockets!,ข่าวดี! เราเก็บค่าเช่าครบ ${0} แล้ว ได้เกินมาเท่าไหร่ก็เข้ากระเป๋าเราล้วนๆ แล้วล่ะ
-dlg.rent.due_today,"Heads up, Sadie. Rent's due tonight.",ซาดี้ อย่าลืมนะ คืนนี้ต้องจ่ายค่าเช่าแล้ว
-dlg.rent.new_cycle,"New cycle, new rent. The landlord wants ${0} this time, due in three days.",รอบใหม่ ค่าเช่าก็ใหม่ คราวนี้เจ้าของที่ขอ ${0} ครบกำหนดในอีกสามวัน
+dlg.tax.new_cycle,"New tax bill's in. The town wants ${0} this time, due in three days.",ใบแจ้งภาษีรอบใหม่มาแล้ว คราวนี้ทางเมืองเรียกเก็บ ${0} ครบกำหนดในอีกสามวัน
+dlg.tax.due_today,"Heads up, Sadie. Taxes are due tonight.",ซาดี้ อย่าลืมนะ คืนนี้ต้องจ่ายภาษีแล้ว
+dlg.tax.status_short,We've saved ${0} of the ${1} in taxes so far. Still ${2} to go.,ตอนนี้เราเก็บเงินภาษีได้ ${0} จาก ${1} แล้ว ยังขาดอีก ${2}
+dlg.tax.status_ready,Good news: we've already got the full ${0} for taxes. Anything extra goes straight into our pockets!,ข่าวดี! เราเก็บเงินภาษีครบ ${0} แล้ว ได้เกินมาเท่าไหร่ก็เข้ากระเป๋าเราล้วนๆ แล้วล่ะ
+dlg.day10.l1,"Morning, boss! First morning this place is truly ours!",อรุณสวัสดิ์บอส! เช้าแรกที่ร้านนี้เป็นของเราจริงๆ แล้วนะ
+dlg.day10.l2,"Finally, no more rent!",ในที่สุดก็ไม่ต้องจ่ายค่าเช่าอีกแล้ว!
+dlg.day10.l3,"About that... The town's tax collector came by this morning. Now that we own the place, we pay taxes every three days instead.",เรื่องนั้นน่ะ... เมื่อเช้าคนเก็บภาษีของเมืองแวะมาแล้ว พอเป็นเจ้าของร้านเอง เราก็ต้องจ่ายภาษีทุกสามวันแทนน่ะสิ
+dlg.day10.l4,What?! We escaped rent just to get hit with taxes?,ห๊ะ! หนีค่าเช่ามาเจอภาษีเนี่ยนะ?
+dlg.day10.l5,"This round it's ${0}, due in three days. And the better business gets, the higher the tax goes.",รอบนี้ต้องจ่าย ${0} ภายในสามวัน แล้วร้านยิ่งขายดี ภาษีก็จะยิ่งแพงขึ้นด้วยนะ
+dlg.day10.l6,Miss a payment and the town can still seize the place... but at least every dollar we make now goes into our own saloon.,ถ้าไม่จ่าย ทางเมืองก็ยึดร้านไปได้เหมือนกัน... แต่อย่างน้อยตอนนี้ทุกดอลลาร์ที่หาได้ก็เข้าร้านของเราเองแล้วนะ
+dlg.day10.choice,Then let's keep the money rolling!,งั้นก็มาหาเงินกันต่อเลย!
 dlg.day6.l1,"Morning, Sadie. It's rent day again. Heard the landlord's coming by after closing.",อรุณสวัสดิ์ซาดี้ วันนี้ครบกำหนดจ่ายค่าเช่าอีกแล้วนะ เห็นว่าเจ้าของที่จะแวะมาเก็บเงินหลังปิดร้าน
 dlg.day6.l2,Already? Feels like we just paid him.,อีกแล้วเหรอ? รู้สึกเหมือนเพิ่งจ่ายไปเองนะ
 dlg.day6.status,We've got ${0} saved up now.,ตอนนี้เรามีเงิน ${0} แล้วล่ะ
@@ -359,7 +368,7 @@ dlg.day6.ready.l1,"Then we can take it easy today, right?",งั้นวัน
 dlg.day6.ready.l2,"Pretty much, as long as you don't break any glasses or blow all our money shopping. Still, better to earn what we can.",ก็ประมาณนั้นถ้าเธอไม่ทำแก้วแตก หรือ ซื้ออะไรจนเงินหมด ก็น่าจะสบายๆ แหละ แต่ยังไงก็หาเงินไว้ก่อนดีกว่า
 dlg.day6.ready.l3,"Okay, okay. I'll do my best.",โอเคๆ จะพยายามนะ
 dlg.day6.ready.l4,"Can I really count on that? Oh well. Ring the bell over there when you're ready, and let's get to work!",เชื่อได้ใช่ไหมเนี่ย เอาเถอะ ถ้าพร้อมแล้วก็กดกริ่งข้างๆได้เลยมาเริ่มงานกันเถอะ!
-dlg.day6.short,Still ${0} short. Gotta work extra hard today.,ยังขาดอีก ${0} วันนี้ก็ต้องพยายามหน่อยล่ะ
+dlg.day6.short,Still ${0} short. Gotta work extra hard today.,ยังขาดอีก ${0} วันนี้ก็ต้องพยายามหน่อยนะ
 dlg.day6.reply_short,Then he takes our saloon! And we'd have to start all over again.,เขาก็จะเอาร้านเราไปน่ะสิ! แล้วเราก็ต้องไปเริ่มต้นกันใหม่
 dlg.day6.choice_short,And what if we can't pay today?,แล้วถ้าวันนี้เงินไม่พอจ่ายล่ะ?
 dlg.day6.choice_go,Leave it to the boss!,ปล่อยให้เป็นหน้าที่บอสคนนี้เอง
@@ -397,23 +406,15 @@ dlg.free.mustache.l1,So... about that mustache story you promised?,ว่าแ�
 dlg.free.mustache.l2,"Hm? Oh, look at the time! That bell's not gonna ring itself!",หืม? อ้าว ดูเวลาสิ! กริ่งมันไม่กดตัวเองหรอกนะ!
 dlg.free.mustache.choice,You can't dodge it forever!,หนีไปได้ไม่ตลอดหรอกนะ!
 dlg.free.mustache.reply,Watch me.,คอยดูละกัน
-dlg.free.sheriff.line,The Sheriff came by. Says ours is the only saloon where trouble gets handled before he shows up.,นายอำเภอแวะมาเมื่อเช้า บอกว่าร้านเราเป็นร้านเดียวที่จัดการตัวป่วนได้ก่อนเขาจะมาถึง
+dlg.free.sheriff.line,The Sheriff came by. Says ours is the only saloon that deals with the weirdos before he even shows up.,นายอำเภอแวะมาเมื่อเช้า บอกว่าร้านเราเป็นร้านเดียวที่จัดการพวกคนแปลกๆได้ก่อนเขาจะมาถึง
 dlg.free.sheriff.choice,Is that a compliment?,นั่นชมหรือเปล่าน่ะ?
-dlg.free.sheriff.reply,From him? That's practically a medal.,ออกจากปากเขาล่ะก็ เท่ากับได้เหรียญเชิดชูเกียรติเลยนะ
+dlg.free.sheriff.reply,Coming from him? I guess it is... maybe.,ออกจากปากเขาล่ะก็ ก็คงใช่แหละ มั้งนะ
 dlg.free.merchant.line,I asked the merchant how many pockets that coat has. He just smiled.,ฉันลองถามพ่อค้าว่าเสื้อโค้ตเขามีกี่กระเป๋า เขาก็แค่ยิ้มเฉยๆ
 dlg.free.merchant.choice,What's he hiding in there?,เขาซ่อนอะไรไว้ในนั้นกันนะ?
 dlg.free.merchant.reply,Nobody knows. And I think nobody should ask.,ไม่มีใครรู้หรอก แล้วฉันว่าไม่ควรมีใครไปถามด้วย
-dlg.free.landlord.line,The landlord counted our rent twice last time. I think he was hoping we'd come up short.,รอบที่แล้วเจ้าของที่นับเงินค่าเช่าเราตั้งสองรอบ ฉันว่าเขาคงแอบหวังให้เราจ่ายไม่ครบแน่ๆ
-dlg.free.landlord.choice,Let's disappoint him again.,งั้นทำให้เขาผิดหวังอีกรอบกัน
-dlg.free.landlord.reply,Gladly.,ยินดีเลย
-dlg.free.tips.line,"Remember: the faster they get their drink, the fatter the tip.",จำไว้นะ ยิ่งเสิร์ฟเร็ว ทิปก็ยิ่งหนา
-dlg.free.pyramid.line,"If a big group walks in, don't panic. Slow steps, steady hands, and that pyramid stays standing.",ถ้ามีลูกค้ากลุ่มใหญ่เข้ามาก็อย่าเพิ่งตกใจ ก้าวช้าๆ มือนิ่งๆ แล้วพีระมิดก็ไม่ล้มหรอก
-dlg.free.pyramid.choice,Slow and steady. Got it.,ช้าๆ แต่ชัวร์ เข้าใจแล้ว
-dlg.free.dust.line,Dust storm's rolling in later. Nothing makes folks thirstier than sand in their teeth.,เดี๋ยวพายุฝุ่นจะมานะ ไม่มีอะไรทำให้คนกระหายได้เท่าทรายเต็มปากอีกแล้ว
-dlg.free.dust.choice,"Good for business, then!",งั้นก็ดีกับร้านเราน่ะสิ!
-dlg.free.regular.line,One of the regulars told me our saloon feels like home. Don't tell him I teared up a little.,ขาประจำคนนึงบอกฉันว่าร้านเราให้ความรู้สึกเหมือนบ้าน อย่าไปบอกเขานะว่าฉันน้ำตาซึมนิดนึง
-dlg.free.regular.choice,Your secret's safe... again.,ความลับของเธอปลอดภัย... อีกแล้ว
-dlg.free.regular.reply,Ha. You've been keeping a lot of those for me lately.,ฮะ ช่วงนี้เธอเก็บความลับให้ฉันเยอะเลยนะ
+dlg.free.taxman.line,The tax collector counted our money two or three times last time. I think he was hoping we'd come up short.,รอบที่แล้วคนเก็บภาษีนับเงินเราตั้งสองสามรอบ ฉันว่าเขาคงแอบหวังให้เราจ่ายไม่ครบแน่ๆ
+dlg.free.taxman.choice,Let's disappoint him again.,งั้นทำให้เขาผิดหวังอีกรอบกัน
+dlg.free.taxman.reply,"You got it, boss.",จัดไปบอส
 minitut.hothead.title,MEET... THE HOTHEAD,นี่คือ ลูกค้า... ที่หัวร้อนไปหน่อย
 minitut.hothead.step1,Hotheads lose patience fast—keep an eye on them!,ลูกค้าหัวร้อนความอดทนจะสั้นกว่าปกติมาก รีบจับตาดูให้ดี!
 minitut.hothead.step2,Watch out for folks sneaking a cigarette! No smoking in here (because I hate it).,ระวังคนที่แอบสูบบุหรี่ในร้าน! ที่นี่มีกฎห้ามสูบบุหรี่ (เพราะฉันไม่ชอบ)
