@@ -57,6 +57,7 @@ public class DialogueSequen : MonoBehaviour
     private bool shouldReleaseCameraOnEnd = false;
     private readonly HashSet<int> shownNpcIntroDays = new HashSet<int>();
     private string pendingMiniTutorialId = null;
+    private bool pendingBlackjackPractice = false;
 
     private void Awake()
     {
@@ -131,6 +132,7 @@ public class DialogueSequen : MonoBehaviour
         if (talkedToday && !allowRepeatTalk) return false;
         if (PauseMenu.GameIsPaused) return false;
         if (MiniTutorialUI.Instance != null && MiniTutorialUI.Instance.IsOpen) return false;
+        if (BlackjackTableUI.Instance != null && BlackjackTableUI.Instance.IsOpen) return false;
         if (BartenderCounter.Instance == null) return false;
 
         // วันแรกที่ Tutorial ยังไม่จบ ให้ Tutorial จัดการเอง
@@ -183,6 +185,12 @@ public class DialogueSequen : MonoBehaviour
     {
         shownNpcIntroDays.Clear();
         pendingMiniTutorialId = null;
+        pendingBlackjackPractice = false;
+    }
+
+    public void QueueBlackjackPracticeAfterDialogue()
+    {
+        pendingBlackjackPractice = true;
     }
 
     public void QueueMiniTutorialAfterDialogue(string tutorialId)
@@ -293,6 +301,7 @@ public class DialogueSequen : MonoBehaviour
 
         dialogueUI.HideInstruction();
         pendingMiniTutorialId = null; // ถ้ามีกล่อง Tutorial ค้างอยู่ ปิดก่อน
+        pendingBlackjackPractice = false;
         tree = conversation;
         PlayerWantsTutorial = false;
         this.onFinished = onFinished;
@@ -348,6 +357,11 @@ public class DialogueSequen : MonoBehaviour
             string queuedTutId = pendingMiniTutorialId;
             pendingMiniTutorialId = null;
             MiniTutorialUI.Instance?.ShowTutorialByUpgradeId(queuedTutId);
+        }
+        if (pendingBlackjackPractice)
+        {
+            pendingBlackjackPractice = false;
+            BlackjackTableUI.Instance?.OpenPractice();
         }
         OnDialogueEnded?.Invoke();
     }

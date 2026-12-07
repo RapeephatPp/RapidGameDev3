@@ -120,6 +120,13 @@ public partial class CustomerNPC
     {
         if (isTransitioningStairs) return;
 
+        if (isCardTableGambler && (assignedTable == null || !assignedTable.IsCardTableToday || assignedTable.IsTableStolen))
+        {
+            ReleaseAssignedSeat();
+            state = CustomerState.WalkingToExit;
+            return;
+        }
+
         walkingToTableTimer += Time.deltaTime;
 
         // Verify assigned table is still valid
@@ -130,7 +137,7 @@ public partial class CustomerNPC
         }
 
         // Anti-stuck watchdog: If walking to table takes more than 10s, re-evaluate closest vacant table (only for solo customers)
-        if (!isPartOfGroup && walkingToTableTimer > 10.0f)
+        if (!isPartOfGroup && !isCardTableGambler && walkingToTableTimer > 10.0f)
         {
             walkingToTableTimer = 0f;
             bool? wantStanding = (personality == CustomerPersonality.CounterCowboy) ? true : (bool?)false;

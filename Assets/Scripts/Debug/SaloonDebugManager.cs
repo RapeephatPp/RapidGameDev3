@@ -460,6 +460,27 @@ public class SaloonDebugManager : MonoBehaviour
         }
         GUILayout.EndHorizontal();
 
+        GUILayout.Space(8);
+        GUILayout.Label("<b>🃏 BLACKJACK PHASE 1 DEBUG:</b>");
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("🃏 Open Blackjack Table"))
+        {
+            BlackjackTableUI.Instance?.Open();
+        }
+        if (GUILayout.Button("🪙 Practice Blackjack"))
+        {
+            BlackjackTableUI.Instance?.OpenPractice();
+        }
+        if (GUILayout.Button("🔄 Reset Daily Hands"))
+        {
+            BlackjackTableUI.Instance?.DebugResetDailyLimit();
+        }
+        if (GUILayout.Button("🎲 Reroll Card Table"))
+        {
+            BlackjackWorldTableManager.Instance?.RollDailyCardTable(forceReroll: true, immediateGamblers: true);
+        }
+        GUILayout.EndHorizontal();
+
         GUILayout.Space(10);
         GUILayout.Box("<b>💡 Counter Drink Spawner Shortcuts:</b>\n• <b>F1:</b> Single Cup on Counter\n• <b>F2:</b> Pair Cups on Counter\n• <b>F3:</b> Pyramid Tower on Counter\n• <b>F4:</b> Odd Cup on Counter\n• <b>T:</b> Cycle Test Order | <b>O:</b> Force Customer Order", GUILayout.ExpandWidth(true));
     }

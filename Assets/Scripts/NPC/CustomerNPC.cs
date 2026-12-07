@@ -141,6 +141,7 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
     protected Coroutine takeStairsRoutine;
     protected float walkingToTableTimer = 0f;
     protected TableSeatSlot assignedSeatSlot;
+    protected bool isCardTableGambler = false;
 
     // Group state
     protected bool isPartOfGroup = false;
@@ -173,6 +174,7 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
     public bool IsSmoking => isSmoking;
     public bool IsPartOfGroup => isPartOfGroup;
     public bool IsGroupLeader => isGroupLeader;
+    public bool IsCardTableGambler => isCardTableGambler;
 
     private void OnEnable()
     {
@@ -437,12 +439,47 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
 
         if (assignedTable != null)
         {
-            assignedSeatSlot = assignedTable.ReserveSeat(this);
+            assignedSeatSlot = isCardTableGambler
+                ? assignedTable.ReserveCardTableSeat(this)
+                : assignedTable.ReserveSeat(this);
         }
 
         walkingToTableTimer = 0f;
         state = CustomerState.WalkingToTable;
         IgnorePhysicalCollisions();
+    }
+
+    public void ConfigureAsCardTableGambler(float reorderDelay = 10f)
+    {
+        isCardTableGambler = true;
+        leavesAfterDrinking = false;
+        nextOrderDelay = Mathf.Max(2f, reorderDelay);
+        SetSmoking(false);
+    }
+
+    public void DismissCardTableGambler()
+    {
+        if (IsLeaving) return;
+
+        isCardTableGambler = false;
+        leavesAfterDrinking = true;
+
+        CancelStairsTransition();
+        StopAllCoroutines();
+        knockbackCoroutine = null;
+
+        if (orderBubble != null) orderBubble.HideOrder();
+        currentOrder = null;
+        currentTrayOrder = null;
+
+        if (state == CustomerState.WalkingToTable || state == CustomerState.Spawning)
+        {
+            ReleaseAssignedSeat();
+            state = CustomerState.WalkingToExit;
+            return;
+        }
+
+        StartCoroutine(StandUpAndExitRoutine());
     }
 
     protected void PlaySound(AudioClip clip)

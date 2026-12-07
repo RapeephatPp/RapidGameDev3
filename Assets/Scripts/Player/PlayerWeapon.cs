@@ -232,7 +232,8 @@ public class PlayerWeapon : MonoBehaviour
 
         bool merchantShopOpen = MerchantNPCInteractable.Instance != null
             && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning);
-        if (DialogueSequen.IsDialogueOpen || merchantShopOpen)
+        bool blackjackOpen = BlackjackTableUI.Instance != null && BlackjackTableUI.Instance.IsOpen;
+        if (DialogueSequen.IsDialogueOpen || merchantShopOpen || blackjackOpen)
         {
             if (isAiming) SetAimState(false);
             return;

@@ -95,20 +95,47 @@ public static class BartenderDialogues
     /// <param name="talkCount">วันนี้คุยไปแล้วกี่รอบ (0 = คุยครั้งแรกของวัน)</param>
     public static DialogueTree BuildForDay(int day, int talkCount = 0)
     {
+        DialogueTree tree;
         switch (day)
         {
-            case 1: return BuildDay1NoTutorial();
-            case 2: return talkCount == 0 ? BuildDay2() : BuildDay2Again();
-            case 3: return talkCount == 0 ? BuildNpcIntroForDay(3) : BuildDay3Repeat();
-            case 4: return talkCount == 0 ? BuildNpcIntroForDay(4) : BuildDay4Repeat();
-            case 5: return talkCount == 0 ? BuildNpcIntroForDay(5) : BuildDay5Repeat();
-            case 6: return talkCount == 0 ? BuildDay6() : BuildDay6Repeat();
-            case 7: return talkCount == 0 ? BuildDay7() : BuildDay7Repeat();
-            case 8: return talkCount == 0 ? BuildDay8() : BuildDay8Repeat();
-            case 9: return talkCount == 0 ? BuildDay9() : BuildDay9Repeat();
-            case 10: return talkCount == 0 ? BuildDay10TaxIntro() : BuildFreePlay(talkCount);
-            default: return BuildFreePlay(talkCount); // วันที่ 10 ขึ้นไป = Free Play (สุ่มบท)
+            case 1: tree = BuildDay1NoTutorial(); break;
+            case 2: tree = talkCount == 0 ? BuildDay2() : BuildDay2Again(); break;
+            case 3: tree = talkCount == 0 ? BuildNpcIntroForDay(3) : BuildDay3Repeat(); break;
+            case 4: tree = talkCount == 0 ? BuildNpcIntroForDay(4) : BuildDay4Repeat(); break;
+            case 5: tree = talkCount == 0 ? BuildNpcIntroForDay(5) : BuildDay5Repeat(); break;
+            case 6: tree = talkCount == 0 ? BuildDay6() : BuildDay6Repeat(); break;
+            case 7: tree = talkCount == 0 ? BuildDay7() : BuildDay7Repeat(); break;
+            case 8: tree = talkCount == 0 ? BuildDay8() : BuildDay8Repeat(); break;
+            case 9: tree = talkCount == 0 ? BuildDay9() : BuildDay9Repeat(); break;
+            case 10: tree = talkCount == 0 ? BuildDay10TaxIntro() : BuildFreePlay(talkCount); break;
+            default: tree = BuildFreePlay(talkCount); break; // วันที่ 10 ขึ้นไป = Free Play (สุ่มบท)
         }
+        return AttachBlackjackPracticeChoiceIfUnlocked(tree);
+    }
+
+    private static DialogueTree AttachBlackjackPracticeChoiceIfUnlocked(DialogueTree tree)
+    {
+        if (tree == null || tree.root == null) return tree;
+        if (MerchantShopManager.Instance == null || !MerchantShopManager.Instance.IsSecondFloorUnlocked) return tree;
+
+        DialogueNode node = tree.root;
+        int guard = 0;
+        while (node != null && node.HasAutoNext && node.choices.Count == 0 && guard++ < 32)
+        {
+            node = node.autoNext;
+        }
+        if (node == null) return tree;
+
+        DialogueNode practiceReply = B("dlg.blackjack.practice_reply", "Sure thing! Grab some silver coins—just for practice, on the house.");
+        practiceReply.onEnter = () => DialogueSequen.Instance?.QueueBlackjackPracticeAfterDialogue();
+
+        bool hadChoices = node.choices.Count > 0;
+        node.AddNext(practiceReply, C("dlg.blackjack.practice_choice", "Want to practice a few hands of Blackjack?"));
+        if (!hadChoices)
+        {
+            node.AddNext(null, ChoiceOpenUp);
+        }
+        return tree;
     }
 
     public static DialogueTree BuildNpcIntroForDay(int day)

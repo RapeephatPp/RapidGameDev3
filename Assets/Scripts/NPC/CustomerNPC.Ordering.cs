@@ -112,6 +112,16 @@ public partial class CustomerNPC
 
     private void HandlePatienceExpired()
     {
+        if (isCardTableGambler)
+        {
+            if (orderBubble != null) orderBubble.HideOrder();
+            currentOrder = null;
+            currentTrayOrder = null;
+            if (visuals != null) visuals.SetAngerAmount(0f);
+            StartCoroutine(DecideNextOrderRoutine(nextOrderDelay));
+            return;
+        }
+
         OnPatienceExpiredReaction();
 
         if (orderBubble != null) orderBubble.HideOrder();

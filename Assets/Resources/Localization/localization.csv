@@ -493,3 +493,46 @@ minitut.thug.title,OUTLAW THUG,อันธพาลบุกร้าน
 minitut.thug.step1,Thugs never order drinks—they chase you across floors immediately!,พวกอันธพาลไม่สั่งเครื่องดื่ม—จะไล่ตามเธอข้ามชั้นเพื่อก่อกวนทันที!
 minitut.thug.step2,Watch out for their punches or your drinks will fly! Some even pack a gun—jump the bullet if they shoot!,ระวังมันตีเธอนะ! เดี๋ยวเครื่องดื่มบนถาดจะหล่นหมดเอา แถมบางคนแอบพกปืนอีกหากมันยิง ให้รีบกระโดดหลบกระสุนเลยนะ!
 minitut.thug.step3,These guys are pretty tough! First hit staggers them—hit again to knock 'em out for a big bounty!,พวกนี้ค่อนข้างอึด! ยิงหรือปาแก้วครั้งแรกจะชะงัก ซ้ำอีกครั้งเพื่อล้มและรับค่าหัวก้อนโต!
+
+dlg.blackjack.practice_choice,Want to practice a few hands of Blackjack?,มาเล่น Blackjack กันสักหน่อยไหม?
+dlg.blackjack.practice_reply,"Sure! But I’m not going to gamble any money with you!.",ได้เลย! แต่ฉันไม่เล่นพนันเสียเงินกับเธอหรอกนะ!
+blackjack.btn.leave,X LEAVE,X ออก
+blackjack.btn.all_in,ALL-IN,หมดหน้าตัก
+blackjack.btn.deal,DEAL,แจกไพ่
+blackjack.btn.hit,HIT,จั่ว
+blackjack.btn.stand,STAND,อยู่
+blackjack.btn.double,DOUBLE,ดับเบิ้ล
+blackjack.btn.peek_real,PEEK,แอบดู
+blackjack.btn.peek_practice,PEEK,แอบดู
+blackjack.hud.practice_free,PRACTICE,ฝึกเล่น
+blackjack.hud.hands,HANDS {0}/{1},รอบเล่น {0}/{1}
+blackjack.hud.coins,{0} COINS,{0} เหรียญ
+blackjack.hud.bet_coins,BET {0} COINS,เดิมพัน {0} เหรียญ
+blackjack.hud.bet_coins_all,BET {0} COINS (ALL),เดิมพัน {0} เหรียญ (หมด)
+blackjack.hud.bet_cash,BET ${0},เดิมพัน ${0}
+blackjack.hud.bet_cash_all,BET ${0} (ALL),เดิมพัน ${0} (หมด)
+blackjack.banner.practice_welcome,PRACTICE WITH BARTENDER — PLACE SILVER COINS,ฝึกเล่นกับบาร์เทนเดอร์ — วางเหรียญเงินได้เลย
+blackjack.banner.practice_place,PRACTICE — PLACE SILVER COINS AND DEAL,โหมดฝึก — วางเหรียญเงินแล้วกดแจกไพ่
+blackjack.banner.place_wager,PLACE YOUR WAGER AND DEAL,วางเดิมพันแล้วกดแจกไพ่
+blackjack.banner.daily_limit,DAILY LIMIT REACHED — COME BACK TOMORROW,ครบโควต้าวันนี้แล้ว — กลับมาพรุ่งนี้นะ
+blackjack.banner.practice_reset,PRACTICE COINS RESET!,รีเซ็ตเหรียญฝึกเล่นแล้ว!
+blackjack.banner.new_day_ready,NEW DAY — {0} HANDS READY,วันใหม่แล้ว — เล่นได้ {0} รอบ
+blackjack.banner.finish_hand,FINISH YOUR HAND FIRST!,เล่นตานี้ให้จบก่อน!
+blackjack.banner.refill_coins,OUT OF COINS — REFILLED +{0} SILVER COINS!,เหรียญหมด — เติมให้อีก +{0} เหรียญเงิน!
+blackjack.banner.no_hands_left,NO HANDS LEFT TODAY!,หมดรอบเล่นสำหรับวันนี้แล้ว!
+blackjack.banner.not_enough_coins,NOT ENOUGH COINS TO BET!,เหรียญไม่พอวางเดิมพัน!
+blackjack.banner.not_enough_bank,NOT ENOUGH BANK TO BET!,เงินไม่พอวางเดิมพัน!
+blackjack.banner.need_double,NEED {0} TO DOUBLE!,ต้องใช้ {0} เพื่อเบิ้ล!
+blackjack.banner.dealing,DEALING...,กำลังแจกไพ่...
+blackjack.banner.your_turn,YOUR TURN — CLICK DECK OR CHOOSE BELOW,ตาคุณแล้ว — คลิกกองไพ่หรือเลือกปุ่มด้านล่าง
+blackjack.banner.hit_stand_peek,"HIT, STAND OR PEEK",จั่ว อยู่ หรือแอบดู
+blackjack.banner.peeking,PEEKING DEALER CARD: {0},แอบดูไพ่เจ้ามือ: {0}
+blackjack.banner.hole_card,HOLE CARD: {0} — YOUR MOVE!,ไพ่คว่ำเจ้ามือ: {0} — ตาคุณแล้ว!
+blackjack.banner.dealer_turn,DEALER'S TURN...,ตาเจ้ามือ...
+blackjack.banner.blackjack_win,BLACKJACK! +{0},แบล็คแจ็ค! +{0}
+blackjack.banner.dealer_bust_win,DEALER BUSTS! +{0},เจ้ามือแต้มเกิน! +{0}
+blackjack.banner.you_win,YOU WIN! +{0},คุณชนะ! +{0}
+blackjack.banner.push,PUSH — BET RETURNED,เสมอ — คืนเงินเดิมพัน
+blackjack.banner.bust,BUST! -{0},แต้มเกิน 21! -{0}
+blackjack.banner.dealer_wins,DEALER WINS! -{0},เจ้ามือชนะ! -{0}
+blackjack.banner.shuffling,SHUFFLING DECK...,กำลังสับไพ่...

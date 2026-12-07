@@ -111,6 +111,11 @@ public class CustomerTable : MonoBehaviour
     [SerializeField] private int standingCustomerSortingOrder = 4;
     [SerializeField] private SpriteRenderer tableVisualRenderer;
 
+    [Header("Card Games (Phase 2)")]
+    [SerializeField] private Sprite ambientCardGameSprite;
+    [Range(0f, 1f)]
+    [SerializeField] private float ambientCardGameChance = 0.40f;
+
     [Header("Customer Link")]
     [Tooltip("Customer NPC seated at or walking towards this table")]
     [SerializeField] private CustomerNPC customer;
@@ -158,12 +163,18 @@ public class CustomerTable : MonoBehaviour
 
     // Theft state (Dine & Dash furniture stealing)
     private bool isTableStolen = false;
+    private bool isCardTableToday = false;
+    private bool ambientCardGameRolled = false;
+    private bool ambientCardGameActive = false;
+    private Sprite originalTableSprite;
     private ChairType[] preStealChairTypes;
     private bool[] preStealChairFlipX;
     private Collider2D cachedTableCollider;
     private ShadowCaster2D cachedShadowCaster;
 
     public bool IsTableStolen => isTableStolen;
+    public bool IsCardTableToday => isCardTableToday;
+    public bool IsAmbientCardGameActive => ambientCardGameActive;
     public TableSeatState SeatState => seatState;
     public Vector3 SeatPosition => GetDefaultSeatPosition();
     public int SeatedFacingDirection => seatedFacingDirection;
@@ -181,7 +192,7 @@ public class CustomerTable : MonoBehaviour
     private static bool IsActiveCustomer(CustomerNPC c) =>
         c != null && c.gameObject.scene.IsValid() && c.gameObject.activeInHierarchy && !c.IsLeaving;
 
-    public bool IsAvailable => !isTableStolen && (isStandingSpot
+    public bool IsAvailable => !isTableStolen && !isCardTableToday && (isStandingSpot
         ? (seatState == TableSeatState.Vacant && !IsActiveCustomer(customer))
         : HasAvailableSeat());
 
@@ -206,6 +217,9 @@ public class CustomerTable : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
+        ambientCardGameRolled = false;
+        SetAmbientCardGameActive(false);
+
         if (isTableStolen)
         {
             RestoreStolenTable();
@@ -213,7 +227,14 @@ public class CustomerTable : MonoBehaviour
         if (randomizeChairsDaily && !isStandingSpot && !HasAnyCustomer())
         {
             ClearServedDrinks();
-            RandomizeChairs();
+            if (isCardTableToday)
+            {
+                EnsureCardTableChairsConfigured();
+            }
+            else
+            {
+                RandomizeChairs();
+            }
             SaloonWindowSunbeam.RefreshAllStaticSurfaces();
         }
     }
@@ -228,6 +249,10 @@ public class CustomerTable : MonoBehaviour
         {
             Transform tv = transform.Find("Table Visual");
             if (tv != null) tableVisualRenderer = tv.GetComponent<SpriteRenderer>();
+        }
+        if (tableVisualRenderer != null && originalTableSprite == null)
+        {
+            originalTableSprite = tableVisualRenderer.sprite;
         }
 
         SpriteRenderer tableSr = GetComponent<SpriteRenderer>();
@@ -463,9 +488,115 @@ public class CustomerTable : MonoBehaviour
         return bestSameFloor != null ? bestSameFloor : bestOther;
     }
 
+    private void EnsureTableVisualCached()
+    {
+        if (tableVisualRenderer == null)
+        {
+            Transform tv = transform.Find("Table Visual");
+            if (tv != null) tableVisualRenderer = tv.GetComponent<SpriteRenderer>();
+        }
+        if (tableVisualRenderer != null && originalTableSprite == null)
+        {
+            originalTableSprite = tableVisualRenderer.sprite;
+        }
+    }
+
+    public void SetCardTableMode(bool active, Sprite cardTableSprite)
+    {
+        EnsureTableVisualCached();
+
+        ambientCardGameRolled = false;
+        ambientCardGameActive = false;
+        isCardTableToday = active;
+        if (tableVisualRenderer != null)
+        {
+            tableVisualRenderer.sprite = (active && cardTableSprite != null) ? cardTableSprite : originalTableSprite;
+        }
+        if (active)
+        {
+            ClearServedDrinks();
+            EnsureCardTableChairsConfigured();
+        }
+        else if (!HasAnyCustomer() && randomizeChairsDaily && !isStandingSpot && !isTableStolen)
+        {
+            RandomizeChairs();
+        }
+        SaloonWindowSunbeam.RefreshAllStaticSurfaces();
+    }
+
+    private void EnsureCardTableChairsConfigured()
+    {
+        if (isStandingSpot || isTableStolen) return;
+        EnsureSeatSlotsConfigured();
+        if (seatSlots == null || seatSlots.Length == 0) return;
+
+        for (int i = 0; i < seatSlots.Length; i++)
+        {
+            TableSeatSlot slot = seatSlots[i];
+            if (slot == null) continue;
+
+            if (slot.isEdgeSlot)
+            {
+                ChairType type = sideChairSprite != null ? ChairType.SideFacing : ChairType.FrontFacing;
+                slot.chairType = type;
+                if (slot.chairRenderer != null)
+                {
+                    slot.chairRenderer.enabled = true;
+                    slot.chairRenderer.sortingOrder = chairSortingOrder;
+                    if (type == ChairType.SideFacing)
+                    {
+                        slot.chairRenderer.sprite = sideChairSprite;
+                        bool isLeft = slot.chairTransform != null && slot.chairTransform.localPosition.x < 0f;
+                        slot.chairRenderer.flipX = isLeft;
+                    }
+                    else
+                    {
+                        slot.chairRenderer.sprite = frontChairSprite != null ? frontChairSprite : slot.chairRenderer.sprite;
+                        slot.chairRenderer.flipX = false;
+                    }
+                }
+                if (slot.chairTransform != null) slot.chairTransform.gameObject.SetActive(true);
+            }
+            else if (slot.occupiedCustomer == null)
+            {
+                slot.chairType = ChairType.None;
+                slot.seatState = TableSeatState.Vacant;
+                if (slot.chairRenderer != null) slot.chairRenderer.enabled = false;
+                if (slot.chairTransform != null) slot.chairTransform.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    public TableSeatSlot ReserveCardTableSeat(CustomerNPC npc)
+    {
+        if (!isCardTableToday || isTableStolen || isStandingSpot || npc == null || !npc.IsCardTableGambler)
+        {
+            return null;
+        }
+
+        EnsureCardTableChairsConfigured();
+        TableSeatSlot existingSlot = GetSlotForCustomer(npc);
+        if (existingSlot != null)
+        {
+            return existingSlot;
+        }
+
+        for (int i = 0; i < seatSlots.Length; i++)
+        {
+            if (seatSlots[i] != null && seatSlots[i].IsAvailable)
+            {
+                seatSlots[i].occupiedCustomer = npc;
+                seatSlots[i].seatState = TableSeatState.Reserved;
+                if (customer == null || !customer.gameObject.scene.IsValid() || customer.IsLeaving) customer = npc;
+                return seatSlots[i];
+            }
+        }
+        return null;
+    }
+
     public bool HasAvailableSeat()
     {
-        if (isTableStolen) return false;
+        if (isTableStolen || isCardTableToday) return false;
         if (isStandingSpot)
         {
             return seatState == TableSeatState.Vacant && !IsActiveCustomer(customer);
@@ -484,7 +615,7 @@ public class CustomerTable : MonoBehaviour
 
     public int GetAvailableSeatCount()
     {
-        if (isTableStolen) return 0;
+        if (isTableStolen || isCardTableToday) return 0;
         if (isStandingSpot)
         {
             return HasAvailableSeat() ? 1 : 0;
@@ -504,7 +635,7 @@ public class CustomerTable : MonoBehaviour
 
     public TableSeatSlot GetAvailableSeatSlot()
     {
-        if (isStandingSpot || isTableStolen) return null;
+        if (isStandingSpot || isTableStolen || isCardTableToday) return null;
         EnsureSeatSlotsConfigured();
         for (int i = 0; i < seatSlots.Length; i++)
         {
@@ -518,7 +649,7 @@ public class CustomerTable : MonoBehaviour
 
     public TableSeatSlot ReserveSeat(CustomerNPC npc)
     {
-        if (isTableStolen) return null;
+        if (isTableStolen || isCardTableToday) return null;
         if (isStandingSpot)
         {
             customer = npc;
@@ -574,6 +705,47 @@ public class CustomerTable : MonoBehaviour
             customer = npc;
         }
         seatState = HasAvailableSeat() ? TableSeatState.Vacant : TableSeatState.Occupied;
+        TryRollAmbientCardGame();
+    }
+
+    private void TryRollAmbientCardGame()
+    {
+        if (isStandingSpot || isTableStolen || isCardTableToday || ambientCardGameSprite == null || ambientCardGameRolled)
+        {
+            return;
+        }
+        if (seatSlots == null) return;
+
+        int seatedCount = 0;
+        for (int i = 0; i < seatSlots.Length; i++)
+        {
+            TableSeatSlot s = seatSlots[i];
+            if (s != null && s.seatState == TableSeatState.Occupied && IsActiveCustomer(s.occupiedCustomer))
+            {
+                seatedCount++;
+            }
+        }
+
+        if (seatedCount >= 2)
+        {
+            ambientCardGameRolled = true;
+            if (Random.value < ambientCardGameChance)
+            {
+                SetAmbientCardGameActive(true);
+            }
+        }
+    }
+
+    private void SetAmbientCardGameActive(bool active)
+    {
+        if (ambientCardGameActive == active) return;
+        ambientCardGameActive = active;
+        EnsureTableVisualCached();
+        if (!isCardTableToday && !isTableStolen && tableVisualRenderer != null)
+        {
+            tableVisualRenderer.sprite = (active && ambientCardGameSprite != null) ? ambientCardGameSprite : originalTableSprite;
+            SaloonWindowSunbeam.RefreshAllStaticSurfaces();
+        }
     }
 
     public void VacateSeat(CustomerNPC npc)
@@ -603,6 +775,8 @@ public class CustomerTable : MonoBehaviour
         {
             seatState = TableSeatState.Vacant;
             ClearServedDrinks();
+            ambientCardGameRolled = false;
+            SetAmbientCardGameActive(false);
         }
         else
         {
@@ -1105,7 +1279,7 @@ public class CustomerTable : MonoBehaviour
         worldPos = transform.position;
         visualScale = Vector3.one;
 
-        if (isStandingSpot || isTableStolen || seatSlots == null || slotIndex < 0 || slotIndex >= seatSlots.Length)
+        if (isStandingSpot || isTableStolen || isCardTableToday || seatSlots == null || slotIndex < 0 || slotIndex >= seatSlots.Length)
         {
             return false;
         }
@@ -1176,12 +1350,16 @@ public class CustomerTable : MonoBehaviour
         worldPos = transform.position;
         visualScale = Vector3.one;
 
-        if (isStandingSpot || isTableStolen) return false;
+        if (isStandingSpot || isTableStolen || isCardTableToday) return false;
 
         if (tableVisualRenderer == null)
         {
             Transform tv = transform.Find("Table Visual");
             if (tv != null) tableVisualRenderer = tv.GetComponent<SpriteRenderer>();
+        }
+        if (tableVisualRenderer != null && originalTableSprite == null)
+        {
+            originalTableSprite = tableVisualRenderer.sprite;
         }
         if (tableVisualRenderer == null || tableVisualRenderer.sprite == null) return false;
 
@@ -1275,6 +1453,8 @@ public class CustomerTable : MonoBehaviour
 
         preStealChairTypes = null;
         preStealChairFlipX = null;
+        ambientCardGameRolled = false;
+        ambientCardGameActive = false;
         seatState = HasAvailableSeat() ? TableSeatState.Vacant : TableSeatState.Occupied;
     }
 

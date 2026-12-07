@@ -500,6 +500,7 @@ public class MerchantShopManager : MonoBehaviour
         if (Application.isPlaying)
         {
             SaloonWindowSunbeam.RefreshAllStaticSurfaces();
+            BlackjackWorldTableManager.Instance?.RefreshForFloor2Unlock();
         }
     }
 

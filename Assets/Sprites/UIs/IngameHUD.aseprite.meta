@@ -399,6 +399,27 @@ ScriptedImporter:
     edges: []
     tessellationDetail: 0
     uvTransform: {x: 0, y: 0}
+  - name: IngameHUD_12
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 7, y: 7, z: 7, w: 7}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 221
+      y: 152
+      width: 98
+      height: 37
+    spriteID: 9a12bc9c8e4a1664080c49fbe015560f
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
   tileSetImportData: []
   asepriteLayers:
   - layerIndex: 0

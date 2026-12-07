@@ -64,7 +64,8 @@ public class PlayerController : MonoBehaviour
 
         bool merchantShopOpen = MerchantNPCInteractable.Instance != null
             && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning);
-        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen || merchantShopOpen) return;
+        bool blackjackOpen = BlackjackTableUI.Instance != null && BlackjackTableUI.Instance.IsOpen;
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen || merchantShopOpen || blackjackOpen) return;
         HandleThrowInput();
     }
 

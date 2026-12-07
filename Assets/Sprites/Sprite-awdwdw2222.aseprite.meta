@@ -552,7 +552,7 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 164
-      y: 43
+      y: 139
       width: 64
       height: 9
     spriteID: cdc1655cd64207043bac449b4e0c44c9
@@ -655,6 +655,48 @@ ScriptedImporter:
       width: 16
       height: 15
     spriteID: e2fce958222591a40941ee006d422cfa
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: Sprite-awdwdw2222_20
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 70
+      y: 164
+      width: 44
+      height: 12
+    spriteID: fea5362c19201734b8ee24d8a6f62aa2
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: Sprite-awdwdw2222_21
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 22
+      y: 164
+      width: 44
+      height: 12
+    spriteID: 887c63a756e3ddd41b0adb0386b8a788
     spriteBone: []
     spriteOutline: []
     vertices: []

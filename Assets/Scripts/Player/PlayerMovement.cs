@@ -187,7 +187,8 @@ public class PlayerMovement : MonoBehaviour
     {
         bool merchantShopOpen = MerchantNPCInteractable.Instance != null
             && (MerchantNPCInteractable.Instance.IsShopOpen || MerchantNPCInteractable.Instance.IsTransitioning);
-        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen || merchantShopOpen)
+        bool blackjackOpen = BlackjackTableUI.Instance != null && BlackjackTableUI.Instance.IsOpen;
+        if (PauseMenu.GameIsPaused || Time.timeScale <= 0f || DialogueSequen.IsDialogueOpen || merchantShopOpen || blackjackOpen)
         {
             moveInputX = 0f;
             jumpBufferCounter = 0f;

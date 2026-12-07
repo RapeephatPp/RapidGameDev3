@@ -681,6 +681,50 @@ public class CustomerSpawner : MonoBehaviour
         return npc;
     }
 
+    public CustomerNPC SpawnCardTableGambler(CustomerTable cardTable, float xOffset = 0f, float reorderDelay = 10f)
+    {
+        if (cardTable == null || !cardTable.IsCardTableToday || cardTable.IsTableStolen) return null;
+
+        GameObject targetPrefab = GetPrefabForArchetype(CustomerArchetype.Regular);
+        if (targetPrefab == null) targetPrefab = customerPrefab;
+        if (targetPrefab == null) return null;
+
+        if (entranceDoors == null || entranceDoors.Length == 0)
+        {
+            FindAndConfigureEntrances();
+        }
+
+        Transform chosenDoor = (entranceDoors != null && entranceDoors.Length > 0)
+            ? entranceDoors[Random.Range(0, entranceDoors.Length)]
+            : null;
+        Vector3 doorPos = chosenDoor != null ? chosenDoor.position : transform.position;
+        Vector3 spawnPos = doorPos + new Vector3(xOffset, 0f, 0f);
+
+        GameObject customerGo = SafeInstantiatePrefab(targetPrefab, spawnPos, Quaternion.identity);
+        if (customerGo == null) return null;
+
+        CustomerNPC npc = customerGo.GetComponent<CustomerNPC>();
+        if (npc == null)
+        {
+            Destroy(customerGo);
+            return null;
+        }
+
+        if (drinksMenu != null && drinksMenu.Length > 0)
+        {
+            npc.SetupMenu(drinksMenu, oddCupData);
+        }
+
+        npc.ApplyArchetypeSetup();
+        npc.SetPersonality(CustomerPersonality.TableGuest);
+        npc.ConfigureAsCardTableGambler(reorderDelay);
+        npc.InitializeCustomer(cardTable, doorPos);
+
+        // Do not add to activeCustomers so gamblers do not consume drink-serving concurrency slots.
+        PlayDoorChime();
+        return npc;
+    }
+
     /// <summary>
     /// Spawns a customer directly seated at the specified table immediately (for instant debug testing).
     /// </summary>
