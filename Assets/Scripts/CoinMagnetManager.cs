@@ -1,26 +1,49 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 
+/// <summary>
+/// Spawns pooled, staggered parabolic gold coins with glowing trails that bounce once,
+/// curve magnetically into the player, climb an audio pitch ladder, and micro-punch the HUD vault.
+/// </summary>
 public class CoinMagnetManager : MonoBehaviour
 {
     public static CoinMagnetManager Instance { get; private set; }
 
-    [Header("Coin Visuals")]
-    [Tooltip("สไปรต์เหรียญทอง (ถ้าเว้นว่างไว้ ระบบจะสร้างเหรียญ Pixel Art สีทองให้อัตโนมัติ)")]
+    [Header("Coin Visuals & Prefab")]
+    [Tooltip("Gold coin sprite preserved on scene instance")]
     [SerializeField] private Sprite coinSprite;
+    [SerializeField] private FlyingCoin coinPrefab;
+    [SerializeField] private Transform playerTransform;
 
-    [Header("Audio")]
-    [Tooltip("เสียงเหรียญเข้ากระเป๋า")]
+    [Header("Audio (Pitch Ladder Pool)")]
+    [Tooltip("Coin collect SFX clip")]
     [SerializeField] private AudioClip coinCollectSound;
+    [SerializeField] private AudioSource[] collectAudioSources;
+    [SerializeField] private float pitchStepIncrement = 0.065f;
+    [SerializeField] private int maxPitchSteps = 10;
+    [SerializeField] private float pitchResetDelay = 1.15f;
+    [SerializeField] private float minCollectSoundInterval = 0.038f;
+    [Range(0f, 1f)]
+    [SerializeField] private float collectSoundVolume = 0.72f;
 
     [Header("Magnet Physics Settings")]
     [SerializeField] private float minBurstSpeed = 3.5f;
     [SerializeField] private float maxBurstSpeed = 6.0f;
     [SerializeField] private float burstDuration = 0.22f;
 
-    // Pitch ladder state
-    private float lastCollectTime = 0f;
+    [Header("Juice & Pooling Tuning")]
+    [SerializeField] private int initialPoolSize = 16;
+    [SerializeField] private int minCoinsPerPayout = 3;
+    [SerializeField] private int maxCoinsPerPayout = 10;
+    [SerializeField] private float coinStaggerInterval = 0.032f;
+
+    private readonly Queue<FlyingCoin> coinPool = new Queue<FlyingCoin>(24);
+    private float lastCollectTime = -10f;
+    private float lastAudioPlayTime = -10f;
     private int pitchStep = 0;
-    private Sprite defaultProceduralSprite;
+    private int nextAudioSourceIndex = 0;
+    private bool warnedMissingPrefab = false;
 
     private void Awake()
     {
@@ -31,10 +54,7 @@ public class CoinMagnetManager : MonoBehaviour
         }
         Instance = this;
 
-        if (coinSprite == null)
-        {
-            defaultProceduralSprite = GeneratePixelCoinSprite();
-        }
+        WarmPool();
     }
 
     private void OnDestroy()
@@ -42,70 +62,172 @@ public class CoinMagnetManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    /// <summary>
-    /// สปอว์นเหรียญพุ่งกระจายออกจากตำแหน่ง origin แล้วบินเข้าหา Player
-    /// </summary>
-    /// <param name="origin">จุดเริ่มพุ่ง (เช่น ตัวลูกค้า หรือ โต๊ะ)</param>
-    /// <param name="moneyEarned">จำนวนเงินที่ได้ (ใช้คำนวณจำนวนเหรียญที่โชว์)</param>
-    public void SpawnCoins(Vector3 origin, int moneyEarned)
+    private void WarmPool()
     {
-        Transform player = GameObject.FindWithTag("Player")?.transform;
-        if (player == null) return;
-
-        // คำนวณจำนวนเหรียญให้เหมาะกับเงิน (ขั้นต่ำ 3 เหรียญ, สูงสุด 8 เหรียญ)
-        int coinCount = Mathf.Clamp(moneyEarned / 8, 3, 8);
-
-        // เช็คการไต่คีย์เสียง (Pitch Ladder)
-        if (Time.time - lastCollectTime > 1.2f)
+        if (coinPrefab == null) return;
+        int count = Mathf.Clamp(initialPoolSize, 0, 32);
+        for (int i = 0; i < count; i++)
         {
-            pitchStep = 0;
-        }
-        lastCollectTime = Time.time;
-
-        for (int i = 0; i < coinCount; i++)
-        {
-            GameObject coinGo = new GameObject($"Coin_{i}");
-            coinGo.transform.position = origin + new Vector3(0f, 0.4f, 0f);
-
-            SpriteRenderer sr = coinGo.AddComponent<SpriteRenderer>();
-            sr.sprite = (coinSprite != null) ? coinSprite : defaultProceduralSprite;
-            sr.sortingOrder = 30; // ให้อยู่เหนือตัวละครและโต๊ะ
-
-            FlyingCoin coin = coinGo.AddComponent<FlyingCoin>();
-
-            // สุ่มมุมกระจายตัวออกแบบรูปพัดชี้ขึ้นฟ้า
-            float angle = Random.Range(35f, 145f) * Mathf.Deg2Rad;
-            float speed = Random.Range(minBurstSpeed, maxBurstSpeed);
-            Vector2 burstVel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
-
-            // คำนวณ Pitch เสียงไต่ขึ้นทีละนิด
-            float pitch = 1.0f + ((pitchStep % 8) * 0.06f);
-            pitchStep++;
-
-            coin.Initialize(player, burstVel, burstDuration, coinCollectSound, pitch);
+            FlyingCoin coin = CreatePooledCoin();
+            if (coin != null) coinPool.Enqueue(coin);
         }
     }
 
-    private Sprite GeneratePixelCoinSprite()
+    private FlyingCoin CreatePooledCoin()
     {
-        Texture2D tex = new Texture2D(6, 6);
-        tex.filterMode = FilterMode.Point;
-        Color gold = new Color(1f, 0.85f, 0.15f, 1f);
-        Color border = new Color(0.6f, 0.45f, 0.05f, 1f);
+        if (coinPrefab == null) return null;
+        FlyingCoin instance = Instantiate(coinPrefab, transform);
+        instance.gameObject.SetActive(false);
+        return instance;
+    }
 
-        for (int y = 0; y < 6; y++)
+    private FlyingCoin RentCoin()
+    {
+        while (coinPool.Count > 0)
         {
-            for (int x = 0; x < 6; x++)
-            {
-                bool isCorner = (x == 0 && y == 0) || (x == 5 && y == 0) || (x == 0 && y == 5) || (x == 5 && y == 5);
-                bool isBorder = x == 0 || x == 5 || y == 0 || y == 5;
+            FlyingCoin queued = coinPool.Dequeue();
+            if (queued != null) return queued;
+        }
+        return CreatePooledCoin();
+    }
 
-                if (isCorner) tex.SetPixel(x, y, Color.clear);
-                else if (isBorder) tex.SetPixel(x, y, border);
-                else tex.SetPixel(x, y, gold);
+    private void ReturnCoinToPool(FlyingCoin coin)
+    {
+        if (coin == null) return;
+        if (coin.transform.parent != transform)
+        {
+            coin.transform.SetParent(transform, false);
+        }
+        coin.gameObject.SetActive(false);
+        coinPool.Enqueue(coin);
+    }
+
+    private Transform ResolvePlayerTransform()
+    {
+        if (playerTransform != null) return playerTransform;
+        GameObject playerGo = CustomerNPC.GetPlayer();
+        if (playerGo != null) playerTransform = playerGo.transform;
+        return playerTransform;
+    }
+
+    private static float ResolveGroundFloorY(Vector3 origin)
+    {
+        int groundMask = LayerMask.GetMask("Ground");
+        if (groundMask == 0) groundMask = 1 << 6;
+
+        RaycastHit2D[] hits = Physics2D.RaycastAll(new Vector2(origin.x, origin.y + 0.8f), Vector2.down, 4.0f, groundMask);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].collider != null && !hits[i].collider.isTrigger)
+            {
+                return hits[i].point.y + 0.08f;
             }
         }
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, 6, 6), new Vector2(0.5f, 0.5f), 16f);
+        return origin.y - 0.15f;
+    }
+
+    /// <summary>
+    /// Spawns a staggered fountain of coins from origin that bounce once and curve into the player.
+    /// </summary>
+    public void SpawnCoins(Vector3 origin, int moneyEarned)
+    {
+        if (coinPrefab == null)
+        {
+            if (!warnedMissingPrefab)
+            {
+                warnedMissingPrefab = true;
+                Debug.LogWarning("[CoinMagnetManager] 'coinPrefab' is not assigned. Run 'RapidGD3 > Setup Coin Magnet Juice' and save the Scene.", this);
+            }
+            return;
+        }
+
+        Transform player = ResolvePlayerTransform();
+        if (player == null) return;
+
+        int coinCount = Mathf.Clamp(moneyEarned / 7, minCoinsPerPayout, maxCoinsPerPayout);
+        float floorY = ResolveGroundFloorY(origin);
+
+        if (gameObject.activeInHierarchy)
+        {
+            StartCoroutine(SpawnCoinsStaggeredRoutine(player, origin + new Vector3(0f, 0.45f, 0f), floorY, coinCount));
+        }
+    }
+
+    private IEnumerator SpawnCoinsStaggeredRoutine(Transform player, Vector3 startPos, float floorY, int coinCount)
+    {
+        for (int i = 0; i < coinCount; i++)
+        {
+            if (player == null) yield break;
+
+            FlyingCoin coin = RentCoin();
+            if (coin == null) yield break;
+
+            float t = coinCount > 1 ? (float)i / (coinCount - 1) : 0.5f;
+            float fanAngleDeg = Mathf.Lerp(128f, 52f, t) + Random.Range(-10f, 10f);
+            float angleRad = fanAngleDeg * Mathf.Deg2Rad;
+            float speed = Random.Range(minBurstSpeed, Mathf.Max(minBurstSpeed, maxBurstSpeed));
+            Vector2 burstVel = new Vector2(Mathf.Cos(angleRad), Mathf.Sin(angleRad)) * speed;
+
+            float homingDelay = burstDuration + i * 0.045f;
+            coin.Launch(player, startPos, floorY, burstVel, homingDelay, coinSprite, HandleCoinCollected, ReturnCoinToPool);
+
+            if (coinStaggerInterval > 0.001f && i + 1 < coinCount)
+            {
+                yield return new WaitForSeconds(coinStaggerInterval);
+            }
+        }
+    }
+
+    private void HandleCoinCollected(FlyingCoin coin)
+    {
+        if (Time.unscaledTime - lastCollectTime > pitchResetDelay)
+        {
+            pitchStep = 0;
+        }
+        lastCollectTime = Time.unscaledTime;
+
+        float pitch = 1.0f + ((pitchStep % Mathf.Max(1, maxPitchSteps)) * pitchStepIncrement);
+        pitchStep++;
+
+        PlayCollectSound(pitch);
+
+        if (coin != null)
+        {
+            ServeJuiceManager.Instance?.SpawnCoinCollectSparks(coin.transform.position, 2, 1.0f);
+        }
+
+        CashVaultHUDUI.Instance?.TriggerCoinCollectPunch(0.85f);
+    }
+
+    private void PlayCollectSound(float pitch)
+    {
+        if (coinCollectSound == null || collectAudioSources == null || collectAudioSources.Length == 0) return;
+        if (Time.unscaledTime - lastAudioPlayTime < minCollectSoundInterval) return;
+
+        AudioSource chosen = null;
+        int len = collectAudioSources.Length;
+        for (int attempt = 0; attempt < len; attempt++)
+        {
+            AudioSource candidate = collectAudioSources[(nextAudioSourceIndex + attempt) % len];
+            if (candidate != null && !candidate.isPlaying)
+            {
+                chosen = candidate;
+                nextAudioSourceIndex = (nextAudioSourceIndex + attempt + 1) % len;
+                break;
+            }
+        }
+
+        if (chosen == null)
+        {
+            chosen = collectAudioSources[nextAudioSourceIndex % len];
+            nextAudioSourceIndex = (nextAudioSourceIndex + 1) % len;
+        }
+
+        if (chosen == null) return;
+
+        lastAudioPlayTime = Time.unscaledTime;
+        chosen.pitch = pitch;
+        chosen.volume = collectSoundVolume;
+        chosen.PlayOneShot(coinCollectSound);
     }
 }

@@ -44,22 +44,25 @@ Material:
     - _BurnNoiseScale: 14
     - _BurnProgress: 0
     - _ColorMask: 15
+    - _DitherSteps: 3
+    - _DitherStrength: 0.9
     - _EmbossStrength: 0.35
     - _FlashAmount: 0
     - _FoilStrength: 0.28
     - _GlitterStrength: 0
-    - _HoloPrismMix: 1
-    - _HoloStrength: 0.35
+    - _HoloColorSteps: 6
+    - _HoloPrismMix: 0.72
+    - _HoloStrength: 0.3
     - _HoverAmount: 0
     - _Intensity: 0.45
     - _LayerDepthOffset: 0
     - _LayerShineSharpness: 1
-    - _PixelGrid: 64
+    - _PixelGrid: 92
     - _RealTime: 0
     - _ShineWidth: 0.055
     - _Speed: 0.75
     - _StarIntensity: 1.15
-    - _StarScale: 13
+    - _StarScale: 5
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0

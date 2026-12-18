@@ -77,6 +77,13 @@ public class CashVaultHUDUI : MonoBehaviour
     [SerializeField] private Color lossFlashColor = new Color(0.95f, 0.28f, 0.22f, 1f);
     [SerializeField] private float flashDuration = 0.38f;
 
+    [Header("Coin Collect Micro Punch")]
+    [SerializeField] private Color coinPunchFlashColor = new Color(1f, 0.92f, 0.42f, 1f);
+    [SerializeField] private float coinPunchScaleImpulse = 0.085f;
+    [SerializeField] private float coinPunchMaxScaleOffset = 0.16f;
+    [SerializeField] private float coinPunchStiffness = 420f;
+    [SerializeField] private float coinPunchDamping = 18f;
+
     [Header("Receipt Printer (BillBG in RectMask2D)")]
     [SerializeField] private RectTransform billRect;
     [SerializeField] private int billFeedSteps = 4;
@@ -105,7 +112,12 @@ public class CashVaultHUDUI : MonoBehaviour
 
     private Color vaultBaseColor = Color.white;
     private Vector2 vaultShakeBasePos = Vector2.zero;
+    private Vector3 vaultShakeBaseScale = Vector3.one;
     private float vaultShakeBaseRotZ = 0f;
+    private float vaultPunchScale = 0f;
+    private float vaultPunchScaleVel = 0f;
+    private float vaultPunchY = 0f;
+    private float vaultPunchYVel = 0f;
     private bool restPoseCaptured = false;
     private int lastCommittedCash = 0;
     private bool cashInitialized = false;
@@ -145,6 +157,7 @@ public class CashVaultHUDUI : MonoBehaviour
         if (vaultShakeRect != null)
         {
             vaultShakeBasePos = vaultShakeRect.anchoredPosition;
+            vaultShakeBaseScale = vaultShakeRect.localScale.sqrMagnitude > 0.001f ? vaultShakeRect.localScale : Vector3.one;
             vaultShakeBaseRotZ = vaultShakeRect.localEulerAngles.z;
         }
 
@@ -297,6 +310,21 @@ public class CashVaultHUDUI : MonoBehaviour
         cashFlashTimer = flashDuration;
         vaultShakeTimer = 0.30f;
         forceMeshReapply = true;
+    }
+
+    public void TriggerCoinCollectPunch(float intensity = 1f)
+    {
+        float clamped = Mathf.Clamp(intensity, 0.2f, 2f);
+        vaultPunchScale = Mathf.Min(coinPunchMaxScaleOffset, vaultPunchScale + coinPunchScaleImpulse * 0.55f * clamped);
+        vaultPunchScaleVel = Mathf.Min(4.5f, vaultPunchScaleVel + 1.35f * clamped);
+        vaultPunchYVel = Mathf.Min(160f, vaultPunchYVel + 42f * clamped);
+
+        if (cashFlashTimer <= 0f || cashFlashColor != lossFlashColor)
+        {
+            cashFlashColor = coinPunchFlashColor;
+            cashFlashTimer = Mathf.Max(cashFlashTimer, 0.16f);
+            forceMeshReapply = true;
+        }
     }
 
     private void SetVaultValueImmediate(int cash)
@@ -598,20 +626,43 @@ public class CashVaultHUDUI : MonoBehaviour
 
         if (vaultShakeRect != null)
         {
+            if (Mathf.Abs(vaultPunchScale) > 0.0005f || Mathf.Abs(vaultPunchScaleVel) > 0.001f)
+            {
+                float sForce = -vaultPunchScale * coinPunchStiffness;
+                vaultPunchScaleVel = (vaultPunchScaleVel + sForce * dt) * Mathf.Exp(-coinPunchDamping * dt);
+                vaultPunchScale += vaultPunchScaleVel * dt;
+                if (Mathf.Abs(vaultPunchScale) <= 0.0005f && Mathf.Abs(vaultPunchScaleVel) <= 0.001f)
+                {
+                    vaultPunchScale = 0f;
+                    vaultPunchScaleVel = 0f;
+                }
+            }
+
+            if (Mathf.Abs(vaultPunchY) > 0.01f || Mathf.Abs(vaultPunchYVel) > 0.01f)
+            {
+                float yForce = -vaultPunchY * coinPunchStiffness;
+                vaultPunchYVel = (vaultPunchYVel + yForce * dt) * Mathf.Exp(-coinPunchDamping * dt);
+                vaultPunchY += vaultPunchYVel * dt;
+                if (Mathf.Abs(vaultPunchY) <= 0.01f && Mathf.Abs(vaultPunchYVel) <= 0.01f)
+                {
+                    vaultPunchY = 0f;
+                    vaultPunchYVel = 0f;
+                }
+            }
+
+            float shakeX = 0f;
+            float shakeZ = 0f;
             if (vaultShakeTimer > 0f)
             {
                 vaultShakeTimer = Mathf.Max(0f, vaultShakeTimer - dt);
                 float ratio = vaultShakeTimer / 0.30f;
-                float shakeX = Mathf.Sin(vaultShakeTimer * 65f) * 3.0f * ratio;
-                float shakeZ = Mathf.Cos(vaultShakeTimer * 52f) * 2.2f * ratio;
-                vaultShakeRect.anchoredPosition = vaultShakeBasePos + new Vector2(shakeX, 0f);
-                vaultShakeRect.localEulerAngles = new Vector3(0f, 0f, vaultShakeBaseRotZ + shakeZ);
+                shakeX = Mathf.Sin(vaultShakeTimer * 65f) * 3.0f * ratio;
+                shakeZ = Mathf.Cos(vaultShakeTimer * 52f) * 2.2f * ratio;
             }
-            else
-            {
-                vaultShakeRect.anchoredPosition = vaultShakeBasePos;
-                vaultShakeRect.localEulerAngles = new Vector3(0f, 0f, vaultShakeBaseRotZ);
-            }
+
+            vaultShakeRect.anchoredPosition = vaultShakeBasePos + new Vector2(shakeX, vaultPunchY);
+            vaultShakeRect.localScale = vaultShakeBaseScale * (1f + vaultPunchScale);
+            vaultShakeRect.localEulerAngles = new Vector3(0f, 0f, vaultShakeBaseRotZ + shakeZ);
         }
 
         if (!slotCentersCaptured)

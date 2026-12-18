@@ -261,7 +261,8 @@ public class ServeJuiceManager : MonoBehaviour
             textColor = new Color(1f, 0.90f, 0.30f);
         }
 
-        SpawnFloatingText(origin + new Vector3(0f, 0.85f, 0f), text, textColor, isPyramidTower ? 1.35f : 1.0f);
+        float scaleMult = isPyramidTower ? 1.38f : (moneyEarned >= 60 ? 1.24f : (isQuickdraw ? 1.14f : 1.0f));
+        SpawnFloatingText(origin + new Vector3(0f, 0.85f, 0f), text, textColor, scaleMult);
 
         // 2. Celebratory Star Sparkles
         int sparkleCount = isPyramidTower ? 10 : (isQuickdraw ? 7 : 5);
@@ -324,6 +325,8 @@ public class ServeJuiceManager : MonoBehaviour
         Vector3 endPos = startPos + new Vector3(Random.Range(-0.15f, 0.15f), 1.15f, 0f);
 
         Color mainStartCol = mainMesh != null ? mainMesh.color : Color.white;
+        Color flashPeakCol = Color.Lerp(mainStartCol, Color.white, 0.72f);
+        float wobbleSign = Random.value > 0.5f ? 1f : -1f;
 
         while (elapsed < duration)
         {
@@ -331,32 +334,50 @@ public class ServeJuiceManager : MonoBehaviour
             elapsed += Time.unscaledDeltaTime; // Use unscaled so hitstop doesn't stall popup
             float t = Mathf.Clamp01(elapsed / duration);
 
-            // Punchy scale pop: fast overshoot up to 1.35x, then settles
+            // Elastic overshoot pop: 0.25x -> 1.48x -> 0.92x -> 1.04x -> 1.0x
             float scale;
-            if (t < 0.15f)
+            if (t < 0.14f)
             {
-                scale = Mathf.Lerp(0.3f, 1.35f, t / 0.15f);
+                float k = t / 0.14f;
+                scale = Mathf.Lerp(0.25f, 1.48f, 1f - (1f - k) * (1f - k));
             }
-            else if (t < 0.32f)
+            else if (t < 0.28f)
             {
-                scale = Mathf.Lerp(1.35f, 1.0f, (t - 0.15f) / 0.17f);
+                scale = Mathf.Lerp(1.48f, 0.92f, (t - 0.14f) / 0.14f);
+            }
+            else if (t < 0.40f)
+            {
+                scale = Mathf.Lerp(0.92f, 1.04f, (t - 0.28f) / 0.12f);
             }
             else
             {
-                scale = 1.0f;
+                scale = Mathf.Lerp(1.04f, 1.0f, Mathf.Clamp01((t - 0.40f) / 0.18f));
             }
             root.transform.localScale = Vector3.one * scale;
+
+            float tiltZ = Mathf.Sin(t * Mathf.PI * 3.5f) * 6.5f * (1f - t) * wobbleSign;
+            root.transform.localEulerAngles = new Vector3(0f, 0f, tiltZ);
 
             // Smooth upward ease-out floating
             float easeOut = 1f - Mathf.Pow(1f - t, 2.5f);
             root.transform.position = Vector3.Lerp(startPos, endPos, easeOut);
 
-            // Fade out in last 40% of lifetime
-            if (t > 0.58f)
+            if (mainMesh != null)
             {
-                float fadeT = (t - 0.58f) / 0.42f;
-                float alpha = Mathf.Lerp(1f, 0f, fadeT);
-                if (mainMesh != null) mainMesh.color = new Color(mainStartCol.r, mainStartCol.g, mainStartCol.b, alpha);
+                if (t < 0.16f)
+                {
+                    mainMesh.color = Color.Lerp(flashPeakCol, mainStartCol, t / 0.16f);
+                }
+                else if (t > 0.58f)
+                {
+                    float fadeT = (t - 0.58f) / 0.42f;
+                    float alpha = Mathf.Lerp(1f, 0f, fadeT);
+                    mainMesh.color = new Color(mainStartCol.r, mainStartCol.g, mainStartCol.b, alpha);
+                }
+                else
+                {
+                    mainMesh.color = mainStartCol;
+                }
             }
 
             yield return null;
@@ -391,6 +412,40 @@ public class ServeJuiceManager : MonoBehaviour
             float life = Random.Range(0.42f, 0.65f);
 
             StartCoroutine(AnimateSparkleRoutine(starGo, sr, burstVel, life));
+        }
+    }
+
+    public void SpawnCoinCollectSparks(Vector3 worldPos, int count = 3, float speedScale = 1f)
+    {
+        InitProceduralAssets();
+        int safeCount = Mathf.Clamp(count, 1, 6);
+        for (int i = 0; i < safeCount; i++)
+        {
+            GameObject sparkGo = new GameObject($"CoinSpark_{i}");
+            sparkGo.transform.position = worldPos + new Vector3(Random.Range(-0.14f, 0.14f), Random.Range(-0.08f, 0.14f), 0f);
+
+            SpriteRenderer sr = sparkGo.AddComponent<SpriteRenderer>();
+            if (sparkSprites != null && sparkSprites.Length > 0)
+            {
+                sr.sprite = sparkSprites[Random.Range(0, sparkSprites.Length)];
+            }
+            else if (dazedStarSprites != null && dazedStarSprites.Length > 0)
+            {
+                sr.sprite = dazedStarSprites[Random.Range(0, dazedStarSprites.Length)];
+            }
+            else
+            {
+                sr.sprite = proceduralStarSprite;
+            }
+            sr.sortingOrder = 34;
+            sr.color = Random.value > 0.35f ? new Color(1f, 0.92f, 0.38f, 1f) : new Color(1f, 0.98f, 0.80f, 1f);
+
+            float angle = Random.Range(25f, 155f) * Mathf.Deg2Rad;
+            float speed = Random.Range(1.6f, 3.4f) * Mathf.Max(0.25f, speedScale);
+            Vector2 burstVel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
+            float life = Random.Range(0.22f, 0.36f);
+
+            StartCoroutine(AnimateSparkleRoutine(sparkGo, sr, burstVel, life));
         }
     }
 
