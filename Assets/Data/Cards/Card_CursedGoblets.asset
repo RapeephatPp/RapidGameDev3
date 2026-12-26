@@ -23,7 +23,7 @@ MonoBehaviour:
 
 
     Every Odd Cup served pays <color=#5CE669>+$10 extra bonus</color>!'
-  price: 35
+  price: 50
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

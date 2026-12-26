@@ -24,7 +24,7 @@ MonoBehaviour:
 
 
     Rowdy tippers pay <color=#5CE669>+45% higher speed tips</color>!'
-  price: 35
+  price: 50
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

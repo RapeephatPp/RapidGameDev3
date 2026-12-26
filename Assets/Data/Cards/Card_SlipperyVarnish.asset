@@ -24,7 +24,7 @@ MonoBehaviour:
 
 
     Generous patrons pay <color=#5CE669>+35% higher speed tips</color>!'
-  price: 30
+  price: 45
   trayFrictionMultiplier: 0.3
   cupSlideSpeedMultiplier: 1.95
   isCrystalGlassware: 0

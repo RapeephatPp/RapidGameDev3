@@ -24,7 +24,7 @@ MonoBehaviour:
 
     Earn
     <color=#5CE669>+$3 per drink</color> & <color=#5CE669>+20% speed tips</color>!'
-  price: 35
+  price: 50
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

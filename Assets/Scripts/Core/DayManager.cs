@@ -108,6 +108,14 @@ public class DayManager : MonoBehaviour
     [Header("Morning Card Briefing")]
     [Tooltip("Whether to show a card contract on Day 1, or start contracts on Day 2+")]
     [SerializeField] private bool showContractOnDayOne = false;
+    [Tooltip("First day daily contracts can randomly appear (default Day 3, after Day 2 gear shopping)")]
+    [Min(1)]
+    [SerializeField] private int contractStartDay = 3;
+    [Tooltip("Daily chance (0-1) for a contract to appear on eligible days")]
+    [Range(0f, 1f)]
+    [SerializeField] private float dailyContractSpawnChance = 0.5f;
+    [Tooltip("Guarantee at least one contract on the final day of a cycle if none appeared earlier in that cycle")]
+    [SerializeField] private bool guaranteeContractPerCycle = true;
 
     [Header("Current State")]
     [SerializeField] private int currentDay = 1;
@@ -179,6 +187,10 @@ public class DayManager : MonoBehaviour
     public int BartenderLoanCount => bartenderLoanCount;
 
     private int dayStartWallet = 0;
+    private int trackedContractCycle = -1;
+    private int contractsShownThisCycle = 0;
+    private int dayStartTrackedContractCycle = -1;
+    private int dayStartContractsShownThisCycle = 0;
     private Coroutine activeShiftCoroutine = null;
 
 
@@ -268,6 +280,13 @@ public class DayManager : MonoBehaviour
         bartenderLoanCount = 0;
         isTimeFrozen = false;
         dayStartWallet = cumulativeBank;
+        dayStartTrackedContractCycle = trackedContractCycle;
+        dayStartContractsShownThisCycle = contractsShownThisCycle;
+        if (CurrentCycle != trackedContractCycle)
+        {
+            trackedContractCycle = CurrentCycle;
+            contractsShownThisCycle = 0;
+        }
 
         if (currentDay == 1)
         {
@@ -319,6 +338,11 @@ public class DayManager : MonoBehaviour
             CustomerSpawner.Instance.AutoSpawn = false;
         }
 
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.ClearDailyContract();
+        }
+
         OnDayStarted?.Invoke(currentDay);
         OnEarningsUpdated?.Invoke(cumulativeBank, CurrentCycleQuota, 0);
         OnShiftTimeUpdated?.Invoke(shiftTimeRemaining, totalShiftDuration);
@@ -330,6 +354,24 @@ public class DayManager : MonoBehaviour
         activeShiftCoroutine = StartCoroutine(ShiftFlowRoutine(profile));
     }
 
+    public static bool ShouldSpawnDailyContract(
+        int day,
+        int startDay,
+        bool allowDayOne,
+        bool isCycleDeadline,
+        int contractsShownInCycle,
+        bool guaranteePerCycle,
+        float spawnChance,
+        float randomRoll)
+    {
+        if (day == 1) return allowDayOne;
+        if (day < startDay) return false;
+        if (guaranteePerCycle && isCycleDeadline && contractsShownInCycle == 0) return true;
+        if (spawnChance <= 0f) return false;
+        if (spawnChance >= 1f) return true;
+        return randomRoll < spawnChance;
+    }
+
     private IEnumerator ShiftFlowRoutine(DayProfile profile)
     {
         // 1. Preparation Phase (Morning Briefing & Card Contract)
@@ -338,9 +380,18 @@ public class DayManager : MonoBehaviour
         // Allow 1 frame for all scene Awake & Start to settle
         yield return null;
 
-        bool shouldShowCard = (currentDay >= 2) || (currentDay == 1 && showContractOnDayOne);
+        bool shouldShowCard = ShouldSpawnDailyContract(
+            currentDay,
+            contractStartDay,
+            showContractOnDayOne,
+            IsCycleDeadlineDay,
+            contractsShownThisCycle,
+            guaranteeContractPerCycle,
+            dailyContractSpawnChance,
+            UnityEngine.Random.value);
         if (shouldShowCard)
         {
+            contractsShownThisCycle++;
             SaloonShopUI shop = SaloonShopUI.Instance ?? SaloonShopUI.GetOrCreateInstance();
             if (shop != null)
             {
@@ -732,6 +783,8 @@ public class DayManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         cumulativeBank = dayStartWallet;
+        trackedContractCycle = dayStartTrackedContractCycle;
+        contractsShownThisCycle = dayStartContractsShownThisCycle;
         StartDay(currentDay);
         if (GameSaveSystem.HasSavedRun)
         {
@@ -744,6 +797,10 @@ public class DayManager : MonoBehaviour
         Time.timeScale = 1f;
         cumulativeBank = 0;
         dayStartWallet = 0;
+        trackedContractCycle = -1;
+        contractsShownThisCycle = 0;
+        dayStartTrackedContractCycle = -1;
+        dayStartContractsShownThisCycle = 0;
         if (UpgradeManager.Instance != null)
         {
             UpgradeManager.Instance.ResetAllUpgrades();

@@ -304,34 +304,34 @@ public class UpgradeCardData : ScriptableObject
         {
             case UpgradeCardType.SlipperyVarnish:
                 title = "SLIPPERY VARNISH";
-                price = 30;
+                price = 45;
                 trayFrictionMultiplier = 0.30f;
                 cupSlideSpeedMultiplier = 1.95f;
                 tipMultiplier = 1.35f;
                 break;
             case UpgradeCardType.CrystalGlassware:
                 title = "CRYSTAL GLASSWARE";
-                price = 35;
+                price = 50;
                 isCrystalGlassware = true;
                 cupSlideSpeedMultiplier = 1.20f;
                 extraDrinkFlatBonus = 3;
                 break;
             case UpgradeCardType.HeavyPour:
                 title = "HEAVY POUR";
-                price = 35;
+                price = 50;
                 cupWeightTorqueMultiplier = 2.20f;
                 wobbleRateMultiplier = 1.70f;
                 extraDrinkFlatBonus = 3;
                 break;
             case UpgradeCardType.OutlawRaid:
                 title = "OUTLAW RAID";
-                price = 40;
+                price = 55;
                 outlawSpawnMultiplier = 3.0f;
                 outlawBountyMultiplier = 2;
                 break;
             case UpgradeCardType.HighProofRecoil:
                 title = "BUCKSHOT POWDER";
-                price = 30;
+                price = 45;
                 recoilPenaltyMultiplier = 2.8f;
                 gunKnockbackMultiplier = 3.2f;
                 outlawSpawnMultiplier = 1.6f;
@@ -339,55 +339,55 @@ public class UpgradeCardData : ScriptableObject
                 break;
             case UpgradeCardType.ThirstyRush:
                 title = "THIRSTY RUSH HOUR";
-                price = 35;
+                price = 50;
                 customerPatienceMultiplier = 0.65f;
                 extraDrinkFlatBonus = 3;
                 tipMultiplier = 1.20f;
                 break;
             case UpgradeCardType.LeakyKegs:
                 title = "LEAKY KEGS";
-                price = 35;
+                price = 50;
                 extraDrinkFlatBonus = 4;
                 break;
             case UpgradeCardType.PartyNight:
                 title = "PARTY NIGHT";
-                price = 45;
+                price = 60;
                 wobbleRateMultiplier = 1.25f;
                 extraPyramidBonus = 20;
                 break;
             case UpgradeCardType.HotheadRiot:
                 title = "HOTHEAD RIOT";
-                price = 35;
+                price = 50;
                 customerPatienceMultiplier = 0.70f;
                 tipMultiplier = 1.45f;
                 break;
             case UpgradeCardType.SmokySaloon:
                 title = "SMOKY SALOON";
-                price = 35;
+                price = 50;
                 customerPatienceMultiplier = 0.75f;
                 extraSmokerBounty = 20;
                 break;
             case UpgradeCardType.CursedGoblets:
                 title = "CURSED GOBLETS";
-                price = 35;
+                price = 50;
                 wobbleRateMultiplier = 1.30f;
                 extraOddCupBonus = 10;
                 break;
             case UpgradeCardType.StickyBoots:
                 title = "STICKY BOOTS";
-                price = 30;
+                price = 45;
                 moveSpeedMultiplier = 0.75f;
                 jumpForceMultiplier = 0.82f;
                 extraDrinkFlatBonus = 3;
                 break;
             case UpgradeCardType.TrainTremors:
                 title = "TRAIN TREMORS";
-                price = 40;
+                price = 55;
                 tipMultiplier = 1.45f;
                 break;
             case UpgradeCardType.DineAndDashSpree:
                 title = "DINE & DASH SPREE";
-                price = 40;
+                price = 55;
                 extraThiefBounty = 25;
                 break;
         }

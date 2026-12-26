@@ -23,7 +23,7 @@ MonoBehaviour:
 
     Earn
     <color=#5CE669>+$3 bonus payout</color> on every served drink!'
-  price: 30
+  price: 45
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

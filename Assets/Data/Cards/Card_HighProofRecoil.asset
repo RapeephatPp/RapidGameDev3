@@ -25,7 +25,7 @@ MonoBehaviour:
 
     Patrons pay <color=#5CE669>+35% higher speed
     tips</color> for the show!'
-  price: 30
+  price: 45
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

@@ -25,7 +25,7 @@ MonoBehaviour:
 
     Thrill-seeking patrons pay <color=#5CE669>+45% higher
     speed tips</color>!'
-  price: 40
+  price: 55
   trayFrictionMultiplier: 1
   cupSlideSpeedMultiplier: 1
   isCrystalGlassware: 0

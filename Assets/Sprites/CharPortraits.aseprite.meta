@@ -101,7 +101,7 @@ ScriptedImporter:
     addShadowCasters: 0
     generateIndividualEvents: 1
     generateSpriteAtlas: 1
-  platformSettingsDirtyTick: 639313409585303117
+  platformSettingsDirtyTick: 639338976240872472
   singleSpriteImportData:
   - name: 
     originalName: 
@@ -154,8 +154,8 @@ ScriptedImporter:
     customData: 
     rect:
       serializedVersion: 2
-      x: 4
-      y: 309
+      x: 320
+      y: 4
       width: 296
       height: 297
     spriteID: 7b1465545671e5d47b869ab54bc9e3ab
@@ -166,7 +166,49 @@ ScriptedImporter:
     indices: 
     edges: []
     tessellationDetail: 0
-    uvTransform: {x: 4, y: 309}
+    uvTransform: {x: 320, y: 4}
+  - name: Frame_3
+    originalName: 
+    pivot: {x: 0.4887892, y: 0}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 624
+      y: 249
+      width: 223
+      height: 230
+    spriteID: b1b95235422c1394886e5c3981daf595
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 624, y: 249}
+  - name: Frame_2
+    originalName: 
+    pivot: {x: 0.5, y: -0.34599158}
+    alignment: 9
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 624
+      y: 4
+      width: 320
+      height: 237
+    spriteID: 1cfa78b92f5b8d248a7449a86600eb57
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 624, y: 4}
   spriteSheetImportData:
   - name: CharPortraits_0
     originalName: 
@@ -177,8 +219,8 @@ ScriptedImporter:
     rect:
       serializedVersion: 2
       x: 4
-      y: 309
-      width: 296
+      y: 4
+      width: 308
       height: 297
     spriteID: 46c747f9a9336c144bdb3faa7625fe4d
     spriteBone: []
@@ -197,11 +239,53 @@ ScriptedImporter:
     customData: 
     rect:
       serializedVersion: 2
-      x: 4
+      x: 320
       y: 4
-      width: 308
+      width: 296
       height: 297
     spriteID: a3cb46b8a0f69e3459eed97c8a62e129
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: CharPortraits_2
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 624
+      y: 249
+      width: 223
+      height: 230
+    spriteID: f769d1238e0fd1b49a2ddd8410c0653e
+    spriteBone: []
+    spriteOutline: []
+    vertices: []
+    spritePhysicsOutline: []
+    indices: 
+    edges: []
+    tessellationDetail: 0
+    uvTransform: {x: 0, y: 0}
+  - name: CharPortraits_3
+    originalName: 
+    pivot: {x: 0.5, y: 0.5}
+    alignment: 0
+    border: {x: 0, y: 0, z: 0, w: 0}
+    customData: 
+    rect:
+      serializedVersion: 2
+      x: 624
+      y: 4
+      width: 320
+      height: 237
+    spriteID: b1e8b20a280a61045ac124cfd2458772
     spriteBone: []
     spriteOutline: []
     vertices: []
@@ -242,6 +326,24 @@ ScriptedImporter:
         width: 296
         height: 297
       spriteId: 7b1465545671e5d47b869ab54bc9e3ab
+    - name: Frame_3
+      frameIndex: 3
+      additiveSortOrder: 0
+      cellRect:
+        x: 51
+        y: 0
+        width: 223
+        height: 230
+      spriteId: b1b95235422c1394886e5c3981daf595
+    - name: Frame_2
+      frameIndex: 2
+      additiveSortOrder: 0
+      cellRect:
+        x: 0
+        y: 82
+        width: 320
+        height: 237
+      spriteId: 1cfa78b92f5b8d248a7449a86600eb57
     linkedCells: []
     tileCells: []
     tileSetIndex: 0
@@ -298,5 +400,5 @@ ScriptedImporter:
     androidETC2FallbackOverride: 0
   generatePhysicsShape: 0
   secondarySpriteTextures: []
-  previousTextureSize: {x: 512, y: 1024}
+  previousTextureSize: {x: 1024, y: 512}
   canvasSize: {x: 320, y: 320}
