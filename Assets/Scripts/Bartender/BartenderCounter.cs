@@ -1544,25 +1544,6 @@ public class BartenderCounter : MonoBehaviour
         if (!isPlayerInRange || playerTrayInRange == null) return;
         if (Time.time < nextDispenseTime) return;
 
-        bool throwPressed = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
-
-        if (throwPressed && !playerTrayInRange.HasDrinks)
-        {
-            CounterSlot closest = GetClosestSlot(playerTrayInRange.transform.position.x);
-            if (closest != null && !closest.IsEmpty)
-            {
-                if (MerchantShopManager.Instance != null && !MerchantShopManager.Instance.IsCupThrowUnlocked)
-                {
-                    MerchantShopManager.Instance.TryNotifyLockedFeature(
-                        LocalizationManager.Get("shop.locked.cup_throw", "Unlock Cup Toss at the Merchant first!"));
-                    return;
-                }
-
-                ThrowDrinkFromSlot(closest);
-                return;
-            }
-        }
-
         int targetedSlotIndex = -1;
 
         bool key1 = false;
@@ -1628,7 +1609,45 @@ public class BartenderCounter : MonoBehaviour
         }
     }
 
-    private void ThrowDrinkFromSlot(CounterSlot slot, bool isOrphanedByCustomerLeave = false)
+    public bool CanPlayerThrowFromCounter(PlayerTray tray, out Vector3 throwOrigin, out Cup previewCup, out bool isPyramid)
+    {
+        throwOrigin = Vector3.zero;
+        previewCup = null;
+        isPyramid = false;
+
+        if (!isPlayerInRange || playerTrayInRange == null || DialogueSequen.BlocksCounterInput) return false;
+        if (Time.time < nextDispenseTime || tray == null || tray.HasDrinks) return false;
+
+        CounterSlot closest = GetClosestSlot(tray.transform.position.x);
+        if (closest == null || closest.IsEmpty) return false;
+
+        throwOrigin = closest.Transform.position + Vector3.up * 0.25f;
+        isPyramid = closest.CurrentTray != null && closest.CurrentTray.OrderType == TrayOrderType.Pyramid;
+        if (!isPyramid && closest.CurrentDrink != null)
+        {
+            previewCup = new Cup(closest.CurrentDrink, 0f, closest.CurrentVariantIndex, closest.CurrentLiquidColor, closest.CurrentDamageTaken);
+        }
+        return true;
+    }
+
+    public bool TryThrowClosestSlotForPlayer(Vector2? explicitVelocity, bool enableTrickShot, CustomerTable preferredTargetTable)
+    {
+        if (!isPlayerInRange || playerTrayInRange == null || DialogueSequen.BlocksCounterInput) return false;
+        if (Time.time < nextDispenseTime || playerTrayInRange.HasDrinks) return false;
+
+        CounterSlot closest = GetClosestSlot(playerTrayInRange.transform.position.x);
+        if (closest == null || closest.IsEmpty) return false;
+
+        ThrowDrinkFromSlot(closest, false, explicitVelocity, enableTrickShot, preferredTargetTable);
+        return true;
+    }
+
+    private void ThrowDrinkFromSlot(
+        CounterSlot slot,
+        bool isOrphanedByCustomerLeave = false,
+        Vector2? explicitVelocity = null,
+        bool enableTrickShot = false,
+        CustomerTable preferredTargetTable = null)
     {
         if (slot == null || slot.IsEmpty) return;
 
@@ -1717,12 +1736,23 @@ public class BartenderCounter : MonoBehaviour
             if (drink != null)
             {
                 Cup cup = new Cup(drink, 0f, vIdx, col, dmg);
-                Vector2 vel = throwDir * 10.5f + Vector2.up * 2.6f;
-                GameObject thrownGo = trayToUse.SpawnThrownCup(cup, throwOrigin, vel, -Mathf.Sign(throwDir.x) * 480f);
+                Vector2 vel = (!isOrphanedByCustomerLeave && explicitVelocity.HasValue)
+                    ? explicitVelocity.Value
+                    : (throwDir * 10.5f + Vector2.up * 2.6f);
+                float spinSign = Mathf.Abs(vel.x) > 0.05f ? -Mathf.Sign(vel.x) : -Mathf.Sign(throwDir.x);
+                GameObject thrownGo = trayToUse.SpawnThrownCup(cup, throwOrigin, vel, spinSign * 480f);
                 PrepareThrownCupObject(thrownGo, isOrphanedByCustomerLeave);
+                if (!isOrphanedByCustomerLeave && enableTrickShot && thrownGo != null)
+                {
+                    FallingCupImpactShatter shatter = thrownGo.GetComponent<FallingCupImpactShatter>();
+                    if (shatter != null)
+                    {
+                        shatter.ConfigureTrickShot(cup, throwOrigin, trayToUse.gameObject, preferredTargetTable);
+                    }
+                }
                 thrownDrinkLabel = drink.CupName;
                 didThrow = true;
-                if (!isOrphanedByCustomerLeave)
+                if (!isOrphanedByCustomerLeave && !enableTrickShot)
                 {
                     SaloonHUD.ShowNotification(
                         LocalizationManager.FormatWithFallback("notif.counter.yeet_drink", "💥 YEETED {0} FROM COUNTER!", drink.CupName.ToUpper()),

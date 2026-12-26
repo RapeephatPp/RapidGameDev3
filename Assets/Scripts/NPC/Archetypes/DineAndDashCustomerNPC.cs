@@ -487,12 +487,9 @@ public class DineAndDashCustomerNPC : CustomerNPC
 
     protected override bool TryHandleCustomCupHit(CupData cup, Vector2 knockDir, int bountyMult, int extraThiefBounty, int extraSmokerBounty)
     {
-        lastDefeatHitDir = knockDir;
-        int bounty = pendingDrinkPrice + (20 * bountyMult) + extraThiefBounty;
-        string label = pendingDrinkPrice > 0
-            ? $"THIEF STOPPED BY FLYING MUG! +${bounty} (TAB RECOVERED + BOUNTY)!"
-            : $"THIEF STOPPED BY FLYING MUG! +${bounty} BOUNTY!";
-        DefeatWithBounty(bounty, "THIEF APPREHENDED", label, knockDir);
+        ApplyCupStagger(0.5f);
+        StartKnockback(knockDir, 0.50f, 0.18f);
+        SaloonHUD.ShowNotification("THIEF STAGGERED! SHOOT HIM!", Color.yellow);
         return true;
     }
 

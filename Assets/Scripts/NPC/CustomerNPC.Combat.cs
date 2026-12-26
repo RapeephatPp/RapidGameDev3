@@ -51,6 +51,7 @@ public partial class CustomerNPC
         CancelStairsTransition();
         StopAllCoroutines();
         knockbackCoroutine = null;
+        cupStaggerTimer = 0f;
         currentOrder = null;
         currentTrayOrder = null;
     }
@@ -107,12 +108,11 @@ public partial class CustomerNPC
             return;
         }
 
-        // Smoking Patron (Breaking Saloon's No Smoking Rule!)
+        // Smoking Patron (use revolver to enforce No Smoking Rule)
         if (isSmoking)
         {
-            EnsureCigaretteProp(false);
-            int smokerBounty = (noSmokingBounty * bountyMult) + extraSmokerBounty;
-            DefeatWithBounty(smokerBounty, "NO SMOKING ENFORCED", $"NO SMOKING IN THE SALOON! +${smokerBounty} BOUNTY!", knockDir);
+            StartKnockback(knockDir, 0.35f, 0.16f);
+            SaloonHUD.ShowNotification("USE YOUR REVOLVER FOR SMOKERS!", new Color(1f, 0.72f, 0.28f));
             return;
         }
 

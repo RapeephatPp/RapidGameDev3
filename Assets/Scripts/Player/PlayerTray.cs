@@ -1313,6 +1313,41 @@ public class PlayerTray : MonoBehaviour
         return unloaded;
     }
 
+    public const float ThrownCupGravityScale = 2.6f;
+
+    public Vector3 GetThrowOrigin()
+    {
+        return trayTransform != null ? trayTransform.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.5f;
+    }
+
+    public static bool CalculateBallisticVelocity(
+        Vector2 origin,
+        Vector2 target,
+        float gravityScale,
+        float maxRange,
+        out Vector2 velocity,
+        out float flightTime)
+    {
+        Vector2 delta = target - origin;
+        float dist = delta.magnitude;
+        if (maxRange > 0.1f && dist > maxRange)
+        {
+            delta = delta.normalized * maxRange;
+            target = origin + delta;
+            dist = maxRange;
+        }
+        float g = Mathf.Abs(Physics2D.gravity.y * gravityScale);
+        if (g < 0.01f) g = 9.81f * Mathf.Max(0.1f, gravityScale);
+        float arcClearance = Mathf.Clamp(0.65f + dist * 0.12f, 0.65f, 2.0f);
+        float apexY = Mathf.Max(origin.y, target.y) + arcClearance;
+        float vy = Mathf.Sqrt(2f * g * Mathf.Max(0.05f, apexY - origin.y));
+        float tUp = vy / g;
+        float tDown = Mathf.Sqrt(2f * Mathf.Max(0.05f, apexY - target.y) / g);
+        flightTime = Mathf.Max(0.12f, tUp + tDown);
+        velocity = new Vector2(delta.x / flightTime, vy);
+        return true;
+    }
+
     public GameObject SpawnThrownCup(Cup cup, Vector3 worldPos, Vector2 initialVelocity, float angularVel)
     {
         if (cup == null || cup.Data == null) return null;
@@ -1320,11 +1355,16 @@ public class PlayerTray : MonoBehaviour
         return SpawnFallingCupBody(cup, worldPos, initialVelocity, angularVel);
     }
 
-    public bool ThrowCarriedDrink(Vector2? aimWorldPos = null)
+    public bool ThrowCarriedDrink(
+        Vector2? aimWorldPos = null,
+        bool enableTrickShot = false,
+        Vector2? explicitVelocity = null,
+        Cup preferredCup = null,
+        CustomerTable preferredTargetTable = null)
     {
         if (cups.Count == 0) return false;
 
-        Vector3 headPos = trayTransform != null ? trayTransform.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.5f;
+        Vector3 headPos = GetThrowOrigin();
         Vector2 aimDir;
         if (aimWorldPos.HasValue)
         {
@@ -1385,19 +1425,31 @@ public class PlayerTray : MonoBehaviour
         }
         else
         {
-            Cup cup = UnloadSingleCup();
+            Cup cup = UnloadSingleCup(preferredCup);
             if (cup == null) return false;
 
-            Vector2 vel = aimDir * 10.5f + Vector2.up * 2.6f;
-            SpawnThrownCup(cup, headPos, vel, -Mathf.Sign(aimDir.x) * 480f);
+            Vector2 vel = explicitVelocity ?? (aimDir * 10.5f + Vector2.up * 2.6f);
+            float spinSign = Mathf.Abs(vel.x) > 0.05f ? -Mathf.Sign(vel.x) : -Mathf.Sign(aimDir.x);
+            GameObject thrownGo = SpawnThrownCup(cup, headPos, vel, spinSign * 480f);
+            if (enableTrickShot && thrownGo != null)
+            {
+                FallingCupImpactShatter shatter = thrownGo.GetComponent<FallingCupImpactShatter>();
+                if (shatter != null)
+                {
+                    shatter.ConfigureTrickShot(cup, headPos, gameObject, preferredTargetTable);
+                }
+            }
 
             trayBobVelY += 0.8f;
-            trayAngularVel += -Mathf.Sign(aimDir.x) * 20f;
+            trayAngularVel += spinSign * 20f;
             if (CameraFollow2D.Instance != null)
             {
                 CameraFollow2D.Instance.Shake(0.08f, 0.06f);
             }
-            SaloonHUD.ShowNotification($"THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
+            if (!enableTrickShot)
+            {
+                SaloonHUD.ShowNotification($"THREW {cup.Data.CupName.ToUpper()}!", new Color(1f, 0.52f, 0.35f));
+            }
             return true;
         }
     }
@@ -1697,7 +1749,8 @@ public class PlayerTray : MonoBehaviour
         Rigidbody2D rb = fallingGo.GetComponent<Rigidbody2D>();
         if (rb == null) rb = fallingGo.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Dynamic;
-        rb.gravityScale = 2.6f;
+        rb.gravityScale = ThrownCupGravityScale;
+        rb.linearDamping = 0f;
         rb.linearVelocity = initialVelocity;
         rb.angularVelocity = angularVel;
 

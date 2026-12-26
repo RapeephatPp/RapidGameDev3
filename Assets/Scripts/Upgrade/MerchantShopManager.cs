@@ -148,6 +148,7 @@ public class MerchantShopManager : MonoBehaviour
     // Multipliers for other game systems
     public bool IsGunUnlocked => GetUpgradeLevel(UpgradeIdRevolver) >= 1;
     public bool IsCupThrowUnlocked => GetUpgradeLevel(UpgradeIdCupThrow) >= 1;
+    public bool IsTrickShotUnlocked => GetUpgradeLevel(UpgradeIdCupThrow) >= 2;
     public bool IsDay2MandatoryGearRequired =>
         DayManager.Instance != null
         && DayManager.Instance.CurrentDay == 2

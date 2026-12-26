@@ -15,12 +15,15 @@ MonoBehaviour:
   upgradeId: cup_throw_unlock
   title: Quick Toss
   category: 0
-  baseDescription: Lets you hurl carried or counter drinks across the saloon to serve
-    or distract in a pinch.
-  maxLevel: 1
-  levelCosts: 28000000
+  baseDescription: Toss drinks with [Q] to clear space or briefly stagger outlaws;
+    upgrade to Trick Shot to arc-serve single drinks onto tables.
+  maxLevel: 2
+  levelCosts: 2800000082000000
   levelEffectValues: []
   levelDescriptions:
-  - Unlocks tossing drinks with [Q] from your tray or the bar counter.
+  - Unlocks tossing drinks with [Q] from your tray or bar counter to clear space
+    or briefly stagger outlaws.
+  - Unlocks Trick Shot! Hold [Q] to aim an arc and toss single drinks straight onto
+    matching tables for bonus cash.
   defaultIcon: {fileID: -5083674845990350414, guid: 6c1bfe6b18bf120488152f59c2cb3144, type: 3}
   levelIcons: []

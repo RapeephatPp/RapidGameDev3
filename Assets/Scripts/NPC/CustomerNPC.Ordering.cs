@@ -548,9 +548,38 @@ public partial class CustomerNPC
         StartCoroutine(DrinkingRoutine());
     }
 
-    private void ExecuteDeliverySuccess(Cup cup, GameObject playerObj)
+    public static int CalculateTrickShotBonus(
+        float throwDistance,
+        float minDistance = 3.5f,
+        float maxBonusDistance = 11.5f,
+        int minBonus = 5,
+        int maxBonus = 15)
     {
-        // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus + Exact Match Bonus)
+        if (throwDistance < minDistance) return 0;
+        float t = Mathf.Clamp01((throwDistance - minDistance) / Mathf.Max(0.01f, maxBonusDistance - minDistance));
+        return Mathf.RoundToInt(Mathf.Lerp(minBonus, maxBonus, t));
+    }
+
+    public bool TryDeliverThrownCup(Cup cup, float throwDistance, GameObject playerObj)
+    {
+        if (!HasActiveOrder || cup == null || cup.Data == null) return false;
+        if (currentTrayOrder != null && currentTrayOrder.OrderType == TrayOrderType.Pyramid) return false;
+        if (!acceptAnyDrink && !CanAcceptDrink(cup)) return false;
+
+        int trickShotBonus = CalculateTrickShotBonus(
+            throwDistance,
+            trickShotMinDistance,
+            trickShotMaxBonusDistance,
+            trickShotMinBonus,
+            trickShotMaxBonus
+        );
+        ExecuteDeliverySuccess(cup, playerObj, trickShotBonus, isTrickShot: true);
+        return true;
+    }
+
+    private void ExecuteDeliverySuccess(Cup cup, GameObject playerObj, int trickShotBonus = 0, bool isTrickShot = false)
+    {
+        // 1. Calculate Earnings (Base + Contract Bonus + Speed Tip + Quickdraw Bonus + Exact Match Bonus + Trick Shot Bonus)
         int flatBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.ExtraDrinkFlatBonus : 0;
         int basePrice = (cup.Data != null ? cup.Data.BasePrice : 20) + flatBonus;
         float speedRatio = Mathf.Clamp01(patienceTimer / Mathf.Max(1f, EffectivePatienceDuration));
@@ -564,7 +593,7 @@ public partial class CustomerNPC
         int oddCupContractBonus = (cup.Data != null && cup.Data.CupType == CupType.OddCup && UpgradeManager.Instance != null)
             ? UpgradeManager.Instance.ExtraOddCupBonus
             : 0;
-        int totalEarned = basePrice + tip + quickdrawBonus + exactBonus + oddCupContractBonus;
+        int totalEarned = basePrice + tip + quickdrawBonus + exactBonus + oddCupContractBonus + trickShotBonus;
 
         pendingDrinkPrice = totalEarned;
         state = CustomerState.Drinking;
@@ -578,8 +607,8 @@ public partial class CustomerNPC
             totalDeliveredCount++;
             totalCoinsEarned += totalEarned;
             OnOrderServed?.Invoke(cup.Data, totalEarned);
-            OnAnyCustomerServed?.Invoke(cup.Data, basePrice, tip, quickdrawBonus + exactBonus, totalEarned);
-            Debug.Log($"[CustomerNPC] {(isQuickdraw ? " QUICKDRAW! " : "")}{(isExactVariant ? "⭐ PERFECT! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus}, Exact: ${exactBonus} (Total: ${totalEarned})");
+            OnAnyCustomerServed?.Invoke(cup.Data, basePrice, tip, quickdrawBonus + exactBonus + trickShotBonus, totalEarned);
+            Debug.Log($"[CustomerNPC] {(isQuickdraw ? " QUICKDRAW! " : "")}{(isExactVariant ? "⭐ PERFECT! " : "")}{(isTrickShot ? "TRICK SHOT! " : "")}Served {cup.Data?.CupName}! Base: ${basePrice}, Tip: ${tip}, Quickdraw: ${quickdrawBonus}, Exact: ${exactBonus}, TrickShot: ${trickShotBonus} (Total: ${totalEarned})");
         }
         else
         {
@@ -619,6 +648,17 @@ public partial class CustomerNPC
                 isExactVariant: isExactVariant,
                 isPyramidTower: false
             );
+
+            if (isTrickShot && trickShotBonus > 0)
+            {
+                ServeJuiceManager.Instance?.SpawnFloatingText(
+                    transform.position + Vector3.up * 1.65f,
+                    $"TRICK SHOT! +${trickShotBonus}",
+                    new Color(1f, 0.88f, 0.25f),
+                    1.25f
+                );
+                SaloonHUD.ShowNotification($"TRICK SHOT! +${trickShotBonus} BONUS!", new Color(1f, 0.86f, 0.25f));
+            }
 
             PlaySound(serveSound);
             PlaySound(cheerSound);

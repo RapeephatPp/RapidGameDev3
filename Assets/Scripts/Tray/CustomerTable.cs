@@ -826,6 +826,110 @@ public class CustomerTable : MonoBehaviour
         return SeatPosition;
     }
 
+    public Vector3 TabletopWorldPosition => transform.position + tableDrinkOffset;
+
+    public Vector3 GetDrinkWorldPositionForCustomer(CustomerNPC npc)
+    {
+        TableSeatSlot slot = GetSlotForCustomer(npc);
+        if (slot != null && slot.chairTransform != null)
+        {
+            return new Vector3(slot.chairTransform.position.x, transform.position.y + tableDrinkOffset.y, transform.position.z);
+        }
+        return TabletopWorldPosition;
+    }
+
+    public CustomerNPC FindMatchingSingleOrderCustomer(Cup cup, Vector3 referencePos)
+    {
+        if (cup == null || cup.Data == null || isTableStolen) return null;
+
+        List<CustomerNPC> waiting = GetAllActiveCustomersWithOrders();
+        CustomerNPC best = null;
+        float bestDist = float.MaxValue;
+
+        for (int i = 0; i < waiting.Count; i++)
+        {
+            CustomerNPC c = waiting[i];
+            if (c == null || !c.HasActiveOrder) continue;
+            if (c.CurrentTrayOrder != null && c.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid) continue;
+            if (!c.CanAcceptDrink(cup)) continue;
+
+            Vector3 drinkPos = GetDrinkWorldPositionForCustomer(c);
+            float dist = Mathf.Min(
+                Vector2.Distance(referencePos, drinkPos),
+                Vector2.Distance(referencePos, c.transform.position + Vector3.up * 0.6f)
+            );
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                best = c;
+            }
+        }
+
+        return best;
+    }
+
+    public static bool TryFindBestTrickShotTarget(
+        Vector2 worldPos,
+        IReadOnlyList<Cup> availableCups,
+        float searchRadius,
+        out CustomerTable bestTable,
+        out CustomerNPC bestCustomer,
+        out Cup matchedCup,
+        out Vector3 aimPoint)
+    {
+        bestTable = null;
+        bestCustomer = null;
+        matchedCup = null;
+        aimPoint = worldPos;
+
+        if (availableCups == null || availableCups.Count == 0 || searchRadius <= 0f) return false;
+
+        float bestDist = searchRadius;
+
+        for (int t = 0; t < allTables.Count; t++)
+        {
+            CustomerTable table = allTables[t];
+            if (table == null || !table.gameObject.activeInHierarchy || table.isTableStolen) continue;
+
+            List<CustomerNPC> waiting = table.GetAllActiveCustomersWithOrders();
+            for (int i = 0; i < waiting.Count; i++)
+            {
+                CustomerNPC c = waiting[i];
+                if (c == null || !c.HasActiveOrder) continue;
+                if (c.CurrentTrayOrder != null && c.CurrentTrayOrder.OrderType == TrayOrderType.Pyramid) continue;
+
+                Cup foundCup = null;
+                for (int k = availableCups.Count - 1; k >= 0; k--)
+                {
+                    Cup candidate = availableCups[k];
+                    if (candidate != null && candidate.Data != null && c.CanAcceptDrink(candidate))
+                    {
+                        foundCup = candidate;
+                        break;
+                    }
+                }
+                if (foundCup == null) continue;
+
+                Vector3 drinkPos = table.GetDrinkWorldPositionForCustomer(c);
+                float dist = Mathf.Min(
+                    Vector2.Distance(worldPos, drinkPos),
+                    Vector2.Distance(worldPos, c.transform.position + Vector3.up * 0.6f)
+                );
+
+                if (dist <= bestDist)
+                {
+                    bestDist = dist;
+                    bestTable = table;
+                    bestCustomer = c;
+                    matchedCup = foundCup;
+                    aimPoint = drinkPos;
+                }
+            }
+        }
+
+        return bestTable != null && bestCustomer != null && matchedCup != null;
+    }
+
     public List<CustomerNPC> GetAllActiveCustomersWithOrders()
     {
         var list = new List<CustomerNPC>();

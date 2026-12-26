@@ -86,11 +86,12 @@ public static class MerchantUpgradeAssetGenerator
             MerchantShopManager.UpgradeIdCupThrow,
             "Quick Toss",
             MerchantUpgradeCategory.Player,
-            "Lets you hurl carried or counter drinks across the saloon to serve or distract in a pinch.",
-            1,
-            new int[] { 35 },
+            "Toss drinks with [Q] to clear space or briefly stagger outlaws; upgrade to Trick Shot to arc-serve single drinks onto tables.",
+            2,
+            new int[] { 40, 130 },
             new string[] {
-                "Unlocks tossing drinks with [Q] from your tray or the bar counter."
+                "Unlocks tossing drinks with [Q] from your tray or bar counter to clear space or briefly stagger outlaws.",
+                "Unlocks Trick Shot! Hold [Q] to aim an arc and toss single drinks straight onto matching tables for bonus cash."
             },
             cupThrowSprite != null ? cupThrowSprite : GetSprite(8));
 

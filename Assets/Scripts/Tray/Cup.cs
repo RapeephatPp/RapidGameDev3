@@ -271,10 +271,108 @@ public class FallingCupImpactShatter : MonoBehaviour
     private bool suppressBrokenCupFine = false;
     private bool hasShattered = false;
     private float spawnTime;
+    private Cup thrownCupPayload;
+    private bool canTrickShotServe = false;
+    private Vector3 throwOrigin;
+    private GameObject throwerObj;
+    private CustomerTable preferredTargetTable;
+    [SerializeField] private float trickShotLandRadius = 1.15f;
 
     public void SuppressBrokenCupFine()
     {
         suppressBrokenCupFine = true;
+    }
+
+    public void ConfigureTrickShot(Cup cup, Vector3 origin, GameObject thrower, CustomerTable targetTable = null)
+    {
+        thrownCupPayload = cup;
+        throwOrigin = origin;
+        throwerObj = thrower;
+        preferredTargetTable = targetTable;
+        canTrickShotServe = (cup != null);
+    }
+
+    private void CompleteTrickShotServe()
+    {
+        hasShattered = true;
+        Destroy(gameObject);
+    }
+
+    private bool TryCompleteTrickShotOnTarget(GameObject hitGo, bool allowNearbyTableFallback)
+    {
+        if (!canTrickShotServe || thrownCupPayload == null || hasShattered) return false;
+
+        float throwDist = Vector2.Distance(throwOrigin, transform.position);
+
+        if (hitGo != null)
+        {
+            CustomerNPC npc = hitGo.GetComponentInParent<CustomerNPC>();
+            if (npc != null && npc.TryDeliverThrownCup(thrownCupPayload, throwDist, throwerObj))
+            {
+                CompleteTrickShotServe();
+                return true;
+            }
+
+            CustomerTable table = hitGo.GetComponentInParent<CustomerTable>();
+            if (table != null)
+            {
+                CustomerNPC matched = table.FindMatchingSingleOrderCustomer(thrownCupPayload, transform.position);
+                if (matched != null && matched.TryDeliverThrownCup(thrownCupPayload, throwDist, throwerObj))
+                {
+                    CompleteTrickShotServe();
+                    return true;
+                }
+            }
+        }
+
+        if (allowNearbyTableFallback)
+        {
+            if (preferredTargetTable != null && preferredTargetTable.gameObject.activeInHierarchy && !preferredTargetTable.IsTableStolen)
+            {
+                Vector3 prefTop = preferredTargetTable.TabletopWorldPosition;
+                if (Vector2.Distance(transform.position, prefTop) <= trickShotLandRadius &&
+                    Mathf.Abs(transform.position.y - prefTop.y) <= 1.25f)
+                {
+                    CustomerNPC matched = preferredTargetTable.FindMatchingSingleOrderCustomer(thrownCupPayload, transform.position);
+                    if (matched != null && matched.TryDeliverThrownCup(thrownCupPayload, throwDist, throwerObj))
+                    {
+                        CompleteTrickShotServe();
+                        return true;
+                    }
+                }
+            }
+
+            CustomerTable bestTable = null;
+            CustomerNPC bestCustomer = null;
+            float bestDist = trickShotLandRadius;
+            var allTables = CustomerTable.AllTables;
+            for (int i = 0; i < allTables.Count; i++)
+            {
+                CustomerTable t = allTables[i];
+                if (t == null || !t.gameObject.activeInHierarchy || t.IsTableStolen) continue;
+                Vector3 top = t.TabletopWorldPosition;
+                if (Mathf.Abs(transform.position.y - top.y) > 1.25f) continue;
+
+                float dist = Vector2.Distance(transform.position, top);
+                if (dist > bestDist) continue;
+
+                CustomerNPC matched = t.FindMatchingSingleOrderCustomer(thrownCupPayload, transform.position);
+                if (matched != null)
+                {
+                    bestDist = dist;
+                    bestTable = t;
+                    bestCustomer = matched;
+                }
+            }
+
+            if (bestTable != null && bestCustomer != null && bestCustomer.TryDeliverThrownCup(thrownCupPayload, throwDist, throwerObj))
+            {
+                CompleteTrickShotServe();
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public void Initialize(CupData data, GameObject breakPrefab, AudioClip sfx, Color? liquid = null, bool hazard = false)
@@ -318,6 +416,8 @@ public class FallingCupImpactShatter : MonoBehaviour
         // Do not shatter upon hitting another falling or thrown cup
         if (collision.gameObject.GetComponent<FallingCupImpactShatter>() != null || collision.gameObject.GetComponentInParent<FallingCupImpactShatter>() != null) return;
 
+        if (TryCompleteTrickShotOnTarget(collision.gameObject, allowNearbyTableFallback: true)) return;
+
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         Vector2 vel = rb != null && rb.linearVelocity.sqrMagnitude > 0.1f ? rb.linearVelocity : collision.relativeVelocity;
         HandleImpact(collision.gameObject, vel);
@@ -330,6 +430,34 @@ public class FallingCupImpactShatter : MonoBehaviour
         if (other.CompareTag("Player") || other.GetComponentInParent<PlayerTray>() != null) return;
         // Do not shatter upon hitting another falling or thrown cup trigger
         if (other.GetComponent<FallingCupImpactShatter>() != null || other.GetComponentInParent<FallingCupImpactShatter>() != null) return;
+
+        if (canTrickShotServe)
+        {
+            CustomerTable table = other.GetComponentInParent<CustomerTable>();
+            if (table != null)
+            {
+                TryCompleteTrickShotOnTarget(other.gameObject, allowNearbyTableFallback: false);
+                return;
+            }
+
+            CustomerNPC trickNpc = other.GetComponentInParent<CustomerNPC>();
+            if (trickNpc != null)
+            {
+                if (TryCompleteTrickShotOnTarget(other.gameObject, allowNearbyTableFallback: false)) return;
+
+                Rigidbody2D trickRb = GetComponent<Rigidbody2D>();
+                bool isAscending = trickRb != null && trickRb.linearVelocity.y > 0.5f;
+                if (isAscending && preferredTargetTable != null && trickNpc.AssignedTable != preferredTargetTable && !trickNpc.IsActivelyCausingTrouble)
+                {
+                    return;
+                }
+
+                Vector2 hitVel = trickRb != null ? trickRb.linearVelocity : Vector2.down * 4f;
+                HandleImpact(other.gameObject, hitVel);
+                ShatterNow();
+                return;
+            }
+        }
 
         // Check for NPC or Bartender triggers
         CustomerNPC npc = other.GetComponentInParent<CustomerNPC>();

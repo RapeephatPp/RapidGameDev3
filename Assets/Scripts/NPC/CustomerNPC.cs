@@ -105,6 +105,12 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
     [Tooltip("Bounty reward for eliminating a rule-breaking smoking NPC")]
     [SerializeField] protected int noSmokingBounty = 15;
 
+    [Header("Trick Shot Bonus")]
+    [SerializeField] protected float trickShotMinDistance = 3.5f;
+    [SerializeField] protected float trickShotMaxBonusDistance = 11.5f;
+    [SerializeField] protected int trickShotMinBonus = 5;
+    [SerializeField] protected int trickShotMaxBonus = 15;
+
     [Header("References")]
     [SerializeField] protected CustomerVisuals visuals;
     [SerializeField] protected CustomerOrderBubble orderBubble;
@@ -134,6 +140,7 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
     protected bool isInitialized = false;
     protected int pendingDrinkPrice = 20;
     protected Coroutine knockbackCoroutine;
+    protected float cupStaggerTimer = 0f;
 
     // Runtime stair & seating state
     protected StairTeleportZone currentStairTarget;
@@ -279,8 +286,21 @@ public partial class CustomerNPC : MonoBehaviour, IShootable
         }
     }
 
+    protected void ApplyCupStagger(float duration)
+    {
+        cupStaggerTimer = Mathf.Max(cupStaggerTimer, duration);
+        ServeJuiceManager.Instance?.SpawnDazedStars(transform, duration);
+    }
+
     private void Update()
     {
+        if (cupStaggerTimer > 0f)
+        {
+            cupStaggerTimer -= Time.deltaTime;
+            UpdateTroublemakerOutline();
+            return;
+        }
+
         switch (state)
         {
             case CustomerState.WalkingToTable:

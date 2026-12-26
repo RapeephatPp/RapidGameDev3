@@ -81,7 +81,7 @@ public class ThugCustomerNPC : CustomerNPC
         {
             PlayerGuideDialogue.Trigger(
                 "ThugBrawler",
-                LocalizationManager.Get("guide.thug_brawler", "A thug! Toss mugs with [Q] or shoot him!"));
+                LocalizationManager.Get("guide.thug_brawler", "A thug! Shoot him with your revolver (toss a mug [Q] to briefly stagger)!"));
         }
     }
 
@@ -131,22 +131,12 @@ public class ThugCustomerNPC : CustomerNPC
 
     protected override bool TryHandleCustomCupHit(CupData cup, Vector2 knockDir, int bountyMult, int extraThiefBounty, int extraSmokerBounty)
     {
-        thugHealth--;
-        if (thugHealth == 1)
-        {
-            CancelThugAttack();
-            state = CustomerState.Staggered;
-            staggerTimer = 1.0f;
-            ServeJuiceManager.Instance?.SpawnDazedStars(transform, staggerTimer);
-            StartKnockback(knockDir, 0.85f, 0.22f);
-
-            SaloonHUD.ShowNotification("THUG HIT BY FLYING MUG! STAGGERED!", Color.yellow);
-        }
-        else if (thugHealth <= 0)
-        {
-            int outlawBounty = (isGunThug ? gunBounty : meleeBounty) * bountyMult;
-            DefeatWithBounty(outlawBounty, "OUTLAW BOUNTY", $"OUTLAW KNOCKED OUT BY FLYING MUG! +${outlawBounty} BOUNTY!", knockDir);
-        }
+        CancelThugAttack();
+        state = CustomerState.Staggered;
+        staggerTimer = 0.5f;
+        ServeJuiceManager.Instance?.SpawnDazedStars(transform, staggerTimer);
+        StartKnockback(knockDir, 0.55f, 0.18f);
+        SaloonHUD.ShowNotification("THUG STAGGERED! SHOOT HIM!", Color.yellow);
         return true;
     }
 

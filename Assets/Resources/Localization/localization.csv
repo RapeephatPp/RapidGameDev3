@@ -193,7 +193,8 @@ shop.item.cowboy_boots.lv1,Lightweight leather boots grant <color=#1B7A2B>+12% M
 shop.item.cowboy_boots.lv2,Upgraded leather boots let you run more nimbly (<color=#1B7A2B>+24% Move Speed</color>).,บูทหนังรุ่นอัพเกรด วิ่งคล่องขึ้น (<color=#1B7A2B>+24% ความเร็วในการเดิน</color>)
 shop.item.cowboy_boots.lv3,High-end boots let you glide smoothly across the saloon (<color=#1B7A2B>+36% Move Speed</color>).,บูทรุ่นใหญ่ชั้นสูง วิ่งเสิร์ฟพริ้วได้ทั่วร้าน (<color=#1B7A2B>+36% ความเร็วในการเดิน</color>)
 shop.item.cup_throw_unlock.title,Cup Toss,โยนแก้ว
-shop.item.cup_throw_unlock.lv1,Unlocks tossing drinks with <color=#C25A12>[Q]</color> from your tray or bar to <color=#1B7A2B>throw at rude customers</color>.,ปลดล็อกการโยนแก้วด้วย <color=#C25A12>[Q]</color> จากถาดหรือบาร์ เพื่อ<color=#1B7A2B>ปาใส่ลูกค้านิสัยเสียได้</color>
+shop.item.cup_throw_unlock.lv1,Unlocks tossing drinks with <color=#C25A12>[Q]</color> from your tray or bar to <color=#1B7A2B>clear space or briefly stagger outlaws</color>.,ปลดล็อกการโยนแก้วด้วย <color=#C25A12>[Q]</color> จากถาดหรือบาร์ เพื่อ<color=#1B7A2B>เคลียร์พื้นที่หรือสกัดให้โจรชะงักสั้น ๆ</color>
+shop.item.cup_throw_unlock.lv2,"Unlocks <color=#1B7A2B>Trick Shot</color>! Hold <color=#C25A12>[Q]</color> to aim an arc and serve single drinks onto matching tables for <color=#1B7A2B>+$5–$15 bonus</color>.","ปลดล็อก <color=#1B7A2B>Trick Shot</color>! กดค้าง <color=#C25A12>[Q]</color> เพื่อเล็งวิถีโค้งและปาแก้วเดี่ยวเสิร์ฟลงโต๊ะที่สั่งตรง รับ<color=#1B7A2B>โบนัส +$5–$15</color>"
 shop.item.revolver_unlock.title,Frontier Revolver,ปืนลูกโม่ Frontier
 shop.item.revolver_unlock.lv1,Unlocks revolver aiming (<color=#C25A12>Right-Click</color>) and firing (<color=#C25A12>Left-Click</color>) to <color=#1B7A2B>stop outlaws & thieves</color>.,ปลดล็อกการเล็ง (<color=#C25A12>คลิกขวา</color>) และยิงปืน (<color=#C25A12>คลิกซ้าย</color>) เพื่อ<color=#1B7A2B>สกัดโจรและตัวป่วนร้านได้</color>
 shop.item.saloon_decor.title,Saloon Decor,ตกแต่งร้าน
@@ -372,7 +373,7 @@ guide.platform_dropdown,Drop through platforms with [S] + [SPACE].,ลงชั�
 guide.throw_drink,Press [Q] to throw carried drinks!,กด [Q] เพื่อปาแก้วที่ถืออยู่ได้นะ!
 guide.smoking_hothead,Hey! No smoking!!!,เฮ้ย! ห้ามสูบบุหรี่ในร้านนะ!!!
 guide.dine_and_dash,Thief! [Q] to throw mug or [R-Click] to aim!,โจร! กด [Q] ปาแก้ว หรือ [คลิกขวา] เล็งยิงเลย!
-guide.thug_brawler,A thug! Toss mugs with [Q] or shoot him!,อันธพาล! กด [Q] ปาแก้ว หรือยิงสกัดเลย!
+guide.thug_brawler,A thug! Shoot him with your revolver (toss a mug [Q] to briefly stagger)!,อันธพาล! ยิงด้วยปืนลูกโม่เลย (ปาแก้ว [Q] ทำให้ชะงักสั้น ๆ ได้)!
 guide.thug_gunman,Armed outlaw! Jump his shots or shoot him first!,มันมีปืน! กระโดดหลบกระสุน หรือชิงยิงก่อนเลย!
 notif.wasted_drink,WASTED DRINK! BARTENDER TOSSED IT (-${0}),เสียของ! บาร์เทนเดอร์โยนทิ้งแล้ว (-${0})
 notif.wasted_named_drink,WASTED {0}! BARTENDER TOSSED IT (-${1}),เสีย {0}! บาร์เทนเดอร์โยนทิ้งแล้ว (-${1})
@@ -481,13 +482,13 @@ dlg.free.taxman.reply,"You got it, boss.",จัดไปบอส
 minitut.hothead.title,MEET... THE HOTHEAD,นี่คือ ลูกค้า... ที่หัวร้อนไปหน่อย
 minitut.hothead.step1,Hotheads lose patience fast—keep an eye on them!,ลูกค้าหัวร้อนความอดทนจะสั้นกว่าปกติมาก รีบจับตาดูให้ดี!
 minitut.hothead.step2,Watch out for folks sneaking a cigarette! No smoking in here (because I hate it).,ระวังคนที่แอบสูบบุหรี่ในร้าน! ที่นี่มีกฎห้ามสูบบุหรี่ (เพราะฉันไม่ชอบ)
-minitut.hothead.step3,"If they're smoking, shoot or toss a mug to stop them for a bounty!",ถ้าเห็นคนสูบบุหรี่ ยิงหรือปาแก้วสกัดได้เลย ได้ค่าหัวด้วย!
+minitut.hothead.step3,"If they're smoking, shoot them with your revolver for a bounty!",ถ้าเห็นคนสูบบุหรี่ ใช้ปืนยิงสกัดได้เลย ได้ค่าหัวด้วย!
 minitut.hothead.step4,Never shoot a patron who isn't smoking—or the Sheriff will fine you!,แต่ถ้าไม่ได้สูบ ห้ามยิงเด็ดขาดนะ เดี๋ยวจะถูกปรับเอา!
 minitut.hothead.step5,Serve them before they blow up and slam drinks onto the floor!,รีบเสิร์ฟก่อนระเบิดลง ไม่งั้นมันจะทุบโต๊ะทำพื้นลื่นและลูกค้าข้างๆจะหัวเสียหมดนะ!
 minitut.dash.title,DINE & DASH,โจรชิ่งขี้ขโมย
 minitut.dash.step1,This guy's a thief.,เจ้านี่คือโจร
 minitut.dash.step2,"Acts like a regular patron, then pays $0 after you serve 'em and bolts!",เนียนเหมือนลูกค้าปกติ แต่เสิร์ฟเสร็จจะจ่าย $0 แล้ววิ่งหนี
-minitut.dash.step3,Press [Q] to toss a mug or shoot them before they reach the door!,กด [Q] ปาแก้วใส่ หรือชักปืนยิงสกัดก่อนมันหนีออกประตู!
+minitut.dash.step3,Shoot them before they reach the door! (Toss a mug [Q] to briefly stagger them.),ยิงสกัดก่อนมันหนีออกประตู! (ปาแก้ว [Q] ช่วยทำให้ชะงักสั้น ๆ ได้)
 minitut.dash.step4,"Stop them for a bounty—and watch out, sometimes they'll even haul off our furniture!",สกัดทันจะได้ค่าหัว! แถมบางทีมันอาจจะยกเฟอร์นิเจอร์หนีไปด้วยนะ!
 minitut.thug.title,OUTLAW THUG,อันธพาลบุกร้าน
 minitut.thug.step1,Thugs never order drinks—they chase you across floors immediately!,พวกอันธพาลไม่สั่งเครื่องดื่ม—จะไล่ตามเธอข้ามชั้นเพื่อก่อกวนทันที!
